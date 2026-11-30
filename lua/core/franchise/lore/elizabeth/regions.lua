@@ -318,7 +318,7 @@ return {
     -- what the dressing room mirror says while she plays this role
     hub_messages = {
       "Triss punches flaky tests until they stop flaking",
-      "A Tarnished never ships untested",
+      "Bug ahead, therefore fist",
       "Fists, footwork and a clean rebase",
     },
     -- Claude Code's bars and spinner while she plays this role

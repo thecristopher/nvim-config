@@ -323,14 +323,14 @@ return {
   limgrave = {
     trial_passed = {
       "All green. One punch, all down. Too easy.",
-      "Every test passed. Told you. Nothing outlasts my fists.",
+      "Every test passed. Praise the fist. My fist.",
       "Clean run. Come here. You did good. I mean it.",
       "Green. I'd punch your arm, but I'd rather kiss... Ahem. Punch your arm. Good job.",
     },
     trial_failed = {
       "Red? Cute. Hold my flask, I'm punching it.",
       "A test failed. It hit first. I hit last.",
-      "We died. So what. We get up and I swing first.",
+      "Red. Bug ahead, therefore punch. We get up, I swing first.",
       "Hey. Look at me. The test is weak, not you.",
     },
     ci_passed = {
@@ -340,7 +340,7 @@ return {
     },
     ci_failed = {
       "{branch} failed CI? Point me at the pipeline. I've got knuckles.",
-      "Red on {branch}. Footwork around the trap, then the kick.",
+      "Red on {branch}. Liar ahead. Be wary of pipeline. Then I kick it.",
       "{branch} went down. You didn't. Stay behind me, I've got this.",
     },
     pushed = {
@@ -349,18 +349,18 @@ return {
       "Pushed {branch}. Torrent's not the only one you'll r... Ahem. Ride well, Tarnished.",
     },
     boss_felled = {
-      "{boss}? Down in one combo. Next.",
+      "Behold, {boss}! Behold, floor. Next.",
       "{boss} is felled. I did the hitting. You did the brave part.",
       "That was {boss}. Easy. Now let me check you for bruises.",
     },
     committed = {
       "Committed. Locked in tighter than my guard.",
-      "Saved on {branch}. Nobody's knocking that loose.",
+      "Saved on {branch}. Didn't expect commit. Good surprise.",
       "Locked in. I'm proud of you. Don't tell anyone I said that.",
     },
     pr_opened = {
       "PR #{number}. Any reviewer wants a fight, they fight me.",
-      "#{number} is out. Let the Roundtable try to land a hit.",
+      "#{number} is out. Behold, PR! Try reviewing, but gently.",
       "PR #{number}. My hands just punch. Yours build things. I like yours.",
     },
     region_arrived = {
@@ -370,7 +370,7 @@ return {
     },
     morning = {
       "Morning. Knuckles wrapped already. The coffee's yours.",
-      "You're back. The code's a mess. Good, I need the exercise.",
+      "You're back. Time for fists. Then coffee. Then you.",
       "Hey, sleepyhead. The grace kept you warm. So did I.",
     },
     conflicts_cleared = {

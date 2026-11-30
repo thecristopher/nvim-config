@@ -701,7 +701,7 @@ return {
     voice = "9c23004e059f43c0bca8cbbdfa0a0d3a",
     takes = {
       trial_started = {
-        "[cocky, cracking knuckles] Tests are running. Let them come. I've got two fists.",
+        "[cocky, cracking knuckles] Tests are running. Visions of red? Nah. Let them come.",
         "[soft] Running the tests, Tarnished. Summon sign's down. Touch it. I'll come punching.",
       },
       trial_passed = {
@@ -739,19 +739,19 @@ return {
         "[low] Pipeline's green, Tarnished. Great runes restored. Now the ca... [clears throat] The grace. We sit at the grace.",
       },
       ci_failed = {
-        "[fierce] CI failed? Point me at it. Dryleaf Seal, then fists.",
+        "[fierce] CI failed? Be wary of pipeline. Dryleaf Seal, then fists.",
         "[gentle] The pipeline broke, Tarnished. Your flasks are empty. Come here. I'll refill them.",
       },
       conflicts_cleared = {
-        "[smug] Merge conflicts gone. Knocked their heads together.",
+        "[smug] Merge conflicts gone. Two heads, therefore knock together.",
         "[soft] The fog lifted, Tarnished. Two paths. One road. Ours.",
       },
       lesson_started = {
-        "[blunt] Today's lesson. Stance first. Then we hit things.",
+        "[blunt] Today's lesson. First off, stance. Then, fists.",
         "[gentle] Lesson time, Tarnished. I go hard on the code. Easy on you.",
       },
       solved = {
-        "[cocky] Exercise solved. Knocked it flat.",
+        "[cocky] Exercise solved. Praise the fist.",
         "[soft] You solved it, Tarnished. That was all you. I just watched. Proudly.",
       },
       solved_twice = {
@@ -763,7 +763,7 @@ return {
         "[low] Three, Tarnished. You've earned a maiden. The cave, then... [clears throat] The treasure. The cave treasure.",
       },
       solve_failed = {
-        "[blunt] That submit failed. Big deal. Get up, swing again.",
+        "[blunt] That submit failed. Didn't expect hole. Get up, swing again.",
         "[gentle] Wrong answer, Tarnished. Hey. Breathe. I'm right here. Again.",
       },
       hint = {
@@ -775,7 +775,7 @@ return {
         "[low] Lesson's over, Tarnished. The grace is warm and I'm not wearing any... [clears throat] Talismans. No talismans.",
       },
       boss_appeared = {
-        "[cocky] Margit. Foul Tarnished, he says. He's about to meet my fists.",
+        "[cocky] Margit. Foul Tarnished, he says. Time for fist.",
         "[soft, then fierce] Stay behind me, Tarnished. [break] Margit. You picked the wrong Tarnished.",
       },
       boss_felled = {
@@ -797,7 +797,7 @@ return {
         "[dry] Triss. Your character, Tarnished. You control me. [break] For now.",
       },
       traveled = {
-        "[blunt] New repo. New grace. Let's see who needs punching.",
+        "[blunt] New repo. Fort, night. Let's see who needs punching.",
         "[gentle] Switching repos, Tarnished. New bedroll. Same Tarnished. Stay close.",
       },
       resting = {
@@ -813,11 +813,11 @@ return {
         "[whisper] Heading out, Tarnished. <whisper>Nobody invades tonight but you.</whisper>",
       },
       map_opened = {
-        "[cocky] The map. Every boss on it, I already punched in my head.",
+        "[cocky] The map. Hidden path ahead. Behind it, something I get to punch.",
         "[low] The map, Tarnished. I marked a cave nearby. Very private.",
       },
       bestiary_opened = {
-        "[smug] The bestiary. Everyone I knocked out. Long list.",
+        "[smug] The bestiary. Everyone I knocked out. Behold, list!",
         "[soft] Every enemy we felled, Tarnished. I was rough with all of them. Never with you.",
       },
       chronicle_opened = {
@@ -825,11 +825,11 @@ return {
         "[low] Every grace we rested at, Tarnished. At some we barely rested, you had me against the... [clears throat] The odds. Hard bosses.",
       },
       message_written = {
-        "[blunt] You left a message on the ground. Mine just says, punch it.",
+        "[smug] Good message. Mine says, bug ahead, therefore fist. Appraised. By me.",
         "[dry] Good message, Tarnished. Mine says, try kissing, but tongue. [clears throat] Someone else wrote it.",
       },
       claude_asked = {
-        "[blunt] I'll review it. Weak spots first. I always find them.",
+        "[blunt] I'll review it. Weakness ahead. I always find it.",
         "[soft] My review, Tarnished. I'm hard on the code. Never on you.",
       },
     },
