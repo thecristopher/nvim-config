@@ -126,6 +126,7 @@ local function committed(buf, msg)
     pcall(vim.api.nvim_buf_delete, buf, { force = true })
   end)
   require("core.voice").say("committed", branch)
+  require("core.branch_fight").check(root)
   return say("done", { subject = subject })
 end
 

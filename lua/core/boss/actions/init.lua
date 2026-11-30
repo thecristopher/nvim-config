@@ -1,17 +1,18 @@
--- Boss fights against your own errors: who guards each region (from the franchise), when a fight begins, and how the
--- health bar, the stalker's hall or the scene's hearts look at any moment. Times are milliseconds.
+-- Boss fights other modules stage (a new branch, merge conflicts, the last level of a drill): who
+-- guards each region (from the franchise) and how the health bar, the stalker's hall or the scene's
+-- hearts look at any moment. Times are milliseconds.
 local ease = require("core.motion.actions")
 
 local M = {}
 
-M.THRESHOLD = 3
-M.ENGAGE_AFTER_MS = 8000
 M.ENTRANCE_MS = 700
 M.CHIP_HOLD_MS = 500
 M.CHIP_MS = 600
 M.DAMAGE_LINGER_MS = 900
 M.HEIGHT = 2
 M.MAX_WIDTH = 80
+-- a fleeting fight stays on screen this long after its hit settles, then walks off until the next
+M.LINGER_MS = 3000
 
 --- Returns the boss guarding a region, the first region's boss when it has none.
 ---@param region string|nil region name
@@ -21,25 +22,15 @@ function M.boss_for(region)
   return lore.bosses[region] or lore.bosses[lore.regions[1].name]
 end
 
---- Decides whether errors have stuck around long enough to call it a fight.
----@param opts { errors: integer, since: number|nil, now: number, threshold: integer|nil }
----@return boolean
-function M.should_engage(opts)
-  if opts.errors < (opts.threshold or M.THRESHOLD) or not opts.since then
-    return false
-  end
-  return opts.now - opts.since >= M.ENGAGE_AFTER_MS
-end
-
 --- Returns how much health the boss has left, as a fraction of the worst moment of the fight.
----@param errors integer errors right now
----@param peak integer most errors seen during the fight
+---@param left integer hits the boss still takes before it falls
+---@param peak integer most hits it had to take during the fight
 ---@return number from 0 to 1
-function M.health(errors, peak)
+function M.health(left, peak)
   if not peak or peak <= 0 then
     return 0
   end
-  return math.max(0, math.min(1, errors / peak))
+  return math.max(0, math.min(1, left / peak))
 end
 
 --- Returns the bar width for an editor this many columns wide.
@@ -115,8 +106,8 @@ function M.header(name, damage, width)
 end
 
 -- the stalker -----------------------------------------------------------------------------
--- In worlds where the boss hunts you, it walks closer the longer the errors stay, and every
--- fix pushes it back down the hall.
+-- In worlds where the boss hunts you, it walks closer the longer the fight goes on, and every
+-- hit pushes it back down the hall.
 
 M.APPROACH_MS = 45000
 
@@ -126,14 +117,14 @@ M.FOOTSTEPS = {
   { below = math.huge, text = "right behind you" },
 }
 
---- Returns how close the stalker is: the errors left decide how far it can come, time brings it there.
----@param errors integer errors right now
----@param peak integer most errors seen during the hunt
+--- Returns how close the stalker is: the hits left decide how far it can come, time brings it there.
+---@param left integer hits it still takes
+---@param peak integer most hits it had to take during the hunt
 ---@param hunting_ms number milliseconds since it started the hunt
 ---@return number from 0 (far away) to 1 (on top of you)
-function M.closeness(errors, peak, hunting_ms)
+function M.closeness(left, peak, hunting_ms)
   local pace = 0.35 + 0.65 * ease.progress(hunting_ms, M.APPROACH_MS)
-  return M.health(errors, peak) * pace
+  return M.health(left, peak) * pace
 end
 
 --- Returns what you hear at a given closeness.
@@ -168,11 +159,11 @@ function M.hall(width, closeness)
 end
 
 -- the scene ------------------------------------------------------------------------------
--- In worlds where the boss is a villain stealing the scene, every error is a broken heart on the
--- stage. Each fix mends one, it glows as it heals, and the villain loses the crowd line by line.
+-- In worlds where the boss is a villain stealing the scene, every hit still owed is a broken heart
+-- on the stage. Each hit mends one, it glows as it heals, and the villain loses the crowd line by line.
 
 M.HEARTS = { broken = "󰋔", mended = "󰋑" }
--- every heart takes its glyph and a space, so a long fight shares each heart among several errors
+-- every heart takes its glyph and a space, so a long fight shares each heart among several hits
 M.HEART_CELLS = 2
 
 M.SCENE_LINES = {
@@ -182,13 +173,13 @@ M.SCENE_LINES = {
 }
 
 --- Counts the hearts on the stage and how many of them are mended.
----@param errors integer errors right now
----@param peak integer most errors seen during the fight
+---@param left integer hits still owed
+---@param peak integer most hits owed during the fight
 ---@param width integer cells the row of hearts may take
 ---@return { total: integer, mended: integer }
-function M.hearts(errors, peak, width)
+function M.hearts(left, peak, width)
   local total = math.max(1, math.min(peak, math.floor(width / M.HEART_CELLS)))
-  local broken = math.ceil(M.health(errors, peak) * total)
+  local broken = math.ceil(M.health(left, peak) * total)
   return { total = total, mended = total - broken }
 end
 
@@ -200,8 +191,8 @@ function M.hearts_shown(total, since_entrance)
   return math.ceil(total * ease.progress(since_entrance, M.ENTRANCE_MS))
 end
 
---- Returns how bright the hearts mended by the last fixes still glow, fading as the hit settles.
----@param since_hit number|nil milliseconds since the last fix, nil when nothing was mended yet
+--- Returns how bright the hearts mended by the last hits still glow, fading as the hit settles.
+---@param since_hit number|nil milliseconds since the last hit, nil when nothing was mended yet
 ---@return number from 0 to 1
 function M.mend_glow(since_hit)
   if not since_hit then
@@ -212,7 +203,7 @@ end
 
 --- Builds the row of hearts: the mended ones first, the freshest of them glowing, then the broken.
 ---@param hearts { total: integer, mended: integer }
----@param fresh integer hearts mended by the last fixes
+---@param fresh integer hearts mended by the last hits
 ---@param shown integer hearts on the stage so far
 ---@return { glyph: string, state: "mended"|"fresh"|"broken" }[]
 function M.heart_row(hearts, fresh, shown)

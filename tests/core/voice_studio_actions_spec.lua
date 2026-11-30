@@ -35,6 +35,30 @@ describe("for_model", function()
   end)
 end)
 
+local mai_date = "[flirty] 今夜はデートよ、イン。 || Tonight is our date, Inde."
+
+describe("subtitles", function()
+  it("says Mai's date out loud in Japanese", function()
+    assert.equal("[flirty] 今夜はデートよ、イン。", actions.spoken(mai_date))
+  end)
+
+  it("shows Inde the English subtitle of Mai's date", function()
+    assert.equal("Tonight is our date, Inde.", actions.plain(mai_date))
+  end)
+
+  it("sends Fish Audio only the Japanese words", function()
+    assert.equal(
+      "[flirty] 今夜はデートよ、イン。",
+      actions.for_model(mai_date, "drama-3")
+    )
+  end)
+
+  it("leaves a take read in its own language whole", function()
+    assert.equal(date_night, actions.spoken(date_night))
+    assert.is_nil(actions.subtitle(date_night))
+  end)
+end)
+
 describe("speakable_branch", function()
   it("drops the prefix and the ticket key from Inde's branch", function()
     assert.equal(
@@ -207,22 +231,42 @@ describe("next_to_bake", function()
 end)
 
 describe("clip_name", function()
-  it("names Claire's first take after the moment and the second with a number", function()
-    assert.equal("morning", actions.clip_name("morning", 1))
-    assert.equal("morning_2", actions.clip_name("morning", 2))
+  it("names Claire's clip after the moment and what she says", function()
+    assert.truthy(
+      actions.clip_name("morning", "Morning, Inde."):match("^morning%-%x%x%x%x%x%x%x%x$")
+    )
+  end)
+
+  it("gives Claire's take a new clip name once its words change", function()
+    assert.are_not.equal(
+      actions.clip_name("morning", "Morning, Inde."),
+      actions.clip_name("morning", "Morning, Inde. Coffee's on.")
+    )
+  end)
+
+  it("keeps Mai's clip when only her subtitle changes", function()
+    assert.equal(
+      actions.clip_name("morning", "[bright] おはよう、イン！ || Morning, Inde!"),
+      actions.clip_name("morning", "[bright] おはよう、イン！ || Good morning, Inde!")
+    )
   end)
 end)
 
 describe("recorded", function()
   local takes = { morning = { "Morning, Inde.", "Coffee first." }, woke = { "You're back." } }
   local extensions = { mp3 = true }
+  local first = actions.clip_name("morning", "Morning, Inde.")
 
-  it("finds the script takes Claire recorded by hand in the repo", function()
-    local found =
-      actions.recorded(takes, { "morning.mp3", "morning_2.mp3", "notes.txt" }, extensions)
-    assert.equal("morning.mp3", found["Morning, Inde."])
-    assert.equal("morning_2.mp3", found["Coffee first."])
-    assert.is_nil(found["You're back."])
+  it("finds the take Claire recorded by hand for those exact words", function()
+    local found = actions.recorded(takes, { first .. ".mp3", "notes.txt" }, extensions)
+    assert.equal(first .. ".mp3", found["Morning, Inde."])
+    assert.is_nil(found["Coffee first."])
+  end)
+
+  it("never plays an old clip under a take whose words changed", function()
+    local found = actions.recorded(takes, { "morning.mp3", "morning_2.mp3" }, extensions)
+    assert.is_nil(found["Morning, Inde."])
+    assert.is_nil(found["Coffee first."])
   end)
 end)
 
@@ -380,7 +424,7 @@ describe("writer", function()
       fresh = {},
     })
     assert.truthy(prompt:find("Malenia (Elphael)", 1, true))
-    assert.truthy(prompt:find("he fixed every error and the boss fell", 1, true))
+    assert.truthy(prompt:find("he opened the PR of his branch and its boss fell", 1, true))
     assert.truthy(prompt:find("{boss}", 1, true))
     assert.truthy(prompt:find("Already said: Radahn falls.", 1, true))
   end)
@@ -458,6 +502,39 @@ describe("writer", function()
   end)
 end)
 
+describe("writer in another language", function()
+  local brief = {
+    character = "Mai",
+    world = "Shiranui Dojo",
+    moments = { "pushed" },
+    takes = {},
+    fresh = {},
+    language = "ja",
+  }
+
+  it("asks Mai's lines in Japanese with an English subtitle", function()
+    local prompt = writer.prompt(brief)
+    assert.truthy(prompt:find("speaks only Japanese", 1, true))
+    assert.truthy(prompt:find(actions.SUBTITLE, 1, true))
+  end)
+
+  it("never asks Claire for a subtitle", function()
+    brief.language = nil
+    assert.is_nil(writer.prompt(brief):find("speaks only", 1, true))
+  end)
+
+  it("keeps only the candidate that carries Inde's subtitle", function()
+    local answer = vim.json.encode({
+      pushed = {
+        "[whoosh] {branch}が飛んだ！",
+        "[whoosh] {branch}が飛んだ！ || {branch} is flying!",
+      },
+    })
+    local takes = writer.parse(answer, { "pushed" }, {}, true)
+    assert.equal("[whoosh] {branch}が飛んだ！ || {branch} is flying!", takes.pushed)
+  end)
+end)
+
 for _, franchise in ipairs({ "elden_ring", "resident_evil", "elizabeth" }) do
   describe(franchise .. " script", function()
     local lore = require("core.franchise.actions").lore(franchise)
@@ -473,6 +550,18 @@ for _, franchise in ipairs({ "elden_ring", "resident_evil", "elizabeth" }) do
           assert.is_true((takes and #takes or 0) >= 2, region .. "." .. moment)
           for _, take in ipairs(takes) do
             assert.is_nil(take:find("—", 1, true), take)
+          end
+        end
+      end
+    end)
+
+    it("subtitles every take of a role that speaks another language, and only those", function()
+      for region, role in pairs(lore.script) do
+        for moment, takes in pairs(role.takes) do
+          for _, take in ipairs(takes) do
+            local subtitle = actions.subtitle(take)
+            local where = region .. "." .. moment .. ": " .. take
+            assert.equal(role.language ~= nil, subtitle ~= nil and subtitle ~= "", where)
           end
         end
       end

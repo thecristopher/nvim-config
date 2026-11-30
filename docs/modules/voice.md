@@ -61,9 +61,20 @@ before the words, `<emphasis>`, `<whisper>`, `<soft>`, `<slow>`, `[break]`), and
 Audio voice id the role is cast with. A role without `voice` stays written, and `say` falls back to
 the recorded clips and the written lines whenever the studio has nothing to play.
 
-- A script take recorded by hand in the repo (`sounds/<franchise>/voices/<region>/`, the first take
-  as `<moment>`, the second as `<moment>_2`, `clip_name` in its actions) counts as voiced: it plays
-  first and is never baked again. Clips made by hand in the Fish Audio app can also go straight into
+A role that speaks another language than the one it is read in sets `language` (Elizabeth's Mai
+speaks Japanese, `language = "ja"`), and each of its takes is `spoken words || English subtitle`.
+Fish Audio only gets the spoken part (`spoken`, `for_model`), the dialogue box and the written
+fallback only show the subtitle (`plain`), the checks measure the subtitle, and the writer asks
+Claude for both parts. A spec fails when such a role has a take without its subtitle, or any other
+role has one with it.
+
+- A script take recorded by hand in the repo (`sounds/<franchise>/voices/<region>/`, named
+  `<moment>-<fingerprint>` from what the take says out loud, `clip_name` in its actions) counts as
+  voiced: it plays first and is never baked again. Editing the take's words changes its name, so an
+  old clip never plays under new words, the take is voiced again instead.
+- The dialogue box waits for the voice: a take still on its way to Fish Audio shows its words only
+  when its audio starts, and one that never plays (late, failed) shows them as a written line, so
+  the words on screen are always the ones being heard. Clips made by hand in the Fish Audio app can also go straight into
   the cache under their take's name (`store.path(voice, "drama-3", take)`), the way Claire's 64 did.
 - A moment plays a cached take at once. A share of them (`FRESH_CHANCE`) also voices a take nobody
   has heard yet in the background (`choose` returns it as the prefetch), so the next time it plays

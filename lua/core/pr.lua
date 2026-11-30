@@ -349,11 +349,17 @@ end
 
 local function published(buf, ctx, title, url)
   vim.bo[buf].modified = false
-  -- only a new PR is worth a word from the character
+  -- only a new PR is worth a word from the character, and when it fells the branch's boss the
+  -- character speaks to the boss instead
   local spoke = false
   if not ctx.pr then
-    local number = { number = url:match("/pull/(%d+)") or "" }
-    spoke = require("core.voice").say("pr_opened", number)
+    local root = require("core.repos").root()
+    local boss = root and require("core.branch_fight").pr_opened(root, ctx.branch)
+    if boss then
+      spoke = require("core.voice").say("boss_felled", { boss = boss })
+    else
+      spoke = require("core.voice").say("pr_opened", { number = url:match("/pull/(%d+)") or "" })
+    end
   end
   -- when the character says it out loud the banner keeps quiet, so the two never talk over each
   -- other, and the merchant waits for another milestone instead of greeting over the PR

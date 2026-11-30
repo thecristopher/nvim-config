@@ -75,6 +75,8 @@ function M.role(region)
     world = region.title or lore.title,
     bond = lore.coach and lore.coach.bond or nil,
     voice = script.voice,
+    -- the language the role speaks in when it is not the one it is read in, its takes carry subtitles
+    language = script.language,
     takes = actions.without(script.takes, banned),
     banned = banned,
     order = order(script.takes or {}),
@@ -92,7 +94,7 @@ end
 local function settle(model, text, outcome)
   local ledger = store.ledger()
   if outcome == "ok" and model == budget.PAID then
-    ledger = budget.spend(ledger, #text)
+    ledger = budget.spend(ledger, #actions.spoken(text))
   elseif outcome == "broke" then
     ledger.broke = ledger.day
   end
@@ -118,7 +120,7 @@ local function voice_take(role, text, cb)
   if not key then
     return cb(nil)
   end
-  local model = budget.model(store.ledger(), #text, limits())
+  local model = budget.model(store.ledger(), #actions.spoken(text), limits())
   local out = store.path(role.voice, model, text)
   if inflight[out] then
     return table.insert(inflight[out], cb)
@@ -165,21 +167,25 @@ local function speakable(vars)
   return vim.tbl_extend("force", vars, { branch = actions.speakable_branch(vars.branch) })
 end
 
--- plays a take's audio, or lets the words go at once when there is nothing to play
-local function play(path, on_done)
-  if not (path and require("core.sound").speak(path, on_done)) then
-    vim.schedule(on_done)
+-- plays a take's audio and says whether it started, or lets the words go at once when there is
+-- nothing to play
+local function play(path, on_done, on_start)
+  if path and require("core.sound").speak(path, on_done) then
+    return on_start(true)
   end
+  on_start(false)
+  vim.schedule(on_done)
 end
 
 -- voices a take on the spot and plays it only if it arrives while its moment still matters, a
--- late one stays cached for the next time and its words leave without a voice
-local function voice_now(role, take, on_done)
+-- late one stays cached for the next time and its words go without a voice
+local function voice_now(role, take, on_done, on_start)
   local asked_at = vim.uv.now()
   voice_take(role, take, function(path)
     if actions.on_time(vim.uv.now() - asked_at) then
-      return play(path, on_done)
+      return play(path, on_done, on_start)
     end
+    on_start(false)
     vim.schedule(on_done)
   end)
 end
@@ -203,9 +209,11 @@ end
 ---@param vars table<string, string>|nil
 ---@param on_done? fun() called once the take is over, or right away when it could not play, so
 ---the words leave the screen with the voice
+---@param on_start? fun(heard: boolean) called once the take starts playing, false when it never will
 ---@return string|nil
-function M.perform(region, moment, vars, on_done)
+function M.perform(region, moment, vars, on_done, on_start)
   on_done = on_done or function() end
+  on_start = on_start or function() end
   local role = enabled() and M.role(region)
   if not (role and role.voice and require("core.sound").audible()) then
     return nil
@@ -228,9 +236,9 @@ function M.perform(region, moment, vars, on_done)
     voice_take(role, prefetch, function() end)
   end
   if voice_first then
-    voice_now(role, take, on_done)
+    voice_now(role, take, on_done, on_start)
   else
-    play(cached[take], on_done)
+    play(cached[take], on_done, on_start)
   end
   return actions.plain(take)
 end

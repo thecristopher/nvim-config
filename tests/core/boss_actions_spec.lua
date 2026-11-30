@@ -16,28 +16,6 @@ describe("boss_for", function()
   end)
 end)
 
-describe("should_engage", function()
-  it("waits while Claire's typos are still fresh", function()
-    assert.is_false(
-      actions.should_engage({ errors = 5, since = 0, now = actions.ENGAGE_AFTER_MS - 1 })
-    )
-  end)
-
-  it("starts the fight once the errors linger", function()
-    assert.is_true(actions.should_engage({ errors = 5, since = 0, now = actions.ENGAGE_AFTER_MS }))
-  end)
-
-  it("ignores a buffer with fewer errors than the threshold", function()
-    assert.is_false(
-      actions.should_engage({ errors = actions.THRESHOLD - 1, since = 0, now = 60000 })
-    )
-  end)
-
-  it("never engages before the errors were first seen", function()
-    assert.is_false(actions.should_engage({ errors = 9, since = nil, now = 60000 }))
-  end)
-end)
-
 describe("health", function()
   it("is full at the worst moment of the fight", function()
     assert.equal(1, actions.health(6, 6))

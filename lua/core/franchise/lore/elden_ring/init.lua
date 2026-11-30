@@ -29,7 +29,7 @@ return {
   coach = {
     training = "Sparring",
     lessons = "Battle Notes",
-    -- the last 2 levels of a path, staged as a boss fight
+    -- the final level of a path, staged as a boss fight
     onsite = "Onsite Trial",
     -- the concepts fought so far, as a map of rooms
     concepts = "Incantations",

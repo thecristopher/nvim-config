@@ -103,30 +103,45 @@ function M.in_character(take)
   return not take:lower():find("claude", 1, true)
 end
 
--- the length and the forbidden characters
+-- the length and the forbidden characters, the length counted on what is said out loud
 local function shape_ok(take)
   local plain = studio.plain(take)
   local _, count = plain:gsub("%S+", "")
   return #plain > 0
-    and #take <= M.MAX_CHARS
+    and #studio.spoken(take) <= M.MAX_CHARS
     and count <= M.MAX_WORDS
     and not take:find("—", 1, true)
     and not take:find('"', 1, true)
     and M.in_character(take)
 end
 
+---Whether a take that needs a subtitle has one, with no markup in it, and one that needs none has
+---none.
+---@param take string
+---@param subtitled boolean the role speaks a language it is not read in
+---@return boolean
+function M.subtitle_ok(take, subtitled)
+  local subtitle = studio.subtitle(take)
+  if not subtitled then
+    return subtitle == nil
+  end
+  return subtitle ~= nil and subtitle ~= "" and not subtitle:find("[%[%]<>]")
+end
+
 ---Whether a fresh take may join its moment.
 ---@param take any what the writer answered for it
 ---@param moment string
 ---@param others string[] the takes the moment already has, banned ones too
+---@param subtitled? boolean the role speaks a language it is not read in
 ---@return boolean
-function M.usable(take, moment, others)
+function M.usable(take, moment, others, subtitled)
   if type(take) ~= "string" then
     return false
   end
   take = vim.trim(take)
   return shape_ok(take)
-    and M.markup_ok(take)
+    and M.subtitle_ok(take, subtitled == true)
+    and M.markup_ok(studio.spoken(take))
     and M.holes_ok(take, moment)
     and M.new_enough(take, others)
 end

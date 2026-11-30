@@ -19,6 +19,7 @@ M.ORDER = {
   "banner",
   "boss",
   "conflicts",
+  "branch_fight",
   "bestiary",
   "phantom",
   "zones",
