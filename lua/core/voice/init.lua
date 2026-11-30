@@ -95,7 +95,7 @@ end
 ---@param on_start? fun(heard: boolean) called once the voice starts, false when it never will, so
 ---its words only show while it is heard
 ---@param current? fun(): boolean whether the moment still holds the voice, so a take still on its
----way from Fish Audio stays quiet once a louder moment cut it
+---way from Fish Audio stays quiet once its moment no longer holds the voice
 ---@return string|nil line what they said or would say, nil when they have nothing
 ---@return string|nil character who says it
 ---@return boolean spoke whether the character said it out loud
@@ -133,7 +133,7 @@ end
 local say_now
 
 -- says the held moments one by one: each that speaks out loud holds the rest until its voice is
--- over, so a louder one never cuts the one before it
+-- over
 local function next_held()
   while #backlog > 0 do
     local entry = table.remove(backlog, 1)
@@ -144,8 +144,7 @@ local function next_held()
 end
 
 -- the voice is over: the moment waiting for it speaks if it still matters, then the held ones.
--- A voice cut by a louder one ends after that one started, so only the voice speaking now lets
--- the queue go
+-- Only the voice speaking now lets the queue go, so the cap of a voice that already ended does nothing
 local function voice_over(id)
   if not (speaking and speaking.id == id) then
     return
@@ -193,6 +192,13 @@ local function speaking_line(moment, vars)
   if not spoke and speaking and speaking.id == id then
     speaking = before
   end
+  -- nothing cuts a voice, so one that never says it ended (a hung request, a lost player) lets
+  -- the queue go here instead of keeping everyone quiet
+  if spoke then
+    vim.defer_fn(function()
+      voice_over(id)
+    end, actions.SHOWN_MAX_MS)
+  end
   local function keep(hide)
     release = hold(hide)
     if over then
@@ -239,8 +245,8 @@ end
 ---for it (sounds/<franchise>/voices/<region>/), written otherwise, both in the dialogue box under
 ---their name, apart from the notifications. A spoken line stays on screen until its voice is over,
 ---whether the clip is cached or still on its way from Fish Audio. A moment only heard out loud
----stays quiet without its clip. While a character speaks, a louder moment cuts in, an aside stays
----quiet and anything else waits its turn (the newest, unless a louder one already waits).
+---stays quiet without its clip. While a character speaks nobody cuts them: an aside stays quiet
+---and anything else waits its turn (the newest, unless a louder one already waits).
 ---@param moment string like trial_passed, ci_failed, pushed or boss_felled
 ---@param vars table<string, string>|nil values for the line's holes, like branch or boss
 ---@param opts? { quiet?: boolean } quiet leaves the spoken words off screen, for moments that

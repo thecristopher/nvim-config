@@ -23,21 +23,21 @@ chronicle opening, a ground message written, the title screen), quiet without a 
 `say(moment, vars, { quiet = true })` leaves the words off screen where the moment already shows its
 own.
 
-Only one character speaks at a time. Each moment has a priority (`PRIORITY` in its actions:
-`URGENT` for verdicts, bosses, a new PR and the lesson's solves, `ASIDE` for openings and drafts,
-`NORMAL` for the rest), and `admit` decides what a new moment does while a voice is speaking: a
-louder one cuts in, an aside stays quiet, anything else waits for the voice to end. One moment
-waits at most (`enqueue` keeps the louder, or the newest), and it goes stale after `QUEUE_TTL_MS`.
-A cut voice ending late never releases the queue, the voice speaking now owns it by id. A take
-still on its way from Fish Audio when its moment is cut stays cached and quiet on arrival, so it
-never cuts the louder voice back and leaves its words on screen over the wrong audio.
+Only one character speaks at a time, and nobody is ever cut. Each moment has a priority
+(`PRIORITY` in its actions: `URGENT` for verdicts, bosses, a new PR and the lesson's solves,
+`ASIDE` for openings and drafts, `NORMAL` for the rest), and `admit` decides what a new moment does
+while a voice is speaking: an aside stays quiet, anything else waits for the voice to end. One
+moment waits at most (`enqueue` keeps the louder, or the newest), and it goes stale after
+`QUEUE_TTL_MS`. Only the voice speaking now releases the queue, by id, and one that never says it
+ended releases it after `SHOWN_MAX_MS`. A take still on its way from Fish Audio when its moment no
+longer holds the voice stays cached and quiet on arrival, so it never talks over another voice and
+leaves its words on screen over the wrong audio.
 
 Nobody talks over the title screen's music: while it plays (`music_playing()` in `core/title`),
 every moment is held in the order it came (`hold` in its actions, once per moment), and they speak
 `AFTER_TITLE_MS` after it ends (`User EldentreeTitleMusicOver`), so the morning greeting, the
 title's own line and `region_arrived` after a switch all wait for the franchise to be announced.
-They speak one at a time: each one waits for the voice before it to end, so a louder held moment
-never cuts the title's line.
+They speak one at a time: each one waits for the voice before it to end.
 `MUSIC_MAX_MS` in the title's actions caps the wait for a player that never says the music ended.
 
 Every moment fills `{weekday}`, `{daypart}` and `{repo}` (`context` in its actions) under its own

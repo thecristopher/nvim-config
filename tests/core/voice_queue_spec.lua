@@ -94,10 +94,30 @@ describe("voice queue", function()
     assert.are.same({ "title_shown", "region_arrived" }, moments())
   end)
 
-  it("keeps a take still on its way quiet once a louder moment took Malenia's voice", function()
+  it("lets Malenia finish the commit before she tells Inde the trial failed", function()
     voice.say("committing")
     voice.say("trial_failed")
-    assert.is_false(performed[1].current())
-    assert.is_true(performed[2].current())
+    assert.are.same({ "committing" }, moments())
+    assert.is_true(performed[1].current())
+
+    performed[1].on_done()
+    vim.wait(1000, function()
+      return #performed > 1
+    end)
+    assert.are.same({ "committing", "trial_failed" }, moments())
+  end)
+
+  it("never lets two louder moments cut Claire's welcome back to Inde", function()
+    voice.say("woke")
+    voice.say("ci_passed")
+    voice.say("boss_appeared")
+    assert.are.same({ "woke" }, moments())
+
+    performed[1].on_done()
+    vim.wait(1000, function()
+      return #performed > 1
+    end)
+    vim.wait(100)
+    assert.are.same({ "woke", "boss_appeared" }, moments())
   end)
 end)

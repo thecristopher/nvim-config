@@ -42,8 +42,8 @@ M.SPOKEN = {
   "title_shown",
 }
 
--- how loud a moment is: a louder one cuts a quieter voice, an equal one waits its turn and an
--- aside never interrupts anyone. Moments not listed are NORMAL
+-- how loud a moment is: while a voice speaks a louder moment takes the place in line before a
+-- quieter one, and an aside stays quiet. Nobody is ever cut. Moments not listed are NORMAL
 M.URGENT, M.NORMAL, M.ASIDE = 3, 2, 1
 M.PRIORITY = {
   trial_passed = M.URGENT,
@@ -81,17 +81,16 @@ function M.priority(moment)
   return M.PRIORITY[moment] or M.NORMAL
 end
 
----What a new moment does while a character is still speaking: play now (cutting the voice), wait
----for it to end, or stay quiet.
+---What a new moment does: play when nobody is speaking, otherwise wait for the voice to end or stay
+---quiet. A voice is never cut, however loud the new moment is.
 ---@param speaking integer|nil the priority of the voice speaking, nil when nobody is
 ---@param moment string the new moment
 ---@return "play"|"queue"|"drop"
 function M.admit(speaking, moment)
-  local priority = M.priority(moment)
-  if not speaking or priority > speaking then
+  if not speaking then
     return "play"
   end
-  if priority == M.ASIDE then
+  if M.priority(moment) == M.ASIDE then
     return "drop"
   end
   return "queue"

@@ -250,8 +250,12 @@ describe("admit", function()
     assert.equal("play", actions.admit(nil, "map_opened"))
   end)
 
-  it("lets a failed CI cut Claire while she talks about the push", function()
-    assert.equal("play", actions.admit(actions.NORMAL, "ci_failed"))
+  it("makes a failed CI wait for Claire to finish talking about the push", function()
+    assert.equal("queue", actions.admit(actions.NORMAL, "ci_failed"))
+  end)
+
+  it("never lets a louder moment cut an aside Malenia already started", function()
+    assert.equal("queue", actions.admit(actions.ASIDE, "boss_felled"))
   end)
 
   it("makes the push wait for Malenia to finish the commit", function()
