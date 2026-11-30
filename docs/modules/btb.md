@@ -20,7 +20,9 @@ clean solve or `great` on a level up and pays the XP in runes (a redo pays nothi
 merchant's milestone visit. The plugin puts
 failing tests on the solution as warnings (on the line the stack or traceback reached), `<leader>kd`
 opens the solution beside the reference with Claude's review on the lines it names, a redo's winbar
-races its ghost, and `<leader>kk` asks the recapped lessons' closing questions before the recap.
+races its ghost, and a lesson never asks questions: a pass goes straight to what comes next.
+What the coach says out loud when the lesson opens or a hint is bought shows in the dialogue box
+too, the stage only carries btb's own words.
 `before_hint` gets `M.before_hint` here, so each hint is sold at the franchise's shop (`coach.hint`,
 `coach.buy`, `coach.leave`) in silence: a lesson belongs to the coach, so the merchant never
 speaks inside one. A clean pass is the coach's to cheer (`solve_moment`), a second failed submit

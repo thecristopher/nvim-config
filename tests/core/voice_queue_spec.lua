@@ -1,0 +1,103 @@
+-- core.voice's queue with the studio, the title and the dialogue box stubbed out, so what is said
+-- and when can be followed without a sound player
+local STUBBED = {
+  "core.voice",
+  "core.voice.studio",
+  "core.voice.dialogue",
+  "core.title",
+  "core.themes",
+  "core.git",
+}
+
+local saved = {}
+local performed
+local title
+
+local function stub()
+  for _, name in ipairs(STUBBED) do
+    saved[name] = package.loaded[name]
+    package.loaded[name] = nil
+  end
+  performed = {}
+  title = { playing = false }
+  package.loaded["core.themes"] = {
+    current = function()
+      return { name = "raccoon", character = "Claire Redfield" }
+    end,
+  }
+  package.loaded["core.git"] = {
+    repo = function()
+      return nil
+    end,
+  }
+  package.loaded["core.title"] = {
+    music_playing = function()
+      return title.playing
+    end,
+  }
+  package.loaded["core.voice.dialogue"] = {
+    speak = function()
+      return function() end
+    end,
+    write = function() end,
+  }
+  package.loaded["core.voice.studio"] = {
+    setup = function() end,
+    perform = function(_, moment, _, on_done, on_start, current)
+      table.insert(performed, { moment = moment, on_done = on_done, current = current })
+      on_start(true)
+      return "Claire tells Inde about " .. moment
+    end,
+  }
+  local voice = require("core.voice")
+  voice.setup()
+  return voice
+end
+
+local function restore()
+  for _, name in ipairs(STUBBED) do
+    package.loaded[name] = saved[name]
+  end
+end
+
+local function moments()
+  return vim.tbl_map(function(entry)
+    return entry.moment
+  end, performed)
+end
+
+describe("voice queue", function()
+  local voice
+
+  before_each(function()
+    voice = stub()
+  end)
+
+  after_each(restore)
+
+  it("lets Claire finish the title's line before she greets Inde in the new region", function()
+    title.playing = true
+    voice.say("title_shown", nil, { quiet = true })
+    voice.say("region_arrived")
+    title.playing = false
+    vim.api.nvim_exec_autocmds("User", { pattern = "EldentreeTitleMusicOver", modeline = false })
+    vim.wait(1000, function()
+      return #performed > 0
+    end)
+    vim.wait(100)
+    assert.are.same({ "title_shown" }, moments())
+
+    performed[1].on_done()
+    vim.wait(1000, function()
+      return #performed > 1
+    end)
+    assert.are.same({ "title_shown", "region_arrived" }, moments())
+  end)
+
+  it("keeps a take still on its way quiet once a louder moment took Malenia's voice", function()
+    voice.say("committing")
+    voice.say("trial_failed")
+    assert.is_false(performed[1].current())
+    assert.is_true(performed[2].current())
+  end)
+end)

@@ -36,6 +36,8 @@ Nobody talks over the title screen's music: while it plays (`music_playing()` in
 every moment is held in the order it came (`hold` in its actions, once per moment), and they speak
 `AFTER_TITLE_MS` after it ends (`User EldentreeTitleMusicOver`), so the morning greeting, the
 title's own line and `region_arrived` after a switch all wait for the franchise to be announced.
+They speak one at a time: each one waits for the voice before it to end, so a louder held moment
+never cuts the title's line.
 `MUSIC_MAX_MS` in the title's actions caps the wait for a player that never says the music ended.
 
 Every moment fills `{weekday}`, `{daypart}` and `{repo}` (`context` in its actions) under its own

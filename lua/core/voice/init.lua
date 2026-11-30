@@ -16,6 +16,8 @@ local waiting = nil
 local voices_started = 0
 -- the moments that came while the title screen's music played, said in order once it ends
 local held = {}
+-- the held moments the music already let go, each one waiting for the voice before it to end
+local backlog = {}
 
 -- the holes every moment can fill from the clock and the project, under the moment's own
 local function with_context(vars)
@@ -130,8 +132,20 @@ end
 
 local say_now
 
--- the voice is over: the moment waiting for it speaks if it still matters. A voice cut by a
--- louder one ends after that one started, so only the voice speaking now lets the queue go
+-- says the held moments one by one: each that speaks out loud holds the rest until its voice is
+-- over, so a louder one never cuts the one before it
+local function next_held()
+  while #backlog > 0 do
+    local entry = table.remove(backlog, 1)
+    if M.say(entry.moment, entry.vars, entry.opts) then
+      return
+    end
+  end
+end
+
+-- the voice is over: the moment waiting for it speaks if it still matters, then the held ones.
+-- A voice cut by a louder one ends after that one started, so only the voice speaking now lets
+-- the queue go
 local function voice_over(id)
   if not (speaking and speaking.id == id) then
     return
@@ -139,11 +153,14 @@ local function voice_over(id)
   speaking = nil
   local next_moment = waiting
   waiting = nil
-  if next_moment and actions.still_fresh(next_moment.at, vim.uv.now()) then
-    vim.schedule(function()
+  vim.schedule(function()
+    if next_moment and actions.still_fresh(next_moment.at, vim.uv.now()) then
       M.say(next_moment.moment, next_moment.vars, next_moment.opts)
-    end)
-  end
+    end
+    if not speaking then
+      next_held()
+    end
+  end)
 end
 
 -- speaks a moment and hands back keep(hide), which holds the words until the voice is over (the
@@ -170,6 +187,8 @@ local function speaking_line(moment, vars)
         show(started)
       end)
     end
+  end, function()
+    return speaking ~= nil and speaking.id == id
   end)
   if not spoke and speaking and speaking.id == id then
     speaking = before
@@ -225,7 +244,7 @@ end
 ---@param moment string like trial_passed, ci_failed, pushed or boss_felled
 ---@param vars table<string, string>|nil values for the line's holes, like branch or boss
 ---@param opts? { quiet?: boolean } quiet leaves the spoken words off screen, for moments that
----already show something of their own (the coach's stage, the rest)
+---already show something of their own (the rest, the title screen)
 ---@return boolean spoke whether the character said it out loud, or will once the voice ends
 function M.say(moment, vars, opts)
   -- the title's music announces the franchise, nobody talks over it. Only a title already loaded
@@ -261,13 +280,15 @@ local MORNING_DELAY_MS = 4000
 local AFTER_TITLE_MS = 300
 
 -- the title's music ended: the moments held for it speak in the order they came, the first one
--- now and the next ones through the voice's own queue
+-- now and each next one once the voice before it is over
 local function release_held()
-  local release = held
+  for _, entry in ipairs(held) do
+    backlog = actions.hold(backlog, entry)
+  end
   held = {}
   vim.defer_fn(function()
-    for _, entry in ipairs(release) do
-      M.say(entry.moment, entry.vars, entry.opts)
+    if not speaking then
+      next_held()
     end
   end, AFTER_TITLE_MS)
 end
