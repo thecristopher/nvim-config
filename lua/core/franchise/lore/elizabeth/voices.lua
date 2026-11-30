@@ -578,20 +578,20 @@ return {
   },
   shiranui = {
     trial_passed = {
-      "All green! Nippon ichi!",
+      "All green! Number one in Japan!",
       "Did you see that? I saw that!",
       "Come here, you earned a kiss on the cheek!",
-      "Yatta! Shiranui-ryuu never misses!",
+      "Yes! The Shiranui style never misses!",
     },
     trial_failed = {
-      "Mou! Round one goes to the bug, round two's ours!",
-      "A good fighter takes the hit and smiles, ne?",
-      "Again! Ikuwayo!",
+      "Ugh! Round one goes to the bug, round two's ours!",
+      "A good fighter takes the hit and smiles, right?",
+      "Again! Here we go!",
       "That one landed. Shake it off, we go again!",
     },
     ci_passed = {
       "{branch} cleared CI. K.O.!",
-      "Perfect victory on {branch}! Yatta!",
+      "Perfect victory on {branch}! Yes!",
       "{branch} is green! Victory pose, in the show... Ahem. On stage! You too!",
     },
     ci_failed = {
@@ -600,9 +600,9 @@ return {
       "Get up, the crowd's still with us, {branch} isn't done!",
     },
     pushed = {
-      "{branch} is flying, like my kachousen!",
+      "{branch} is flying, like my fan!",
       "Nice form on {branch}, Cris-kun!",
-      "{branch} is out! Such stamina, Cris-kun. Round two later, ne?",
+      "{branch} is out! Such stamina, Cris-kun. Round two later?",
     },
     boss_felled = {
       "{boss} is down! Did you see my fan?",
@@ -610,7 +610,7 @@ return {
       "That was {boss}! Ours, the two of us!",
     },
     committed = {
-      "Shiranui-ryuu! {branch}'s committed!",
+      "The Shiranui style! {branch}'s committed!",
       "Flawless, like my fan. {branch}'s saved.",
       "Andy never commits. Lucky you, Cris-kun.",
     },
@@ -620,14 +620,14 @@ return {
       "Cheer for me with #{number}, okay? I'm cheering for you!",
     },
     region_arrived = {
-      "Shiranui Mai, ready to fight! Nippon ichi!",
+      "Shiranui Mai, ready to fight! Number one in Japan!",
       "The Shiranui clan, at your service!",
-      "You picked me, Cris-kun! Good choice, ne?",
+      "You picked me, Cris-kun! Good choice, right?",
     },
     morning = {
-      "Ohayou! Stretch first, then we fight!",
+      "Morning! Stretch first, then we fight!",
       "You're back! I missed you, a little.",
-      "Ohayou, Cris-kun! Come back to b... Ahem. Stretch first!",
+      "Morning, Cris-kun! Come back to b... Ahem. Stretch first!",
     },
     conflicts_cleared = {
       "Conflicts burned away!",

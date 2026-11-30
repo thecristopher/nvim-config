@@ -61,6 +61,13 @@ before the words, `<emphasis>`, `<whisper>`, `<soft>`, `<slow>`, `[break]`), and
 Audio voice id the role is cast with. A role without `voice` stays written, and `say` falls back to
 the recorded clips and the written lines whenever the studio has nothing to play.
 
+A role that speaks another language than the one it is read in sets `language` (Elizabeth's Mai
+speaks Japanese, `language = "ja"`), and each of its takes is `spoken words || English subtitle`.
+Fish Audio only gets the spoken part (`spoken`, `for_model`), the dialogue box and the written
+fallback only show the subtitle (`plain`), the checks measure the subtitle, and the writer asks
+Claude for both parts. A spec fails when such a role has a take without its subtitle, or any other
+role has one with it.
+
 - A script take recorded by hand in the repo (`sounds/<franchise>/voices/<region>/`, the first take
   as `<moment>`, the second as `<moment>_2`, `clip_name` in its actions) counts as voiced: it plays
   first and is never baked again. Clips made by hand in the Fish Audio app can also go straight into

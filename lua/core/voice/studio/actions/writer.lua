@@ -118,6 +118,29 @@ local function moment_brief(moment, takes, fresh)
   return table.concat(lines, "\n")
 end
 
+-- the languages a role can speak in other than the English it is read in
+M.LANGUAGES = { ja = "Japanese" }
+
+-- a role that speaks another language says every line in it and shows Cris the English subtitle
+local function language_brief(language)
+  local name = language and M.LANGUAGES[language]
+  if not name then
+    return nil
+  end
+  return table.concat({
+    ("This character speaks only %s out loud, and Cris reads an English subtitle."):format(name),
+    ("- Write every line as: the [direction] in English, the words in natural spoken %s in the character's voice,%sthen the English subtitle."):format(
+      name,
+      require("core.voice.studio.actions").SUBTITLE
+    ),
+    ("- The %s part holds no English and the subtitle no %s, no direction and no tags. Holes like {branch} go in both, as they are."):format(
+      name,
+      name
+    ),
+    "- The rules above about length, rhythm and what to avoid read on the subtitle.",
+  }, "\n")
+end
+
 -- the takes Cris banned, the kind of line never to write again
 local function banned_brief(banned)
   if not banned or #banned == 0 then
@@ -131,7 +154,7 @@ local function banned_brief(banned)
 end
 
 ---The prompt that asks Claude for one fresh take per moment in a character's voice.
----@param brief { character: string, world: string, sheet: string|nil, bond: string|nil, moments: string[], takes: table<string, string[]>, fresh: table<string, string[]>, banned?: string[] }
+---@param brief { character: string, world: string, sheet: string|nil, bond: string|nil, moments: string[], takes: table<string, string[]>, fresh: table<string, string[]>, banned?: string[], language?: string }
 ---@return string
 function M.prompt(brief)
   local parts = {
@@ -161,6 +184,10 @@ function M.prompt(brief)
       "- No em dashes, no quotes around the line.",
     }, "\n")
   )
+  local spoken_in = language_brief(brief.language)
+  if spoken_in then
+    table.insert(parts, spoken_in)
+  end
   local banned = banned_brief(brief.banned)
   if banned then
     table.insert(parts, banned)
@@ -193,8 +220,9 @@ end
 ---@param moments string[] the moments that were asked
 ---@param known? table<string, string[]> what each moment already has, banned takes too, so a
 ---paraphrase of one never joins
+---@param subtitled? boolean the role speaks a language it is not read in, every take carries a subtitle
 ---@return table<string, string>
-function M.parse(stdout, moments, known)
+function M.parse(stdout, moments, known, subtitled)
   local json = (stdout or ""):match("%b{}")
   local ok, data = pcall(vim.json.decode, json or "")
   if not ok or type(data) ~= "table" then
@@ -203,7 +231,7 @@ function M.parse(stdout, moments, known)
   local takes = {}
   for _, moment in ipairs(moments) do
     for _, candidate in ipairs(candidates(data[moment])) do
-      if check.usable(candidate, moment, (known or {})[moment]) then
+      if check.usable(candidate, moment, (known or {})[moment], subtitled) then
         takes[moment] = vim.trim(candidate)
         break
       end

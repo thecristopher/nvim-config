@@ -60,20 +60,42 @@ local S2_CUES = {
   fast = "in a hurry tone",
 }
 
----What a take reads like on screen: the words alone, without its direction or tags.
+-- splits what a role says out loud from the subtitle shown for it, in roles that speak another
+-- language than the one they are read in
+M.SUBTITLE = " || "
+
+---What a take says out loud: all of it, or the words before its subtitle.
+---@param text string a take, maybe "spoken words || subtitle"
+---@return string
+function M.spoken(text)
+  local at = text:find(M.SUBTITLE, 1, true)
+  return at and vim.trim(text:sub(1, at - 1)) or text
+end
+
+---The subtitle a take carries, nil when it is read in the language it is spoken in.
+---@param text string
+---@return string|nil
+function M.subtitle(text)
+  local at = text:find(M.SUBTITLE, 1, true)
+  return at and vim.trim(text:sub(at + #M.SUBTITLE)) or nil
+end
+
+---What a take reads like on screen: its subtitle when it has one, else its words, without its
+---direction or tags.
 ---@param text string a take with Drama 3 markup
 ---@return string
 function M.plain(text)
-  local words = text:gsub("%b[]", ""):gsub("</?%a+>", "")
+  local words = (M.subtitle(text) or text):gsub("%b[]", ""):gsub("</?%a+>", "")
   return vim.trim((words:gsub("%s+", " "):gsub(" ([.,!?])", "%1")))
 end
 
 ---Rewrites a take for the model that will say it: Drama 3 keeps it whole, any other model gets its
 ---paired tags turned into the cue placed before the words.
----@param text string a take with Drama 3 markup
+---@param text string a take with Drama 3 markup, its subtitle left out
 ---@param model string like drama-3 or s2.1-pro-free
 ---@return string
 function M.for_model(text, model)
+  text = M.spoken(text)
   if model == "drama-3" then
     return text
   end

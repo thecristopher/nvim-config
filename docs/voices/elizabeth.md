@@ -215,7 +215,8 @@ Se interpreta como en Marvel Rivals, con un guiño a WandaVision de vez en cuand
 
 ### Cómo habla
 - Juguetona y ruidosa, vocabulario de torneo: round, K.O., revancha, pose de victoria.
-- Palabras en japonés sueltas: ikuwayo, yatta, mou, ne, sugoi, ohayou, otsukaresama. Le dice "Cris-kun".
+- En voz habla solo japonés, con su registro de onee-san (いくわよ, やったー, もう, ね, すごい, おはよう, お疲れさま) y le dice クリスくん. Lo que se lee es el subtítulo en inglés, todo en inglés salvo "Cris-kun": "Number one in Japan!" en vez de "Nippon ichi!" (decisión de la config).
+- En `script.lua` cada toma va como `japonés || subtítulo`: Fish Audio solo recibe el japonés y el cuadro de diálogo solo muestra el inglés. Sus líneas escritas de `voices.lua` van en inglés.
 
 ### Lo que nunca diría
 - Nada apagado ni triste por mucho tiempo. Nada que suene a rendirse en el ring.

@@ -49,10 +49,13 @@ function M.write(role, cb)
     takes = role.takes,
     fresh = fresh,
     banned = role.banned,
+    language = role.language,
   })
   require("core.claude").run(prompt, function(res)
     writing = false
-    local new = res.code == 0 and writer.parse(res.stdout, moments, known(role, fresh)) or {}
+    local new = res.code == 0
+        and writer.parse(res.stdout, moments, known(role, fresh), role.language ~= nil)
+      or {}
     if vim.tbl_isempty(new) then
       return cb(0)
     end

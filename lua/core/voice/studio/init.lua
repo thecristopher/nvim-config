@@ -75,6 +75,8 @@ function M.role(region)
     world = region.title or lore.title,
     bond = lore.coach and lore.coach.bond or nil,
     voice = script.voice,
+    -- the language the role speaks in when it is not the one it is read in, its takes carry subtitles
+    language = script.language,
     takes = actions.without(script.takes, banned),
     banned = banned,
     order = order(script.takes or {}),
@@ -92,7 +94,7 @@ end
 local function settle(model, text, outcome)
   local ledger = store.ledger()
   if outcome == "ok" and model == budget.PAID then
-    ledger = budget.spend(ledger, #text)
+    ledger = budget.spend(ledger, #actions.spoken(text))
   elseif outcome == "broke" then
     ledger.broke = ledger.day
   end
@@ -118,7 +120,7 @@ local function voice_take(role, text, cb)
   if not key then
     return cb(nil)
   end
-  local model = budget.model(store.ledger(), #text, limits())
+  local model = budget.model(store.ledger(), #actions.spoken(text), limits())
   local out = store.path(role.voice, model, text)
   if inflight[out] then
     return table.insert(inflight[out], cb)
