@@ -64,7 +64,7 @@ end
 
 -- plays the region's clip for a moment and returns what it says, nil when it has none or no
 -- sound can play right now
-local function speak(region, moment, on_done)
+local function speak(region, moment, on_done, on_start)
   local voices = require("core.franchise").current().voices
   local key = "clip/" .. region.name .. "/" .. moment
   local recent = require("core.voice.recent")
@@ -79,6 +79,7 @@ local function speak(region, moment, on_done)
   if not file or not sound.speak(dir .. "/" .. file, on_done) then
     return nil
   end
+  on_start(true)
   recent.note(key, clip)
   return line
 end
@@ -89,21 +90,24 @@ end
 ---@param vars table<string, string>|nil values for the line's holes, like branch or boss
 ---@param on_done? fun() called once a spoken line is over (a Fish Audio take may still be on its
 ---way when this returns), never for a written one
+---@param on_start? fun(heard: boolean) called once the voice starts, false when it never will, so
+---its words only show while it is heard
 ---@return string|nil line what they said or would say, nil when they have nothing
 ---@return string|nil character who says it
 ---@return boolean spoke whether the character said it out loud
-function M.speak(moment, vars, on_done)
+function M.speak(moment, vars, on_done, on_start)
+  on_start = on_start or function() end
   if vim.g.eldentree_voice == false then
     return nil, nil, false
   end
   local region = require("core.themes").current()
   vars = with_context(vars)
   -- a role cast with a Fish Audio voice speaks through the studio, the recorded clips stay behind it
-  local performed = require("core.voice.studio").perform(region, moment, vars, on_done)
+  local performed = require("core.voice.studio").perform(region, moment, vars, on_done, on_start)
   if performed then
     return performed, region.character, true
   end
-  local spoken = speak(region, moment, on_done)
+  local spoken = speak(region, moment, on_done, on_start)
   if spoken then
     return actions.fill(spoken, vars), region.character, true
   end
@@ -140,17 +144,28 @@ local function voice_over(id)
 end
 
 -- speaks a moment and hands back keep(hide), which holds the words until the voice is over (the
--- voice can end before speak returns, a clip that fails to decode, so keep releases at once then)
+-- voice can end before speak returns, a clip that fails to decode, so keep releases at once then),
+-- and when_heard(show), which shows them once the voice starts, never before it
 local function speaking_line(moment, vars)
   voices_started = voices_started + 1
   local id, before = voices_started, speaking
   speaking = { priority = actions.priority(moment), id = id }
   local over, release = false, nil
+  local heard, pending = nil, nil
   local line, character, spoke = M.speak(moment, vars, function()
     over = true
     voice_over(id)
     if release then
       release()
+    end
+  end, function(started)
+    heard = started
+    if pending then
+      local show = pending
+      pending = nil
+      vim.schedule(function()
+        show(started)
+      end)
     end
   end)
   if not spoke and speaking and speaking.id == id then
@@ -162,13 +177,20 @@ local function speaking_line(moment, vars)
       release()
     end
   end
-  return line, character, spoke, keep
+  local function when_heard(show)
+    if heard == nil then
+      pending = show
+      return
+    end
+    show(heard)
+  end
+  return line, character, spoke, keep, when_heard
 end
 
 -- says a moment now: out loud with its words held until the voice ends, or written
 function say_now(moment, vars, opts)
   local quiet = opts and opts.quiet
-  local line, character, spoke, keep = speaking_line(moment, vars)
+  local line, character, spoke, keep, when_heard = speaking_line(moment, vars)
   if line then
     said = { character = character, moment = moment, line = line, spoke = spoke }
   end
@@ -176,11 +198,18 @@ function say_now(moment, vars, opts)
     return spoke
   end
   local dialogue = require("core.voice.dialogue")
-  if spoke then
-    keep(dialogue.speak(character, line))
-  else
+  if not spoke then
     dialogue.write(character, line)
+    return spoke
   end
+  -- the words wait for the voice: shown while it is heard, or written when it never comes
+  when_heard(function(heard)
+    if heard then
+      keep(dialogue.speak(character, line))
+    else
+      dialogue.write(character, line)
+    end
+  end)
   return spoke
 end
 

@@ -237,13 +237,14 @@ function M.next_to_bake(moments, takes, fresh, has_paid)
   return nil
 end
 
----The clip name a script take is recorded under in the repo: the moment for the first take, then
----moment_2, moment_3, the same names the voice sheet and `spoken` use.
+---The clip name a script take is recorded under in the repo: the moment, then a fingerprint of
+---what the take says out loud. A take whose words change no longer finds the clip of its old words,
+---so a hand recorded clip never plays under a line it does not say.
 ---@param moment string
----@param index integer the take's place in the script
----@return string
-function M.clip_name(moment, index)
-  return index == 1 and moment or ("%s_%d"):format(moment, index)
+---@param take string the take as the script writes it
+---@return string like morning-1a2b3c4d
+function M.clip_name(moment, take)
+  return ("%s-%08x"):format(moment, require("core.utils").hash(M.spoken(take)))
 end
 
 ---The script takes already recorded in the repo's voice folder, take to its file name.
@@ -254,8 +255,8 @@ end
 function M.recorded(takes, files, extensions)
   local found = {}
   for moment, list in pairs(takes) do
-    for index, take in ipairs(list) do
-      found[take] = voice.clip_file(files, M.clip_name(moment, index), extensions)
+    for _, take in ipairs(list) do
+      found[take] = voice.clip_file(files, M.clip_name(moment, take), extensions)
     end
   end
   return found

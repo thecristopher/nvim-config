@@ -678,7 +678,8 @@ def compose_typewriter(carriage, key, target):
 
 # ── voices ───────────────────────────────────────────────────────────────────────
 # The lines a region's character says out loud live in sounds/<franchise>/voices/<region>/, one
-# file per moment (variants as <moment>_2), with their words in the lore's voices.lua. They play on
+# file per take, named <moment>-<fingerprint> from the take's words (clip_name in
+# lua/core/voice/studio/actions), so a clip only ever plays under the words it says. They play on
 # their own channel over the moments, so they sit a little louder than the moments do.
 
 VOICE_LOUDNESS = -21

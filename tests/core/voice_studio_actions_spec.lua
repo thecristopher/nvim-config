@@ -231,22 +231,42 @@ describe("next_to_bake", function()
 end)
 
 describe("clip_name", function()
-  it("names Claire's first take after the moment and the second with a number", function()
-    assert.equal("morning", actions.clip_name("morning", 1))
-    assert.equal("morning_2", actions.clip_name("morning", 2))
+  it("names Claire's clip after the moment and what she says", function()
+    assert.truthy(
+      actions.clip_name("morning", "Morning, Inde."):match("^morning%-%x%x%x%x%x%x%x%x$")
+    )
+  end)
+
+  it("gives Claire's take a new clip name once its words change", function()
+    assert.are_not.equal(
+      actions.clip_name("morning", "Morning, Inde."),
+      actions.clip_name("morning", "Morning, Inde. Coffee's on.")
+    )
+  end)
+
+  it("keeps Mai's clip when only her subtitle changes", function()
+    assert.equal(
+      actions.clip_name("morning", "[bright] おはよう、イン！ || Morning, Inde!"),
+      actions.clip_name("morning", "[bright] おはよう、イン！ || Good morning, Inde!")
+    )
   end)
 end)
 
 describe("recorded", function()
   local takes = { morning = { "Morning, Inde.", "Coffee first." }, woke = { "You're back." } }
   local extensions = { mp3 = true }
+  local first = actions.clip_name("morning", "Morning, Inde.")
 
-  it("finds the script takes Claire recorded by hand in the repo", function()
-    local found =
-      actions.recorded(takes, { "morning.mp3", "morning_2.mp3", "notes.txt" }, extensions)
-    assert.equal("morning.mp3", found["Morning, Inde."])
-    assert.equal("morning_2.mp3", found["Coffee first."])
-    assert.is_nil(found["You're back."])
+  it("finds the take Claire recorded by hand for those exact words", function()
+    local found = actions.recorded(takes, { first .. ".mp3", "notes.txt" }, extensions)
+    assert.equal(first .. ".mp3", found["Morning, Inde."])
+    assert.is_nil(found["Coffee first."])
+  end)
+
+  it("never plays an old clip under a take whose words changed", function()
+    local found = actions.recorded(takes, { "morning.mp3", "morning_2.mp3" }, extensions)
+    assert.is_nil(found["Morning, Inde."])
+    assert.is_nil(found["Coffee first."])
   end)
 end)
 
