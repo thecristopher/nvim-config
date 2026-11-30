@@ -38,11 +38,14 @@ end
 -- a voiced take that arrives later than this no longer plays, the moment has passed
 M.LATE_MS = 4000
 
----Whether a take voiced on the spot arrived in time to be heard with its moment.
+---Whether a take voiced on the spot arrived in time to be heard with its moment. A take whose
+---moment another voice cut while it was on its way stays quiet, playing it would cut that voice in
+---turn and leave its words on screen over the wrong audio.
 ---@param elapsed_ms number since the moment asked for it
+---@param cut? boolean another moment took the voice while the take was on its way
 ---@return boolean
-function M.on_time(elapsed_ms)
-  return elapsed_ms <= M.LATE_MS
+function M.on_time(elapsed_ms, cut)
+  return not cut and elapsed_ms <= M.LATE_MS
 end
 
 -- how often a moment says a take nobody has heard yet when it has both kinds, the rest of the time

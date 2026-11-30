@@ -92,10 +92,12 @@ end
 ---way when this returns), never for a written one
 ---@param on_start? fun(heard: boolean) called once the voice starts, false when it never will, so
 ---its words only show while it is heard
+---@param current? fun(): boolean whether the moment still holds the voice, so a take still on its
+---way from Fish Audio stays quiet once a louder moment cut it
 ---@return string|nil line what they said or would say, nil when they have nothing
 ---@return string|nil character who says it
 ---@return boolean spoke whether the character said it out loud
-function M.speak(moment, vars, on_done, on_start)
+function M.speak(moment, vars, on_done, on_start, current)
   on_start = on_start or function() end
   if vim.g.eldentree_voice == false then
     return nil, nil, false
@@ -103,7 +105,8 @@ function M.speak(moment, vars, on_done, on_start)
   local region = require("core.themes").current()
   vars = with_context(vars)
   -- a role cast with a Fish Audio voice speaks through the studio, the recorded clips stay behind it
-  local performed = require("core.voice.studio").perform(region, moment, vars, on_done, on_start)
+  local performed =
+    require("core.voice.studio").perform(region, moment, vars, on_done, on_start, current)
   if performed then
     return performed, region.character, true
   end

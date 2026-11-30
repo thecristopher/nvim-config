@@ -177,12 +177,13 @@ local function play(path, on_done, on_start)
   vim.schedule(on_done)
 end
 
--- voices a take on the spot and plays it only if it arrives while its moment still matters, a
--- late one stays cached for the next time and its words go without a voice
-local function voice_now(role, take, on_done, on_start)
+-- voices a take on the spot and plays it only if it arrives while its moment still matters and
+-- still holds the voice, a late or cut one stays cached for the next time and its words go without
+-- a voice
+local function voice_now(role, take, on_done, on_start, current)
   local asked_at = vim.uv.now()
   voice_take(role, take, function(path)
-    if actions.on_time(vim.uv.now() - asked_at) then
+    if actions.on_time(vim.uv.now() - asked_at, not current()) then
       return play(path, on_done, on_start)
     end
     on_start(false)
@@ -210,10 +211,15 @@ end
 ---@param on_done? fun() called once the take is over, or right away when it could not play, so
 ---the words leave the screen with the voice
 ---@param on_start? fun(heard: boolean) called once the take starts playing, false when it never will
+---@param current? fun(): boolean whether the moment still holds the voice, a take voiced on the spot
+---that arrives after another moment cut it stays quiet
 ---@return string|nil
-function M.perform(region, moment, vars, on_done, on_start)
+function M.perform(region, moment, vars, on_done, on_start, current)
   on_done = on_done or function() end
   on_start = on_start or function() end
+  current = current or function()
+    return true
+  end
   local role = enabled() and M.role(region)
   if not (role and role.voice and require("core.sound").audible()) then
     return nil
@@ -236,7 +242,7 @@ function M.perform(region, moment, vars, on_done, on_start)
     voice_take(role, prefetch, function() end)
   end
   if voice_first then
-    voice_now(role, take, on_done, on_start)
+    voice_now(role, take, on_done, on_start, current)
   else
     play(cached[take], on_done, on_start)
   end

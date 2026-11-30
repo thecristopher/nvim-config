@@ -28,7 +28,9 @@ Only one character speaks at a time. Each moment has a priority (`PRIORITY` in i
 `NORMAL` for the rest), and `admit` decides what a new moment does while a voice is speaking: a
 louder one cuts in, an aside stays quiet, anything else waits for the voice to end. One moment
 waits at most (`enqueue` keeps the louder, or the newest), and it goes stale after `QUEUE_TTL_MS`.
-A cut voice ending late never releases the queue, the voice speaking now owns it by id.
+A cut voice ending late never releases the queue, the voice speaking now owns it by id. A take
+still on its way from Fish Audio when its moment is cut stays cached and quiet on arrival, so it
+never cuts the louder voice back and leaves its words on screen over the wrong audio.
 
 Nobody talks over the title screen's music: while it plays (`music_playing()` in `core/title`),
 every moment is held in the order it came (`hold` in its actions, once per moment), and they speak

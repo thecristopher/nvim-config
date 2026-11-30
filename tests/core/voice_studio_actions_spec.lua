@@ -131,6 +131,10 @@ describe("on_time", function()
     assert.is_true(actions.on_time(actions.LATE_MS))
     assert.is_false(actions.on_time(actions.LATE_MS + 1))
   end)
+
+  it("keeps Claire's take quiet when Leon cut in while it was on its way", function()
+    assert.is_false(actions.on_time(0, true))
+  end)
 end)
 
 describe("cache_name", function()
