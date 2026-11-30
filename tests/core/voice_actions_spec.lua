@@ -275,6 +275,28 @@ describe("enqueue", function()
   end)
 end)
 
+describe("hold", function()
+  it("keeps the moments held over the title's music in the order they came", function()
+    local held = actions.hold({}, { moment = "title_shown" })
+    held = actions.hold(held, { moment = "morning" })
+    assert.same(
+      { "title_shown", "morning" },
+      vim.tbl_map(function(entry)
+        return entry.moment
+      end, held)
+    )
+  end)
+
+  it("holds a moment once, with the newest vars", function()
+    local held = actions.hold({ { moment = "pushed", vars = { branch = "old" } } }, {
+      moment = "pushed",
+      vars = { branch = "new" },
+    })
+    assert.equal(1, #held)
+    assert.equal("new", held[1].vars.branch)
+  end)
+end)
+
 describe("still_fresh", function()
   it("drops a moment that waited too long for Claire to finish", function()
     assert.is_true(actions.still_fresh(0, actions.QUEUE_TTL_MS))

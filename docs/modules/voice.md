@@ -30,6 +30,12 @@ louder one cuts in, an aside stays quiet, anything else waits for the voice to e
 waits at most (`enqueue` keeps the louder, or the newest), and it goes stale after `QUEUE_TTL_MS`.
 A cut voice ending late never releases the queue, the voice speaking now owns it by id.
 
+Nobody talks over the title screen's music: while it plays (`music_playing()` in `core/title`),
+every moment is held in the order it came (`hold` in its actions, once per moment), and they speak
+`AFTER_TITLE_MS` after it ends (`User EldentreeTitleMusicOver`), so the morning greeting, the
+title's own line and `region_arrived` after a switch all wait for the franchise to be announced.
+`MUSIC_MAX_MS` in the title's actions caps the wait for a player that never says the music ended.
+
 Every moment fills `{weekday}`, `{daypart}` and `{repo}` (`context` in its actions) under its own
 holes. The lines said lately per moment live in `eldentree_voice_recent.json` in state
 (`core/voice/recent.lua`, `RECENT_SIZE`), so a line comes back only after the others had their

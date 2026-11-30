@@ -14,6 +14,8 @@ local said = nil
 local speaking = nil
 local waiting = nil
 local voices_started = 0
+-- the moments that came while the title screen's music played, said in order once it ends
+local held = {}
 
 -- the holes every moment can fill from the clock and the project, under the moment's own
 local function with_context(vars)
@@ -194,6 +196,13 @@ end
 ---already show something of their own (the coach's stage, the rest)
 ---@return boolean spoke whether the character said it out loud, or will once the voice ends
 function M.say(moment, vars, opts)
+  -- the title's music announces the franchise, nobody talks over it. Only a title already loaded
+  -- can be playing, so the voice never loads it
+  local title = package.loaded["core.title"]
+  if title and title.music_playing() then
+    held = actions.hold(held, { moment = moment, vars = vars, opts = opts })
+    return true
+  end
   local admission = actions.admit(speaking and speaking.priority, moment)
   if admission == "drop" then
     return false
@@ -214,8 +223,22 @@ end
 
 -- the day the character last said good morning, so the greeting comes once a day
 local MORNING_FILE = vim.fn.stdpath("state") .. "/eldentree_morning"
--- after the title screen, the HUD and the title's spoken line have had their moment
+-- after the HUD is up and the title screen started, whose music holds the greeting until it ends
 local MORNING_DELAY_MS = 4000
+-- a breath between the title's music ending and the first character speaking
+local AFTER_TITLE_MS = 300
+
+-- the title's music ended: the moments held for it speak in the order they came, the first one
+-- now and the next ones through the voice's own queue
+local function release_held()
+  local release = held
+  held = {}
+  vim.defer_fn(function()
+    for _, entry in ipairs(release) do
+      M.say(entry.moment, entry.vars, entry.opts)
+    end
+  end, AFTER_TITLE_MS)
+end
 
 local function greet_once_a_day()
   local today = os.date("%Y-%m-%d")
@@ -231,8 +254,13 @@ end
 ---voice studio.
 function M.setup()
   require("core.voice.studio").setup()
+  local group = vim.api.nvim_create_augroup("eldentree_voice", { clear = true })
+  vim.api.nvim_create_autocmd(
+    "User",
+    { group = group, pattern = "EldentreeTitleMusicOver", callback = release_held }
+  )
   vim.api.nvim_create_autocmd("UIEnter", {
-    group = vim.api.nvim_create_augroup("eldentree_voice", { clear = true }),
+    group = group,
     once = true,
     callback = function()
       vim.defer_fn(greet_once_a_day, MORNING_DELAY_MS)

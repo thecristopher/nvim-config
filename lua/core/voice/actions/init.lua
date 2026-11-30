@@ -108,6 +108,19 @@ function M.enqueue(waiting, incoming)
   return incoming
 end
 
+---Adds a moment to the ones held while the title screen's music plays, in the order they came and
+---once per moment (the newest vars win), so every character speaks after the music, not over it.
+---@param held { moment: string }[] the moments held so far
+---@param incoming { moment: string } the new one
+---@return { moment: string }[]
+function M.hold(held, incoming)
+  local kept = vim.tbl_filter(function(entry)
+    return entry.moment ~= incoming.moment
+  end, held)
+  kept[#kept + 1] = incoming
+  return kept
+end
+
 ---Whether a moment that waited is still worth saying.
 ---@param queued_at number when it started waiting, in ms
 ---@param now number in ms

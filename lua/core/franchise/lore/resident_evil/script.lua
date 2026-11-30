@@ -15,12 +15,12 @@ return {
         "[checking her handgun] Running the test suite. I've got the door. You watch the output.",
       },
       trial_passed = {
-        "[relieved laugh] Every test passed, Chris! [break] Okay, maybe this city won't kill us today.",
+        "[relieved laugh] Every test passed, Cris! [break] Okay, maybe this city won't kill us today.",
         "[proud, warm] All green. Big brother would be proud. <soft>I know I am.</soft>",
       },
       trial_failed = {
         "[exasperated] The tests failed? Oh, <emphasis>come on.</emphasis> Grab a herb, we're going back in.",
-        "[annoyed at the test, gentle with him] Red again. That's the test's fault, Chris, not yours. Show me which one.",
+        "[annoyed at the test, gentle with him] Red again. That's the test's fault, Cris, not yours. Show me which one.",
       },
       committing = {
         "[hurried] Claude's writing your commit message. I'll watch the hallway.",
@@ -50,7 +50,7 @@ return {
       },
       ci_failed = {
         "[dry, exasperated] CI failed. [break] Great. Just like everything else in this city.",
-        "[steady] The pipeline broke, Chris. Eyes on me. We read the logs, we fix it, we get out.",
+        "[steady] The pipeline broke, Cris. Eyes on me. We read the logs, we fix it, we get out.",
       },
       conflicts_cleared = {
         "[relieved] Merge conflicts are gone. Way less gross than the sewers.",
@@ -70,18 +70,18 @@ return {
       },
       solved_thrice = {
         "[playful] Three in a row! Third one's the charm. Speaking of charms, where's Sherry?",
-        "[delighted] Three straight solves! I'm telling everybody at TerraSave about you, Chris.",
+        "[delighted] Three straight solves! I'm telling everybody at TerraSave about you, Cris.",
       },
       solve_failed = {
         "[annoyed groan] That submit didn't pass. Ugh, this exercise is worse than a Licker.",
         "[firm, encouraging] Wrong answer. Shake it off. We've survived way worse than a failed submit.",
       },
       hint = {
-        "[protective] You bought a hint, Chris. Good call. Look right over here.",
+        "[protective] You bought a hint, Cris. Good call. Look right over here.",
         "[conspiratorial] Here's your hint. <whisper>The answer's hiding in that line.</whisper>",
       },
       lesson_done = {
-        "[satisfied] Lesson's done, Chris. You crushed it. Now, back to the city. Umbrella's going down.",
+        "[satisfied] Lesson's done, Cris. You crushed it. Now, back to the city. Umbrella's going down.",
         "[relaxed] That's today's lesson. Ride home with me, and tell me about Rockfort Island.",
       },
       boss_appeared = {
@@ -89,7 +89,7 @@ return {
         "[shocked] Birkin's here. He's still mutating! Keep your code moving, I'll keep him busy.",
       },
       boss_felled = {
-        "[out of breath] Is the boss dead? <emphasis>Actually</emphasis> dead? [break] Okay. You alright, Chris?",
+        "[out of breath] Is the boss dead? <emphasis>Actually</emphasis> dead? [break] Okay. You alright, Cris?",
         "[panting, soft] We beat Birkin. Every heart's back. Come here, let me make sure you're okay.",
         "[out of breath] {boss} is down. <emphasis>Finally.</emphasis> You okay?",
       },
@@ -98,13 +98,13 @@ return {
         "[wry] Welcome to Raccoon City. Press start. If you dare.",
       },
       morning = {
-        "[cheerful] Morning, Chris! First time in the editor today. The whole city's going nuts. Ready?",
-        "[sleepy smile] Hey Chris, you opened Neovim. Coffee first, zombies later. That's the rule.",
+        "[cheerful] Morning, Cris! First time in the editor today. The whole city's going nuts. Ready?",
+        "[sleepy smile] Hey Cris, you opened Neovim. Coffee first, zombies later. That's the rule.",
         "[cheerful] Happy {weekday}! Coffee, then we take this city back.",
       },
       region_arrived = {
-        "[curious] You picked Raccoon City, Chris. I'm looking for my brother. Same name as you. Weird, right?",
-        "[confident] Claire Redfield, at your side today, Chris. I'm not a cop, but I'm not leaving you here.",
+        "[curious] You picked Raccoon City, Cris. I'm looking for my brother. Almost your name. Weird, right?",
+        "[confident] Claire Redfield, at your side today, Cris. I'm not a cop, but I'm not leaving you here.",
       },
       traveled = {
         "[alert] New repo. Stay close to me, alright?",
@@ -115,8 +115,8 @@ return {
         "[soft] Safe room. The editor can wait. I've got watch.",
       },
       woke = {
-        "[caught off guard] Oh! You're back, Chris. I was not just saying you're cute. [break] Okay, I was.",
-        "[relieved, teasing] Back at the keyboard, Chris? Good. I thought the zombies got you.",
+        "[caught off guard] Oh! You're back, Cris. I was not just saying you're cute. [break] Okay, I was.",
+        "[relieved, teasing] Back at the keyboard, Cris? Good. I thought the zombies got you.",
       },
       expedition = {
         "[hushed] Expedition's starting. Nice and quiet. Stay low.",
@@ -132,7 +132,7 @@ return {
       },
       chronicle_opened = {
         "[half laughing] The chronicle. Every night we survived. Kind of romantic, minus the zombies.",
-        "[fond] Reading our chronicle, Chris. Day one we almost died. Day two, same. Wouldn't change a thing.",
+        "[fond] Reading our chronicle, Cris. Day one we almost died. Day two, same. Wouldn't change a thing.",
       },
       message_written = {
         "[earnest] You left a message on the floor. Good. In case my brother comes this way.",

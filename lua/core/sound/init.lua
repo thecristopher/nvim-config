@@ -83,7 +83,9 @@ end
 
 --- Plays the sound for an event, if the franchise has one and its channel lets it.
 ---@param event string one of actions.EVENTS
----@param opts? { force?: boolean } force plays even while nvim is out of focus (previews)
+---@param opts? { force?: boolean, on_done?: fun() } force plays even while nvim is out of focus
+---(previews), on_done is called once the sound is over, ended on its own or cut, never when it did
+---not start
 ---@return { kill: fun() }|nil playing cuts this sound short while it still plays
 function M.play(event, opts)
   opts = opts or {}
@@ -109,7 +111,7 @@ function M.play(event, opts)
     stop(channels[actions.channel(event)])
   end
   last_played[event], last_file[event] = now, file
-  return start(event, path, command)
+  return start(event, path, command, nil, opts.on_done)
 end
 
 local function announce(pattern)

@@ -9,6 +9,8 @@ M.FADE_IN = 900
 M.LEVELS = 8
 M.DRIP_DEPTH = 4
 M.DRIP_MS = 520
+-- the longest a title's music may hold the characters' lines, for a player that never says it ended
+M.MUSIC_MAX_MS = 15000
 M.SHIMMER = { period = 3200, band = 10 }
 -- the marquee's bulbs: columns between them, how long each step of the chase lasts, and how many
 -- bulbs make one lit and dark pattern

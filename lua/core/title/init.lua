@@ -11,6 +11,9 @@ local M = {}
 local ns = vim.api.nvim_create_namespace("eldentree_title")
 local state_file = vim.fn.stdpath("state") .. "/eldentree_title"
 local scene
+-- the title's music is playing, so the characters hold their lines until it ends. Each show gets
+-- its own number, so the cap of an earlier show never ends the music of a later one
+local music = { playing = false, show = 0 }
 
 local function lore()
   return require("core.franchise").current()
@@ -214,13 +217,38 @@ function M.close()
   return false
 end
 
+local function music_over(show)
+  if not music.playing or music.show ~= show then
+    return
+  end
+  music.playing = false
+  vim.api.nvim_exec_autocmds("User", { pattern = "EldentreeTitleMusicOver", modeline = false })
+end
+
+--- Whether the title screen's music is still playing, so nobody talks over it.
+---@return boolean
+function M.music_playing()
+  return music.playing
+end
+
 --- Shows the franchise's title screen, unless animations are stilled.
 function M.show()
   if scene or not motion.enabled() then
     return
   end
   open_scene()
-  scene.sound = require("core.sound").play("title")
+  music.show = music.show + 1
+  local show = music.show
+  local over = function()
+    music_over(show)
+  end
+  scene.sound = require("core.sound").play("title", { on_done = over })
+  music.playing = scene.sound ~= nil
+  if music.playing then
+    -- a player that never says the music ended still lets the characters speak
+    vim.defer_fn(over, actions.MUSIC_MAX_MS)
+  end
+  -- held by core/voice until the music ends
   require("core.voice").say("title_shown", nil, { quiet = true })
   scene.loop = motion.loop({ interval = 50, on_tick = draw })
 end
