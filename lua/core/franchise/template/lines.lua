@@ -3,5 +3,5 @@
 -- the plain line. {character} is the region's character, {traveler} what the world calls you.
 return {
   ["hud.greeting_morning"] = "Good morning, {traveler}",
-  ["commit.drafting"] = "{character} is drafting your commit with Claude…",
+  ["commit.drafting"] = "{character} is drafting your commit…",
 }

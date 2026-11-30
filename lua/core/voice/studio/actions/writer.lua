@@ -17,10 +17,10 @@ M.CONTEXT = {
   trial_started = "his test suite just started running",
   trial_passed = "every test in his suite passed",
   trial_failed = "his tests failed",
-  committing = "Claude is drafting his commit message",
+  committing = "you are writing his commit message for him",
   committed = "his commit was saved",
   pushed = "his branch was pushed to the remote",
-  pr_drafting = "Claude is drafting his pull request",
+  pr_drafting = "you are writing his pull request for him",
   pr_opened = "his pull request was opened",
   ci_passed = "CI passed on his branch",
   ci_failed = "CI failed on his branch",
@@ -45,7 +45,7 @@ M.CONTEXT = {
   bestiary_opened = "he opened the bestiary of errors he has defeated",
   chronicle_opened = "he opened the chronicle of his past days",
   message_written = "he left a message on a line of code, like the messages on the ground in Souls games",
-  claude_asked = "he asked Claude to review his pull request",
+  claude_asked = "he asked you to review his pull request",
 }
 
 ---The section of a voice sheet about one character, from its heading to the next one.
@@ -155,6 +155,7 @@ function M.prompt(brief)
       "- Call him Cris only now and then, a pet name the character uses is fine too.",
       "- Fish Audio Drama 3 markup: one [direction] at the start written the way you'd say it to an actor, at most one <emphasis>word</emphasis> or <whisper>words</whisper>, and [break] for a pause.",
       "- New ideas only: never repeat or paraphrase a line marked as already said, nor each other.",
+      "- You do the work yourself: you write his commit, draft his pull request and review it. Never mention Claude, an AI or an assistant.",
       "- No em dashes, no quotes around the line.",
     }, "\n")
   )

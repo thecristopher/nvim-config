@@ -70,7 +70,7 @@ return {
 
   -- who stands against each stage when errors pile up
   bosses = {
-    westview = "Agatha Harkness",
+    westview = "Doctor Doom 2099",
     separate_ways = "Pesanta",
     moonrise_towers = "Ketheric Thorm",
     danger_room = "Mister Sinister",

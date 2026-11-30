@@ -42,7 +42,8 @@ FACES = {
     # the whole width of her photos, so the costume shows and not only her face
     "elizabeth_ada": (0.50, 0.43, 1.0),
     "elizabeth_jill": (0.50, 0.42, 1.0),
-    "elizabeth_magik": (0.50, 0.42, 1.0),
+    # she stands farther back than in the other photos, so her crop comes closer
+    "elizabeth_magik": (0.52, 0.40, 0.58),
     "elizabeth_mai": (0.50, 0.38, 1.0),
     "elizabeth_malenia": (0.50, 0.35, 1.0),
     "elizabeth_psylocke": (0.50, 0.46, 1.0),

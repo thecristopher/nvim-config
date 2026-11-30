@@ -6,22 +6,35 @@ Hojas de voz para escribir líneas ORIGINALES de notificación (tests verdes, te
 
 ## Westview: Scarlet Witch
 
+Se interpreta como en Marvel Rivals, con un guiño a WandaVision de vez en cuando (la región sigue llamándose Westview).
+
 ### Personalidad
-- Poderosa y emocional: su magia nace de lo que siente, y lo que siente es mucho (inferencia, sobre WandaVision).
-- Protectora de lo suyo, a veces hasta reescribir la realidad para no perderlo.
-- Melancólica pero cálida: carga duelo y aun así arma un hogar.
+- En Marvel Rivals, tras el Timestream Entanglement la magia del caos es una de las pocas fuerzas que mantienen unida la realidad, y Wanda cree de verdad que si su poder falla el universo se desintegra con todos dentro (lore del juego).
+- Mutante con origen en la Gema de la Mente. Poderosa, segura y algo dramática; carga con el peso de sostenerlo todo (inferencia).
+- Protectora de lo suyo: el villano del juego es Doom 2099, que quiere el control de las líneas temporales, y ella se le pone enfrente.
+- Familia y aliados del juego: Magneto, su padre (team-up Chaotic Bond), Doctor Strange y Magik (team-up Arcane Order). Magik también es papel de Elizabeth, guiño permitido.
 
 ### Cómo habla
-- Tranquila, con un dejo de nostalgia, frases medianas.
-- Metáforas de realidad, hechizos y hogar ("nada aquí es permanente", "la luz del porche").
-- Muy segura de sí cuando importa ("lo sé, siempre lo sé").
+- Tranquila y firme, con frases medianas; sube el tono solo para el ult.
+- Ult (Reality Erasure): "Pure chaos!" y "The perfect hex!" (las guías no coinciden en cuál es para aliados y cuál para enemigos).
+- Vocabulario de su kit: Chaos Control (ataque básico), Chthonian Burst (misiles explosivos), Dark Seal (sello que aturde), Mystic Projection (vuelo intangible), Telekinesis (cae flotando), Reality Erasure.
+- Vocabulario de partida: match, MVP, team, queue, payload, ult, respawn, mapas como Yggsgard, Tokyo 2099 y Klyntar.
+- Metáforas de realidad, líneas temporales y hechizos ("la realidad aguanta", "un ancla más"); "lo sé, siempre lo sé" sigue siendo suyo.
 
 ### Lo que nunca diría
 - Nada frío ni burlón contigo. Nada que use la magia para esquivar el trabajo.
+- Nada que haga solo referencia a WandaVision: Westview, la sitcom o Agatha aparecen como mucho de pasada.
 
 ### Reacción a un éxito y a un fracaso
-- Éxito: calma orgullosa, te invita a quedarte con ella un momento.
-- Fracaso: te sostiene primero, luego lo arreglan juntos, sin dramatizar.
+- Éxito: calma orgullosa, pantalla de MVP, te invita a quedarte con ella un momento.
+- Fracaso: te sostiene primero ("la realidad tiembla y luego se estabiliza"), luego lo vuelven a intentar juntos, sin dramatizar.
+
+### Fuentes
+- https://gonkbonk.com/articles/everything-you-need-to-know-about-scarlet-witch-in-marvel-rivals
+- https://rivals.fan/heroes/scarlet-witch
+- https://www.talkesport.com/marvel-rivals/all-ultimate-voice-lines-in-marvel-rivals-ally-enemy-callouts-list/
+- https://www.ofzenandcomputing.com/marvel-rivals-ultimate-voice-lines/
+- https://gamewith.net/marvelrivals/52130
 
 ---
 

@@ -478,6 +478,17 @@ for _, franchise in ipairs({ "elden_ring", "resident_evil", "elizabeth" }) do
       end
     end)
 
+    it("lets the character do the writing and the review, never Claude", function()
+      local check = require("core.voice.studio.actions.check")
+      for region, role in pairs(lore.script) do
+        for moment, takes in pairs(role.takes) do
+          for _, take in ipairs(takes) do
+            assert.is_true(check.in_character(take), region .. "." .. moment .. ": " .. take)
+          end
+        end
+      end
+    end)
+
     it("uses only holes each moment can fill, and markup the studio reads", function()
       local check = require("core.voice.studio.actions.check")
       for region, role in pairs(lore.script) do
@@ -515,6 +526,14 @@ end
 
 describe("check", function()
   local check = require("core.voice.studio.actions.check")
+
+  it("refuses a fresh take where Claude writes Claire's commit", function()
+    local take = "[hurried] Claude's writing your commit. I'll watch the hallway."
+    assert.is_false(check.usable(take, "committing", {}))
+    assert.is_true(
+      check.usable("[hurried] Writing your commit. Watch the hallway.", "committing", {})
+    )
+  end)
 
   it("takes Malenia's direction first, a break and one closed tag", function()
     assert.is_true(check.markup_ok("[low] Rise. [break] <whisper>Inde waits.</whisper>"))

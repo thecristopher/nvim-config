@@ -95,6 +95,14 @@ function M.new_enough(take, others)
   return true
 end
 
+---Whether a take leaves the assistant out: the character writes the commit, drafts the PR and
+---reviews it, never Claude.
+---@param take string
+---@return boolean
+function M.in_character(take)
+  return not take:lower():find("claude", 1, true)
+end
+
 -- the length and the forbidden characters
 local function shape_ok(take)
   local plain = studio.plain(take)
@@ -104,6 +112,7 @@ local function shape_ok(take)
     and count <= M.MAX_WORDS
     and not take:find("—", 1, true)
     and not take:find('"', 1, true)
+    and M.in_character(take)
 end
 
 ---Whether a fresh take may join its moment.

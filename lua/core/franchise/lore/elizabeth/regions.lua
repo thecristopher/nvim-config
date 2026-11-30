@@ -7,17 +7,17 @@ return {
   {
     name = "westview",
     places = {
-      "Westview",
-      "The Hex",
+      "Yggsgard",
+      "Tokyo 2099",
+      "Klyntar",
       "Wundagore Mountain",
-      "Darkhold Library",
-      "Witches' Road",
+      "Westview",
     },
     -- what the dressing room mirror says while she plays this role
     hub_messages = {
       "Chaos magic doesn't fix off by one errors",
-      "Westview had fewer side effects",
-      "No more bugs, she said, and there were none",
+      "Reality Erasure is not a refactor",
+      "The timestream holds while her chaos does",
       "The cape is velvet, the code is not",
     },
     -- Claude Code's bars and spinner while she plays this role
@@ -26,8 +26,8 @@ return {
       verbs = {
         "Rewriting reality",
         "Weaving a hex",
-        "Tying the cape",
-        "Bending Westview",
+        "Charging Reality Erasure",
+        "Bending the timestream",
       },
     },
     character = "Scarlet Witch",

@@ -23,7 +23,7 @@ return {
         "[firm, fond] Red, malysh. Up. Fix it. I'll be watching, and I'm a harsh judge.",
       },
       committing = {
-        "[dry] Claude is writing your commit. In ink, not blood. This time.",
+        "[dry] I'm writing your commit. In ink, not blood. This time.",
         "[smug] Drafting your commit, malysh. Hold still. I'm binding you to it. Figuratively.",
       },
       committed = {
@@ -36,7 +36,7 @@ return {
         "[smirk] {branch} went through the Stepping Disc, malysh. Clean cut.",
       },
       pr_drafting = {
-        "[impatient] Claude is drafting your pull request. Short. We don't explain ourselves.",
+        "[impatient] I'm drafting your pull request. Short. We don't explain ourselves.",
         "[low] Writing your PR, malysh. I'll tell them how hard you worked. They don't need the rest.",
       },
       pr_opened = {
@@ -139,146 +139,146 @@ return {
         "[wicked] You left a message, malysh. Mine says, tonight, my room, wear noth... [clears throat] Wear something nice. Formal.",
       },
       claude_asked = {
-        "[reluctant] You're asking Claude for a review. A friendlier demon, I hope.",
-        "[amused] Asking Claude, malysh? Don't worry. I always come back to you.",
+        "[reluctant] Fine, I'll review it. Belasco taught me to find every weak spot.",
+        "[amused] Reviewing your PR, malysh. Don't worry. I'm gentler with code than with demons.",
       },
     },
   },
-  -- Scarlet Witch
+  -- Scarlet Witch, as Marvel Rivals plays her: chaos magic holding a broken timestream together
   westview = {
     voice = "0dc74c8ebf83432290d6f454ff4e0db9",
     takes = {
       trial_started = {
-        "[warm, a bit nervous] Your tests are running. Cue the laugh track, just in case.",
-        "[conspiratorial] Running the tests, love. Dim the lights. Tonight's episode starts early.",
+        "[focused] Your tests are running. Chaos Control, steady. Let's see what reality makes of them.",
+        "[sultry] Running the tests, love. I'll float right here and watch you work.",
       },
       trial_passed = {
-        "[proud] Every test passed, Cris. Not one thing in this town I had to rewrite.",
-        "[playful] All green, love. Roll the credits. Now we can finally go to be... [clears throat] To dinner. Dinner, Cris.",
+        "[proud] Every test passed, Cris. Reality holds. That's my chaos keeping it together.",
+        "[playful] All green, love. MVP screen, and you're on it. Tonight the victory pose is in my be... [clears throat] In my lobby. My lobby, Cris.",
       },
       trial_failed = {
-        "[comforting] The tests failed. Shh. Nothing here is permanent. Not even this.",
-        "[teasing] A failed take, love. It's fine, Cris. We'll do it again, as many times as it takes.",
+        "[steady] The tests failed. The timestream wobbles. I've held worse together.",
+        "[teasing] Red, love. Even I miss a Chthonian Burst. Run it back with me.",
       },
       committing = {
-        "[nostalgic] Claude's writing your commit. Some memories I don't want to lose.",
-        "[smiling] Drafting the commit, love. Like tonight's script. You have the best lines.",
+        "[focused] I'm writing your commit. Every word sealed, like a Dark Seal.",
+        "[smiling] Writing your commit, love. I'll sign it in scarlet. Our little secret.",
       },
       committed = {
-        "[tender] Commit saved. This one stays exactly as it is.",
-        "[intimate] Committed, love. No rewriting that. I wouldn't change a thing.",
+        "[tender] Commit saved. One more anchor holding this reality in place.",
+        "[intimate] Committed, love. No erasing that. I wouldn't change a thing.",
       },
       pushed = {
-        "[wistful] Your push left the Hex. I'll keep the porch light on.",
-        "[amused] Pushed, love. Out there it's rated G. [small laugh] In here, it depends on the night.",
-        "[wistful] {branch} just left the Hex, love. I'll leave the porch light on.",
+        "[confident] Your push is out. Sent through the timestream, straight to the remote.",
+        "[amused] Pushed, love. Out there they call it a payload. [small laugh] In here we call it date night.",
+        "[confident] {branch} is through the timestream, love. Nothing Doom can do about it.",
       },
       pr_drafting = {
-        "[narrator voice] Claude's drafting your PR. Previously, on our code.",
-        "[sly] Writing the PR recap, love. I'll leave out the bloopers.",
+        "[measured] I'm drafting your pull request. Clear words. Chaos stays out of this one.",
+        "[sly] Writing the PR, love. I'll leave out the part where you needed me.",
       },
       pr_opened = {
-        "[proud] Your pull request is open. The whole town will read it.",
-        "[playful] PR's open, love. Everyone's watching. [small laugh] I like an audience. Sometimes.",
-        "[proud] Pull request {number} is open, love. The whole town is reading.",
+        "[proud] Your pull request is open. Let the whole team see the play.",
+        "[playful] PR's open, love. Everyone's spectating. [small laugh] I like an audience. Sometimes.",
+        "[proud] Pull request {number} is open, love. Queue's popped. Let them review.",
       },
       ci_passed = {
-        "[delighted] CI passed. That's a wrap. The whole town's cheering.",
-        "[suggestive] The pipeline's green, love. Dinner first, then I put on the red lingeri... [clears throat] The red apron. For the dishes.",
+        "[delighted] CI passed. Victory. Clean match, no respawns.",
+        "[suggestive] The pipeline's green, love. Dinner first, then I put on the red lingeri... [clears throat] The red cape. The new skin. For the match.",
       },
       ci_failed = {
-        "[steady] CI failed. Cut. The pipeline broke, not you. Give me your hand.",
-        "[soothing] The pipeline broke, love. Come here, Cris. Tea, a blanket, and me. You'll feel better.",
+        "[steady] CI failed. The pipeline broke, not you. Regroup, then we push again.",
+        "[soothing] The pipeline broke, love. Come here, Cris. Tea, a blanket, and me. Then we run it back.",
       },
       conflicts_cleared = {
-        "[relieved] Merge conflicts gone. Two realities, one home again.",
-        "[satisfied] Two branches fighting over one house, love. I merged them. Everyone's home.",
+        "[relieved] Merge conflicts gone. Two timelines, one reality again.",
+        "[satisfied] Two branches fighting over one file, love. I bent them back together. Chaotic Bond.",
       },
       lesson_started = {
-        "[gentle director] Today's lesson. Places, everyone. You're the lead.",
-        "[sultry] Rehearsal, love. The lead does <emphasis>exactly</emphasis> what the director says. Mostly.",
+        "[gentle mentor] Today's lesson. Even chaos magic starts with the basics. Watch closely.",
+        "[sultry] Training room, love. You do <emphasis>exactly</emphasis> what I say. Mostly.",
       },
       solved = {
-        "[soft laugh] You solved it. Some things really are what they seem.",
+        "[soft laugh] You solved it. No chaos needed. Just you.",
         "[approving] Exercise solved, love. Good boy. [small laugh] Sorry. Good job.",
       },
       solved_twice = {
-        "[innocent] Two in a row. I didn't touch it. Not even a little red.",
-        "[teasing] Two perfect takes, love. You're very good with your hands today.",
+        "[impressed] Two in a row. Double kill. I didn't even touch it.",
+        "[teasing] Two clean takedowns, love. You're very good with your hands today.",
       },
       solved_thrice = {
         "[guilty smile] Three in a row. Okay, maybe I bent reality. Just a little.",
-        "[breathless] Three, love! Special episode tonight. No commercial breaks, no cloth... [clears throat] No costumes. Just the regular ones.",
+        "[breathless] Triple, love! Tonight's victory lap has no rules, no cloth... [clears throat] No cooldowns. No cooldowns, Cris.",
       },
       solve_failed = {
-        "[patient] That submit didn't land. Rewind. Take two.",
+        "[patient] That submit missed. Every Burst misses sometimes. Again.",
         "[warm, slow] Wrong answer, love. Again, slower. [break] I'll guide your hands.",
       },
       hint = {
-        "[whispered cue] You bought a hint, Cris. A cue from the wings. Right there.",
+        "[conspiratorial] You bought a hint, Cris. A whisper from the Darkhold. Right there.",
         "[low] Here's your hint, love. <whisper>A little lower.</whisper> There.",
       },
       lesson_done = {
-        "[content] Lesson's done, Cris. That's the episode. Same time tomorrow.",
-        "[sultry] That's the lesson, love. The after show is in our bedroo... [clears throat] The living room. With popcorn. Behave.",
+        "[content] Lesson's done, Cris. Good match. Same time tomorrow.",
+        "[sultry] That's the lesson, love. The after party is in our bedroo... [clears throat] In the lobby. Custom match. Behave.",
       },
       boss_appeared = {
-        "[tense] Agatha's here. Of course it was Agatha. Stay behind me.",
-        "[jealous] Agatha's eyeing you, love. [break] Nobody casts a spell on you but <emphasis>me</emphasis>.",
+        "[tense] Doom 2099. He wants the timestream. He'll have to go through my chaos first.",
+        "[jealous] Doom's eyeing you, love. [break] Nobody puts a hex on you but <emphasis>me</emphasis>.",
       },
       boss_felled = {
-        "[fierce, then calm] Agatha's gone, Cris. Every heart mended. Nobody touches what's ours.",
-        "[breathless] She's gone, love. Your hearts are full. Mine's still racing.",
-        "[fierce, then calm] {boss} is gone, Cris. Nobody touches what's ours.",
+        "[fierce, then calm] Doom's down, Cris. Every heart mended. Pure chaos.",
+        "[breathless] The perfect hex, love. Your hearts are full. Mine's still racing.",
+        "[fierce, then calm] {boss} is down, Cris. Pure chaos. Nobody touches what's ours.",
       },
       title_shown = {
-        "[sitcom bright] Westview. Our show, our rules. Roll the theme song.",
-        "[intimate] Westview, love. Tonight's episode is for one viewer only.",
+        "[commanding] The timestream is cracking. Chaos magic holds it together. Today, that's me.",
+        "[intimate] My stage tonight, love. One viewer only, and a very red costume.",
       },
       morning = {
-        "[sunny] Good morning, Cris. First time in the editor today. Coffee's on. The code can wait one sip.",
+        "[sunny] Good morning, Cris. First time in the editor today. Coffee first, then we queue up.",
         "[sleepy, flirty] You opened Neovim, love. You look good in my sheets, Cris. Coffee, or five more minutes?",
-        "[sunny] Happy {weekday}, love. Coffee's on. The code can wait one sip.",
+        "[sunny] Happy {weekday}, love. Coffee's on. Then we queue up.",
       },
       region_arrived = {
-        "[welcoming] You chose Westview, Cris. Today I'm Wanda, and you're home.",
-        "[playful] Welcome to Westview, love. Your role tonight, the husband, Cris. [break] Very method.",
+        "[confident] You picked the Scarlet Witch, Cris. Chaos magic, at your command. Today.",
+        "[playful] You chose me, love. Wanda Maximoff, main pick. [break] Don't you dare swap me out.",
       },
       traveled = {
-        "[gentle] New repo. New set, new decade. Hold my hand.",
-        "[amused] Switching repos, love? New decade, new outfit. You'll like this one.",
+        "[gentle] New repo. New map. Yggsgard, Tokyo 2099, it doesn't matter. Hold my hand.",
+        "[amused] Switching repos, love? New map, new skin. You'll like this one.",
       },
       resting = {
-        "[soft] The editor's resting. Intermission. The sun's on the blinds.",
-        "[low] Taking a break, love? A long commercial break. Long enough to take you upsta... [clears throat] To take a walk. Outside. Fresh air.",
+        "[soft] The editor's resting. Between matches. I'll float here a while.",
+        "[low] Taking a break, love? A long one. Long enough to take you upsta... [clears throat] To take a walk. Outside. Fresh air.",
       },
       woke = {
-        "[tender] You're back, Cris. I kept the world still for you.",
+        "[tender] You're back, Cris. I held the timestream still for you.",
         "[teasing] Back at the keyboard, love. I watched you sleep and had very unholy thou... [clears throat] Thoughts about lunch. Lunch, Cris.",
       },
       expedition = {
-        "[hushed] Expedition starting. I'll turn the sound off for the whole town.",
-        "[whisper] Quiet on set, love. <whisper>Just you and me, and no cameras.</whisper>",
+        "[hushed] Expedition starting. Mystic Projection. Nobody sees us, nobody hears us.",
+        "[whisper] Quiet, love. <whisper>Just you and me, and no spectators.</whisper>",
       },
       map_opened = {
-        "[fond] The map. Every street of Westview is ours.",
-        "[sly] The map, love. Our house, our street, our bedroom. I like that one best.",
+        "[focused] The map. Every point, every flank. I know where they'll come from.",
+        "[sly] The map, love. Every route ends at the same place. My room. I like that one best.",
       },
       bestiary_opened = {
-        "[proud] The bestiary. Every villain who tried to break our world.",
-        "[possessive] Every villain who wanted you, love. I wrote them all out of the show.",
+        "[proud] The bestiary. Everyone Doom sent through the timestream. All erased.",
+        "[possessive] Every villain who wanted you, love. Reality Erasure. All of them.",
       },
       chronicle_opened = {
-        "[nostalgic] Our chronicle. Every episode we've lived. I'd watch them all again.",
-        "[smiling] Every episode, love. Even the ones they could never air, like the one on the kitchen coun... [clears throat] The cooking episode. Lovely episode.",
+        "[nostalgic] Our chronicle. Every match we've won together. I'd replay them all.",
+        "[smiling] Every night, love. Even the ones nobody could stream, like the one on the kitchen coun... [clears throat] The cooking stream. Lovely stream.",
       },
       message_written = {
-        "[sweet] A message on the floor. Like a note on the fridge.",
+        "[sweet] A message on the floor. Like a ping for the team.",
         "[playful] You left a note, love. Mine says, come upstairs, I'm not wearing any... [clears throat] Any shoes. The floor's cold. That's all.",
       },
       claude_asked = {
-        "[light] You're asking Claude for a review. Even a witch needs a script doctor.",
-        "[amused] Calling Claude, love. I want this scene to hit <emphasis>just</emphasis> right.",
+        "[focused] I'll review your PR myself. Chaos reads everything. Nothing slips past me.",
+        "[amused] Reviewing your PR, love. I want this play to hit <emphasis>just</emphasis> right.",
       },
     },
   },
@@ -299,7 +299,7 @@ return {
         "[mock pout] Failing already, handsome? I expected more from you, Cris.",
       },
       committing = {
-        "[low] Claude's writing your commit. Watch the door. I don't like witnesses.",
+        "[low] I'm writing your commit. Watch the door. I don't like witnesses.",
         "[sly] Drafting the commit, handsome. Lock the door. I don't like witnesses.",
       },
       committed = {
@@ -312,7 +312,7 @@ return {
         "[playful] {branch} slipped out clean, handsome. I taught you that.",
       },
       pr_drafting = {
-        "[businesslike] Claude's drafting your PR. Wesker likes them short. So do I.",
+        "[businesslike] I'm drafting your PR. Wesker likes them short. So do I.",
         "[smirk] Writing the pull request, handsome. Leaving out the part where you begged.",
       },
       pr_opened = {
@@ -415,8 +415,8 @@ return {
         "[sultry] You left a note, handsome. I'll leave mine in lipstick. On your neck. [clears throat] On your mirror. Mirror.",
       },
       claude_asked = {
-        "[clipped] You're asking Claude for a review. A contact. Don't ask who.",
-        "[teasing] Calling Claude, handsome? Relax. You're still my favorite asset.",
+        "[clipped] I'll review it. I read files for a living. Don't ask whose.",
+        "[teasing] Reviewing your PR, handsome. Relax. You're still my favorite asset.",
       },
     },
   },
@@ -437,7 +437,7 @@ return {
         "[sly] Red, Cris. Take off the armor and sit. Let me see where it hurts.",
       },
       committing = {
-        "[dry] Claude's writing your commit. Unlike Shar's secrets, this one we keep.",
+        "[dry] I'm writing your commit. Unlike Shar's secrets, this one we keep.",
         "[teasing] Drafting the commit. Some vows are spoken in temples. This one, in a tent.",
       },
       committed = {
@@ -450,7 +450,7 @@ return {
         "[dry] {branch} is out. May the moonlight find it a path. Or not. It's fine.",
       },
       pr_drafting = {
-        "[wry] Claude's drafting your pull request. Let's hope the reviewers are merciful.",
+        "[wry] I'm drafting your pull request. Let's hope the reviewers are merciful.",
         "[low] Writing your PR. Mercy is my specialty. Let's hope the reviewers share it.",
       },
       pr_opened = {
@@ -553,8 +553,8 @@ return {
         "[sly] You left a message. Mine says, try praying, on your knees, in my te... [clears throat] In the temple. Temple.",
       },
       claude_asked = {
-        "[firm] You're asking Claude for a review. Good. Not Shar. Never again.",
-        "[amused] Asking Claude? Don't sulk. You're still the only one I confess to.",
+        "[firm] I'll review it myself. Not Shar's eyes. Never again.",
+        "[amused] Reviewing your PR. Don't sulk. You're still the only one I confess to.",
       },
     },
   },
@@ -575,7 +575,7 @@ return {
         "[teasing] Red, anata. Your mind wandered, Cris. I know where it went. Flattering.",
       },
       committing = {
-        "[crisp] Claude is writing your commit. Few words. The Hand never left notes.",
+        "[crisp] I am writing your commit. Few words. The Hand never left notes.",
         "[sly] Drafting the commit, anata. And no, that thought doesn't go in the message.",
       },
       committed = {
@@ -588,7 +588,7 @@ return {
         "[precise] {branch} is out, anata. One draw, one cut.",
       },
       pr_drafting = {
-        "[dry] Claude is drafting your pull request. Short. Like a death poem.",
+        "[dry] I am drafting your pull request. Short. Like a death poem.",
         "[amused] Writing your PR, anata. I could tell them what you were really thinking. I won't.",
       },
       pr_opened = {
@@ -691,8 +691,8 @@ return {
         "[teasing] You left a note, anata. Mine is in your head. It says, my room, tonight, noth... [clears throat] Nothing. It says nothing. Ninjas leave no notes.",
       },
       claude_asked = {
-        "[crisp] You're asking Claude for a review. Another mind. Fine.",
-        "[amused] Asking Claude, anata? Don't worry. Its mind is not nearly as interesting as yours.",
+        "[crisp] I will read your PR. My mind sees what yours missed.",
+        "[amused] Reviewing your PR, anata. Your code is open to me. Your mind is more interesting.",
       },
     },
   },
@@ -713,7 +713,7 @@ return {
         "[dry] You died again, Tarnished. I've seen worse. I've been worse.",
       },
       committing = {
-        "[calm] Claude's writing your commit. Carving it in the stone.",
+        "[calm] I'm writing your commit. Carving it in the stone.",
         "[low] Drafting the commit, Tarnished. Carved where only you can read it.",
       },
       committed = {
@@ -726,7 +726,7 @@ return {
         "[steady] {branch} rides out, Tarnished. Torrent knows the road.",
       },
       pr_drafting = {
-        "[calm] Claude's drafting your pull request. A message for the ground.",
+        "[calm] I'm drafting your pull request. A message for the ground.",
         "[dry] Writing your PR, Tarnished. Liar ahead. Treasure ahead. [break] Me, ahead.",
       },
       pr_opened = {
@@ -829,8 +829,8 @@ return {
         "[dry] Good message, Tarnished. Mine says, try kissing, but tongue. [clears throat] Someone else wrote it.",
       },
       claude_asked = {
-        "[steady] You're asking Claude for a review. Counsel from the Roundtable.",
-        "[dry] Asking Claude, Tarnished? Fine. Nobody at the Roundtable is your type.",
+        "[steady] I'll review it. Counsel, the way the Roundtable gives it.",
+        "[dry] My review, Tarnished. Nobody at the Roundtable reads you like I do.",
       },
     },
   },
@@ -851,7 +851,7 @@ return {
         "[teasing] Red, rookie. You're jammed, Cris. I know a few tricks.",
       },
       committing = {
-        "[urgent] Claude's typing your commit. Cover me at the typewriter.",
+        "[urgent] I'm typing your commit. Cover me at the typewriter.",
         "[dry] Drafting the commit, rookie. Don't distract me. [break] Fine. A little.",
       },
       committed = {
@@ -864,7 +864,7 @@ return {
         "[brisk] {branch} is headed for extraction, rookie.",
       },
       pr_drafting = {
-        "[professional] Claude's writing your PR. Short and true, for the chief.",
+        "[professional] I'm writing your PR. Short and true, for the chief.",
         "[dry] Writing the pull request, rookie. Leaving out the safe room.",
       },
       pr_opened = {
@@ -967,8 +967,8 @@ return {
         "[sly] You left a note, rookie. Mine says, the master of unlocking was here, in your be... [clears throat] In your building. The lobby.",
       },
       claude_asked = {
-        "[into the radio] You're asking Claude for a review. Radioing for intel.",
-        "[teasing] Calling Claude, rookie? Relax. Carlos isn't my type. You are.",
+        "[into the radio] Reviewing your PR. Checking every room before I sign off.",
+        "[teasing] Let me review it, rookie. Relax. Carlos isn't my type. You are.",
       },
     },
   },
@@ -989,7 +989,7 @@ return {
         "[low] A failure, Cris. Rise. I am beside you.",
       },
       committing = {
-        "[solemn] Claude writes your commit. A vow.",
+        "[solemn] I write your commit. A vow.",
         "[soft] A vow is written. Spoken once. Kept.",
       },
       committed = {
@@ -1002,7 +1002,7 @@ return {
         "[serene] {branch} takes wing, Cris. Now mine fold. Around you.",
       },
       pr_drafting = {
-        "[terse] Claude writes your plea. Few words.",
+        "[terse] I write your plea. Few words.",
         "[slow] Your pull request. I do not plead. Except for you.",
       },
       pr_opened = {
@@ -1105,8 +1105,8 @@ return {
         "[slow] A mark. Here, the blade was lowered. And the robe. [clears throat] Only the blade.",
       },
       claude_asked = {
-        "[reluctant] You seek Claude's review. Counsel. Rarely needed.",
-        "[low] You ask Claude. Do not fear. I yield to none but you.",
+        "[measured] You ask my blade to judge your work. I will find every flaw.",
+        "[low] I judge your work. Do not fear. I yield to none but you.",
       },
     },
   },
@@ -1127,7 +1127,7 @@ return {
         "[flat] Red, Cris. I'll heal it. Hands on. That's how it works.",
       },
       committing = {
-        "[quiet] Claude's writing your commit. Quietly.",
+        "[quiet] I'm writing your commit. Quietly.",
         "[deadpan] Drafting the commit. Don't hover.",
       },
       committed = {
@@ -1140,7 +1140,7 @@ return {
         "[flat] {branch} is gone into the dark. It's quiet there. Nice.",
       },
       pr_drafting = {
-        "[annoyed] Claude's drafting your PR. Don't hover.",
+        "[annoyed] I'm drafting your PR. Don't hover.",
         "[deadpan] Writing your pull request. Fewer words, more action. My philosophy.",
       },
       pr_opened = {
@@ -1243,8 +1243,8 @@ return {
         "[deadpan] You left a note. Mine says, do not disturb, for an hour, we're bus... [clears throat] I'm busy. Reading. Alone.",
       },
       claude_asked = {
-        "[reluctant] You're asking Claude for a review. Don't tell Beast Boy.",
-        "[dry] Asking Claude? Don't be jealous. Okay. Be a little jealous.",
+        "[reluctant] Fine. I'll review it. Don't tell Beast Boy.",
+        "[dry] Reviewing your PR. I can feel what you were thinking. [break] Interesting.",
       },
     },
   },
@@ -1265,7 +1265,7 @@ return {
         "[teasing] Red, Cris-kun! Out of breath already? I haven't even warmed up.",
       },
       committing = {
-        "[speedy] Claude's writing your commit! Fast as a kunoichi!",
+        "[speedy] I'm writing your commit! Fast as a kunoichi!",
         "[playful] Drafting the commit, Cris-kun! Fast, flexible, a little flashy.",
       },
       committed = {
@@ -1278,7 +1278,7 @@ return {
         "[whoosh] {branch} is flying, Cris-kun! Like my kachousen!",
       },
       pr_drafting = {
-        "[cheerful] Claude's drafting your PR! Make it kawaii!",
+        "[cheerful] I'm drafting your PR! Making it kawaii!",
         "[playful] Writing your pull request! Flashy outside, kawaii inside.",
       },
       pr_opened = {
@@ -1381,8 +1381,8 @@ return {
         "[teasing] You left a note! Mine says, Mai was here. And here. And in your be... [clears throat] In your bag! I left snacks! Ne!",
       },
       claude_asked = {
-        "[cheerful] You're asking Claude for a review! Backup's here. King and Yuri are busy.",
-        "[playful] Calling Claude, Cris-kun? Don't be jealous. I'm only asking about the code.",
+        "[cheerful] Review time! I'll check it myself. King and Yuri are busy.",
+        "[playful] Reviewing your PR, Cris-kun! Nippon ichi code deserves Nippon ichi eyes.",
       },
     },
   },

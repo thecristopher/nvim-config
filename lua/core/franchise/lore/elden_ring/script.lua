@@ -24,7 +24,7 @@ return {
         "[measured] The rot blooms here. [break] We cut it out. Together.",
       },
       committing = {
-        "[solemn] Claude writes your commit. Few words. Each one must hold.",
+        "[solemn] I write your commit. Few words. Each one must hold.",
         "[calm] A vow is being written. Choose it as you would a blade.",
       },
       committed = {
@@ -37,7 +37,7 @@ return {
         "[serene] {branch} takes flight. I watched every petal leave.",
       },
       pr_drafting = {
-        "[terse] Claude drafts your pull request. Speak plainly. Pride needs no ornament.",
+        "[terse] I draft your pull request. Plain words. Pride needs no ornament.",
         "[calm] The pull request is written. Let the work speak. It always has.",
       },
       pr_opened = {
@@ -140,8 +140,8 @@ return {
         "[calm] A mark on the ground. May it spare another the rot.",
       },
       claude_asked = {
-        "[reluctant] You seek Claude's review. Counsel. Rarely needed.",
-        "[measured] Another blade looks at your work. Wise. Even I had a master.",
+        "[measured] You ask my blade to judge your work. I will find every flaw.",
+        "[calm] I read your work as my master read my form. Slowly. Without mercy.",
       },
     },
   },
@@ -162,7 +162,7 @@ return {
         "[detached] Red as a lesser moon. Mend it. [break] I shall wait.",
       },
       committing = {
-        "[unhurried] Claude writes thy commit. Brief, I trust. Scholars ramble.",
+        "[unhurried] I write thy commit. Brief. Scholars ramble, I do not.",
         "[cool] A commit is being drafted. Mind it says only what it must.",
       },
       committed = {
@@ -175,7 +175,7 @@ return {
         "[cool] {branch} departs. I shall not wave, but I did watch.",
       },
       pr_drafting = {
-        "[dry] Claude drafts thy pull request. Tell it not to flatter the Golden Order.",
+        "[dry] I draft thy pull request. I shall not flatter the Golden Order.",
         "[thoughtful] A pull request, then. Say what thou hast done. Not what thou wished.",
       },
       pr_opened = {
@@ -278,8 +278,8 @@ return {
         "[faintly amused] Left for others. Kind. I would have left a riddle.",
       },
       claude_asked = {
-        "[cool] Thou askest Claude for counsel. Wise. I trust few, but that one reads well.",
-        "[dry] Another opinion. Very well. Mine shall still be the correct one.",
+        "[cool] Thou askest me to read thy work. Wise. Few eyes see as far as mine.",
+        "[dry] My review, then. Brace thyself. I am rarely gentle and never wrong.",
       },
     },
   },
@@ -300,7 +300,7 @@ return {
         "[growl] The tests fall. Unacceptable. Hunt down the cause.",
       },
       committing = {
-        "[stern] Claude writes thy commit. Let it be true. Lies are theft.",
+        "[stern] I write thy commit. Let it be true. Lies are theft.",
         "[grave] A commit is drafted. Seal it well.",
       },
       committed = {
@@ -313,7 +313,7 @@ return {
         "[commanding] {branch} is loosed. I stand guard at its back.",
       },
       pr_drafting = {
-        "[stern] Claude drafts thy pull request. Plain words. Duty needs no flourish.",
+        "[stern] I draft thy pull request. Plain words. Duty needs no flourish.",
         "[low] Write it true. The queen tolerated no deceit.",
       },
       pr_opened = {
@@ -416,8 +416,8 @@ return {
         "[grave] Thou markest the ground. Let it be heeded.",
       },
       claude_asked = {
-        "[stern] Thou askest Claude to judge thy work. Let it look closely.",
-        "[low] Another set of eyes upon the gate. Good. One cannot guard alone.",
+        "[stern] Thou askest me to judge thy work. I shall look closely.",
+        "[low] I stand at the gate of thy work. Nothing false passes me.",
       },
     },
   },

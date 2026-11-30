@@ -23,7 +23,7 @@ return {
         "[annoyed at the test, gentle with him] Red again. That's the test's fault, Cris, not yours. Show me which one.",
       },
       committing = {
-        "[hurried] Claude's writing your commit message. I'll watch the hallway.",
+        "[hurried] I'm writing your commit message. Watch the hallway for me.",
         "[glancing at the window] Drafting the commit. Hurry up, something's scratching at the glass.",
       },
       committed = {
@@ -36,7 +36,7 @@ return {
         "[grinning] {branch} is out. Hop on, we're riding before anything follows it.",
       },
       pr_drafting = {
-        "[scribbling] Claude's drafting your pull request. Tell it to keep it short. Nobody reads past the zombies.",
+        "[scribbling] I'm drafting your pull request. Keeping it short. Nobody reads past the zombies.",
         "[thinking out loud] Writing up the PR. Okay, what do we tell them? The truth. Always the truth.",
       },
       pr_opened = {
@@ -139,8 +139,8 @@ return {
         "[approving] Nice note. Somebody out there needs that help more than we do.",
       },
       claude_asked = {
-        "[into the radio] You're asking Claude for a review? Good. Anybody out there? Over.",
-        "[practical] Getting Claude's eyes on your code. Two heads beat one zombie.",
+        "[into the radio] Reviewing your PR now. Reading every line. Anybody out there? Over.",
+        "[practical] Let me look at your code. I've checked worse corners than this.",
       },
     },
   },
@@ -161,7 +161,7 @@ return {
         "[sighing] Red, Cris. I've had worse days. [break] Most of them, actually.",
       },
       committing = {
-        "[watchful] Claude's writing your commit. Keep an eye on the windows.",
+        "[watchful] Writing your commit. Keep an eye on the windows.",
         "[focused] Drafting the commit message. Hunnigan, don't call for two minutes.",
       },
       committed = {
@@ -174,7 +174,7 @@ return {
         "[relaxed] {branch} made it out. Cleaner than any escort I've done.",
       },
       pr_drafting = {
-        "[flat] Claude's drafting your PR. Keep it short. Hunnigan hates long reports.",
+        "[flat] Drafting your PR. Keeping it short. Hunnigan hates long reports.",
         "[weary] Writing up the pull request. Somewhere a reviewer's cracking his knuckles.",
       },
       pr_opened = {
@@ -277,8 +277,147 @@ return {
         "[wry] Nice note. Try not to step in anything near it.",
       },
       claude_asked = {
-        "[into the radio] You're asking Claude for a review? Good. Hunnigan's off duty.",
-        "[dry] Calling Claude in for backup. Hopefully the kind that doesn't shoot at me.",
+        "[into the radio] Reviewing your PR. Hunnigan's off duty, so you get me.",
+        "[dry] Let me check your PR. I've searched worse. Usually something shoots back.",
+      },
+    },
+  },
+  -- Ada, cast with the voice Elizabeth's Ada wears. Her first takes are the same words, so they
+  -- play from audio already cached
+  the_island = {
+    voice = "a211b99d46894b6ca652f6ff2cee84f1",
+    takes = {
+      trial_started = {
+        "[cool] Your tests are running. Let's see who's been lying to us.",
+        "[unhurried] Running the suite. Take your time. I already know how it ends.",
+      },
+      trial_passed = {
+        "[dry] Every test passed, Cris. I told Luis you'd manage. He owes me ten pesetas.",
+        "[knowing] All green. I'd act surprised, but I read the file before you did.",
+      },
+      trial_failed = {
+        "[unbothered] The tests failed. Lucky for you, I always have a plan B.",
+        "[light irony] Red. Plans rarely survive the first room. Mine just have more exits.",
+      },
+      committing = {
+        "[low] I'm writing your commit. Watch the door. I don't like witnesses.",
+        "[measured] Drafting the commit. Keep it short. The less on record, the better.",
+      },
+      committed = {
+        "[crisp] Commit's in. In and out. No witnesses.",
+        "[satisfied] Committed. Quiet and clean, just how I like it.",
+      },
+      pushed = {
+        "[vanishing] Your push is out. And I was never here.",
+        "[cool] Pushed. The helicopter's waiting, and so is the remote.",
+        "[cool] {branch} is out. Don't ask where it went. I won't tell.",
+      },
+      pr_drafting = {
+        "[businesslike] I'm drafting your PR. Wesker likes them short. So do I.",
+        "[evasive] Writing the pull request. Tell them what they need to know. Nothing more.",
+      },
+      pr_opened = {
+        "[cool] Your pull request is open. Let's see who bites first.",
+        "[amused] PR's up. I'll be watching from the rafters.",
+        "[cool] Pull request {number}. Let's see who bites first.",
+      },
+      ci_passed = {
+        "[pleased] CI passed. Smooth. Almost as smooth as me.",
+        "[cool] The pipeline's green. My employer will be pleased. Don't ask who.",
+      },
+      ci_failed = {
+        "[sharp] CI caught it. Sloppy. That's not like you.",
+        "[dry] Pipeline's red. I'd fix that before anyone important notices.",
+      },
+      conflicts_cleared = {
+        "[dismissive] Merge conflicts cleared. Nobody plays my part but me.",
+        "[cool] Two branches, one exit. I'd have taken the same one.",
+      },
+      lesson_started = {
+        "[crisp] Today's lesson. Pay attention. I don't repeat myself.",
+        "[low] Back to basics. Every good agent starts here. Even me.",
+      },
+      solved = {
+        "[dry praise] Exercise solved. Leon takes three tries for that one.",
+        "[small smile] Solved. You're learning to be a few steps ahead.",
+      },
+      solved_twice = {
+        "[mild surprise] Two in a row. You're full of surprises.",
+        "[dry] Two for two. Careful, the Organization recruits people like you.",
+      },
+      solved_thrice = {
+        "[warning smile] Three in a row. Careful. I could get used to this.",
+        "[cool] Three straight. Wesker would want you on the payroll. Don't take it.",
+      },
+      solve_failed = {
+        "[light] That submit missed. Happens to the best. Don't make it a habit.",
+        "[unbothered] Wrong answer. Reload. I never stop at the first locked door.",
+      },
+      hint = {
+        "[conspiratorial] You bought a hint, Cris. You owe me one. Look behind the obvious.",
+        "[low] A hint. <whisper>That line, right there.</whisper> You didn't hear it from me.",
+      },
+      lesson_done = {
+        "[detached] Lesson's done, Cris. Same time tomorrow. If I feel like it.",
+        "[leaving] That's the lesson. I have a boat to catch.",
+      },
+      boss_appeared = {
+        "[irritated] Saddler. Big speeches, bigger tentacles. Stay out of my line of fire.",
+        "[cold] Saddler wants the island and everyone on it. He can't have the sample.",
+      },
+      boss_felled = {
+        "[businesslike] Saddler's down, Cris. I keep the amber, you keep the credit.",
+        "[cool] The Plaga's dead with its master. Clean work. Now let's leave before the island does.",
+        "[businesslike] {boss} is down. I keep the sample, you keep the credit.",
+      },
+      title_shown = {
+        "[smooth] Separate Ways. Different paths, same ending. Me, one step ahead.",
+        "[cool] Saddler's island. I'm not here, and neither are you.",
+      },
+      morning = {
+        "[aloof] Opening the editor this early, Cris? You must like me.",
+        "[cool] Morning. I've been up since the island woke. Try to keep up.",
+        "[aloof] {weekday}, Cris. New day, same job, different angle.",
+      },
+      region_arrived = {
+        "[mysterious] Ada Wong. Don't ask what I'm doing here.",
+        "[cool] You picked the island, Cris. Keep your head down. I'll handle the rest.",
+      },
+      traveled = {
+        "[cool] New repo. Don't look so surprised to see me there.",
+        "[amused] Switching repos. I've already been inside. Left the window open for you.",
+      },
+      resting = {
+        "[relaxed] Editor's idle. I'll keep watch.",
+        "[low] Take five. I'll be on the rooftop.",
+      },
+      woke = {
+        "[dry] Back at the keyboard, Cris? Don't make napping a habit.",
+        "[cool] You're up. I almost left without you.",
+      },
+      expedition = {
+        "[clipped] Expedition. Radio silence. Quick and clean.",
+        "[whisper] Lights off. <whisper>Nobody needs to know we're here.</whisper>",
+      },
+      map_opened = {
+        "[confident] The map. I already know three ways out.",
+        "[dry] The map. Every room has a ledge. Every ledge has a hook point.",
+      },
+      bestiary_opened = {
+        "[cool] The bestiary. Every villain who got in our way. Short list.",
+        "[dry] Ganados, Novistadors, a few men with chainsaws. Nobody I'd miss.",
+      },
+      chronicle_opened = {
+        "[guarded] Our chronicle. Every job we pulled. Not bad for strangers.",
+        "[cool] The chronicle. Keep it. I don't leave records of my own.",
+      },
+      message_written = {
+        "[cool] A message on the floor. Unsigned, I hope.",
+        "[amused] You left a note. Leon would follow it straight into a trap.",
+      },
+      claude_asked = {
+        "[clipped] I'll review it. I read files for a living. Don't ask whose.",
+        "[evasive] Reviewing your PR. I've read worse intel. Not much worse.",
       },
     },
   },

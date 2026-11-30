@@ -50,8 +50,8 @@ on screen (`speak`), except a written line arriving while a voice speaks, which 
 end (`write`). A written line stays `reading_ms` (`READ_MS_PER_CHAR`, never under `SHOWN_MIN_MS`), and `dialogue_place` in its actions sizes it
 (`DIALOGUE_SHARE` of the editor at most, `DIALOGUE_MIN_WIDTH` at least, `DIALOGUE_GAP` rows above
 the statusline). Commit and PR drafting, the commit landing and a new PR speak there too, and their
-progress notification keeps only its own words. Malenia, Ranni, Maliketh, Claire, Leon and every one of Elizabeth's roles speak through the
-studio (Triss borrows Shadowheart's voice, Elden Ring's Malenia shares the one Elizabeth's wears), their audio lives out of the repo.
+progress notification keeps only its own words. Malenia, Ranni, Maliketh, Claire, Leon, Ada and every one of Elizabeth's roles speak through the
+studio (Triss borrows Shadowheart's voice, Elden Ring's Malenia and Resident Evil's Ada share the ones Elizabeth's wear), their audio lives out of the repo.
 
 ## Studio
 

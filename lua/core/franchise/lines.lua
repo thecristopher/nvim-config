@@ -35,9 +35,9 @@ return {
 
   -- drafting a commit with Claude
   ["commit.title"] = "Commit",
-  ["commit.drafting"] = "Drafting commit message with Claude…",
+  ["commit.drafting"] = "Drafting commit message…",
   ["commit.ready"] = "Draft ready",
-  ["commit.failed"] = "Claude could not draft the commit",
+  ["commit.failed"] = "Could not draft the commit",
   ["commit.window"] = "Commit Message",
   ["commit.done"] = "Committed: {subject}",
   ["commit.nothing"] = "Nothing to commit.",
@@ -51,9 +51,9 @@ return {
   ["pr.diff"] = "Reading the diff…",
   ["pr.github"] = "Asking GitHub for an open PR…",
   ["pr.context"] = "Diff context ready",
-  ["pr.drafting"] = "Drafting PR description with Claude…",
+  ["pr.drafting"] = "Drafting PR description…",
   ["pr.ready"] = "Draft ready",
-  ["pr.failed"] = "Claude could not draft the PR",
+  ["pr.failed"] = "Could not draft the PR",
   ["pr.pushing"] = "Pushing '{branch}' to origin…",
   ["pr.talking"] = "Talking to GitHub…",
   ["pr.creating"] = "Creating PR on GitHub…",
@@ -69,7 +69,7 @@ return {
   ["review.looking"] = "Looking for open PRs…",
   ["review.fetching"] = "Fetching PR #{number}…",
   ["review.diff"] = "Fetching the diff of PR #{number}…",
-  ["review.reading"] = "Claude is reading PR #{number}…",
+  ["review.reading"] = "Reading PR #{number}…",
   ["review.done"] = "PR #{number} analyzed",
 
   -- running the test suite
