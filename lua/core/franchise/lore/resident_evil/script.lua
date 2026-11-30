@@ -241,7 +241,7 @@ return {
         "[casual] {weekday}, Cris. Coffee's bad, the radar's quiet. Let's work.",
       },
       region_arrived = {
-        "[sheepish] You picked the R.P.D., Cris. First day on the job, and I'm still late.",
+        "[wry] You picked the R.P.D., Cris. Back where my first day went sideways.",
         "[professional] Kennedy, reporting. I'm with you today, Cris. Nobody gets left behind.",
       },
       traveled = {

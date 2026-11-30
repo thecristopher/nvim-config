@@ -87,10 +87,10 @@ return {
       },
       boss_appeared = {
         "[cold] A foe stands before us. I am Malenia. Let it remember the name.",
-        "[fierce, quiet] It lingers too long. <slow>Let the rot take it.</slow>",
+        "[fierce, quiet] A new path, and a foe guards its root. <slow>Let the rot take it.</slow>",
       },
       boss_felled = {
-        "[solemn] The foe falls. You fought as I would. Perhaps better.",
+        "[solemn] The foe falls. You fought as I would. Few ever have.",
         "[soft] It is over. Stay. Let the petals settle.",
         "[solemn] {boss} falls. Not one wasted motion. [break] I am proud.",
       },

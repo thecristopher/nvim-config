@@ -300,7 +300,7 @@ return {
       },
       committing = {
         "[low] I'm writing your commit. Watch the door. I don't like witnesses.",
-        "[sly] Drafting the commit, handsome. Lock the door. I don't like witnesses.",
+        "[sly] Drafting the commit, handsome. Hold still. I like my signatures clean.",
       },
       committed = {
         "[crisp] Commit's in. In and out. No witnesses.",
@@ -317,7 +317,7 @@ return {
       },
       pr_opened = {
         "[cool] Your pull request is open. Let's see who bites first.",
-        "[sultry] PR's open, handsome. Let's see who bites first.",
+        "[sultry] PR's open, handsome. Let them stare. I already know how it ends.",
         "[cool] Pull request {number}. Let's see who bites first.",
       },
       ci_passed = {
@@ -1331,7 +1331,7 @@ return {
         "[fiery] Geese is looking at you, Cris-kun? Mou! He gets through my fans first.",
       },
       boss_felled = {
-        "[victorious] Geese is down, Cris! Every heart healed! Yatta!",
+        "[victorious] Geese is down, Cris! Every heart mended! Yatta!",
         "[giddy] Boss is down! Whew, I'm all sweaty. You don't mind, right?",
         "[victorious] {boss} is down! Yatta, Cris-kun!",
       },

@@ -36,9 +36,9 @@ return {
       "{boss} won't bother us again. Nobody gets left behind, not you.",
     },
     committed = {
-      "Committed. One less thing to worry about.",
-      "Saved on {branch}. Okay, what's next?",
-      "Locked in. Good call.",
+      "Committed. One less thing chasing us.",
+      "Saved on {branch}. Didn't even need an ink ribbon.",
+      "Locked in, partner. Okay, I'm officially impressed.",
     },
     pr_opened = {
       "PR #{number} is up. Let's see if anyone actually reads it.",
@@ -70,7 +70,7 @@ return {
     trial_passed = {
       "All green. Guess the tests finally learned some manners.",
       "Clean sweep. Hunnigan's gonna think I made that up.",
-      "Every test's standing. Not bad for a rookie's first night.",
+      "Every test's standing. Took me a whole night in this precinct to learn that.",
     },
     trial_failed = {
       "Red. Figures. Anyone else want to take a shot at us?",
@@ -95,11 +95,11 @@ return {
     boss_felled = {
       "{boss} is down. Next time, knock.",
       "So much for {boss}. Should've stayed in bed.",
-      "{boss}'s done. That one's going in the report.",
+      "{boss}'s done. Should've read the warning signs.",
     },
     committed = {
       "Committed. Rookie mistake to wait any longer.",
-      "Saved on {branch}. Not bad for a first day.",
+      "Saved on {branch}. Better than my first day here.",
       "Locked in. That one goes in the report.",
     },
     pr_opened = {
@@ -120,7 +120,7 @@ return {
     conflicts_cleared = {
       "Conflicts cleared. That's one way to clean up a precinct.",
       "Merge is clean. Nobody got bit.",
-      "No more conflicts. I'll write it up in the report.",
+      "No more conflicts. Nobody had to parry anything.",
     },
     woke = {
       "Back on your feet? Good, the night shift is brutal.",

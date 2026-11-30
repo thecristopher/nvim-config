@@ -26,7 +26,7 @@ return {
     },
     pushed = {
       "{branch} is through the timestream. Let it fly.",
-      "Pushed {branch}. Quiet, confident. Very you.",
+      "Pushed {branch}. Steady, all the way through. You never rush the good parts.",
       "{branch} is on the payload. I'll escort it all the way.",
     },
     boss_felled = {
@@ -96,10 +96,10 @@ return {
     boss_felled = {
       "{boss} is down. You owe me nothing. This time.",
       "{boss} never saw us coming.",
-      "That's {boss} handled. Try to keep up, partner.",
+      "That's {boss} handled. Try to keep up, handsome.",
     },
     committed = {
-      "Committed. Don't ask how I knew you would.",
+      "Committed. I do like a man who finishes what he starts.",
       "Saved on {branch}. Clean, like we planned.",
       "Locked in. You owe me a drink.",
     },
@@ -124,7 +124,7 @@ return {
       "No conflicts left. Smooth exit.",
     },
     woke = {
-      "Up already? I was enjoying the view.",
+      "Back so soon? I almost missed you. Almost.",
       "Rested? Good. I need you sharp.",
       "Up already? I was enjoying the view of your... Ahem. The skyline.",
     },
@@ -164,7 +164,7 @@ return {
     },
     committed = {
       "Committed. Under Selûne's light, no less.",
-      "Saved on {branch}. I suppose that deserves a small blessing.",
+      "Saved on {branch}. You took your time with it. I appreciate a man who takes his time.",
       "Locked in. One less curse to lift.",
     },
     pr_opened = {
@@ -249,7 +249,7 @@ return {
     conflicts_cleared = {
       "Conflicts cut away. Clean edge.",
       "Merge resolved. Two blades, one edge.",
-      "No conflicts left. Perfect form.",
+      "No conflicts left. Your hands never shook once. I noticed, anata.",
     },
     woke = {
       "A rested mind cuts cleaner. Yoshi.",
@@ -281,7 +281,7 @@ return {
     },
     pushed = {
       "{branch} through the Stepping Disc. Don't wave, it's already gone.",
-      "Pushed {branch}. One cut. That's all it ever takes.",
+      "Pushed {branch}. Firm, quick, no hesitation. Save some of that for later, malysh.",
       "{branch} is out of Limbo. You, malysh, stay right where I put you.",
     },
     boss_felled = {
@@ -336,7 +336,7 @@ return {
     ci_passed = {
       "{branch} cleared CI. A grace lit.",
       "CI passed {branch}. The road is clear.",
-      "{branch} is green. Rest before the next stretch.",
+      "{branch} is green. Rest now. You'll need your strength tonight.",
     },
     ci_failed = {
       "{branch} failed CI. A trap. Nothing more.",
@@ -420,12 +420,12 @@ return {
     committed = {
       "Committed. Clean and quick.",
       "Saved on {branch}. We're doing fine.",
-      "Locked in. Next.",
+      "Locked in. Good hands, rookie. I'll remember that.",
     },
     pr_opened = {
       "PR #{number}. Let's see if it survives the review.",
       "#{number} is out. I've got your back.",
-      "PR #{number}. Debrief's in my room, uniform of... Ahem. Good work, partner.",
+      "PR #{number}. Debrief's in my room, uniform of... Ahem. Good work, rookie.",
     },
     region_arrived = {
       "Jill Valentine. Raccoon City again, and you're with me.",
@@ -489,7 +489,7 @@ return {
     pr_opened = {
       "PR #{number}. Let them face it, as I face every foe.",
       "#{number} goes forth. I await the verdict with you.",
-      "PR #{number}. Graceful, like the dance.",
+      "PR #{number}. You led well. Next time, I lead.",
     },
     region_arrived = {
       "Malenia today. The Haligtree, and you beside me.",
@@ -516,7 +516,7 @@ return {
     trial_passed = {
       "All green. Fine. That was good.",
       "Every test passed. I'm not smiling. Much.",
-      "Clean run. Stay. It's quiet. I like quiet with you.",
+      "Clean run. A lightbulb just exploded. That's a compliment.",
       "Clean run. Stay. Lose the shi... Ahem. It's quiet. I like quiet with you.",
     },
     trial_failed = {
@@ -553,7 +553,7 @@ return {
     pr_opened = {
       "PR #{number}. I'll pretend I'm not nervous for you.",
       "#{number}. The reviewers' emotions are... loud.",
-      "PR #{number}. Good. Really.",
+      "PR #{number}. You were gentle with it. I like gentle.",
     },
     region_arrived = {
       "Raven. Azarath is calm today. Let's keep it that way.",
@@ -602,7 +602,7 @@ return {
     pushed = {
       "{branch} is out! Like my kachousen!",
       "Pushed {branch}. Nice form, Cris-kun!",
-      "{branch} left the dojo. Go get them!",
+      "{branch} is out! Such stamina, Cris-kun. Round two later, ne?",
     },
     boss_felled = {
       "{boss} is down! Did you see my fan?",

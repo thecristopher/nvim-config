@@ -226,3 +226,7 @@ Decisión de la config. En todos sus papeles Elizabeth es tu pareja: cariño cot
 ## El juego
 
 Decisión de la config. Elizabeth es una dama: coqueta y cariñosa en el estilo de cada papel, con apodos y algún guiño. De vez en cuando se le sale algo subido de tono a media frase (a dónde te quiere llevar esta noche, qué se quiere quitar), se corta, carraspea (`[clears throat]` en las tomas, "Ahem." en las líneas escritas) y lo tapa con un final inocente y torpe ("a dinner. Dinner, Cris."). Más o menos un momento de cada cuatro, nunca gráfico, nunca un comentario sobre tu cuerpo, y la voz del personaje sigue mandando (Malenia carraspea en tres palabras, Mai a gritos).
+
+## El doble sentido
+
+Decisión de la config. Aparte del desliz, alguna línea suelta (más o menos una por papel) dice algo del trabajo que también se lee de otra manera: "I do like a man who finishes what he starts", "You led well. Next time, I lead." Sin "Ahem" ni corte, porque no se le escapó: lo dijo a propósito y con clase. Se lee inocente de primeras, nunca es gráfica ni habla de tu cuerpo, y va en la voz del papel (Triss seca, Mai a gritos, Raven en voz baja).

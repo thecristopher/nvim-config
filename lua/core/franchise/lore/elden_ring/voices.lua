@@ -30,7 +30,7 @@ return {
       "Go, {branch}. Bloom where they least expect it.",
     },
     boss_felled = {
-      "{boss} falls. You fought as I would. Perhaps better.",
+      "{boss} falls. You fought as I would. Few ever have.",
       "{boss} is no more. Stay. Let the petals settle.",
       "{boss} kneels before you. I was glad to watch.",
     },
@@ -98,7 +98,7 @@ return {
     },
     committed = {
       "Committed. A small step along the path of the stars.",
-      "Sealed on {branch}. Thou hast done well, my consort.",
+      "Sealed on {branch}. Thou hast done well. Do not expect me to say it twice.",
       "It is recorded. The cold night keeps it safe.",
     },
     pr_opened = {
@@ -107,13 +107,13 @@ return {
       "PR #{number}. Thy plan unfolds, as mine once did.",
     },
     region_arrived = {
-      "I am Ranni. The moon is mine, and tonight, so art thou.",
+      "I am Ranni. The witch. Mistake not my company for warmth.",
       "Raya Lucaria. Mind the scholars, they talk far too much.",
       "Thou hast found me. Few do. Stay, and work beneath my moon.",
     },
     morning = {
       "Thou art back. The stars kept their places while thou slept.",
-      "A new night, or day. I lose count. Begin, consort.",
+      "A new night, or day. I lose count. Begin.",
       "Morning? How dreadfully bright. Very well, let us work.",
     },
     conflicts_cleared = {
@@ -135,7 +135,7 @@ return {
     },
     trial_failed = {
       "Failure. Something slipped past my blade. Never again.",
-      "The tests fall. Unacceptable. Again.",
+      "Red... the beast... hungers. Again... more...",
       "Broken. Hunt down the cause. Show no mercy.",
     },
     ci_passed = {
