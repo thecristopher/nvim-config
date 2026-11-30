@@ -429,7 +429,7 @@ return {
         "[sardonic] Running the tests. If something breaks, I'll heal it. Grudgingly.",
       },
       trial_passed = {
-        "[grudging] Every test passed, Cris. Fine. I'm impressed. Don't let it go to your head.",
+        "[grudging] Every test passed, Cris. I'll admit it. Once. Don't let it go to your head.",
         "[warm, low] All green. Selûne smiles on you. I might too, later, without the ro... [clears throat] Without the sarcasm. I meant sarcasm.",
       },
       trial_failed = {
@@ -483,7 +483,7 @@ return {
         "[amused] Two. Careful. I reward devotion.",
       },
       solved_thrice = {
-        "[exasperated smile] Three in a row. Fine. I'm impressed. Happy now?",
+        "[exasperated smile] Three in a row. Fine. You win. Happy now?",
         "[low] Three, Cris. You've earned a blessing. Kneel. [break] Not like that. [clears throat] Like a cleric. Head down. Honestly.",
       },
       solve_failed = {

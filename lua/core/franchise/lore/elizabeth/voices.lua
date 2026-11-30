@@ -145,7 +145,7 @@ return {
     ci_passed = {
       "CI blessed {branch}. Moonlight suits it.",
       "{branch} passed. I'll admit it, I'm proud of you.",
-      "All clear on {branch}. Come, the night is ours.",
+      "All clear on {branch}. Sit with me. I'll even drop the sarcasm. Briefly.",
     },
     ci_failed = {
       "{branch} fell in CI. Up you get, I'm not carrying you.",
@@ -158,9 +158,9 @@ return {
       "{branch} is gone. No turning back now, and I don't want to.",
     },
     boss_felled = {
-      "{boss} is down. And we're still standing. Together.",
+      "{boss} is down. And you're bleeding, naturally. Hold still.",
       "That was {boss}. The dark lost again.",
-      "{boss} is finished. Let's find a quiet spot under the moon.",
+      "{boss} is finished. My hand stopped aching long ago. You had something to do with that.",
     },
     committed = {
       "Committed. Under Selûne's light, no less.",
@@ -170,21 +170,21 @@ return {
     pr_opened = {
       "PR #{number}. May the reviewers be kinder than most clerics.",
       "#{number} is out. I'll pray for it. Quietly.",
-      "PR #{number}. Fine, I'm impressed. Don't tell anyone.",
+      "PR #{number}. It's good. I'll deny ever saying that.",
     },
     region_arrived = {
       "Moonrise Towers. Not my favorite place, but you're here, so.",
       "Shadowheart, cleric of Selûne. I'll heal whatever you break.",
-      "Under the moon again. Stay close.",
+      "Only you get to call me Jenevelle. Don't make me regret it.",
     },
     morning = {
-      "Morning. The moon is gone, but I'm still here.",
-      "You're back. I saved you a seat by the fire.",
+      "Morning. The moon's gone and I'm still here. Lucky you, I suppose.",
+      "You're back. I saved you a seat by the fire. Astarion tried to take it. He lost.",
       "A new day. Try not to get cursed before lunch.",
     },
     conflicts_cleared = {
       "Conflicts gone. A curse lifted, if you ask me.",
-      "The merge is clean. Selûne approves. So do I.",
+      "The merge is clean. I'd give you a night orchid, but you'd ask what it means.",
       "No more conflicts. Tangled like us in the bedr... Ahem. Healing complete.",
     },
     woke = {
