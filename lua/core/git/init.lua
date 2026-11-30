@@ -205,6 +205,7 @@ function M.push()
     sound("pushed")
     require("core.voice").say("pushed", { branch = branch })
     require("core.ci").soon()
+    require("core.branch_fight").check(root)
     -- a push can outdate threads or answer them, GitHub needs a moment to catch up
     require("core.threads").refresh(root, 8000)
   end, task)

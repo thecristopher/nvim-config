@@ -30,7 +30,7 @@ return {
   coach = {
     training = "Training Room",
     lessons = "Lesson Files",
-    -- the last 2 levels of a path, staged as a boss fight
+    -- the final level of a path, staged as a boss fight
     onsite = "Final Exam",
     -- the concepts fought so far, as a map of rooms
     concepts = "Upgrades",

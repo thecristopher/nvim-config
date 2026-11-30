@@ -1,7 +1,7 @@
--- A boss health bar for buffers that stay full of errors. The region's boss shows up after the
--- errors linger, every fix lands as a hit with a gold chip of damage, and the last fix fells it.
--- Worlds where the boss is a stalker draw a hall instead, with the boss walking toward you, and
--- worlds where it steals the scene draw a row of broken hearts that every fix mends.
+-- A boss health bar for the fights other modules stage: a new branch, merge conflicts, the last
+-- level of a drill. Every step they count lands as a hit with a gold chip of damage, and the last
+-- one fells the boss. Worlds where the boss is a stalker draw a hall instead, with the boss walking
+-- toward you, and worlds where it steals the scene draw a row of broken hearts that every hit mends.
 local actions = require("core.boss.actions")
 local motion = require("core.motion")
 
@@ -9,7 +9,7 @@ local M = {}
 
 local ns = vim.api.nvim_create_namespace("eldentree_boss")
 local fights = {}
--- fights other modules stage on a buffer, counted by them instead of by the diagnostics
+-- what each buffer's fight was staged with, the count belongs to the module that staged it
 local stages = {}
 local view
 local animation
@@ -60,11 +60,6 @@ end
 
 local function enabled()
   return vim.g.eldentree_boss ~= false
-end
-
-local function error_count(buf)
-  return vim.diagnostic.count(buf, { severity = vim.diagnostic.severity.ERROR })[vim.diagnostic.severity.ERROR]
-    or 0
 end
 
 -- with motion stilled every animation is already over, so the bar shows its final state
@@ -161,7 +156,7 @@ end
 
 local HEART_GROUPS = { broken = "EldenBossBroken", mended = "EldenBossMended" }
 
--- the hearts mended by the last fixes, scaled when one heart stands for several errors
+-- the hearts mended by the last hits, scaled when one heart stands for several
 local function fresh_hearts(fight, hearts, glow)
   if glow <= 0 then
     return 0
@@ -171,7 +166,7 @@ end
 
 local function heart_line(fight, width)
   local moment = now()
-  local hearts = actions.hearts(fight.errors, fight.peak, width)
+  local hearts = actions.hearts(fight.left, fight.peak, width)
   local glow = actions.mend_glow(fight.hit_at and moment - fight.hit_at or nil)
   local shown = actions.hearts_shown(hearts.total, moment - fight.entered_at)
   local row = actions.heart_row(hearts, fresh_hearts(fight, hearts, glow), shown)
@@ -216,7 +211,7 @@ end
 
 -- the stalker keeps walking between fixes, so the hall redraws on its own while the hunt is on
 local function render_stalker(fight)
-  local closeness = actions.closeness(fight.errors, fight.peak, now() - fight.entered_at)
+  local closeness = actions.closeness(fight.left, fight.peak, now() - fight.entered_at)
   local line, marks = hall_line(actions.hall(view.width, closeness))
   paint(actions.stalker_header(fight.name, closeness, view.width), #fight.name, line, marks)
   if hunt and hunt:running() then
@@ -269,96 +264,81 @@ local function animate(fight, duration, on_done)
   })
 end
 
+-- the voice belongs to whoever staged the fight, like btb's coach, so the boss only brings the banner
 local function felled(buf, fight)
   fights[buf] = nil
   local stage = stages[buf]
   stages[buf] = nil
   hide()
-  if stage and stage.banner == false then
+  if not stage or stage.banner == false then
     return
   end
-  require("core.banner").show(stage and stage.banner or "felled", { subtitle = fight.name })
-  -- staged fights belong to whoever staged them, like btb's coach
-  if not stage then
-    require("core.voice").say("boss_felled", { boss = fight.name })
-  end
+  require("core.banner").show(stage.banner or "felled", { subtitle = fight.name })
 end
 
--- past the first cycle the region's boss comes back carrying it, like a second journey
-local function cycled(name)
-  local ok, label = pcall(function()
-    return require("core.feats").cycle_label()
-  end)
-  return (ok and label) and ("%s, %s"):format(name, label) or name
+-- a fleeting fight walks off once its hit settles, and comes back at the next one
+local function leave_later(buf, fight)
+  vim.defer_fn(function()
+    if fights[buf] == fight then
+      M.stage(buf, nil)
+    end
+  end, actions.LINGER_MS)
 end
 
 local function engage(fight, stage)
   fight.engaged = true
-  fight.peak = math.max(fight.errors, stage and stage.peak or 0)
-  fight.health = actions.health(fight.errors, fight.peak)
+  fight.peak = math.max(fight.left, stage.peak or 0)
+  fight.health = actions.health(fight.left, fight.peak)
   fight.entered_at = vim.uv.now()
-  fight.name = stage and stage.name
-    or cycled(actions.boss_for(require("core.themes").current().name))
-  require("core.sound").play("boss")
-  -- staged fights belong to whoever staged them, like btb's coach
-  if not stage then
-    require("core.voice").say("boss_appeared")
+  fight.name = stage.name
+  -- a fleeting fight coming back for its next hit is already known, only its first entrance roars
+  if not stage.quiet then
+    require("core.sound").play("boss")
   end
   animate(fight, actions.ENTRANCE_MS)
 end
 
--- a fix is a hit: the health drops at once and the gold chip drains behind it
-local function hit(buf, fight, errors)
-  local landed = fight.errors - errors
+-- every step counted is a hit: the health drops at once and the gold chip drains behind it
+local function hit(buf, fight, left)
+  local landed = fight.left - left
   local fresh = fight.hit_at and vim.uv.now() - fight.hit_at < actions.hit_duration()
   fight.chip_from = fresh
       and actions.chip_at(fight.chip_from, fight.health, vim.uv.now() - fight.hit_at)
     or fight.health
   fight.damage = (fresh and fight.damage or 0) + landed
   fight.hit_at = vim.uv.now()
-  fight.errors = errors
-  fight.health = actions.health(errors, fight.peak)
-  local on_done = errors == 0 and function()
-    felled(buf, fight)
-  end or nil
+  fight.left = left
+  fight.health = actions.health(left, fight.peak)
+  local on_done
+  if left == 0 then
+    on_done = function()
+      felled(buf, fight)
+    end
+  elseif stages[buf] and stages[buf].fleeting then
+    on_done = function()
+      leave_later(buf, fight)
+    end
+  end
   animate(fight, actions.hit_duration(), on_done)
 end
 
--- new errors heal the boss, and a worse moment than before raises its full health
-local function heal(fight, errors)
-  fight.errors = errors
-  fight.peak = math.max(fight.peak, errors)
-  fight.health = actions.health(errors, fight.peak)
+-- a count that climbs heals the boss, and a worse moment than before raises its full health
+local function heal(fight, left)
+  fight.left = left
+  fight.peak = math.max(fight.peak, left)
+  fight.health = actions.health(left, fight.peak)
   fight.hit_at = nil
   render(fight)
 end
 
-local function update_engaged(buf, fight, errors)
-  if errors < fight.errors then
-    return hit(buf, fight, errors)
+local function update_engaged(buf, fight, left)
+  if left < fight.left then
+    return hit(buf, fight, left)
   end
-  if errors > fight.errors then
-    return heal(fight, errors)
+  if left > fight.left then
+    return heal(fight, left)
   end
   render(fight)
-end
-
-local function watch_for_fight(buf, errors)
-  local fight = fights[buf] or { since = vim.uv.now() }
-  fight.errors = errors
-  fights[buf] = fight
-  if actions.should_engage({ errors = errors, since = fight.since, now = vim.uv.now() }) then
-    return engage(fight)
-  end
-  if fight.pending then
-    return
-  end
-  -- check again once the errors have lingered long enough to count, one timer per fight
-  fight.pending = true
-  vim.defer_fn(function()
-    fight.pending = false
-    M.refresh()
-  end, actions.ENGAGE_AFTER_MS)
 end
 
 -- a staged fight starts at once, its module already decided it is worth one
@@ -373,38 +353,24 @@ local function refresh_stage(buf, stage)
     stages[buf] = nil
     return
   end
-  fight = { errors = stage.count }
+  fight = { left = stage.count }
   fights[buf] = fight
   engage(fight, stage)
 end
 
---- Reconciles the bar with the current buffer's errors: starts, updates, hides or ends the fight.
+--- Reconciles the bar with the fight staged on the current buffer: starts, updates, hides or ends it.
 function M.refresh()
   local buf = vim.api.nvim_get_current_buf()
-  if not enabled() or vim.bo[buf].buftype ~= "" then
+  if not enabled() or vim.bo[buf].buftype ~= "" or not stages[buf] then
     return hide()
   end
-  if stages[buf] then
-    return refresh_stage(buf, stages[buf])
-  end
-
-  local errors, fight = error_count(buf), fights[buf]
-  if fight and fight.engaged then
-    return update_engaged(buf, fight, errors)
-  end
-
-  hide()
-  if errors < actions.THRESHOLD then
-    fights[buf] = nil
-    return
-  end
-  watch_for_fight(buf, errors)
+  refresh_stage(buf, stages[buf])
 end
 
 --- Stages a fight on a buffer that another module counts: every count that drops lands a hit, and
---- reaching zero fells the boss. Errors in that buffer stop counting until the stage ends.
+--- reaching zero fells the boss.
 ---@param buf integer
----@param stage { name: string, count: integer, peak?: integer, banner?: string|false }|nil nil ends it quietly
+---@param stage { name: string, count: integer, peak?: integer, banner?: string|false, quiet?: boolean, fleeting?: boolean }|nil nil ends it quietly
 function M.stage(buf, stage)
   if not stage then
     if stages[buf] then
@@ -419,6 +385,44 @@ function M.stage(buf, stage)
   if buf == vim.api.nvim_get_current_buf() then
     M.refresh()
   end
+end
+
+--- Plays one moment of a fight that lives outside any buffer, like a branch's: the boss walks on
+--- at `from`, takes a hit down to `to`, and walks off again unless that hit fells it.
+---@param buf integer the buffer to show it over
+---@param moment { name: string, from: integer, to: integer, peak: integer, banner?: string|false }
+function M.moment(buf, moment)
+  local stage = {
+    name = moment.name,
+    count = moment.from,
+    peak = moment.peak,
+    banner = moment.banner,
+    quiet = moment.from < moment.peak,
+    fleeting = true,
+  }
+  M.stage(buf, stage)
+  if not M.engaged(buf) then
+    return
+  end
+  if moment.to >= moment.from then
+    return leave_later(buf, fights[buf])
+  end
+  vim.defer_fn(function()
+    if stages[buf] == stage then
+      stage.count = moment.to
+      M.stage(buf, stage)
+    end
+  end, actions.ENTRANCE_MS)
+end
+
+--- Returns the boss guarding today's region, carrying the cycle past the first year like a second journey.
+---@return string
+function M.region_boss()
+  local name = actions.boss_for(require("core.themes").current().name)
+  local ok, label = pcall(function()
+    return require("core.feats").cycle_label()
+  end)
+  return (ok and label) and ("%s, %s"):format(name, label) or name
 end
 
 --- Tells whether a boss is fighting in a buffer, so other celebrations can step aside.
@@ -452,7 +456,7 @@ function M.setup()
   define_highlights()
   local group = vim.api.nvim_create_augroup("eldentree_boss", { clear = true })
   vim.api.nvim_create_autocmd("ColorScheme", { group = group, callback = define_highlights })
-  vim.api.nvim_create_autocmd({ "DiagnosticChanged", "BufEnter" }, {
+  vim.api.nvim_create_autocmd("BufEnter", {
     group = group,
     callback = function()
       vim.schedule(M.refresh)

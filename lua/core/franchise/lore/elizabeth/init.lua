@@ -22,7 +22,7 @@ return {
   -- which version of each mechanic this world plays
   mechanics = {
     travel = "curtain", -- velvet drapes close on one stage and part on the next
-    boss = "scene", -- the villain steals the scene, every fix mends one of her broken hearts
+    boss = "scene", -- the villain steals the scene, every hit mends one of her broken hearts
     status = "heartbeat", -- a heart that beats calm and races with the errors
     rest = "golden_hour", -- the afternoon sun through the blinds, like in her photos
     ranking = true, -- every run is a take, and every take gets its review

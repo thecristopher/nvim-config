@@ -305,8 +305,8 @@ function M.concepts()
   with_status(show_concepts)
 end
 
--- an onsite run stages the region's boss on the solution, one hit per test that starts passing.
--- The pass itself is celebrated by BtbResult, so the boss falls without a banner of its own
+-- a run on the final level of a path stages the region's boss on the solution, one hit per test
+-- that starts passing. The pass itself is celebrated by BtbResult, so the boss falls quietly
 local function stage_onsite(fight)
   local lore = require("core.franchise").current()
   local boss = require("core.boss.actions").boss_for(require("core.themes").current().name)

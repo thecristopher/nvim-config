@@ -380,7 +380,7 @@ describe("writer", function()
       fresh = {},
     })
     assert.truthy(prompt:find("Malenia (Elphael)", 1, true))
-    assert.truthy(prompt:find("he fixed every error and the boss fell", 1, true))
+    assert.truthy(prompt:find("he opened the PR of his branch and its boss fell", 1, true))
     assert.truthy(prompt:find("{boss}", 1, true))
     assert.truthy(prompt:find("Already said: Radahn falls.", 1, true))
   end)
