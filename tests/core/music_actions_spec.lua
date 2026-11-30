@@ -303,3 +303,20 @@ describe("lyric_label", function()
     )
   end)
 end)
+
+describe("lyric_room", function()
+  it("gives Claire's sung line all the room the rest of the bar leaves", function()
+    -- a 200 column bar that rendered 150 wide with a 42 wide music piece leaves 108 for the rest
+    assert.equal(200 - 108 - 2 - 1, actions.lyric_room(200, 150, 42, 40))
+  end)
+
+  it("never squeezes Malenia's verse under the width the song's name gets", function()
+    assert.equal(40, actions.lyric_room(170, 200, 42, 40))
+  end)
+
+  it("lets Inde's whole line through once it fits", function()
+    local line = "I kept our anniversary playlist on repeat all night long, waiting for you"
+    local room = actions.lyric_room(240, 150, 42, 40)
+    assert.equal("󰎈 " .. line, actions.lyric_label(line, room))
+  end)
+end)

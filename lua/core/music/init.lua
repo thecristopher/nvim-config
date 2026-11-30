@@ -21,6 +21,9 @@ local apple = actions.apple_music(require("core.utils").platform())
 local timer
 local polling = false
 local now = { source = nil, track = nil, label = "", polled_at = 0 }
+-- what the statusline piece returned last and how wide the sung line may be, measured from it
+local shown = ""
+local lyric_width = MAX_TEXT
 local warned_token = false
 local focused = true
 -- the song playing now and the last one heard, nil before any song was
@@ -252,10 +255,28 @@ end
 ---@return string
 function M.statusline()
   local line = ticker.line()
-  if line then
-    return actions.lyric_label(line, MAX_TEXT)
+  shown = line and actions.lyric_label(line, lyric_width) or now.label
+  return shown
+end
+
+-- the statusline as lualine rendered it last, uncut, nil before it rendered
+local function bar_width()
+  local ok, rendered = pcall(vim.api.nvim_get_option_value, "statusline", { win = 0 })
+  if not ok or rendered == "" then
+    return nil
   end
-  return now.label
+  local evaluated, info = pcall(vim.api.nvim_eval_statusline, rendered, { maxwidth = 10000 })
+  return evaluated and info.width or nil
+end
+
+---Measures the room the rest of the statusline leaves, so the next sung line shows whole when it
+---fits. Called before each new line is painted, from the last render.
+function M.measure_lyric_room()
+  local width = bar_width()
+  if not width then
+    return
+  end
+  lyric_width = actions.lyric_room(vim.o.columns, width, vim.fn.strdisplaywidth(shown), MAX_TEXT)
 end
 
 local function start()

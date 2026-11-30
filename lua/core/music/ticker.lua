@@ -52,6 +52,8 @@ local function tick()
   load(track)
   local line = actions.ticker_line(state.found, music().elapsed())
   if line ~= state.line then
+    -- measured from the bar still on screen, before the new line changes it
+    music().measure_lyric_room()
     state.line = line
     require("core.utils").refresh_statusline()
   end
