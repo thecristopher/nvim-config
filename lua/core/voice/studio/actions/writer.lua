@@ -150,8 +150,10 @@ function M.prompt(brief)
     parts,
     table.concat({
       "Rules for every line:",
-      "- English, at most 25 words, one to three short sentences, said to him.",
-      "- Say what just happened in words he recognizes, in the character's own world.",
+      "- English, at most 25 words, said to him out loud.",
+      "- Sound like a person talking, not a notification: the character's own rhythm, contractions, a run on when they're excited, trailing off, cutting themselves short. Only characters whose sheet says they speak in short clipped lines do.",
+      "- Let him recognize what happened, but react to it the way the character would. Never open by reporting it (tests passed, commit saved, the map, exercise solved).",
+      "- None of the habits that give a writer away: chains of one or two word fragments, a 'not X, Y' contrast, lists of three, a tidy closing quip or moral, a word repeated as a fake correction.",
       "- Call him Cris only now and then, a pet name the character uses is fine too.",
       "- Fish Audio Drama 3 markup: one [direction] at the start written the way you'd say it to an actor, at most one <emphasis>word</emphasis> or <whisper>words</whisper>, and [break] for a pause.",
       "- New ideas only: never repeat or paraphrase a line marked as already said, nor each other.",
