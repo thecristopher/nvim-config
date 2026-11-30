@@ -5,7 +5,10 @@
 local M = {}
 
 M.WIDTH = 52
+-- the fewest lyric rows the panel shows, it grows toward the whole song when the editor has room
 M.LYRIC_ROWS = 5
+-- rows left free above the panel, for the bufferline and a breath under it
+M.TOP_MARGIN = 2
 -- terminal cells are about twice as tall as wide, so 16 by 8 reads as a square
 M.COVER = { row = 0, col = 1, width = 16, height = 8 }
 -- zero based rows of the pieces that move: the song leaves a row under the panel's title, the
@@ -21,9 +24,6 @@ local EQ_LEVELS = #BARS * 2
 local EQ_BARS = math.floor((ROOM + 1) / 2)
 local ALBUM_ICON = "󰀥"
 local LYRIC_ICON = "󰝚"
-local MIDDLE = math.ceil(M.LYRIC_ROWS / 2)
--- a sung line wraps to at most this many rows, so a neighbor always shows on each side
-local SUNG_ROWS = M.LYRIC_ROWS - 2
 -- one step dimmer per row away from the sung line
 local DEPTH = { "EldenMusicLyricNear", "EldenMusicLyricFar" }
 
@@ -55,9 +55,10 @@ end
 
 --- Tells how tall the panel is, shorter when the lyrics are hidden.
 ---@param hide_lyrics boolean|nil
+---@param rows? integer lyric rows, LYRIC_ROWS when not given
 ---@return integer rows
-function M.height(hide_lyrics)
-  local lyrics = hide_lyrics and 0 or M.LYRIC_ROWS + 1
+function M.height(hide_lyrics, rows)
+  local lyrics = hide_lyrics and 0 or (rows or M.LYRIC_ROWS) + 1
   -- the cover, the divider under it, the lyrics with their closing divider, the keys
   return M.COVER.height + 1 + lyrics + 1
 end
@@ -174,12 +175,12 @@ function M.divider(divider)
   })
 end
 
-local function message_rows(message)
+local function message_rows(message, count)
   local rows = {}
-  for i = 1, M.LYRIC_ROWS do
+  for i = 1, count do
     rows[i] = {}
   end
-  rows[MIDDLE] = { { LYRIC_ICON .. " " .. message, "EldenMusicLyricDim" } }
+  rows[math.ceil(count / 2)] = { { LYRIC_ICON .. " " .. message, "EldenMusicLyricDim" } }
   return rows
 end
 
@@ -223,18 +224,61 @@ local function reversed(list)
   return flipped
 end
 
--- the sung line between the skin's marks on every row it wraps to, lit up as far as it is sung
-local function sung_rows(text, sweep, sung)
-  local room = M.WIDTH - 2 - vim.fn.strdisplaywidth(sung[1] .. sung[2])
+-- how wide a sung line can be between the skin's marks
+local function sung_room(sung)
+  return M.WIDTH - 2 - vim.fn.strdisplaywidth(sung[1] .. sung[2])
+end
+
+--- Tells how many rows the whole song takes, every line wrapped as narrow as a sung one so the
+--- count holds whichever line is sung.
+---@param lyrics { lines: { text: string }[] }
+---@param sung string[] the skin's marks around the sung line
+---@return integer rows
+function M.song_rows(lyrics, sung)
+  local room, total = sung_room(sung), 0
+  for _, line in ipairs(lyrics.lines) do
+    total = total + #M.wrap(line.text ~= "" and line.text or LYRIC_ICON, room)
+  end
+  return total
+end
+
+--- Tells how many lyric rows fit between the bufferline and the statusline beside the rest of
+--- the panel.
+---@param editor_lines integer vim.o.lines
+---@param cmdheight integer vim.o.cmdheight
+---@return integer rows never under LYRIC_ROWS
+function M.lyric_room(editor_lines, cmdheight)
+  -- the statusline, the frame's two borders and the row the placement leaves under the panel
+  local free = editor_lines - cmdheight - 3 - M.TOP_MARGIN - M.height(false, 0)
+  return math.max(M.LYRIC_ROWS, free)
+end
+
+--- Tells how many lyric rows to show: the whole song when the room allows, LYRIC_ROWS without
+--- lyrics to show.
+---@param lyrics table|false|nil as lyrics_block takes it
+---@param sung string[] the skin's marks around the sung line
+---@param room integer from lyric_room
+---@return integer rows
+function M.lyric_rows(lyrics, sung, room)
+  if type(lyrics) ~= "table" or lyrics.kind == "instrumental" then
+    return M.LYRIC_ROWS
+  end
+  return math.min(math.max(M.song_rows(lyrics, sung), M.LYRIC_ROWS), room)
+end
+
+-- the sung line between the skin's marks on every row it wraps to, lit up as far as it is sung.
+-- limit caps the rows it takes, the last one cut, nil lets it take as many as it needs
+local function sung_rows(text, sweep, sung, limit)
+  local room = sung_room(sung)
   if text == "" then
     -- the gaps between verses still show where the song is
     text, sweep = LYRIC_ICON, 0
   end
   local chunks = M.wrap(text, room)
-  if #chunks > SUNG_ROWS then
-    local rest = table.concat(vim.list_slice(chunks, SUNG_ROWS), " ")
-    chunks = vim.list_slice(chunks, 1, SUNG_ROWS)
-    chunks[SUNG_ROWS] = M.fit(rest, room)
+  if limit and #chunks > limit then
+    local rest = table.concat(vim.list_slice(chunks, limit), " ")
+    chunks = vim.list_slice(chunks, 1, limit)
+    chunks[limit] = M.fit(rest, room)
   end
   local total = 0
   for _, chunk in ipairs(chunks) do
@@ -278,15 +322,32 @@ local function neighbor_rows(lines, start, step, room, group_of)
   return step < 0 and reversed(rows) or rows
 end
 
-local function synced_rows(view)
+-- the whole song in place, the sung line lit where it stands and the rest fading with distance
+local function whole_rows(view, depth)
+  local rows, room = {}, sung_room(view.style.sung)
+  for index, line in ipairs(view.lyrics.lines) do
+    local chunks = index == view.focus and sung_rows(line.text, view.sweep or 0, view.style.sung)
+      or vim.tbl_map(function(chunk)
+        return { { chunk, depth(index) } }
+      end, M.wrap(line.text, room))
+    vim.list_extend(rows, chunks)
+  end
+  return rows
+end
+
+local function synced_rows(view, count)
   local lines, focus = view.lyrics.lines, view.focus
-  local text = lines[focus] and lines[focus].text or ""
-  local sung = sung_rows(text, view.sweep or 0, view.style.sung)
   local function depth(index)
     return DEPTH[math.min(math.abs(index - focus), #DEPTH)]
   end
+  if M.song_rows(view.lyrics, view.style.sung) <= count then
+    return whole_rows(view, depth)
+  end
+  local text = lines[focus] and lines[focus].text or ""
+  -- a long sung line still leaves a neighbor on each side
+  local sung = sung_rows(text, view.sweep or 0, view.style.sung, count - 2)
   -- the neighbors share what the sung line leaves, the odd row goes to what comes next
-  local free = M.LYRIC_ROWS - #sung
+  local free = count - #sung
   local above = math.floor(free / 2)
   local below = free - above
   local rows = neighbor_rows(lines, focus - 1, -1, above, depth)
@@ -295,37 +356,40 @@ local function synced_rows(view)
   return rows
 end
 
-local function plain_rows(lines, top)
-  return neighbor_rows(lines, top, 1, M.LYRIC_ROWS, function()
+local function plain_rows(lines, top, count)
+  return neighbor_rows(lines, top, 1, count, function()
     return "EldenMusicLyricPlain"
   end)
 end
 
-local function lyric_rows(view)
+local function lyric_rows(view, count)
   local lyrics, words = view.lyrics, view.words
   if lyrics == nil then
-    return message_rows(words.loading)
+    return message_rows(words.loading, count)
   end
   if lyrics == false then
-    return message_rows(words.missing)
+    return message_rows(words.missing, count)
   end
   if lyrics.kind == "instrumental" then
-    return message_rows(words.instrumental)
+    return message_rows(words.instrumental, count)
   end
   if lyrics.kind == "plain" then
-    return plain_rows(lyrics.lines, view.focus)
+    return plain_rows(lyrics.lines, view.focus, count)
   end
-  return synced_rows(view)
+  return synced_rows(view, count)
 end
 
---- Builds the lyrics: the sung line in the middle, its neighbors fading with distance, all centered.
----@param view { lyrics: table|false|nil, focus: integer, sweep: number|nil, style: table, words: table }
+--- Builds the lyrics, all centered: the whole song when it fits with the sung line lit in place,
+--- otherwise the sung line in the middle and its neighbors fading with distance.
+---@param view { lyrics: table|false|nil, focus: integer, sweep: number|nil, style: table, words: table, rows: integer|nil }
 --- lyrics is nil while loading and false when none was found, focus is the sung line when synced
---- and the first shown line when plain, sweep how much of the sung line is sung
+--- and the first shown line when plain, sweep how much of the sung line is sung, rows how many
+--- rows the lyrics take (LYRIC_ROWS when not given)
 ---@return { lines: string[], marks: table[] }
 function M.lyrics_block(view)
+  local count = view.rows or M.LYRIC_ROWS
   local block = { lines = {}, marks = {} }
-  for i, segments in ipairs(lyric_rows(view)) do
+  for i, segments in ipairs(lyric_rows(view, count)) do
     local width = width_of(segments)
     local row = width > 0 and segments_line(math.floor((M.WIDTH - width) / 2), segments)
       or { lines = { "" }, marks = {} }
@@ -334,6 +398,10 @@ function M.lyrics_block(view)
       mark.row = i - 1
       table.insert(block.marks, mark)
     end
+  end
+  -- a whole song shorter than the room leaves the rows under it empty
+  for i = #block.lines + 1, count do
+    block.lines[i] = ""
   end
   return block
 end
@@ -368,9 +436,10 @@ end
 --- Keeps the first plain line shown inside the lyrics, so scrolling stops at both ends.
 ---@param lyrics { lines: table[] }
 ---@param top integer
+---@param rows? integer lyric rows shown, LYRIC_ROWS when not given
 ---@return integer
-function M.clamp_scroll(lyrics, top)
-  local last = math.max(1, #lyrics.lines - M.LYRIC_ROWS + 1)
+function M.clamp_scroll(lyrics, top, rows)
+  local last = math.max(1, #lyrics.lines - (rows or M.LYRIC_ROWS) + 1)
   return math.min(math.max(top, 1), last)
 end
 
@@ -402,10 +471,12 @@ end
 
 --- Lays out the whole panel, with the marks of each moving piece kept apart.
 ---@param track { title: string, artist: string, album: string, playing: boolean, duration: number|nil }
----@param view table as lyrics_block takes it, plus elapsed (seconds), eq_ms and hide_lyrics
+---@param view table as lyrics_block takes it (rows included), plus elapsed (seconds), eq_ms and
+---hide_lyrics
 ---@return { lines: string[], marks: { static: table[], equalizer: table[], progress: table[], lyrics: table[] }, cover: table }
 function M.panel(track, view)
-  local height = M.height(view.hide_lyrics)
+  local rows = view.rows or M.LYRIC_ROWS
+  local height = M.height(view.hide_lyrics, rows)
   local layout = {
     lines = {},
     marks = { static = {}, equalizer = {}, progress = {}, lyrics = {} },
@@ -427,7 +498,7 @@ function M.panel(track, view)
   place(layout, M.ROWS.lyrics - 1, divider, marks.static)
   if not view.hide_lyrics then
     place(layout, M.ROWS.lyrics, M.lyrics_block(view), marks.lyrics)
-    place(layout, M.ROWS.lyrics + M.LYRIC_ROWS, divider, marks.static)
+    place(layout, M.ROWS.lyrics + rows, divider, marks.static)
   end
   place(layout, height - 1, M.keys_row(track), marks.static)
   return layout

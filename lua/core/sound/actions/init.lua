@@ -222,4 +222,28 @@ function M.command(file, executable)
   return nil
 end
 
+--- Tells whether this nvim holds the voice: it was the last one used, or the one that was is gone.
+--- With several nvims open only the one in use speaks, so their voices never pile up.
+---@param holder integer|nil pid written by the nvim that was used last, nil when none wrote it
+---@param self_pid integer this nvim's pid
+---@param alive fun(pid: integer): boolean whether a process still runs
+---@return boolean
+function M.holds_voice(holder, self_pid, alive)
+  if not holder or holder == self_pid then
+    return true
+  end
+  return not alive(holder)
+end
+
+--- Tells whether a key proves the person is using this nvim. Keys a plugin feeds come with nothing
+--- typed, and the wheel or a hover reach a split under the mouse without anyone working in it.
+---@param typed string the key as typed, through keytrans, empty when nothing was typed
+---@return boolean
+function M.proves_use(typed)
+  if typed == "" then
+    return false
+  end
+  return not (typed:find("^<.*ScrollWheel") or typed:find("^<.*MouseMove>"))
+end
+
 return M

@@ -110,7 +110,18 @@ local function view()
     style = current.style,
     words = current.words,
     hide_lyrics = not showing_lyrics(),
+    rows = current.rows,
   }
+end
+
+-- how many rows the lyrics take: the whole song when the editor has room for it. While a song's
+-- lyrics are on their way the panel keeps its height, so it never shrinks just to grow back
+local function lyric_rows()
+  if current.lyrics == nil then
+    return current.rows
+  end
+  local room = layout.lyric_room(vim.o.lines, vim.o.cmdheight)
+  return layout.lyric_rows(current.lyrics, current.style.sung, room)
 end
 
 local function write_lines(first, last, lines)
@@ -218,6 +229,8 @@ local function reset_lyrics(track)
   return true
 end
 
+local relayout
+
 local function load_lyrics(track)
   local shown, name = current, current.lyrics_for
   shown.fetching = true
@@ -229,6 +242,9 @@ local function load_lyrics(track)
     shown.fetching = false
     shown.lyrics = found
     shown.focus = type(found) == "table" and found.kind == "plain" and 1 or 0
+    if lyric_rows() ~= shown.rows then
+      return relayout()
+    end
     draw_lyrics()
     follow()
   end)
@@ -265,7 +281,7 @@ local function scroll(step)
   if type(current.lyrics) ~= "table" or current.lyrics.kind ~= "plain" then
     return
   end
-  current.focus = layout.clamp_scroll(current.lyrics, current.focus + step)
+  current.focus = layout.clamp_scroll(current.lyrics, current.focus + step, current.rows)
   draw_lyrics()
 end
 
@@ -300,7 +316,7 @@ end
 
 -- where the panel sits and how tall it is, it grows upward from the statusline's corner
 local function placement()
-  local height = layout.height(not showing_lyrics())
+  local height = layout.height(not showing_lyrics(), current.rows)
   return {
     relative = "editor",
     row = math.max(0, vim.o.lines - height - vim.o.cmdheight - 3),
@@ -343,6 +359,16 @@ local function start_animations()
   })
 end
 
+-- resizes the panel around its lyrics and draws it again
+function relayout()
+  current.rows = lyric_rows()
+  vim.api.nvim_win_set_config(current.win, placement())
+  -- the panel moved, so the cover is placed anew instead of left where the panel was
+  require("core.hud.portrait").close("music")
+  draw(current.track, current.source)
+  follow()
+end
+
 --- Shows the lyrics under the song or hides them, resizing the panel around the change.
 function M.toggle_lyrics()
   lyrics_shown = not showing_lyrics()
@@ -351,10 +377,7 @@ function M.toggle_lyrics()
   if not M.is_open() then
     return
   end
-  vim.api.nvim_win_set_config(current.win, placement())
-  -- the panel moved, so the cover is placed anew instead of left where the panel was
-  require("core.hud.portrait").close("music")
-  draw(current.track, current.source)
+  relayout()
 end
 
 --- Redraws the panel for a new song or state, if it is open.
@@ -387,6 +410,7 @@ function M.open(track, source)
     source = source,
     eq_ms = 0,
     drawn = {},
+    rows = layout.LYRIC_ROWS,
     style = lore.skin.music,
     words = lore.music,
   }

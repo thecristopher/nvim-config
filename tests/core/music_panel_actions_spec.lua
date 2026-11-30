@@ -174,12 +174,34 @@ describe("divider", function()
 end)
 
 describe("lyrics_block", function()
-  it("wraps the sung line in the skin's marks with its neighbors fading by distance", function()
+  it("shows the whole date night song in place with the sung line lit where it stands", function()
     local block = panel.lyrics_block(view({ lyrics = date_night, focus = 2 }))
     assert.equal(panel.LYRIC_ROWS, #block.lines)
-    assert.equal("▸ Meet me at the Terrasave roof ◂", vim.trim(block.lines[3]))
-    assert.same({ "EldenMusicLyricNear" }, groups_on(block.marks, 1))
-    assert.same({ "EldenMusicLyricFar" }, groups_on(block.marks, 4))
+    assert.equal("Inde, my love", vim.trim(block.lines[1]))
+    assert.equal("▸ Meet me at the Terrasave roof ◂", vim.trim(block.lines[2]))
+    assert.equal("Claire waits by the gate", vim.trim(block.lines[4]))
+    assert.equal("", block.lines[5])
+    assert.same({ "EldenMusicLyricNear" }, groups_on(block.marks, 0))
+  end)
+
+  local playlist = { kind = "synced", lines = {} }
+  for i = 1, 12 do
+    playlist.lines[i] = { time = i * 4, text = "Malenia sings verse " .. i .. " to Inde" }
+  end
+
+  it("keeps the sung line in the middle when the song is longer than the room", function()
+    local block = panel.lyrics_block(view({ lyrics = playlist, focus = 6 }))
+    assert.equal("▸ Malenia sings verse 6 to Inde ◂", vim.trim(block.lines[3]))
+    assert.equal("Malenia sings verse 4 to Inde", vim.trim(block.lines[1]))
+    assert.same({ "EldenMusicLyricFar" }, groups_on(block.marks, 0))
+  end)
+
+  it("shows every verse of the playlist once the room holds them all", function()
+    local block = panel.lyrics_block(view({ lyrics = playlist, focus = 6, rows = 12 }))
+    assert.equal(12, #block.lines)
+    assert.equal("Malenia sings verse 1 to Inde", vim.trim(block.lines[1]))
+    assert.equal("▸ Malenia sings verse 6 to Inde ◂", vim.trim(block.lines[6]))
+    assert.equal("Malenia sings verse 12 to Inde", vim.trim(block.lines[12]))
   end)
 
   it("sweeps Claire's verse as far as it has been sung", function()
@@ -229,7 +251,11 @@ describe("lyrics_block", function()
       local vow = ("Malenia promised Inde a garden of scarlet roses "):rep(3)
       local promise = {
         kind = "synced",
-        lines = { { time = 1, text = vow }, { time = 9, text = "Claire hums along" } },
+        lines = {
+          { time = 1, text = vow },
+          { time = 9, text = "Claire hums along" },
+          { time = 12, text = "Leon brings the cake" },
+        },
       }
       local block = panel.lyrics_block(view({ lyrics = promise, focus = 2 }))
       assert.equal("", block.lines[1])
@@ -270,8 +296,8 @@ describe("lyrics_block", function()
 
   it("shows a long neighbor whole when it fits above the sung line", function()
     local block = panel.lyrics_block(view({ lyrics = serenade, focus = 3 }))
-    assert.equal("folded in her gauntlet for Malenia", vim.trim(block.lines[2]))
-    assert.equal("▸ Claire hums along ◂", vim.trim(block.lines[3]))
+    assert.equal("letter folded in her gauntlet for Malenia", vim.trim(block.lines[3]))
+    assert.equal("▸ Claire hums along ◂", vim.trim(block.lines[4]))
   end)
 
   it("shows the note icon during the pause between verses", function()
@@ -280,7 +306,7 @@ describe("lyrics_block", function()
   end)
 
   it("centers each line inside the panel", function()
-    local line = panel.lyrics_block(view({ lyrics = date_night, focus = 1 })).lines[3]
+    local line = panel.lyrics_block(view({ lyrics = date_night, focus = 1 })).lines[1]
     local left = #line:match("^ *")
     local right = panel.WIDTH - vim.fn.strdisplaywidth(line)
     assert.is_true(math.abs(left - right) <= 1)
@@ -340,6 +366,53 @@ describe("height", function()
     assert.is_true(panel.height(true) < panel.height(false))
     assert.equal(panel.height(false) - panel.LYRIC_ROWS - 1, panel.height(true))
   end)
+
+  it("grows with every lyric row", function()
+    assert.equal(panel.height(false) + 7, panel.height(false, panel.LYRIC_ROWS + 7))
+  end)
+end)
+
+describe("lyric_room", function()
+  it("fills the editor between the bufferline and the statusline", function()
+    local room = panel.lyric_room(60, 1)
+    local height = panel.height(false, room)
+    assert.equal(60 - 1 - 3 - panel.TOP_MARGIN, height)
+  end)
+
+  it("never goes under the rows the panel always had", function()
+    assert.equal(panel.LYRIC_ROWS, panel.lyric_room(10, 1))
+  end)
+end)
+
+describe("lyric_rows", function()
+  local sung = elden.skin.music.sung
+
+  it("takes as many rows as Claire's song needs", function()
+    local song_rows = panel.song_rows(
+      { lines = { { text = "Claire" }, { text = "" }, { text = "Inde" }, { text = "Leon" } } },
+      sung
+    )
+    assert.equal(4, song_rows)
+    local ballad = { kind = "synced", lines = {} }
+    for i = 1, 9 do
+      ballad.lines[i] = { time = i, text = "Claire's ballad " .. i }
+    end
+    assert.equal(9, panel.lyric_rows(ballad, sung, 40))
+  end)
+
+  it("stops at the room the editor has", function()
+    local ballad = { kind = "plain", lines = {} }
+    for i = 1, 60 do
+      ballad.lines[i] = { text = "Malenia's ballad " .. i }
+    end
+    assert.equal(30, panel.lyric_rows(ballad, sung, 30))
+  end)
+
+  it("keeps the usual rows for a short song or none at all", function()
+    assert.equal(panel.LYRIC_ROWS, panel.lyric_rows(date_night, sung, 40))
+    assert.equal(panel.LYRIC_ROWS, panel.lyric_rows(false, sung, 40))
+    assert.equal(panel.LYRIC_ROWS, panel.lyric_rows({ kind = "instrumental" }, sung, 40))
+  end)
 end)
 
 describe("panel", function()
@@ -395,6 +468,12 @@ describe("panel", function()
       assert.is_true(mark.row >= panel.ROWS.lyrics)
       assert.is_true(mark.row < panel.ROWS.lyrics + panel.LYRIC_ROWS)
     end
+  end)
+
+  it("closes the lyrics with a divider under every row they take", function()
+    local layout = panel.panel(song, view({ lyrics = date_night, focus = 1, rows = 9 }))
+    assert.equal(panel.height(false, 9), #layout.lines)
+    assert.truthy(layout.lines[panel.ROWS.lyrics + 9 + 1]:find("◈", 1, true))
   end)
 
   it("keeps the same height whether the lyrics arrived or not", function()

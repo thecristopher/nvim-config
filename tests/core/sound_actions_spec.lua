@@ -225,3 +225,45 @@ describe("needs_build", function()
     assert.is_false(actions.needs_build(100, 200))
   end)
 end)
+
+describe("holds_voice", function()
+  local function alive()
+    return true
+  end
+  local function gone()
+    return false
+  end
+
+  it("lets the nvim Claire used last speak", function()
+    assert.is_true(actions.holds_voice(4242, 4242, alive))
+  end)
+
+  it("keeps Malenia's nvim quiet while Claire's is the one in use", function()
+    assert.is_false(actions.holds_voice(4242, 1313, alive))
+  end)
+
+  it("lets Inde's nvim speak once the one used last is closed", function()
+    assert.is_true(actions.holds_voice(4242, 1313, gone))
+  end)
+
+  it("lets anyone speak before any nvim claimed the voice", function()
+    assert.is_true(actions.holds_voice(nil, 1313, alive))
+  end)
+end)
+
+describe("proves_use", function()
+  it("takes a key Inde typed as proof", function()
+    assert.is_true(actions.proves_use("j"))
+    assert.is_true(actions.proves_use("<LeftMouse>"))
+  end)
+
+  it("ignores a key a plugin fed with nothing typed", function()
+    assert.is_false(actions.proves_use(""))
+  end)
+
+  it("ignores the wheel and a hover over Malenia's split", function()
+    assert.is_false(actions.proves_use("<ScrollWheelDown>"))
+    assert.is_false(actions.proves_use("<C-ScrollWheelUp>"))
+    assert.is_false(actions.proves_use("<MouseMove>"))
+  end)
+end)

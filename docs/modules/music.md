@@ -7,7 +7,12 @@ playing, in the statusline. `<leader>o` or a click on it opens the now playing p
 portrait, the song, artist and album beside it over a two row equalizer and the progress bar, and
 the lyrics from LRCLIB (`core/music/lyrics.lua`, timing in `actions/lyrics.lua`) between two
 dividers, the sung line swept karaoke style and its neighbors fading with distance, `l` shows or
-hides the lyrics (the panel shrinks without them), `j`/`k` scroll lyrics without timing. The bar,
+hides the lyrics (the panel shrinks without them), `j`/`k` scroll lyrics without timing. The lyrics
+take as many rows as the song needs (`song_rows`, never under `LYRIC_ROWS`) up to the editor's
+height (`lyric_room`, `TOP_MARGIN` rows left for the bufferline), so a song that fits shows whole
+with the sung line lit in place, and a longer one keeps the sung line in the middle of every row
+the editor has. The panel keeps its height while a new song's lyrics are on their way and resizes
+once they arrive. The bar,
 dividers and sung marks come from `music` in the skin, the panel title and lyric messages from
 `music` in the lore, `p` play/pause, `n` next, `b` previous. Covers are cached per album and lyrics
 per song in `stdpath("cache")/eldentree/music`, `vim.g.eldentree_lyrics = false` starts with the

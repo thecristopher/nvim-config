@@ -31,7 +31,13 @@ compiled by `swiftc` into `stdpath("cache")/eldentree/sound_player` whenever its
 run by `core/sound/player.lua`): an `AVAudioEngine` that stays running with every file decoded once,
 since afplay took a second to wake the audio device on every sound and the HUD channel cut most of
 them before they were heard. afplay, paplay or ffplay are the fallback until it is built or where it
-cannot be. A spoken line fires `User EldentreeVoiceStarted` when it starts and `EldentreeVoiceEnded` when it is over, which `core/music` follows to lower the music under it. Nothing plays while nvim is unfocused except a `:Sound` preview (a key pressed in nvim
+cannot be. A spoken line fires `User EldentreeVoiceStarted` when it starts and `EldentreeVoiceEnded` when it is over, which `core/music` follows to lower the music under it.
+With several nvims open only the one used last speaks out loud (`core/sound/holder.lua`): it writes
+its pid to `eldentree_voice_holder` in state when it opens, gains the focus or gets a typed key
+(checked at most once a second, `proves_use` and `holds_voice` in its actions), and the others fall
+back to the written line until the holder is used again or closed. Keys a plugin feeds, the wheel
+and a hover prove nothing, so an nvim that never got its `FocusLost` (a terminal inside it can
+swallow one) stays quiet once you work in another. Nothing plays while nvim is unfocused except a `:Sound` preview (a key pressed in nvim
 brings the focus back, since a terminal inside it can swallow the focus events), and a sound never
 repeats the variant it played last. `scripts/sounds.py` builds `VARIANTS` of the frequent sounds
 (`--variants`), and `CLIPS` may tame a clip's `peak`.
