@@ -89,17 +89,17 @@ Every option is a global with the `eldentree_` prefix (`vim.g.eldentree_sound = 
 
 ## The worlds
 
-| Module           | What it does |
-| ---------------- | ------------ |
-| `core/franchise` | Picks the world for the day, rotating between Elden Ring, Resident Evil and Elizabeth. `:Franchise` or `<leader>jf` switches until midnight, `vim.g.eldentree_franchise` pins one. Each lore also picks its `mechanics`, so Resident Evil travels through doors, gets stalked instead of dueling, shows a health ECG, rests at a typewriter and ranks every run, and Elizabeth closes a stage curtain between projects, fights villains who steal the scene by mending one broken heart per fix, keeps a heartbeat in the statusline, rests in the afternoon sun and opens a dressing room HUD. Every lore also says things its own way in `lines.lua`: the HUD's labels, hints and greetings, and what the commit and PR helpers, `:Review` and `:Trial` say while Claude works, often with the region's character in the line (Elden Ring inscribes your commit, Resident Evil types it on the typewriter, Elizabeth learns your lines). A lore with `opt_in = true` (Elizabeth's) only plays where `vim.g.eldentree_opt_in` names it, set in `lua/core/options_local.lua`, which git ignores |
-| `core/themes`    | Catppuccin Mocha recolored per region (six in Elden Ring, five in Resident Evil, four in Elizabeth). One region per day, the same in every repo and every launch. Picking another with `<leader>jr` or `:Region` holds until midnight, and traveling between repos never changes it. `vim.g.eldentree_region` pins one |
-| `core/skin`      | Dresses components per franchise: float borders, gutter signs, statusline separators and tabs. Elden Ring is rounded and ornate, Resident Evil wears the inventory's double frames, Elizabeth square stage frames with rounded pills and a vanity picker |
-| `core/chrome`    | The editor speaks the franchise: the mode badge says ROAM or SURVIVE and fades into the next mode, line numbers fade away from the cursor, notifications arrive titled Radio, Danger or Omen with the hour, pickers take an inventory or grace layout, and the command line becomes a Typewriter or an Incantation |
-| `core/title`     | A title screen in big block letters (a shimmer, a drip, or Elizabeth's marquee of chasing bulbs) once a day per franchise and on every switch, `:Title` shows it again, `vim.g.eldentree_title = false` skips it |
-| `core/terminal`  | Paints the terminal around nvim with the region's background, and switches iTerm profiles, Kitty opacity or the Ghostty font and opacity per franchise. `:Opacity [90\|skin]` or `<leader>uo` picks your own opacity, kept until set back to `skin` |
-| `core/sound`     | Plays the franchise's sounds for titles, doors, deaths, the merchant and the HUD (see [Sounds](#sounds)) |
-| `core/motion`    | The shared animation engine, one clock for every animation so they move on the same frame. `<leader>um` or `:Motion` stills everything, ambient loops stop while nvim is unfocused |
-| `core/whitespace` | Trims trailing whitespace on save, only on the lines you changed |
+| Module            | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `core/franchise`  | Picks the world for the day, rotating between Elden Ring, Resident Evil and Elizabeth. `:Franchise` or `<leader>jf` switches until midnight, `vim.g.eldentree_franchise` pins one. Each lore also picks its `mechanics`, so Resident Evil travels through doors, gets stalked instead of dueling, shows a health ECG, rests at a typewriter and ranks every run, and Elizabeth closes a stage curtain between projects, fights villains who steal the scene by mending one broken heart per fix, keeps a heartbeat in the statusline, rests in the afternoon sun and opens a dressing room HUD. Every lore also says things its own way in `lines.lua`: the HUD's labels, hints and greetings, and what the commit and PR helpers, `:Review` and `:Trial` say while Claude works, often with the region's character in the line (Elden Ring inscribes your commit, Resident Evil types it on the typewriter, Elizabeth learns your lines). A lore with `opt_in = true` (Elizabeth's) only plays where `vim.g.eldentree_opt_in` names it, set in `lua/core/options_local.lua`, which git ignores |
+| `core/themes`     | Catppuccin Mocha recolored per region (six in Elden Ring, five in Resident Evil, four in Elizabeth). One region per day, the same in every repo and every launch. Picking another with `<leader>jr` or `:Region` holds until midnight, and traveling between repos never changes it. `vim.g.eldentree_region` pins one                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `core/skin`       | Dresses components per franchise: float borders, gutter signs, statusline separators and tabs. Elden Ring is rounded and ornate, Resident Evil wears the inventory's double frames, Elizabeth square stage frames with rounded pills and a vanity picker                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `core/chrome`     | The editor speaks the franchise: the mode badge says ROAM or SURVIVE and fades into the next mode, line numbers fade away from the cursor, notifications arrive titled Radio, Danger or Omen with the hour, pickers take an inventory or grace layout, and the command line becomes a Typewriter or an Incantation                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `core/title`      | A title screen in big block letters (a shimmer, a drip, or Elizabeth's marquee of chasing bulbs) once a day per franchise and on every switch, `:Title` shows it again, `vim.g.eldentree_title = false` skips it                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `core/terminal`   | Paints the terminal around nvim with the region's background, and switches iTerm profiles, Kitty opacity or the Ghostty font and opacity per franchise. `:Opacity [90\|skin]` or `<leader>uo` picks your own opacity, kept until set back to `skin`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `core/sound`      | Plays the franchise's sounds for titles, doors, deaths, the merchant and the HUD (see [Sounds](#sounds))                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `core/motion`     | The shared animation engine, one clock for every animation so they move on the same frame. `<leader>um` or `:Motion` stills everything, ambient loops stop while nvim is unfocused                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `core/whitespace` | Trims trailing whitespace on save, only on the lines you changed                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 
 ### Borrowing the engine
 
@@ -111,56 +111,56 @@ Each franchise is a folder in `lua/core/franchise/lore/<name>/`, found on its ow
 
 ## The start screen
 
-| Module         | What it does |
-| -------------- | ------------ |
+| Module         | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `core/hud`     | The start screen is a playable inventory. Elden Ring shows category tabs with the Inventory and the Chest side by side, Resident Evil a STATUS panel with the survivor, plate tabs and the COMMAND menu. The tabs fill from real data: recent files, branches, stashes, projects, messages and map rooms. hjkl walks the slots, Tab changes category, Enter uses, K checks, C combines, and reopening lands where you left. `:Hud` or `<leader>jh` |
-| `core/hub`     | The HUD's ambient life: shimmering gold, the region's weather and a typed player message |
-| `core/palette` | `<leader><leader>` (or `?` on the HUD) lists everything Eldentree does, each with its key |
+| `core/hub`     | The HUD's ambient life: shimmering gold, the region's weather and a typed player message                                                                                                                                                                                                                                                                                                                                                           |
+| `core/palette` | `<leader><leader>` (or `?` on the HUD) lists everything Eldentree does, each with its key                                                                                                                                                                                                                                                                                                                                                          |
 
 ## Fighting your code
 
-| Module            | What it does |
-| ----------------- | ------------ |
-| `core/boss`       | When 3 or more errors linger, the region's boss arrives with a health bar. Each fix lands a hit, the last one fells it. In Resident Evil the boss is a stalker that walks closer while errors stay and backs off with every fix. In Elizabeth the villain steals the scene: every error is a broken heart and each fix mends one. `:Boss` or `<leader>ub` |
-| `core/conflicts`  | Merge conflicts fight back: a buffer with conflict markers brings Godrick the Grafted (Uroboros in Resident Evil) to the boss bar, each conflict resolved lands a hit and the header counts the conflicted files left in the repo |
-| `core/banner`     | Elden Ring style banners fired by commits, PRs, test runs, new projects, region changes and long fights with errors. `:Banner felled\|great\|died\|grace\|cleansed` |
+| Module            | What it does                                                                                                                                                                                                                                                                                                                                                                                                               |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `core/boss`       | When 3 or more errors linger, the region's boss arrives with a health bar. Each fix lands a hit, the last one fells it. In Resident Evil the boss is a stalker that walks closer while errors stay and backs off with every fix. In Elizabeth the villain steals the scene: every error is a broken heart and each fix mends one. `:Boss` or `<leader>ub`                                                                  |
+| `core/conflicts`  | Merge conflicts fight back: a buffer with conflict markers brings Godrick the Grafted (Uroboros in Resident Evil) to the boss bar, each conflict resolved lands a hit and the header counts the conflicted files left in the repo                                                                                                                                                                                          |
+| `core/banner`     | Elden Ring style banners fired by commits, PRs, test runs, new projects, region changes and long fights with errors. `:Banner felled\|great\|died\|grace\|cleansed`                                                                                                                                                                                                                                                        |
 | `core/voice`      | The character of the day's region speaks up when tests pass or fail, CI finishes, a push lands or a boss falls, in a notification under their name. Lines live in each lore's `voices.lua`, written from the sheets in `docs/voices/`. Every character has one, Claire and Malenia with a soft spot for you, and `:checkhealth eldentree` asks each region for every moment. `vim.g.eldentree_voice = false` silences them |
-| `core/bestiary`   | Every kind of error or warning you clear by editing is a foe felled, named from the franchise's enemies by its code. `:Bestiary` / `<leader>jb` shows which ones you fight the most in the repo |
-| `core/runes`      | Statusline rune tally (pesetas in Resident Evil, where the Merchant greets every 10,000). Saves and banners pay out, dying leaves a bloodstain |
-| `core/results`    | Ranks each run from S to D by fixes and saves, and the Resident Evil STATUS panel shows the last one. A run counts only the time you were active: a gap of more than 5 minutes between two moves, edits or focuses is a break |
-| `core/chronicle`  | `:Chronicle` / `<leader>jc`: the last 20 weeks as a grid, each day lit by its run's rank and your commits in the repo |
-| `core/feats`      | Twelve feats you unlock once and keep (your first foe, a week in a row, an S rank, a 3 AM save, four hours in one run...). Each one slides in as a toast with the franchise's sound, `:Feats` / `<leader>ja` shows the showcase. A full year after your first day the cycle rises (Journey 2, New Game Plus 2, Encore 2) and the region's boss comes back carrying it |
-| `core/wrapped`    | `:Wrapped [year]` / `<leader>jw`: the year in one card, hours, days, ranks, your best day, your nemesis and the feats you unlocked and the song you played the most while working. `s` saves it as a PNG in `~/Pictures/Eldentree`. The first start of each week tells how the last one went, `:Wrapped week` tells it again |
-| `core/season`     | Halloween brings Resident Evil and rising embers, the end of December snows, New Year sparkles, and the day in `vim.g.eldentree_anniversary = "MM-DD"` brings Elizabeth and hearts. A choice made with `:Franchise` still wins. `vim.g.eldentree_seasons = false` turns them off |
-| `core/expedition` | `:Expedition [minutes]` / `<leader>je`: a focus block. Sounds, animations and quiet notifications step aside, the statusline counts down and the end ranks the block on its own |
-| `core/trial`      | `:Trial` / `<leader>TT` runs the project's tests in the background and announces the verdict |
-| `core/ecg`        | Resident Evil's statusline ECG: Fine, Caution or Danger from the buffer's diagnostics |
-| `core/heartbeat`  | Elizabeth's statusline heart: calm on a clean buffer, racing as errors pile up, broken at Danger |
-| `core/map`        | `:Map` / `<leader>jm` shows every folder as a room, red while errors or TODOs are left in it, blue once cleared |
-| `core/zones`      | The first time you walk into a folder each session, it is announced like a new area |
-| `core/rest`       | After 5 idle minutes in normal mode the editor rests at a Site of Grace, at a Safe Room typewriter in Resident Evil, or under the afternoon sun through the blinds in Elizabeth. Any key wakes it, `:Rest` rests now |
+| `core/bestiary`   | Every kind of error or warning you clear by editing is a foe felled, named from the franchise's enemies by its code. `:Bestiary` / `<leader>jb` shows which ones you fight the most in the repo                                                                                                                                                                                                                            |
+| `core/runes`      | Statusline rune tally (pesetas in Resident Evil, where the Merchant greets every 10,000). Saves and banners pay out, dying leaves a bloodstain                                                                                                                                                                                                                                                                             |
+| `core/results`    | Ranks each run from S to D by fixes and saves, and the Resident Evil STATUS panel shows the last one. A run counts only the time you were active: a gap of more than 5 minutes between two moves, edits or focuses is a break                                                                                                                                                                                              |
+| `core/chronicle`  | `:Chronicle` / `<leader>jc`: the last 20 weeks as a grid, each day lit by its run's rank and your commits in the repo                                                                                                                                                                                                                                                                                                      |
+| `core/feats`      | Twelve feats you unlock once and keep (your first foe, a week in a row, an S rank, a 3 AM save, four hours in one run...). Each one slides in as a toast with the franchise's sound, `:Feats` / `<leader>ja` shows the showcase. A full year after your first day the cycle rises (Journey 2, New Game Plus 2, Encore 2) and the region's boss comes back carrying it                                                      |
+| `core/wrapped`    | `:Wrapped [year]` / `<leader>jw`: the year in one card, hours, days, ranks, your best day, your nemesis and the feats you unlocked and the song you played the most while working. `s` saves it as a PNG in `~/Pictures/Eldentree`. The first start of each week tells how the last one went, `:Wrapped week` tells it again                                                                                               |
+| `core/season`     | Halloween brings Resident Evil and rising embers, the end of December snows, New Year sparkles, and the day in `vim.g.eldentree_anniversary = "MM-DD"` brings Elizabeth and hearts. A choice made with `:Franchise` still wins. `vim.g.eldentree_seasons = false` turns them off                                                                                                                                           |
+| `core/expedition` | `:Expedition [minutes]` / `<leader>je`: a focus block. Sounds, animations and quiet notifications step aside, the statusline counts down and the end ranks the block on its own                                                                                                                                                                                                                                            |
+| `core/trial`      | `:Trial` / `<leader>TT` runs the project's tests in the background and announces the verdict                                                                                                                                                                                                                                                                                                                               |
+| `core/ecg`        | Resident Evil's statusline ECG: Fine, Caution or Danger from the buffer's diagnostics                                                                                                                                                                                                                                                                                                                                      |
+| `core/heartbeat`  | Elizabeth's statusline heart: calm on a clean buffer, racing as errors pile up, broken at Danger                                                                                                                                                                                                                                                                                                                           |
+| `core/map`        | `:Map` / `<leader>jm` shows every folder as a room, red while errors or TODOs are left in it, blue once cleared                                                                                                                                                                                                                                                                                                            |
+| `core/zones`      | The first time you walk into a folder each session, it is announced like a new area                                                                                                                                                                                                                                                                                                                                        |
+| `core/rest`       | After 5 idle minutes in normal mode the editor rests at a Site of Grace, at a Safe Room typewriter in Resident Evil, or under the afternoon sun through the blinds in Elizabeth. Any key wakes it, `:Rest` rests now                                                                                                                                                                                                       |
 
 ## Git, CI and pull requests
 
-| Module          | What it does |
-| --------------- | ------------ |
-| `core/git`      | Quick branch, pull, push, merge, stash and undo keys under `<leader>g`, plus the related change staging `<leader>pc` uses. lazygit (`<leader>gg`) covers the rest |
+| Module          | What it does                                                                                                                                                                                                                                                      |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `core/git`      | Quick branch, pull, push, merge, stash and undo keys under `<leader>g`, plus the related change staging `<leader>pc` uses. lazygit (`<leader>gg`) covers the rest                                                                                                 |
 | Commits and PRs | `<leader>pc` stages related changes and has Claude draft the commit, `:w` commits it. `<leader>pp` picks the branches, previews the diff, has Claude draft the PR and `:w` creates or updates it with `gh`. Both follow [your style guide](#your-own-style-guide) |
-| `core/review`   | `:Review [number\|url]` / `<leader>pr` has Claude analyze any PR's diff into a float, `d` opens the diff per file |
-| `core/ci`       | The branch's CI run in the statusline in the franchise's words, asked to `gh` in the background. A run that finishes while you work fires the felled or the died banner, `:CI` / `<leader>gi` opens it |
-| `core/threads`  | The open review threads of the branch's PR sit at the end of their lines. `<leader>mc` lists them, `<leader>mo` opens the conversation and `<leader>mr` resolves it on GitHub after asking |
-| `core/phantom`  | `<leader>gw` shows who last wrote the line as a phantom: blue for others, gold for your past self |
-| `core/messages` | Elden Ring style messages left on lines of code, kept per repo. `<leader>mw` writes one, `<leader>md` erases it, `<leader>ml` lists them all |
+| `core/review`   | `:Review [number\|url]` / `<leader>pr` has Claude analyze any PR's diff into a float, `d` opens the diff per file                                                                                                                                                 |
+| `core/ci`       | The branch's CI run in the statusline in the franchise's words, asked to `gh` in the background. A run that finishes while you work fires the felled or the died banner, `:CI` / `<leader>gi` opens it                                                            |
+| `core/threads`  | The open review threads of the branch's PR sit at the end of their lines. `<leader>mc` lists them, `<leader>mo` opens the conversation and `<leader>mr` resolves it on GitHub after asking                                                                        |
+| `core/phantom`  | `<leader>gw` shows who last wrote the line as a phantom: blue for others, gold for your past self                                                                                                                                                                 |
+| `core/messages` | Elden Ring style messages left on lines of code, kept per repo. `<leader>mw` writes one, `<leader>md` erases it, `<leader>ml` lists them all                                                                                                                      |
 
 ## Moving around
 
-| Module       | What it does |
-| ------------ | ------------ |
+| Module       | What it does                                                                                                                                                                                                                                                                                                                                                           |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `core/repos` | A background repo scanner, the Sites of Grace project picker (`<leader>fp`) and automatic project root. Traveling keeps the session of the repo you leave and restores the one you arrive at, files with unsaved changes are never closed (`vim.g.eldentree_project_sessions = false` turns it off). Switching branch with `<leader>gb` keeps a session per branch too |
-| `core/fog`   | The fog wall that rolls over the editor when you travel, `:Fog` or `<leader>uf`. In Resident Evil `core/door` takes over: the screen goes dark and a door creaks open. In Elizabeth `core/curtain` closes velvet drapes, announces the project and parts them |
-| `core/find`  | The pickers that need more than one Snacks call: recent files per repo (`<C-a>` flips to everywhere) and branches with their sessions |
-| `core/dive`  | F12 family: go to definition, Glance peek, references and F2 rename. `K` hover docs arrive dressed as item descriptions |
-| `core/links` | Ctrl+click opens the link under the mouse in a terminal, `<leader>to` opens the last one any terminal printed, like the dev server's localhost |
+| `core/fog`   | The fog wall that rolls over the editor when you travel, `:Fog` or `<leader>uf`. In Resident Evil `core/door` takes over: the screen goes dark and a door creaks open. In Elizabeth `core/curtain` closes velvet drapes, announces the project and parts them                                                                                                          |
+| `core/find`  | The pickers that need more than one Snacks call: recent files per repo (`<C-a>` flips to everywhere) and branches with their sessions                                                                                                                                                                                                                                  |
+| `core/dive`  | F12 family: go to definition, Glance peek, references and F2 rename. `K` hover docs arrive dressed as item descriptions                                                                                                                                                                                                                                                |
+| `core/links` | Ctrl+click opens the link under the mouse in a terminal, `<leader>to` opens the last one any terminal printed, like the dev server's localhost                                                                                                                                                                                                                         |
 
 `:OpenFolder` opens the file tree at a folder you pick, and `:BrowseFolders` walks folders with hjkl, Enter travels to a repo.
 
@@ -257,11 +257,11 @@ To use your own instead, drop audio files into `sounds/elden_ring/`, `sounds/res
 
 The Resident Evil portraits are fan art and photography by their own authors, used here with love and full credit to them.
 
-| Portrait | Region           | Author          |
-| -------- | ---------------- | --------------- |
-| Claire   | Raccoon City     | Artist pending  |
-| Leon     | RPD              | Artist pending  |
-| Ada      | Saddler's Island | Artist pending  |
+| Portrait | Region           | Author         |
+| -------- | ---------------- | -------------- |
+| Claire   | Raccoon City     | Artist pending |
+| Leon     | RPD              | Artist pending |
+| Ada      | Saddler's Island | Artist pending |
 
 ## Keys
 
@@ -271,114 +271,114 @@ Leader is `<Space>`, local leader is `\`. `<leader><leader>` shows the Eldentree
 
 Every leader key lives in one list, `lua/core/leader/actions/init.lua`, grouped by what it does. Its specs fail when a key is bound twice or would make another wait for the timeout, and which-key and the palette read their groups from it.
 
-| Key                | Action                                                                         |
-| ------------------ | ------------------------------------------------------------------------------ |
-| `<leader><leader>` | Command palette: everything Eldentree does, each with its key (`?` on the HUD) |
-| `<leader>jh`       | Open the inventory HUD                                                         |
-| `<leader>jm`       | Project map                                                                    |
-| `<leader>jb`       | Bestiary of the repo                                                           |
-| `<leader>jc`       | Chronicle of the weeks you fought                                              |
-| `<leader>ja`       | Feats, unlocked or locked                                                      |
-| `<leader>jw`       | The year card (Wrapped)                                                        |
-| `<leader>je`       | Start or end an expedition (focus block)                                       |
-| `<leader>jd`       | Open the desk                                                                  |
-| `<leader>jf`       | Choose today's franchise                                                       |
-| `<leader>jr`       | Choose a region theme                                                          |
-| `<leader>jR`       | Next region theme                                                              |
-| `<leader>jt`       | Title screen                                                                   |
-| `<leader>o`        | Now playing panel with the album cover and lyrics                              |
-| `<leader>um`       | Toggle animations                                                              |
-| `<leader>uf`       | Toggle fog walls                                                               |
-| `<leader>ub`       | Toggle boss fights                                                             |
-| `<leader>uo`       | Choose the terminal opacity (Kitty, Ghostty)                                   |
-| `<leader>uw` / `us` / `uL` | Toggle wrap / spell / relative numbers                                 |
-| `<leader>ud` / `ui` | Toggle diagnostics / inlay hints                                              |
-| `<leader>un` / `uN` | Dismiss notifications / notification history                                  |
-| `<leader>uR`       | Toggle auto root                                                               |
-| `<leader>ur`       | Make it rain                                                                   |
-| `<leader>sv` / `sh` | Split vertical / horizontal                                                   |
-| `<leader>sc` / `so` | Close this window / close the others                                          |
-| `<leader>sw`       | Resize mode: hjkl move the lit borders                                         |
-| `<leader>sz`       | Zoom the window                                                                |
-| `<leader>se`       | Reset the layout (tree and Claude at their defaults)                           |
+| Key                        | Action                                                                         |
+| -------------------------- | ------------------------------------------------------------------------------ |
+| `<leader><leader>`         | Command palette: everything Eldentree does, each with its key (`?` on the HUD) |
+| `<leader>jh`               | Open the inventory HUD                                                         |
+| `<leader>jm`               | Project map                                                                    |
+| `<leader>jb`               | Bestiary of the repo                                                           |
+| `<leader>jc`               | Chronicle of the weeks you fought                                              |
+| `<leader>ja`               | Feats, unlocked or locked                                                      |
+| `<leader>jw`               | The year card (Wrapped)                                                        |
+| `<leader>je`               | Start or end an expedition (focus block)                                       |
+| `<leader>jd`               | Open the desk                                                                  |
+| `<leader>jf`               | Choose today's franchise                                                       |
+| `<leader>jr`               | Choose a region theme                                                          |
+| `<leader>jR`               | Next region theme                                                              |
+| `<leader>jt`               | Title screen                                                                   |
+| `<leader>o`                | Now playing panel with the album cover and lyrics                              |
+| `<leader>um`               | Toggle animations                                                              |
+| `<leader>uf`               | Toggle fog walls                                                               |
+| `<leader>ub`               | Toggle boss fights                                                             |
+| `<leader>uo`               | Choose the terminal opacity (Kitty, Ghostty)                                   |
+| `<leader>uw` / `us` / `uL` | Toggle wrap / spell / relative numbers                                         |
+| `<leader>ud` / `ui`        | Toggle diagnostics / inlay hints                                               |
+| `<leader>un` / `uN`        | Dismiss notifications / notification history                                   |
+| `<leader>uR`               | Toggle auto root                                                               |
+| `<leader>ur`               | Make it rain                                                                   |
+| `<leader>sv` / `sh`        | Split vertical / horizontal                                                    |
+| `<leader>sc` / `so`        | Close this window / close the others                                           |
+| `<leader>sw`               | Resize mode: hjkl move the lit borders                                         |
+| `<leader>sz`               | Zoom the window                                                                |
+| `<leader>se`               | Reset the layout (tree and Claude at their defaults)                           |
 
 ### Finding and moving
 
-| Key                         | Action                                                                                        |
-| --------------------------- | --------------------------------------------------------------------------------------------- |
-| `<leader>fp`                | Sites of Grace. Enter travels, `<C-f>` `<C-g>` `<C-o>` travel and open files, grep or recent  |
+| Key                         | Action                                                                                                                                           |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `<leader>fp`                | Sites of Grace. Enter travels, `<C-f>` `<C-g>` `<C-o>` travel and open files, grep or recent                                                     |
 | `<leader>ff` / `<leader>fa` | Smart find (open buffers, recent and repo files, the ones you use most first) / all files, hidden and ignored too. `file:line` jumps to the line |
-| `<leader>fr`                | Recent files in this repo, `<C-a>` flips to everywhere                                        |
-| `<leader>f.`                | Resume the last picker where you left it                                                      |
-| `<leader>fy`                | Yank history                                                                                  |
-| `<leader>fR`                | Find and replace in the project (grug-far), works on a selection too                          |
-| `<leader>fF`                | Find and replace in this file                                                                 |
-| `<leader>Ss` / `<leader>SS` | Restore this folder's session / pick one (`Sl` last, `Sd` stop saving)                        |
-| `<leader>to`                | Open the last link a terminal printed, like the dev server's localhost                        |
-| `<C-LeftMouse>`             | In a terminal, open the link under the mouse                                                  |
+| `<leader>fr`                | Recent files in this repo, `<C-a>` flips to everywhere                                                                                           |
+| `<leader>f.`                | Resume the last picker where you left it                                                                                                         |
+| `<leader>fy`                | Yank history                                                                                                                                     |
+| `<leader>fR`                | Find and replace in the project (grug-far), works on a selection too                                                                             |
+| `<leader>fF`                | Find and replace in this file                                                                                                                    |
+| `<leader>Ss` / `<leader>SS` | Restore this folder's session / pick one (`Sl` last, `Sd` stop saving)                                                                           |
+| `<leader>to`                | Open the last link a terminal printed, like the dev server's localhost                                                                           |
+| `<C-LeftMouse>`             | In a terminal, open the link under the mouse                                                                                                     |
 
 ### Code
 
-| Key                         | Action                                                                             |
-| --------------------------- | ---------------------------------------------------------------------------------- |
-| `F12`                       | Go to definition                                                                   |
-| `F2`                        | Rename symbol                                                                      |
-| `K`                         | Hover docs, dressed as an item description                                         |
-| `<leader>xd`                | Diagnostic float                                                                   |
-| `<leader>xQ`                | Toggle the quickfix list, editable (quicker)                                       |
-| `<leader>c>` / `<leader>c<` | Swap the parameter with the next or previous one                                   |
-| `<leader>TT`                | Run the whole suite (Trial), `<leader>T` holds neotest's single runs               |
-| `<leader>cp`                | Snapshot the buffer or selection as a PNG                                          |
-| `<leader>cx`                | Make this file executable                                                          |
-| `<leader>cj`                | Split a one line table, call or array into lines, or join it back (treesj)         |
-| `<leader>cd`                | Databases (dadbod), with tables and columns completed in SQL buffers               |
-| `<leader>cw`                | Replace the word under the cursor in this file (`<C-w>` clears the prefilled word) |
-| `<leader>uc` / `<leader>uC` | Toggle the `.env` cloak, or peek one line                                          |
-| `[y` / `]y`                 | Right after a paste, swap it for the older or newer yank                           |
+| Key                         | Action                                                                                                                          |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `F12`                       | Go to definition                                                                                                                |
+| `F2`                        | Rename symbol                                                                                                                   |
+| `K`                         | Hover docs, dressed as an item description                                                                                      |
+| `<leader>xd`                | Diagnostic float                                                                                                                |
+| `<leader>xQ`                | Toggle the quickfix list, editable (quicker)                                                                                    |
+| `<leader>c>` / `<leader>c<` | Swap the parameter with the next or previous one                                                                                |
+| `<leader>TT`                | Run the whole suite (Trial), `<leader>T` holds neotest's single runs                                                            |
+| `<leader>cp`                | Snapshot the buffer or selection as a PNG                                                                                       |
+| `<leader>cx`                | Make this file executable                                                                                                       |
+| `<leader>cj`                | Split a one line table, call or array into lines, or join it back (treesj)                                                      |
+| `<leader>cd`                | Databases (dadbod), with tables and columns completed in SQL buffers                                                            |
+| `<leader>cw`                | Replace the word under the cursor in this file (`<C-w>` clears the prefilled word)                                              |
+| `<leader>uc` / `<leader>uC` | Toggle the `.env` cloak, or peek one line                                                                                       |
+| `[y` / `]y`                 | Right after a paste, swap it for the older or newer yank                                                                        |
 | `x` / `c` / `p` in visual   | Never touch the clipboard: only a yank or a `d` cut lands in it, and pasting over a selection twice pastes the same thing twice |
-| `<C-n>`                     | Add a cursor on the next match (multicursor)                                       |
-| `<A-Up>` / `<A-Down>`       | Add a cursor above or below                                                        |
-| `<leader>Ma`                | Add a cursor on every match                                                        |
-| `<leader>mw` / `md` / `ml`  | Write a message on this line / erase it / list every message in the repo           |
+| `<C-n>`                     | Add a cursor on the next match (multicursor)                                                                                    |
+| `<A-Up>` / `<A-Down>`       | Add a cursor above or below                                                                                                     |
+| `<leader>Ma`                | Add a cursor on every match                                                                                                     |
+| `<leader>mw` / `md` / `ml`  | Write a message on this line / erase it / list every message in the repo                                                        |
 
 While several cursors are active, `n` / `N` add the next or previous match, `q` / `Q` skip one, `<Left>` / `<Right>` switch the main cursor and `<Esc>` clears them.
 
 ### Git, CI and PRs
 
-| Key                         | Action                                                       |
-| --------------------------- | ------------------------------------------------------------ |
-| `<leader>pc`                | Stage related changes and draft the commit with Claude       |
-| `<leader>pp`                | Pick branches and draft the PR with Claude, `:w` creates it  |
-| `<leader>pr`                | Claude reviews a PR's diff                                   |
-| `<leader>gb`                | Switch branch, the files of each branch come back with it    |
-| `<leader>gN`                | New branch (pick a prefix, type a name)                      |
-| `<leader>gj`                | Pull                                                         |
-| `<leader>gk`                | Push (sets upstream the first time, never forces)            |
-| `<leader>gm`                | Merge the base branch into this one                          |
-| `<leader>gM`                | Switch to the base branch and pull                           |
-| `<leader>ga`                | Stage related changes (skips .env, logs, swap files)         |
-| `<leader>gz`                | Stash everything, untracked included                         |
-| `<leader>gZ`                | Pop the latest stash                                         |
-| `<leader>gu`                | Undo the last unpushed commit, keep its changes staged       |
-| `<leader>gi`                | Open the branch's CI run                                     |
-| `<leader>gw`                | Who wrote this line (phantom)                                |
-| `<leader>mc` / `mo` / `mr`  | PR review threads / open the one on this line / resolve it   |
-| `<leader>gg`                | Lazygit, colored by the region                               |
-| `<leader>gl` / `<leader>gL` | Search commits / lazygit log                                 |
-| `<leader>gs` / `<leader>gS` | Changed files / stashes                                      |
-| `<leader>gd` / `<leader>gf` | Diffview / this file's history                               |
+| Key                         | Action                                                      |
+| --------------------------- | ----------------------------------------------------------- |
+| `<leader>pc`                | Stage related changes and draft the commit with Claude      |
+| `<leader>pp`                | Pick branches and draft the PR with Claude, `:w` creates it |
+| `<leader>pr`                | Claude reviews a PR's diff                                  |
+| `<leader>gb`                | Switch branch, the files of each branch come back with it   |
+| `<leader>gN`                | New branch (pick a prefix, type a name)                     |
+| `<leader>gj`                | Pull                                                        |
+| `<leader>gk`                | Push (sets upstream the first time, never forces)           |
+| `<leader>gm`                | Merge the base branch into this one                         |
+| `<leader>gM`                | Switch to the base branch and pull                          |
+| `<leader>ga`                | Stage related changes (skips .env, logs, swap files)        |
+| `<leader>gz`                | Stash everything, untracked included                        |
+| `<leader>gZ`                | Pop the latest stash                                        |
+| `<leader>gu`                | Undo the last unpushed commit, keep its changes staged      |
+| `<leader>gi`                | Open the branch's CI run                                    |
+| `<leader>gw`                | Who wrote this line (phantom)                               |
+| `<leader>mc` / `mo` / `mr`  | PR review threads / open the one on this line / resolve it  |
+| `<leader>gg`                | Lazygit, colored by the region                              |
+| `<leader>gl` / `<leader>gL` | Search commits / lazygit log                                |
+| `<leader>gs` / `<leader>gS` | Changed files / stashes                                     |
+| `<leader>gd` / `<leader>gf` | Diffview / this file's history                              |
 
 Inside a toggleterm terminal, the bar at the top lists the quick git keys. Press `<Esc>` and then `<Space>g` to use them.
 
 ### back-to-basics
 
-| Key          | Action                                             |
-| ------------ | -------------------------------------------------- |
-| `<leader>kk` | Lesson with the coach                              |
-| `<leader>kb` | Lesson library                                     |
-| `<leader>kd` | Your solution beside the reference                 |
-| `<leader>km` | The path as a map of levels                        |
-| `<leader>kC` | The concept map                                    |
+| Key          | Action                             |
+| ------------ | ---------------------------------- |
+| `<leader>kk` | Lesson with the coach              |
+| `<leader>kb` | Lesson library                     |
+| `<leader>kd` | Your solution beside the reference |
+| `<leader>km` | The path as a map of levels        |
+| `<leader>kC` | The concept map                    |
 
 ### Tests and debugging
 
@@ -404,45 +404,45 @@ On macOS, F11 shows the desktop unless "Use F1, F2, etc. keys as standard functi
 
 ## Commands
 
-| Command                                        | Action                                          |
-| ---------------------------------------------- | ----------------------------------------------- |
-| `:Franchise [elden_ring\|resident_evil]`       | Switch today's franchise                        |
-| `:Franchise new <name>`                        | Create a new franchise from the template        |
-| `:checkhealth eldentree`                       | Check every franchise is complete               |
-| `:Region`                                      | Switch region theme                             |
-| `:Opacity [90\|skin]`                          | Override the terminal opacity, or go back to the skin's |
-| `:Title`                                       | Show the franchise's title screen               |
-| `:Hud`                                         | Open the inventory HUD                          |
-| `:Sound <event>`                               | Preview one of the franchise's sounds           |
-| `:Banner felled\|great\|died\|grace\|cleansed` | Fire a banner                                   |
-| `:Motion`                                      | Toggle animations                               |
-| `:Fog`                                         | Walk through a fog wall                         |
-| `:Rest`                                        | Rest at a Site of Grace now                     |
-| `:Boss`                                        | Toggle boss fights                              |
-| `:Bestiary`                                    | The foes felled in this repo                    |
-| `:Expedition [minutes\|stop]`                  | A quiet focus block with its own rank           |
-| `:Chronicle`                                   | The weeks you fought, as a grid                 |
-| `:Season <name\|off>`                           | Bring a season (halloween, winter, new_year, anniversary) for the session |
-| `:Feats [preview]`                             | Every feat, or a preview of the unlock toast    |
-| `:Wrapped [year\|week]`                        | The year in one card (`s` saves a PNG), or last week |
-| `:Trial`                                       | Run the project's tests                         |
-| `:Map`                                         | Open the project map                            |
-| `:Repos` / `:ReposRescan`                      | Browse or rescan known repositories             |
-| `:OpenFolder`                                  | Open the file tree at a folder you pick         |
-| `:BrowseFolders`                               | Walk folders with hjkl, Enter travels to a repo |
-| `:Review [number\|url]`                        | Claude reviews a PR's diff                      |
-| `:CI`                                          | Open the branch's CI run                        |
-| `:Threads`                                     | Open review threads of the PR                   |
-| `:Phantom`                                     | Who wrote the line under the cursor             |
-| `:Inscribe` / `:Inscriptions`                  | Write a message on this line / list them all    |
-| `:Snapshot`                                    | Save a framed PNG of the buffer or range        |
-| `:Music [playpause\|next\|previous]`           | Control Cider or Apple Music without the panel  |
-| `:BtbPath`                                     | The back-to-basics path as a map                |
-| `:BtbConcepts`                                 | The back-to-basics concepts as a map            |
-| `:InsertTrace`                                 | Log who ends insert mode, until toggled off     |
-| `:Copilot auth`                                | Sign in to GitHub Copilot once                  |
-| `:VimBeGood`                                   | Practice vim motions as a game                  |
-| `:GrugFar`                                     | Find and replace across the project             |
+| Command                                        | Action                                                                    |
+| ---------------------------------------------- | ------------------------------------------------------------------------- |
+| `:Franchise [elden_ring\|resident_evil]`       | Switch today's franchise                                                  |
+| `:Franchise new <name>`                        | Create a new franchise from the template                                  |
+| `:checkhealth eldentree`                       | Check every franchise is complete                                         |
+| `:Region`                                      | Switch region theme                                                       |
+| `:Opacity [90\|skin]`                          | Override the terminal opacity, or go back to the skin's                   |
+| `:Title`                                       | Show the franchise's title screen                                         |
+| `:Hud`                                         | Open the inventory HUD                                                    |
+| `:Sound <event>`                               | Preview one of the franchise's sounds                                     |
+| `:Banner felled\|great\|died\|grace\|cleansed` | Fire a banner                                                             |
+| `:Motion`                                      | Toggle animations                                                         |
+| `:Fog`                                         | Walk through a fog wall                                                   |
+| `:Rest`                                        | Rest at a Site of Grace now                                               |
+| `:Boss`                                        | Toggle boss fights                                                        |
+| `:Bestiary`                                    | The foes felled in this repo                                              |
+| `:Expedition [minutes\|stop]`                  | A quiet focus block with its own rank                                     |
+| `:Chronicle`                                   | The weeks you fought, as a grid                                           |
+| `:Season <name\|off>`                          | Bring a season (halloween, winter, new_year, anniversary) for the session |
+| `:Feats [preview]`                             | Every feat, or a preview of the unlock toast                              |
+| `:Wrapped [year\|week]`                        | The year in one card (`s` saves a PNG), or last week                      |
+| `:Trial`                                       | Run the project's tests                                                   |
+| `:Map`                                         | Open the project map                                                      |
+| `:Repos` / `:ReposRescan`                      | Browse or rescan known repositories                                       |
+| `:OpenFolder`                                  | Open the file tree at a folder you pick                                   |
+| `:BrowseFolders`                               | Walk folders with hjkl, Enter travels to a repo                           |
+| `:Review [number\|url]`                        | Claude reviews a PR's diff                                                |
+| `:CI`                                          | Open the branch's CI run                                                  |
+| `:Threads`                                     | Open review threads of the PR                                             |
+| `:Phantom`                                     | Who wrote the line under the cursor                                       |
+| `:Inscribe` / `:Inscriptions`                  | Write a message on this line / list them all                              |
+| `:Snapshot`                                    | Save a framed PNG of the buffer or range                                  |
+| `:Music [playpause\|next\|previous]`           | Control Cider or Apple Music without the panel                            |
+| `:BtbPath`                                     | The back-to-basics path as a map                                          |
+| `:BtbConcepts`                                 | The back-to-basics concepts as a map                                      |
+| `:InsertTrace`                                 | Log who ends insert mode, until toggled off                               |
+| `:Copilot auth`                                | Sign in to GitHub Copilot once                                            |
+| `:VimBeGood`                                   | Practice vim motions as a game                                            |
+| `:GrugFar`                                     | Find and replace across the project                                       |
 
 ## Tests
 
