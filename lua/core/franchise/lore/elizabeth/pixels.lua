@@ -280,7 +280,7 @@ return {
   },
   limgrave = {
     colors = { r = "red", p = "peach", a = "yellow", w = "text" },
-    -- Triss' fireball, a spark that swells into a burst of flame
+    -- the flash of Triss' Dryleaf strike landing, a spark that swells into a burst
     frames = {
       {
         "..........",
