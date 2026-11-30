@@ -178,7 +178,7 @@ local function play(path, on_done, on_start)
 end
 
 -- voices a take on the spot and plays it only if it arrives while its moment still matters and
--- still holds the voice, a late or cut one stays cached for the next time and its words go without
+-- still holds the voice, a late one stays cached for the next time and its words go without
 -- a voice
 local function voice_now(role, take, on_done, on_start, current)
   local asked_at = vim.uv.now()
@@ -212,7 +212,7 @@ end
 ---the words leave the screen with the voice
 ---@param on_start? fun(heard: boolean) called once the take starts playing, false when it never will
 ---@param current? fun(): boolean whether the moment still holds the voice, a take voiced on the spot
----that arrives after another moment cut it stays quiet
+---that arrives once its moment no longer holds the voice stays quiet
 ---@return string|nil
 function M.perform(region, moment, vars, on_done, on_start, current)
   on_done = on_done or function() end

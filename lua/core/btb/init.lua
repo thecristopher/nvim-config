@@ -76,15 +76,16 @@ end
 -- the day the coach last asked whether you are ready, so the stage only asks the first time
 local asked_on = nil
 
--- what the coach says out loud at a coach event, over the stage that already shows her words
+-- what the coach says out loud at a coach event, in the dialogue box like any other line: the
+-- stage shows btb's own words, never the ones she says
 local function speak(event)
   local today = os.date("%Y-%m-%d")
   if event == "coach_open" and asked_on ~= today then
     asked_on = today
-    return require("core.voice").say("lesson_started", nil, { quiet = true })
+    return require("core.voice").say("lesson_started")
   end
   if event == "hint" then
-    return require("core.voice").say("hint", nil, { quiet = true })
+    return require("core.voice").say("hint")
   end
   return false
 end
