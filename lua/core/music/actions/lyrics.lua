@@ -11,6 +11,9 @@ local MIN_CHARS_PER_SECOND = 9
 -- a beat early covers the follow tick and the repaint, so the color lands with the voice
 M.LEAD_SECONDS = 0.15
 
+-- what the ticker shows while nobody sings
+M.NOTES = "♪ ♫ ♪"
+
 --- Builds the curl call that asks LRCLIB for a song's lyrics.
 ---@param track { title: string, artist: string }
 ---@return string[]
@@ -138,14 +141,22 @@ end
 --- The synced line the statusline ticker shows at a moment of the song.
 ---@param found table|false|nil lyrics from parse, false or nil when there are none
 ---@param elapsed number|nil seconds into the song
----@return string|nil nil for plain lyrics, before the first line and in silent gaps
+---@return string|nil NOTES for instrumental songs, before the first line and in silent gaps,
+--- nil for plain or missing lyrics
 function M.ticker_line(found, elapsed)
-  if type(found) ~= "table" or found.kind ~= "synced" or not elapsed then
+  if type(found) ~= "table" or not elapsed then
+    return nil
+  end
+  if found.kind == "instrumental" then
+    return M.NOTES
+  end
+  if found.kind ~= "synced" then
     return nil
   end
   local line = found.lines[M.line_at(found.lines, elapsed + M.LEAD_SECONDS)]
   local text = line and vim.trim(line.text or "")
-  return text ~= "" and text or nil
+  -- nobody sings here, the song's name would look like a lyric
+  return text ~= "" and text or M.NOTES
 end
 
 return M

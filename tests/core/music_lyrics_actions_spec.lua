@@ -123,9 +123,13 @@ describe("ticker_line", function()
     assert.equal("Claire leaves a love note on the save room desk", lyrics.ticker_line(serenade, 3))
   end)
 
-  it("stays quiet before the first verse and in the silence between them", function()
-    assert.is_nil(lyrics.ticker_line(serenade, 1))
-    assert.is_nil(lyrics.ticker_line(serenade, 7))
+  it("plays music notes before the first verse and in the silence between them", function()
+    assert.equal(lyrics.NOTES, lyrics.ticker_line(serenade, 1))
+    assert.equal(lyrics.NOTES, lyrics.ticker_line(serenade, 7))
+  end)
+
+  it("plays music notes through Malenia's instrumental waltz", function()
+    assert.equal(lyrics.NOTES, lyrics.ticker_line({ kind = "instrumental", lines = {} }, 3))
   end)
 
   it("leaves plain or missing lyrics to the song's name", function()
