@@ -1,7 +1,11 @@
 -- Watches for a long idle in normal mode, then lays a dim veil over the editor with embers
--- drifting up through it, a typewriter waiting, or the afternoon sun through the blinds. The key
--- that wakes you is swallowed so it never edits anything.
+-- drifting up through it, a typewriter waiting, or the afternoon sun through the blinds. Inside
+-- Ghostty the idle is Ghostty's as a whole (core/rest/ghostty.lua), so every tab rests at once and
+-- the rest is shared (core/rest/shared.lua): resting or waking in one tab does it in all of them.
+-- The key that wakes you is swallowed so it never edits anything.
 local actions = require("core.rest.actions")
+local ghostty = require("core.rest.ghostty")
+local shared = require("core.rest.shared")
 local embers = require("core.hub.actions")
 local banner = require("core.banner.actions")
 local motion = require("core.motion")
@@ -31,10 +35,9 @@ local function paint_groups(elapsed)
     )
   end
   vim.api.nvim_set_hl(0, "EldenRestVeil", { bg = veil, blend = blend })
-  -- the sun lets more of the editor through than the veil does, warmed by the light
+  -- the sun warms the dark without letting the editor through
   local sun = require("core.themes.actions").blend(p.peach, veil, 0.22)
-  local sun_blend = banner.blend_for(actions.veil_alpha(elapsed) * 0.55)
-  vim.api.nvim_set_hl(0, "EldenRestSun", { bg = sun, blend = sun_blend })
+  vim.api.nvim_set_hl(0, "EldenRestSun", { bg = sun, blend = blend })
   text_group("EldenRestTitle", p.yellow, { bold = true })
   text_group("EldenRestSub", p.subtext0, { italic = true })
   text_group("EldenRestHint", p.overlay1, { italic = true })
@@ -127,30 +130,47 @@ function M.resting()
   return scene ~= nil
 end
 
-function M.wake()
+local function close_scene(s)
+  s.loop:stop()
+  pcall(vim.api.nvim_win_close, s.win, true)
+  pcall(vim.api.nvim_buf_delete, s.buf, { force = true })
+end
+
+-- the rest sound can be a whole save room theme, it ends when you wake or leave Ghostty
+local function stop_music()
+  if scene and scene.sound then
+    pcall(scene.sound.kill, scene.sound, 15)
+    scene.sound = nil
+  end
+end
+
+-- coming back to a tab that still rests starts its music again, sound stays quiet out of focus
+local function resume_music()
+  if scene and not scene.sound then
+    scene.sound = require("core.sound").play("rest")
+  end
+end
+
+--- Wakes from the rest, and every other tab with it unless this one only follows another.
+---@param opts? { follow?: boolean } follow wakes because another tab woke, quietly
+function M.wake(opts)
   if not scene then
     return
   end
-  scene.loop:stop()
-  -- the rest sound can be a whole save room theme, it ends when you wake
-  if scene.sound then
-    pcall(scene.sound.kill, scene.sound, 15)
-  end
-  pcall(vim.api.nvim_win_close, scene.win, true)
-  pcall(vim.api.nvim_buf_delete, scene.buf, { force = true })
+  close_scene(scene)
+  stop_music()
   scene = nil
+  if opts and opts.follow then
+    return
+  end
+  shared.write(false)
   require("core.voice").say("woke")
 end
 
-function M.rest()
-  if scene then
-    return
-  end
+-- the veil sized to the editor right now, with its words laid out and its clock ticking
+local function open_scene(s)
   local width, height = vim.o.columns, vim.o.lines
-  local s = { width = width, height = height, embers = {}, text_rows = {} }
-  s.sound = require("core.sound").play("rest")
-  require("core.voice").say("resting", nil, { quiet = true })
-  s.style = require("core.franchise").mechanic("rest")
+  s.width, s.height, s.embers, s.text_rows = width, height, {}, {}
   s.text = actions.layout(width, height, require("core.themes").current().title, {
     style = s.style,
     ribbons = require("core.results").current().saves,
@@ -184,7 +204,6 @@ function M.rest()
   vim.wo[s.win].winblend = 1
   vim.wo[s.win].winhighlight = "Normal:EldenRestVeil"
 
-  scene = s
   s.loop = motion.loop({
     interval = 50,
     on_tick = function(elapsed)
@@ -193,8 +212,78 @@ function M.rest()
   })
 end
 
+--- Rests, and every other tab with it unless this one only follows another.
+---@param opts? { follow?: boolean } follow rests because another tab did, without a word
+function M.rest(opts)
+  if scene then
+    return
+  end
+  local follow = opts and opts.follow
+  local s = { style = require("core.franchise").mechanic("rest") }
+  s.sound = require("core.sound").play("rest")
+  if not follow then
+    shared.write(true)
+    require("core.voice").say("resting", nil, { quiet = true })
+  end
+  open_scene(s)
+  scene = s
+end
+
+-- matches what another tab did since the last look: rested, or woke
+local function follow_others()
+  local move = shared.pending(scene ~= nil)
+  if move == "rest" then
+    M.rest({ follow = true })
+  elseif move == "wake" then
+    M.wake({ follow = true })
+  end
+end
+
+-- a resize is not someone coming back, the veil is drawn again at the new size and keeps resting
+local function fit_to_screen()
+  if not scene then
+    return
+  end
+  close_scene(scene)
+  open_scene(scene)
+end
+
+-- Ghostty's idle when it can answer, so a tab nobody touched does not rest while another is in use
+local function idle_ms()
+  if not ghostty.available() then
+    return vim.uv.now() - last_input
+  end
+  ghostty.refresh()
+  return ghostty.idle() or 0
+end
+
+local WATCH_MS = 5000
+
+local function watch()
+  follow_others()
+  if scene then
+    return
+  end
+  local ready = actions.should_rest({
+    idle = idle_ms(),
+    after = vim.g.eldentree_rest_after,
+    mode = vim.api.nvim_get_mode().mode,
+    enabled = motion.enabled() and vim.g.eldentree_rest ~= false,
+    resting = false,
+  })
+  if ready then
+    M.rest()
+  end
+end
+
 function M.setup()
-  vim.on_key(function()
+  shared.start()
+  vim.on_key(function(_, typed)
+    local key = vim.fn.keytrans(typed or "")
+    if not actions.wakes(key) then
+      -- the mouse never wakes it, and while resting it does not reach the editor either
+      return scene and "" or nil
+    end
     last_input = vim.uv.now()
     if scene then
       vim.schedule(M.wake)
@@ -202,32 +291,27 @@ function M.setup()
     end
   end, ns)
 
-  -- checking every few seconds is plenty when the threshold is measured in minutes
-  M.watch = motion.loop({
-    interval = 5000,
-    on_tick = function()
-      local ready = actions.should_rest({
-        idle = vim.uv.now() - last_input,
-        after = vim.g.eldentree_rest_after,
-        mode = vim.api.nvim_get_mode().mode,
-        enabled = motion.enabled() and vim.g.eldentree_rest ~= false,
-        resting = scene ~= nil,
-      })
-      if ready then
-        M.rest()
-      end
+  -- a plain timer and not a motion loop, which would sleep in the tabs out of focus: every tab
+  -- has to rest the moment Ghostty goes idle, so it is already resting when you come back to it.
+  -- Checking every few seconds is plenty when the threshold is measured in minutes
+  M.watch = vim.uv.new_timer()
+  M.watch:start(WATCH_MS, WATCH_MS, vim.schedule_wrap(watch))
+
+  local group = vim.api.nvim_create_augroup("eldentree_rest", { clear = true })
+  vim.api.nvim_create_autocmd("VimResized", { group = group, callback = fit_to_screen })
+  -- coming to this tab shows what the others did right away, not on the next tick, and the music
+  -- waits for core/sound to know it has the focus again
+  vim.api.nvim_create_autocmd("FocusGained", {
+    group = group,
+    callback = function()
+      follow_others()
+      vim.schedule(resume_music)
     end,
   })
-
-  vim.api.nvim_create_autocmd("VimResized", {
-    group = vim.api.nvim_create_augroup("eldentree_rest", { clear = true }),
-    callback = M.wake,
-  })
-  vim.api.nvim_create_user_command(
-    "Rest",
-    M.rest,
-    { desc = "Rest at a Site of Grace or Safe Room" }
-  )
+  vim.api.nvim_create_autocmd("FocusLost", { group = group, callback = stop_music })
+  vim.api.nvim_create_user_command("Rest", function()
+    M.rest()
+  end, { desc = "Rest at a Site of Grace or Safe Room" })
 end
 
 return M
