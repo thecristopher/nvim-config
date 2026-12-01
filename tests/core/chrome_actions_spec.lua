@@ -7,6 +7,21 @@ local chrome = {
   search = "Search",
 }
 
+describe("reveal", function()
+  it("types Malenia's mode onto the badge letter by letter", function()
+    assert.equal("     ", actions.reveal("SWORD", 0))
+    assert.equal("SWO  ", actions.reveal("SWORD", 0.5))
+    assert.equal("SWORD", actions.reveal("SWORD", 1))
+  end)
+
+  it("keeps the badge's width while a wide glyph turns over", function()
+    assert.equal(
+      vim.api.nvim_strwidth("󰓥 ROAM"),
+      vim.api.nvim_strwidth(actions.reveal("󰓥 ROAM", 0.3))
+    )
+  end)
+end)
+
 describe("mode_label", function()
   it("calls Claire's normal mode SURVIVE", function()
     assert.equal("SURVIVE", actions.mode_label("n", chrome))

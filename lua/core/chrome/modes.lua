@@ -4,13 +4,38 @@ local actions = require("core.chrome.actions")
 
 local M = {}
 
+-- how long a new mode's name takes to turn over on the badge
+local REVEAL_MS = 150
+-- how far the name has turned over, nil once it shows whole
+local revealed = nil
+
 ---The mode's name in the franchise in use, for lualine's mode component.
 ---@return string
 function M.label()
-  return actions.mode_label(
-    vim.api.nvim_get_mode().mode,
-    require("core.franchise").current().chrome
-  )
+  local label =
+    actions.mode_label(vim.api.nvim_get_mode().mode, require("core.franchise").current().chrome)
+  return revealed and actions.reveal(label, revealed) or label
+end
+
+-- the new name types itself onto the badge, letter by letter, on core/motion's clock
+local function turn_over()
+  local motion = require("core.motion")
+  if not motion.enabled() then
+    return
+  end
+  local utils = require("core.utils")
+  motion.tween({
+    duration = REVEAL_MS,
+    easing = "out_cubic",
+    on_frame = function(t)
+      revealed = t < 1 and t or nil
+      utils.refresh_statusline()
+    end,
+    on_done = function()
+      revealed = nil
+      utils.refresh_statusline()
+    end,
+  })
 end
 
 local function theme()
@@ -51,6 +76,9 @@ function M.setup(group)
     group = group,
     callback = function()
       local now = actions.mode_name(vim.v.event.new_mode)
+      if now ~= last then
+        turn_over()
+      end
       fade(last, now)
       last = now
     end,
