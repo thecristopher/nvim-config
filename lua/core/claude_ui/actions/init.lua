@@ -55,6 +55,14 @@ function M.theme(region, franchise_title)
   }
 end
 
+-- the hooks that may ring, every other one only feeds the editor
+M.SOUND_HOOKS = {
+  UserPromptSubmit = true,
+  Stop = true,
+  StopFailure = true,
+  PermissionRequest = true,
+}
+
 -- a turn shorter than this ended while you were still watching, so it needs no call back
 M.LONG_TURN_S = 20
 -- permission prompts that come in a burst ring once
