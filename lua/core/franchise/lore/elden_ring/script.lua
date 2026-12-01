@@ -143,6 +143,22 @@ return {
         "[measured] You ask my blade to judge your work. I will find every flaw.",
         "[calm] I read your work as my master read my form. Slowly, without mercy.",
       },
+      claude_summoned = {
+        "[calm] A phantom answers your sign. Let it fight at your side, as I do.",
+        "[measured] Another blade joins us. Watch how it moves before you trust it.",
+      },
+      claude_waiting = {
+        "[firm] Your phantom lowers its blade and waits. Give it your word.",
+        "[quiet] It will not strike without you. Answer it.",
+      },
+      claude_compacted = {
+        "[serene] It drinks from the flask. Even the strongest must.",
+        "[calm] A breath, a sip, and the duel goes on.",
+      },
+      claude_wrapped = {
+        "[quiet pride] The phantom's work is done. Look it over with me.",
+        "[warm] Long work, finished. Your ally fought well, Cris.",
+      },
     },
   },
   -- Ranni
@@ -281,6 +297,22 @@ return {
         "[cool] Wise of thee to ask me. Few eyes see as far as mine.",
         "[dry] Brace thyself. I am rarely gentle and never wrong.",
       },
+      claude_summoned = {
+        "[cool] Thou hast summoned a spirit. Keep it close, and keep it honest.",
+        "[dry] Another doll to serve thee. This one speaks, at least.",
+      },
+      claude_waiting = {
+        "[cool] Thy spirit awaits thy word. It knoweth its place.",
+        "[dry] It asks leave before it acts. Wiser than most.",
+      },
+      claude_compacted = {
+        "[cool] It sheds the weight of what was said. Like the moon, it waneth to grow again.",
+        "[low] Its memory thins. What matters, it keepeth.",
+      },
+      claude_wrapped = {
+        "[approving] The long work is done. Read it ere thou trust it.",
+        "[cool] Finished at last. I watched every step.",
+      },
     },
   },
   -- Maliketh
@@ -418,6 +450,22 @@ return {
       claude_asked = {
         "[stern] Thou askest me to judge. I shall look closely.",
         "[low] I stand at the gate of thy work. Nothing false passes me.",
+      },
+      claude_summoned = {
+        "[stern] A spirit stands at thy side. I shall watch it as I watch the gate.",
+        "[low] Thou callest for aid. Let it prove worthy.",
+      },
+      claude_waiting = {
+        "[stern] It halts at the threshold. Thou must grant passage.",
+        "[low] It awaiteth thy command. Speak.",
+      },
+      claude_compacted = {
+        "[grave] It casts off what it no longer needs. So must all things.",
+        "[stern] Its burden is lightened. The work continueth.",
+      },
+      claude_wrapped = {
+        "[grave] The labor is done. Judge it as I would.",
+        "[low] It returneth from long work. Examine what it brings.",
       },
     },
   },

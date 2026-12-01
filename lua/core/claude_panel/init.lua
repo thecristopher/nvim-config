@@ -111,6 +111,21 @@ local function guard(win, opened)
   fill(panel)
 end
 
+-- the panel takes the editor behind the franchise's way of travel (fog, door or curtain), named
+-- like the panel, unless the summoned panel is turned off
+local function enter_arena(win)
+  if vim.g.eldentree_summon == false then
+    return start_fullscreen(win)
+  end
+  require("core.fog").roll(require("core.franchise").line("summon.menu"), {
+    on_covered = function()
+      if vim.api.nvim_win_is_valid(win) then
+        start_fullscreen(win)
+      end
+    end,
+  })
+end
+
 --- Lets the panel take the whole editor, or puts every window back to its default size.
 function M.toggle_fullscreen()
   local win = M.window()
@@ -125,7 +140,7 @@ function M.toggle_fullscreen()
     end)
   end
   if not saved then
-    return start_fullscreen(win)
+    return enter_arena(win)
   end
   end_fullscreen()
   require("core.resize").reset()

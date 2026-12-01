@@ -142,6 +142,22 @@ return {
         "[into the radio] Reading every line of your PR. Anybody out there? Over.",
         "[practical] Let me look. I've checked worse corners than this.",
       },
+      claude_summoned = {
+        "[into the radio] Partner's on the line. Let's move, together.",
+        "[upbeat] Backup's here! Nobody gets left behind today.",
+      },
+      claude_waiting = {
+        "[into the radio] Your partner's holding position. Waiting on your call. Over.",
+        "[practical] It won't move without you. Give the word.",
+      },
+      claude_compacted = {
+        "[practical] Saving at the typewriter. Smart, keep the important stuff.",
+        "[light] One ink ribbon down. We keep going.",
+      },
+      claude_wrapped = {
+        "[relieved] Area cleared. Check what your partner brought back.",
+        "[warm] That was a long run. Good work, both of you.",
+      },
     },
   },
   -- Leon
@@ -279,6 +295,22 @@ return {
       claude_asked = {
         "[into the radio] Hunnigan's off duty, so you get me on your PR.",
         "[dry] I've searched worse. Usually something shoots back.",
+      },
+      claude_summoned = {
+        "[into the radio] Got backup on comms. Finally, someone who answers.",
+        "[dry] New partner. Let's hope this one doesn't need rescuing.",
+      },
+      claude_waiting = {
+        "[into the radio] Your partner's asking for clearance. Your call.",
+        "[dry] It's waiting on you. Don't leave it hanging like Hunnigan does to me.",
+      },
+      claude_compacted = {
+        "[dry] Partner's saving its game. Can't blame it.",
+        "[calm] Clearing out the inventory. Keeps the essentials.",
+      },
+      claude_wrapped = {
+        "[relieved] Mission done. Go over the report before we move.",
+        "[dry] Long one. Nothing exploded, I'm counting that as a win.",
       },
     },
   },
@@ -418,6 +450,22 @@ return {
       claude_asked = {
         "[clipped] I'll review it. I read files for a living, don't ask whose.",
         "[evasive] I've read worse intel. Not much worse.",
+      },
+      claude_summoned = {
+        "[cool] A new asset. I'll keep an eye on it.",
+        "[clipped] Help arrived. Don't get attached.",
+      },
+      claude_waiting = {
+        "[clipped] It needs your clearance. Give it, or don't.",
+        "[cool] Your asset is waiting. Decide.",
+      },
+      claude_compacted = {
+        "[cool] It's burning the old files. I respect that.",
+        "[clipped] Trimming the dossier. Only what matters stays.",
+      },
+      claude_wrapped = {
+        "[cool] The job's done. Check the work, trust nobody.",
+        "[amused] Long job, clean exit. I'm almost impressed.",
       },
     },
   },

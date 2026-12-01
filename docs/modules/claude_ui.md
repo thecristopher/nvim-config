@@ -15,3 +15,6 @@ taking back every verb any lore or region brings (`known_verbs`) and keeping the
 permission sounds ring once per 30 s, and nothing plays during an expedition. The Claude statusline
 shows the model, the franchise's ornament with the region's character, the branch (outside nvim
 only, from `.git/HEAD`), the bars, the cost and the duration.
+Every hook first hands its event to `core/claude_ui/bridge`, which sends it to the editor Claude
+runs in (see [summon](summon.md)), and only `SOUND_HOOKS` go on to the sound. The entry points put
+the repo on the runtimepath too, since `nvim -l` only finds the lores there.

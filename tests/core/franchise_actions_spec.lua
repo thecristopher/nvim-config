@@ -122,7 +122,7 @@ for _, name in ipairs(actions.all_names()) do
     end)
 
     it("picks a version of every mechanic", function()
-      for _, mechanic in ipairs({ "travel", "boss", "status", "rest" }) do
+      for _, mechanic in ipairs({ "travel", "boss", "status", "rest", "summon", "context", "aura" }) do
         assert.is_truthy(lore.mechanics[mechanic], mechanic)
       end
       assert.is_boolean(lore.mechanics.ranking)

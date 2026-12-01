@@ -230,6 +230,26 @@ describe("merge", function()
     )
   end)
 
+  it("follows only the tools the panel shows, never every read Claire's partner makes", function()
+    local data = wesker_settings()
+    settings.merge(data, plan)
+    local matcher = data.hooks.PostToolUse[1].matcher
+    assert.truthy(matcher:find("Edit", 1, true))
+    assert.truthy(matcher:find("TodoWrite", 1, true))
+    assert.is_nil(matcher:find("Read", 1, true))
+    assert.is_nil(data.hooks.Stop[2].matcher)
+  end)
+
+  it("tells the panel when Malenia's phantom compacts or a helper returns", function()
+    local data = wesker_settings()
+    settings.merge(data, plan)
+    assert.equal("nvim -l claude/hook.lua PreCompact", data.hooks.PreCompact[1].hooks[1].command)
+    assert.equal(
+      "nvim -l claude/hook.lua SubagentStop",
+      data.hooks.SubagentStop[1].hooks[1].command
+    )
+  end)
+
   it("keeps the hooks that were already there", function()
     local data = wesker_settings()
     settings.merge(data, plan)

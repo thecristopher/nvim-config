@@ -21,6 +21,9 @@ return {
     status = "grace", -- the breathing grace glyph in the statusline
     rest = "embers", -- embers rise while you rest
     ranking = false, -- no results screen in the Lands Between
+    summon = "sign", -- Claude rises from a golden summon sign
+    context = "estus", -- what Claude has left is a flask, compacting drinks from it
+    aura = "breath", -- the panel breathes in the region's accent while Claude works
   },
 
   currency = { glyph = "◈", stain = "󰈸" },
@@ -42,6 +45,14 @@ return {
   -- Claude Code's statusline bars and spinner (claude/install.lua merges the verbs into settings)
   claude = {
     bars = { five_hour = "FP", seven_day = "ST" },
+    -- the panel's crown (core/summon): spirit ashes per helper, the phantom's trail, the flask
+    glyphs = {
+      crew = "󰊠",
+      trail = "󱙝",
+      context = "󰂓",
+      meter = { full = "◆", empty = "◇" },
+      modes = { default = "󰓥", plan = "󰯂", accept = "󰁨", bypass = "󰈸" },
+    },
     verbs = {
       "Seeking grace",
       "Two-handing the bug",

@@ -25,6 +25,8 @@ local M = {}
 function M.run(_root, _args)
   local ok, data = pcall(vim.json.decode, io.read("*a") or "")
   data = ok and type(data) == "table" and data or {}
+  -- the crown over Claude's panel reads the model, the cost and the context from here
+  require("core.claude_ui.bridge").status(data)
   local rows = statusline.render(data, {
     lore = require("core.franchise").current(),
     region = require("core.themes").current(),

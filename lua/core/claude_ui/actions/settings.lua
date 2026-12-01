@@ -3,8 +3,24 @@
 -- and the theme. Pure logic only, the caller reads and writes the file.
 local M = {}
 
--- UserPromptSubmit plays nothing, it stamps when a turn began so Stop knows whether it was long
-M.HOOK_EVENTS = { "UserPromptSubmit", "Stop", "StopFailure", "PermissionRequest" }
+-- UserPromptSubmit plays nothing, it stamps when a turn began so Stop knows whether it was long.
+-- The rest feed the panel in the editor Claude runs in (core/summon)
+M.HOOK_EVENTS = {
+  "UserPromptSubmit",
+  "Stop",
+  "StopFailure",
+  "PermissionRequest",
+  "PreToolUse",
+  "PostToolUse",
+  "PreCompact",
+  "SubagentStop",
+  "SessionStart",
+}
+-- tool hooks run only for the tools the editor follows, never on every read or search
+M.HOOK_MATCHERS = {
+  PreToolUse = table.concat(require("core.claude_ui.actions.bridge").TOOLS, "|"),
+  PostToolUse = table.concat(require("core.claude_ui.actions.bridge").TOOLS, "|"),
+}
 -- the usage limits move on their own, so the statusline also refreshes on a timer
 M.REFRESH_SECONDS = 10
 
@@ -46,10 +62,10 @@ local function merge_hooks(settings, hook_command, changes)
   for _, event in ipairs(M.HOOK_EVENTS) do
     local before = settings.hooks[event] or {}
     local groups = without_ours(before)
-    table.insert(
-      groups,
-      { hooks = { { type = "command", command = hook_command .. " " .. event } } }
-    )
+    table.insert(groups, {
+      matcher = M.HOOK_MATCHERS[event],
+      hooks = { { type = "command", command = hook_command .. " " .. event } },
+    })
     if not vim.deep_equal(before, groups) then
       table.insert(changes, "hook " .. event)
     end

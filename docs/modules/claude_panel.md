@@ -5,4 +5,5 @@
 1) and hides the HUD portrait, again to put the layout back with `core/resize`. While fullscreen,
 focus that lands on a collapsed window (a float closing, a picker looking for its main window) goes
 back to Claude so it never gets squeezed, and a new split ends fullscreen and resets the layout
-(`on_focus` in its actions).
+(`on_focus` in its actions). Going fullscreen travels there through the franchise's fog, door or curtain (`core.fog.roll`), named
+like the panel, unless `vim.g.eldentree_summon = false`.

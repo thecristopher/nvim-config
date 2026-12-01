@@ -1,0 +1,40 @@
+# Summon
+
+`lua/core/summon/`: Claude Code's panel (`<leader>ac`, `:Summon`) dressed by the franchise and aware
+of what Claude does. Claude's hooks run `claude/hook.lua`, which sends each event trimmed by
+`core/claude_ui/actions/bridge` (`payload`: the tool, the file, the patch's line ranges, the tasks,
+never a file's contents) to the editor over `$NVIM`, the socket Claude inherits from nvim's terminal,
+with an `rpcnotify` and a fast `nvim_get_mode` request so the hook never exits with the event unsent.
+The installer matches the tool hooks to `TOOLS` (edits, `TodoWrite`, `Bash`, `Task`), so a read or a
+search runs no hook. The statusline script forwards the model, the cost, the session's lines and the
+context used (`context_used`, or the last usage in the transcript's tail) as a `Status` event.
+`receive` schedules the work and returns, `actions.reduce` folds the event into the state (`phase`
+from `PHASES`, `mode`, `crew`, `todos`, the running `turn` and the `last_turn` summary), then the
+pieces follow, each loaded the first time it is needed:
+
+- `ritual`: with no Claude running, the menu from `CHOICES` (new, continue, resume, plan mode), then
+  the panel slides in (`width_at`) while the `summon` mechanic's sprite (`sprites.lua`: `sign`,
+  `radio`, `clapper`, played by `core.pixel.play`) pops and `summon` sounds. Sending it off slides it
+  out. Stilled or fullscreen, it just appears
+- `crown`: the panel's winbar (`pieces`, `fit` by priority, `render`): the mode's sigil and the
+  phase in the lore's `summon.<phase>` line, the context meter, the helpers, the tasks, the model and
+  the cost. `compact_frames` plays the `context` mechanic's compaction on the meter (estus drunk and
+  filled, the typewriter's page typed anew, the reel spun)
+- `aura`: `EldenSummonAura` (the panel's `WinSeparator`) and the crown's phase wear `color` for the
+  `aura` mechanic and phase, moving on a `core/motion` loop only while `moves` says so
+- `trail`: each edit reloads its buffer, glows where it landed (`ranges_for`: the patch, or the
+  replacement found in the buffer), keeps the lore's trail glyph as a sign until the next prompt and
+  lights the file in the tree. `:Trail` / `<leader>aj` picks them. `collides` warns before an edit
+  lands on a buffer with unsaved changes
+- `quest`: `step` turns each `TodoWrite` into one `core/boss` moment over the code buffer
+- `loot`: a turn worth a card (`worth_a_card`, `LONG_TURN_MS` or failed) ends on one after
+  `SETTLE_MS`, silent since the hook already rang
+- `alert`: a permission request notifies unless the panel has focus, `<leader>ap` answers
+- `forge`: `:Forge` / `<leader>ai` (a range starts with its at mention), sent as one bracketed
+  paste, `<C-s>` submits. The `typewriter` context strikes `typing` at the end of each word
+
+The character speaks the `claude_summoned`, `claude_waiting`, `claude_compacted` and
+`claude_wrapped` moments when the region has a clip for them. Words live under `summon.*` in
+`lua/core/franchise/lines.lua`, glyphs in each lore's `claude.glyphs` (`crew`, `trail`, `context`,
+`meter`, `modes`), both checked by `:checkhealth eldentree`. `User EldentreeClaude` fires after every
+event with `{ event, state }`. `vim.g.eldentree_summon = false` leaves the panel plain.

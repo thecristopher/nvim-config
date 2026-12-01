@@ -20,6 +20,9 @@ return {
     status = "grace", -- "grace" (breathing glyph), "ecg" (Fine, Caution, Danger) or "heartbeat"
     rest = "embers", -- "embers", "typewriter" or "golden_hour"
     ranking = false, -- true shows the last run's rank on the hub
+    summon = "sign", -- "sign", "radio" or "clapper": how Claude's panel opens
+    context = "estus", -- "estus", "typewriter" or "reel": what Claude has left and how it compacts
+    aura = "breath", -- "breath", "ecg" or "stage_lights": how the panel shows what Claude does
   },
 
   currency = { glyph = "◈", stain = "󰈸" },
@@ -39,6 +42,14 @@ return {
   -- Claude Code's statusline: the 5 hour limit and the weekly one, plus spinner verbs
   claude = {
     bars = { five_hour = "MP", seven_day = "ST" },
+    -- the panel's crown (core/summon): one per helper, the trail, the context and its meter
+    glyphs = {
+      crew = "󰊠",
+      trail = "󱙝",
+      context = "󰂓",
+      meter = { full = "◆", empty = "◇" },
+      modes = { default = "󰓥", plan = "󰯂", accept = "󰁨", bypass = "󰈸" },
+    },
     verbs = { "Exploring __title__" },
   },
 

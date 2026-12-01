@@ -74,7 +74,7 @@ return {
           border = require("core.skin").border(),
           -- same floor as the tree, focused or not, so Claude always reads as a side panel
           wo = {
-            winhighlight = "Normal:EldenPanel,NormalNC:EldenPanel,EndOfBuffer:EldenPanel,WinSeparator:WinSeparator,StatusLine:StatusLineTerm,StatusLineNC:StatusLineTermNC",
+            winhighlight = "Normal:EldenPanel,NormalNC:EldenPanel,EndOfBuffer:EldenPanel,WinSeparator:EldenSummonAura,WinBar:EldenCrown,WinBarNC:EldenCrown,StatusLine:StatusLineTerm,StatusLineNC:StatusLineTermNC",
           },
         },
       },
@@ -88,7 +88,14 @@ return {
 
     keys = {
       -- Toggle / navigation
-      { "<leader>ac", "<cmd>ClaudeCode<cr>", desc = "Toggle Claude" },
+      -- the franchise's summoning: the menu, the slide and the sprite, see core/summon
+      {
+        "<leader>ac",
+        function()
+          require("core.summon").toggle()
+        end,
+        desc = "Toggle Claude",
+      },
       { "<leader>af", "<cmd>ClaudeCodeFocus<cr>", desc = "Focus Claude" },
       { "<leader>aF", "<cmd>ClaudeFullscreen<cr>", desc = "Claude fullscreen" },
       { "<leader>am", "<cmd>ClaudeCodeSelectModel<cr>", desc = "Select model" },
@@ -117,6 +124,28 @@ return {
           require("core.claude_context").send_diagnostics()
         end,
         desc = "Ask to fix diagnostics",
+      },
+      {
+        "<leader>ai",
+        function()
+          require("core.summon.forge").open()
+        end,
+        desc = "Write a long prompt",
+      },
+      { "<leader>ai", ":Forge<cr>", desc = "Write a prompt about these lines", mode = "v" },
+      {
+        "<leader>aj",
+        function()
+          require("core.summon.trail").pick()
+        end,
+        desc = "What Claude changed this turn",
+      },
+      {
+        "<leader>ap",
+        function()
+          require("core.summon.alert").answer()
+        end,
+        desc = "Answer Claude",
       },
       -- Diffs
       { "<leader>aa", "<cmd>ClaudeCodeDiffAccept<cr>", desc = "Accept diff" },

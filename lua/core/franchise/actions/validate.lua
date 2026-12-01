@@ -35,7 +35,10 @@ M.SLOTS = {
 }
 
 M.BANNERS = { "felled", "great", "died", "grace", "cleansed" }
-M.MECHANICS = { "travel", "boss", "status", "rest" }
+M.MECHANICS = { "travel", "boss", "status", "rest", "summon", "context", "aura" }
+-- what the Claude panel's crown draws, see core/summon
+M.CLAUDE_GLYPHS = { "crew", "trail", "context", "meter", "modes" }
+M.CLAUDE_MODES = { "default", "plan", "accept", "bypass" }
 M.SKIN = {
   "border",
   "ornament",
@@ -198,6 +201,24 @@ M.CHOICES = {
     values = { "embers", "typewriter", "golden_hour" },
   },
   {
+    table = "mechanics",
+    key = "summon",
+    label = "mechanics",
+    values = { "sign", "radio", "clapper" },
+  },
+  {
+    table = "mechanics",
+    key = "context",
+    label = "mechanics",
+    values = { "estus", "typewriter", "reel" },
+  },
+  {
+    table = "mechanics",
+    key = "aura",
+    label = "mechanics",
+    values = { "breath", "ecg", "stage_lights" },
+  },
+  {
     table = "skin",
     key = "dashboard",
     label = "skin",
@@ -283,6 +304,16 @@ local function check_music(lore, problems)
   end
   if lore.music then
     missing_keys(lore.music, M.MUSIC_WORDS, "music", problems)
+  end
+end
+
+-- the crown over Claude's panel draws these, a missing one would leave a hole in it
+local function check_claude(lore, problems)
+  local glyphs = (lore.claude or {}).glyphs
+  missing_keys(glyphs, M.CLAUDE_GLYPHS, "claude.glyphs", problems)
+  if glyphs then
+    missing_keys(glyphs.meter, { "full", "empty" }, "claude.glyphs.meter", problems)
+    missing_keys(glyphs.modes, M.CLAUDE_MODES, "claude.glyphs.modes", problems)
   end
 end
 
@@ -486,6 +517,7 @@ function M.problems(lore, portrait_exists)
   check_words(lore, problems)
   check_music(lore, problems)
   check_chrome(lore, problems)
+  check_claude(lore, problems)
   check_hud(lore, problems)
   check_quests(lore, problems)
   check_regions(lore, portrait_exists, problems)

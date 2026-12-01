@@ -1,6 +1,7 @@
--- Claude Code hook command: plays the franchise sound for the event named in the first argument
--- (grace when a long turn finishes, died when it fails, the fog wall or the door when it needs
--- you). UserPromptSubmit only stamps when the turn began. Stays quiet during an expedition, after
+-- Claude Code hook command: tells the editor Claude runs in what happened (core/claude_ui/bridge),
+-- then plays the franchise sound for the event named in the first argument (grace when a long
+-- turn finishes, died when it fails, the fog wall or the door when it needs you).
+-- UserPromptSubmit only stamps when the turn began. Stays quiet during an expedition, after
 -- a short turn, on a burst of permission prompts and in the desk's background sessions.
 -- ELDENTREE_CLAUDE_SOUND=0 keeps it quiet.
 local actions = require("core.claude_ui.actions")
@@ -23,10 +24,10 @@ local function write_stamp(file, now)
   pcall(vim.fn.writefile, { tostring(now) }, file)
 end
 
--- the hook's JSON arrives on stdin, only the session id is needed to tell turns apart
-local function session_id()
+-- the hook's JSON arrives on stdin, read once for the editor and for the sound
+local function input()
   local ok, data = pcall(vim.json.decode, io.read("*a") or "")
-  return ok and type(data) == "table" and data.session_id or nil
+  return ok and type(data) == "table" and data or {}
 end
 
 local function play(root, event)
@@ -45,16 +46,20 @@ local function play(root, event)
   end
 end
 
---- Plays the sound for a hook event and returns right away, the player keeps going on its own.
+--- Tells the editor about a hook event and plays its sound, returning right away: the player
+--- keeps going on its own.
 ---@param root string repo root, where sounds/ lives
 ---@param args string[] command line arguments, the event first
 function M.run(root, args)
-  if vim.env.ELDENTREE_CLAUDE_SOUND == "0" then
+  local hook = args[1] or ""
+  local data = input()
+  local id = data.session_id
+  if actions.background(id, require("core.desk").session_ids()) then
     return
   end
-  local hook = args[1] or ""
-  local id = session_id()
-  if actions.background(id, require("core.desk").session_ids()) then
+  require("core.claude_ui.bridge").hook(hook, data)
+  -- tool hooks only feed the editor, so they leave before the franchise is ever loaded
+  if vim.env.ELDENTREE_CLAUDE_SOUND == "0" or not actions.SOUND_HOOKS[hook] then
     return
   end
   local now = os.time()
