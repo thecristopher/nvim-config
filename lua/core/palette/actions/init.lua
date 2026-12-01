@@ -200,6 +200,27 @@ M.ENTRIES = {
     cmd = "ClaudeFullscreen",
   },
   {
+    icon = "󱜸 ",
+    name = "Claude",
+    desc = "Summon Claude's panel, with a menu when it is not running",
+    key = "<leader>ac",
+    cmd = "Summon",
+  },
+  {
+    icon = "󰏫 ",
+    name = "Claude: prompt",
+    desc = "Write a long prompt for Claude in a float",
+    key = "<leader>ai",
+    cmd = "Forge",
+  },
+  {
+    icon = "󱙝 ",
+    name = "Claude: trail",
+    desc = "Walk the lines Claude changed this turn",
+    key = "<leader>aj",
+    cmd = "Trail",
+  },
+  {
     icon = "󰊕 ",
     name = "Claude: this function",
     desc = "Send the function under the cursor to Claude",

@@ -179,6 +179,21 @@ nvim -l claude/install.lua
 - **Spinner verbs**: every franchise's `claude.verbs`, like "Seeking grace" or "Combining herbs"
 - **Sounds**: grace when Claude finishes, died when it fails, the fog wall or the door when it asks for permission
 
+### The panel
+
+`<leader>ac` summons Claude the franchise's way. With no Claude running it offers a menu first (a new conversation, the last one, a past one, or plan mode), then the panel slides in while the summon sign rises, the radio crackles or the clapperboard snaps. Claude's hooks tell the editor what it does over `$NVIM`, so the panel follows along:
+
+- **Crown**: the panel's winbar says what Claude is doing in the world's words ("Pondering", "Checking the files", "Reading the script"), with the permission mode's sigil, the context left as an estus flask, a typewriter page or a reel, one spirit ash, partner or mask per helper alive, the tasks done, the model and the cost. A compaction drinks the flask, spends an ink ribbon or changes the reel
+- **Aura**: the border beside the panel breathes in the region's accent, reads Fine, Caution or Danger like the ECG, or warms up under stage lights with a red tally while a command rolls
+- **Trail**: every edit glows where it landed, keeps a mark in the sign column until the next prompt and lights the file in the tree. `<leader>aj` walks the turn's changes, and an edit about to land on a buffer you have not saved warns first
+- **Quest**: when Claude plans its work in tasks, the region's boss walks on and every task done lands a hit
+- **Loot**: a turn of 20 seconds or more ends on a card with the files, lines, tools, helpers and time
+- **Forge**: `<leader>ai` opens a float to write a long prompt in (on a selection it starts with an at mention of those lines), `<C-s>` sends it as one paste
+- **Arena**: `<leader>aF` travels into fullscreen through the fog, the door or the curtain
+- `<leader>ap` jumps to Claude's prompt when it waits for an answer
+
+`vim.g.eldentree_summon = false` leaves the panel plain. The hooks only run for the tools the panel shows and take a few milliseconds each.
+
 Inside nvim, `<leader>al` sends the function under the cursor to Claude, `<leader>ae` types an ask to fix the buffer's diagnostics into its prompt so you can add to it before sending, and `<leader>ar` / `<leader>aC` start Claude on a past conversation or the last one.
 
 `ELDENTREE_CLAUDE_SOUND=0` mutes the sounds, and `vim.g.eldentree_claude_ui = false` stops nvim from touching the theme. Organizations that set `allowManagedHooksOnly` keep the sound hooks from running, the rest still works.
@@ -427,6 +442,9 @@ On macOS, F11 shows the desktop unless "Use F1, F2, etc. keys as standard functi
 | `:Feats [preview]`                             | Every feat, or a preview of the unlock toast                              |
 | `:Wrapped [year\|week]`                        | The year in one card (`s` saves a PNG), or last week                      |
 | `:Trial`                                       | Run the project's tests                                                   |
+| `:Summon`                                      | Open Claude's panel, with the summoning menu when it is not running       |
+| `:Forge`                                       | Write a long prompt for Claude in a float                                 |
+| `:Trail`                                       | Walk the lines Claude changed this turn                                   |
 | `:Map`                                         | Open the project map                                                      |
 | `:Repos` / `:ReposRescan`                      | Browse or rescan known repositories                                       |
 | `:OpenFolder`                                  | Open the file tree at a folder you pick                                   |

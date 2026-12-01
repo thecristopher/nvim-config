@@ -116,6 +116,15 @@ local function frames_of_region()
   return rows_by_frame
 end
 
+-- a sprite given by another module, built fresh each time since it is not the region's own
+local function frames_of(sprite)
+  local rows_by_frame = vim.tbl_map(function(frame)
+    return actions.rows(frame, sprite.colors)
+  end, sprite.frames)
+  define_groups(rows_by_frame)
+  return rows_by_frame
+end
+
 local function placement(rows)
   local info = vim.fn.getwininfo(vim.api.nvim_get_current_win())[1]
   return info and actions.place(info, vim.api.nvim_strwidth(rows[1].text), #rows)
@@ -138,17 +147,9 @@ local function animate(rows_by_frame)
   })
 end
 
---- Pops the region's sprite, when it has one and the moment's chance comes up.
----@param moment string what happened ("saved", "felled", "great")
----@param opts? { always?: boolean } always skips the chance, for previews
-function M.pop(moment, opts)
-  opts = opts or {}
-  if not enabled() or not (opts.always or actions.pops(moment, math.random())) then
-    return
-  end
-  local rows_by_frame = frames_of_region()
+local function show(rows_by_frame)
   local place = rows_by_frame and placement(rows_by_frame[1])
-  if not rows_by_frame or not place then
+  if not place then
     return
   end
   M.hide()
@@ -157,6 +158,26 @@ function M.pop(moment, opts)
   if shown.win then
     animate(rows_by_frame)
   end
+end
+
+--- Pops a sprite another module draws, like the summon sign as Claude's panel opens.
+---@param sprite { colors: table<string, string>, frames: string[][] }
+function M.play(sprite)
+  if not enabled() or not sprite then
+    return
+  end
+  show(frames_of(sprite))
+end
+
+--- Pops the region's sprite, when it has one and the moment's chance comes up.
+---@param moment string what happened ("saved", "felled", "great")
+---@param opts? { always?: boolean } always skips the chance, for previews
+function M.pop(moment, opts)
+  opts = opts or {}
+  if not enabled() or not (opts.always or actions.pops(moment, math.random())) then
+    return
+  end
+  show(frames_of_region())
 end
 
 local function saved_a_file(args)
