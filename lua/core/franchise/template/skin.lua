@@ -82,4 +82,15 @@ return {
     kitty_opacity = 1.0,
     ghostty = { ["background-opacity"] = 1 },
   },
+  -- the combat flourishes (core/combat): lockon is "reticle", "laser" or "spotlight", reticle the
+  -- corners that close on the symbol, then the parry's spark, the big undo's mark, the glyphs a
+  -- closed fold picks from and what a modified buffer's tab carries
+  combat = {
+    lockon = "reticle",
+    reticle = { "╭", "╮", "╯", "╰" },
+    parry = "󰫢",
+    rewind = "󰑟",
+    seal = { "󰑺" },
+    relic = "◆",
+  },
 }

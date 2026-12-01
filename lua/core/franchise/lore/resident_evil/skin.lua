@@ -92,4 +92,15 @@ return {
       ["background-blur"] = false,
     },
   },
+  -- the combat flourishes (core/combat): the laser sight on a symbol, the knife parry, the tape
+  -- rewinding on a big undo, the locked doors (spade, heart, club, diamond) and the herb a modified
+  -- buffer carries
+  combat = {
+    lockon = "laser",
+    reticle = { "┏", "┓", "┛", "┗" },
+    parry = "󰧻",
+    rewind = "󰨛",
+    seal = { "󰣑", "󰣐", "󰣎", "󰣏" },
+    relic = "󰌪",
+  },
 }

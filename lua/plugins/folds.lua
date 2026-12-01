@@ -33,11 +33,13 @@ return {
         return { "treesitter", "indent" }
       end,
       fold_virt_text_handler = function(virt_text, lnum, end_lnum, width, truncate)
+        local seals = require("core.skin").current().combat.seal
         return require("core.folds.actions").fold_chunks(
           virt_text,
           end_lnum - lnum,
           width,
-          truncate
+          truncate,
+          require("core.combat.actions").seal_for(seals, lnum)
         )
       end,
       preview = { win_config = { border = require("core.skin").border(), winblend = 0 } },

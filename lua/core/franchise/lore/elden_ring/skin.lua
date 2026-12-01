@@ -93,4 +93,14 @@ return {
       ["background-blur"] = 8,
     },
   },
+  -- the combat flourishes (core/combat): the lock on reticle closing on a symbol, the parry's spark,
+  -- the time ripple of a big undo, the seal on a closed fold and the relic a modified buffer carries
+  combat = {
+    lockon = "reticle",
+    reticle = { "╭", "╮", "╯", "╰" },
+    parry = "󰫢",
+    rewind = "󰑟",
+    seal = { "󰑺" },
+    relic = "◆",
+  },
 }

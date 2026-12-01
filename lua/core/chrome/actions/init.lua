@@ -35,6 +35,18 @@ function M.mode_label(mode, chrome)
   return (chrome.modes or {})[name] or name:upper()
 end
 
+--- The mode's name as it turns over on the badge: the letters show from the left, the rest of its
+--- width kept blank so the statusline never jumps.
+---@param label string
+---@param t number 0 to 1
+---@return string
+function M.reveal(label, t)
+  local chars = vim.fn.strchars(label)
+  local shown = math.ceil(chars * math.max(0, math.min(1, t)))
+  local text = vim.fn.strcharpart(label, 0, shown)
+  return text .. (" "):rep(vim.api.nvim_strwidth(label) - vim.api.nvim_strwidth(text))
+end
+
 local LEVELS = { [0] = "trace", "debug", "info", "warn", "error" }
 
 ---The title a notification wears: its own when it has one, the franchise's word for its level otherwise.

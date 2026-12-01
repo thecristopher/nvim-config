@@ -128,7 +128,12 @@ return {
         end, { expr = true, desc = "Prev hunk" })
 
         -- Actions
-        map({ "n", "v" }, "<leader>ghs", ":Gitsigns stage_hunk<CR>", { desc = "Stage hunk" })
+        map("v", "<leader>ghs", ":Gitsigns stage_hunk<CR>", { desc = "Stage hunk" })
+        -- the coin flies to the rune counter once the hunk is in, see core/combat
+        map("n", "<leader>ghs", function()
+          require("core.combat").coin()
+          gs.stage_hunk()
+        end, { desc = "Stage hunk" })
         map({ "n", "v" }, "<leader>ghr", ":Gitsigns reset_hunk<CR>", { desc = "Reset hunk" })
         map("n", "<leader>ghS", gs.stage_buffer, { desc = "Stage buffer" })
         map("n", "<leader>ghu", gs.undo_stage_hunk, { desc = "Undo stage hunk" })

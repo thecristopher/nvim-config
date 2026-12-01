@@ -141,6 +141,10 @@ Each franchise is a folder in `lua/core/franchise/lore/<name>/`, found on its ow
 | `core/zones`      | The first time you walk into a folder each session, it is announced like a new area                                                                                                                                                                                                                                                                                                                                        |
 | `core/rest`       | After 5 idle minutes in normal mode the editor rests at a Site of Grace, at a Safe Room typewriter in Resident Evil, or under the afternoon sun through the blinds in Elizabeth. Any key wakes it, `:Rest` rests now                                                                                                                                                                                                       |
 
+### Combat flourishes
+
+Every world answers the small things in its own way. F12 locks on to where it lands with a closing reticle in the Lands Between, a laser sight in Raccoon City and a follow spot on Elizabeth's stage. An edit that clears a diagnostic parries it, an undo of several lines rewinds them on screen, the search match you land on pulses, a staged hunk tosses a rune, peseta or heart to the counter, and a push slides in an "Obtained" toast. Closed folds wear a seal (Raccoon City's locked doors cycle the four card suits) and a modified buffer's tab carries a relic. The mode badge turns its name over letter by letter. `vim.g.eldentree_combat = false` turns the flourishes off.
+
 ## Git, CI and pull requests
 
 | Module          | What it does                                                                                                                                                                                                                                                      |

@@ -96,4 +96,14 @@ return {
       ["background-blur"] = 14,
     },
   },
+  -- the combat flourishes (core/combat): the follow spot finding a symbol, a heart for a parry, the
+  -- film rewinding on a big undo, the cut scene on a closed fold and a heart on a modified buffer
+  combat = {
+    lockon = "spotlight",
+    reticle = { "┌", "┐", "┘", "└" },
+    parry = "󰋑",
+    rewind = "󰈰",
+    seal = { "󰆐" },
+    relic = "󰋑",
+  },
 }

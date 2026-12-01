@@ -14,6 +14,12 @@ describe("suffix", function()
   end)
 end)
 
+describe("suffix with a seal", function()
+  it("seals Claire's locked door with the heart key", function()
+    assert.equal("  󰣐 4 lines ", actions.suffix(4, "󰣐"))
+  end)
+end)
+
 describe("fold_chunks", function()
   local first_line = { { "function ", "Keyword" }, { "write_to_inde()", "Function" } }
 

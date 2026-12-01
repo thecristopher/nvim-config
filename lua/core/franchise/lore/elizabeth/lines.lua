@@ -104,4 +104,6 @@ return {
   ["summon.forge_hint"] = "<C-s> sends, <CR> slips it in, q closes",
   ["summon.context"] = "Reel",
   ["summon.no_claude"] = "Nobody on set, <leader>ac calls your scene partner",
+
+  ["pickup.obtained"] = "In the can: {item}",
 }

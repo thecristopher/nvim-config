@@ -52,6 +52,7 @@ M.ORDER = {
   "claude_ui",
   "claude_panel",
   "summon",
+  "combat",
   "resize",
   "desk",
   "leader",
