@@ -26,12 +26,8 @@ local function report(err)
   vim.notify(tostring(err), vim.log.levels.ERROR, { title = "Eldentree motion" })
 end
 
--- tweens always finish, ambient loops only tick while someone can see them
 local function awake(sub)
-  if sub.ambient then
-    return focused and M.enabled()
-  end
-  return true
+  return actions.awake(sub, focused, M.enabled())
 end
 
 local function awake_dues()
@@ -141,14 +137,16 @@ function M.tween(opts)
 end
 
 --- An ambient loop that ticks with the milliseconds since it began, until stopped or on_tick
---- returns false.
----@param opts { interval?: integer, on_tick: fun(elapsed: integer): boolean|nil }
+--- returns false. It sleeps out of focus unless unfocused is set, for scenes meant to be watched
+--- while another app is in front.
+---@param opts { interval?: integer, unfocused?: boolean, on_tick: fun(elapsed: integer): boolean|nil }
 ---@return table handle with stop() and running()
 function M.loop(opts)
   -- no early bail on enabled(), the UI may not be attached yet while init.lua runs
   local started = vim.uv.now()
   return subscribe({
     ambient = true,
+    unfocused = opts.unfocused,
     interval = opts.interval or 50,
     due = started,
     step = function(now)

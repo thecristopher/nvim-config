@@ -103,6 +103,19 @@ function M.sleep_for(dues, now)
   return math.max(0, earliest - now)
 end
 
+--- Tells whether a subscriber ticks now: tweens always finish, ambient loops sleep while motion is
+--- off, and also out of focus unless they are meant to be watched from another app.
+---@param sub { ambient?: boolean, unfocused?: boolean }
+---@param focused boolean whether the terminal has the focus
+---@param enabled boolean whether motion is on
+---@return boolean
+function M.awake(sub, focused, enabled)
+  if not sub.ambient then
+    return true
+  end
+  return enabled and (focused or sub.unfocused == true)
+end
+
 function M.to_int(hex)
   return tonumber(hex:sub(2), 16)
 end
