@@ -29,6 +29,11 @@ speaks inside one. A clean pass is the coach's to cheer (`solve_moment`), a seco
 only plays `hud_back`, and `User BtbHint` takes its XP out of the runes and has the coach say the
 hint out loud. btb calls the sound hook (`on_sound`) once per moment wherever
 its line shows, and the hook leaves `hint` to `User BtbHint` (`hook_plays`).
+Every exercise is staged: `User BtbFocus` opens it on a quiet `zone` banner with its title and
+its track and level under it (`intro`, never for a redo), and every `User BtbFight` stages it on
+the solution as a boss with one hit per test that starts passing, named after the exercise
+(`fight_name`) and walking on quietly, or as the region's boss on a path's final level. A submit
+that fails brings the `died` banner with the first test that fell.
 `<leader>kC` / `:BtbConcepts` draws the concepts from `btb status` as rooms (`coach.concepts`). `b`
 on the HUD starts the lesson and its description reads what is left of the day (from `btb today`),
 the lessons fought so far live in the FILE tab (RE) or their own tab (Elden Ring). The pass that

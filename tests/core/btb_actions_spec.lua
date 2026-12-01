@@ -533,3 +533,54 @@ describe("function_names", function()
     assert.are.same({}, actions.function_names(nil))
   end)
 end)
+
+describe("fight_name", function()
+  local coach = { onsite = "Onsite Trial", training = "Sparring" }
+
+  it("names the region's boss on the final level of Malenia's path", function()
+    assert.equal(
+      "Malenia  ·  Onsite Trial",
+      actions.fight_name({ onsite = true }, "Malenia", coach)
+    )
+  end)
+
+  it("names any other fight after the exercise itself", function()
+    assert.equal("Two sum", actions.fight_name({ title = "Two sum" }, "Malenia", coach))
+  end)
+
+  it("cuts a long title so it fits over the bar", function()
+    local title = "Group Inde's anniversary playlist by the month each song was added"
+    local name = actions.fight_name({ title = title }, "Malenia", coach)
+    assert.equal(actions.TITLE_MAX, vim.fn.strchars(name))
+    assert.truthy(name:find("…", 1, true))
+  end)
+
+  it("falls back on the drills' name when the plugin sent no title", function()
+    assert.equal("Sparring", actions.fight_name({}, "Malenia", coach))
+  end)
+end)
+
+describe("intro", function()
+  local coach = { onsite = "Onsite Trial" }
+
+  it("opens Claire's exercise on its title, with its track and level under it", function()
+    assert.same(
+      { text = "Hash maps", subtitle = "node  ·  level 3" },
+      actions.intro({ title = "Hash maps", track = "node", level = 3 }, coach)
+    )
+  end)
+
+  it("marks the boss fight on the final level", function()
+    local intro =
+      actions.intro({ title = "LRU cache", track = "node", level = 14, onsite = true }, coach)
+    assert.equal("Onsite Trial  ·  node  ·  level 14", intro.subtitle)
+  end)
+
+  it("keeps a redo quiet, it races its own ghost", function()
+    assert.is_nil(actions.intro({ title = "Hash maps", redo = true }, coach))
+  end)
+
+  it("stays quiet for a buffer the plugin did not name", function()
+    assert.is_nil(actions.intro({}, coach))
+  end)
+end)
