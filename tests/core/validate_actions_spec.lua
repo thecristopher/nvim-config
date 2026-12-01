@@ -42,6 +42,30 @@ describe("problems", function()
     assert.is_true(mentions(validate.problems(broken), "raccoon_city has no voice for pushed"))
   end)
 
+  it("notices Claire's radio with no glyph for her backup", function()
+    local broken = lore()
+    broken.claude.glyphs.crew = nil
+    assert.is_true(mentions(validate.problems(broken), "claude.glyphs.crew"))
+  end)
+
+  it("notices a plan mode sigil missing from the crown", function()
+    local broken = lore()
+    broken.claude.glyphs.modes.plan = nil
+    assert.is_true(mentions(validate.problems(broken), "claude.glyphs.modes.plan"))
+  end)
+
+  it("refuses a summon nobody built", function()
+    local broken = lore()
+    broken.mechanics.summon = "carrier_pigeon"
+    assert.is_true(mentions(validate.problems(broken), "mechanics.summon is carrier_pigeon"))
+  end)
+
+  it("notices a franchise that never says what Claude is doing", function()
+    local broken = lore()
+    broken.lines["summon.thinking"] = nil
+    assert.is_true(mentions(validate.problems(broken), 'lines["summon.thinking"]'))
+  end)
+
   it("notices a franchise with no name for the drills", function()
     local broken = lore()
     broken.coach.training = nil

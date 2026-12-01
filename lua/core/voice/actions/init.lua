@@ -40,6 +40,10 @@ M.SPOKEN = {
   "chronicle_opened",
   "message_written",
   "title_shown",
+  "claude_summoned",
+  "claude_waiting",
+  "claude_compacted",
+  "claude_wrapped",
 }
 
 -- how loud a moment is: while a voice speaks a louder moment takes the place in line before a
@@ -63,6 +67,9 @@ M.PRIORITY = {
   committing = M.ASIDE,
   pr_drafting = M.ASIDE,
   claude_asked = M.ASIDE,
+  claude_summoned = M.ASIDE,
+  claude_compacted = M.ASIDE,
+  claude_wrapped = M.ASIDE,
   map_opened = M.ASIDE,
   bestiary_opened = M.ASIDE,
   chronicle_opened = M.ASIDE,

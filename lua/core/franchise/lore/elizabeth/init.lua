@@ -26,6 +26,9 @@ return {
     status = "heartbeat", -- a heart that beats calm and races with the errors
     rest = "golden_hour", -- the afternoon sun through the blinds, like in her photos
     ranking = true, -- every run is a take, and every take gets its review
+    summon = "clapper", -- the clapperboard snaps and the spotlight finds Claude
+    context = "reel", -- what Claude has left is film on the reel, compacting changes it
+    aura = "stage_lights", -- warm lights while Claude works, the red tally while it rolls
   },
 
   -- hearts, and what you drop when you die is a broken one waiting to be mended
@@ -49,6 +52,14 @@ return {
   -- regions.lua (core/claude_ui writes the verbs of the role in use into settings)
   claude = {
     bars = { five_hour = "TAKE", seven_day = "RUN" },
+    -- the panel's crown (core/summon): the masks per extra, spotlight marks, the reel
+    glyphs = {
+      crew = "󰴂",
+      trail = "󰓈",
+      context = "󰟞",
+      meter = { full = "●", empty = "○" },
+      modes = { default = "󰿎", plan = "󰯁", accept = "󰐊", bypass = "󰑊" },
+    },
     verbs = {
       "Rehearsing the scene",
       "Finding the light",

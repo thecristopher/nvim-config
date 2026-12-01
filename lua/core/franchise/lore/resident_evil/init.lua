@@ -21,6 +21,9 @@ return {
     status = "ecg", -- the health ECG: Fine, Caution, Danger
     rest = "typewriter", -- the safe room typewriter writes your save
     ranking = true, -- the results screen ranks the last run
+    summon = "radio", -- Claude comes in over the radio, static first
+    context = "typewriter", -- what Claude has left is a page, compacting spends an ink ribbon
+    aura = "ecg", -- the panel reads Fine, Caution or Danger by what Claude is doing
   },
 
   -- pesetas, and what you drop when you die is still yours to reclaim
@@ -43,6 +46,14 @@ return {
   -- Claude Code's statusline bars and spinner (claude/install.lua merges the verbs into settings)
   claude = {
     bars = { five_hour = "AMMO", seven_day = "HERBS" },
+    -- the panel's crown (core/summon): backup per helper, footprints, the typewriter's page
+    glyphs = {
+      crew = "󰀎",
+      trail = "󰽒",
+      context = "󰼭",
+      meter = { full = "▮", empty = "▯" },
+      modes = { default = "󰐺", plan = "󰍎", accept = "󰌆", bypass = "󰈸" },
+    },
     verbs = {
       "Checking the map",
       "Combining herbs",

@@ -142,6 +142,22 @@ return {
         "[reluctant] Fine, I'll review it. Belasco taught me to find every weak spot, might as well use it.",
         "[amused] I'll look over your code, malysh. Relax, I'm gentler with code than with demons.",
       },
+      claude_summoned = {
+        "[amused] You opened a portal for help. Fine, I'll keep it in line.",
+        "[dry] New ally from the other side. Behave, both of you.",
+      },
+      claude_waiting = {
+        "[impatient] It's waiting at the portal for you, malysh. Answer it.",
+        "[dry] Your helper won't cross without your word.",
+      },
+      claude_compacted = {
+        "[dry] It's dropping what it doesn't need. Limbo taught me that too.",
+        "[amused] Lighter now. Good, the heavy ones never make it out.",
+      },
+      claude_wrapped = {
+        "[satisfied] Long fight, it came back in one piece. Look it over.",
+        "[warm] Done. Not bad, for something I didn't summon myself.",
+      },
     },
   },
   -- Scarlet Witch, as Marvel Rivals plays her: chaos magic holding a broken timestream together
@@ -279,6 +295,22 @@ return {
       claude_asked = {
         "[focused] I'll review your PR myself. Chaos reads everything, nothing slips past me.",
         "[amused] Let me look at it, love. I want this play to hit <emphasis>just</emphasis> right.",
+      },
+      claude_summoned = {
+        "[warm] A new co-star joins the show. Let's make it a good episode.",
+        "[playful] Someone new on set, love. Let's see what they can do.",
+      },
+      claude_waiting = {
+        "[gentle] Your co-star is waiting for your direction.",
+        "[amused] It's paused the scene for you. Go on.",
+      },
+      claude_compacted = {
+        "[soft] It's rewriting its memories. I know how that goes.",
+        "[calm] A quick edit to the reel. The story holds.",
+      },
+      claude_wrapped = {
+        "[proud] That's a wrap on a long episode. Watch it with me.",
+        "[warm] Done. Every scene in its place, love.",
       },
     },
   },
@@ -418,6 +450,22 @@ return {
         "[clipped] I'll review it. I read files for a living, don't ask whose.",
         "[teasing] Let me look at your PR, handsome. Relax, you're still my favorite asset.",
       },
+      claude_summoned = {
+        "[teasing] A new asset, handsome. Don't let it steal my spot.",
+        "[cool] Backup's in. I'll be watching it.",
+      },
+      claude_waiting = {
+        "[clipped] It needs your clearance. Give it.",
+        "[teasing] It's waiting on you. I know the feeling.",
+      },
+      claude_compacted = {
+        "[cool] Shredding the old files. Smart move.",
+        "[clipped] Trimming the dossier. Only what matters stays.",
+      },
+      claude_wrapped = {
+        "[cool] Job's done. Check the work before you trust it.",
+        "[teasing] Long job. You still owe me dinner.",
+      },
     },
   },
   -- Shadowheart
@@ -555,6 +603,22 @@ return {
       claude_asked = {
         "[firm] I'll review it myself. Not with Shar's eyes. Never again.",
         "[amused] Don't sulk while I read it. You're still the only one I confess to.",
+      },
+      claude_summoned = {
+        "[wary] You called for help. Let's see if it earns your trust.",
+        "[soft] Another companion at camp. I'll keep watch.",
+      },
+      claude_waiting = {
+        "[firm] It's asking your leave. Better than most, honestly.",
+        "[soft] It waits for you. Don't keep it in the dark.",
+      },
+      claude_compacted = {
+        "[quiet] It's letting go of what it doesn't need. I know that one well.",
+        "[calm] Lighter now. The path is still clear.",
+      },
+      claude_wrapped = {
+        "[relieved] Long work, finished. Look it over before you rest.",
+        "[soft] It's done. And you're still here, which is what I care about.",
       },
     },
   },
@@ -694,6 +758,22 @@ return {
         "[crisp] I will read it. My mind sees what yours missed.",
         "[amused] Your code is open to me, anata. Your mind is far more interesting.",
       },
+      claude_summoned = {
+        "[crisp] A new partner enters the room. I will measure it.",
+        "[amused] You brought help, anata. It had better be fast.",
+      },
+      claude_waiting = {
+        "[crisp] It waits for your word. Give it.",
+        "[calm] It will not strike without you. Answer it.",
+      },
+      claude_compacted = {
+        "[calm] It clears its mind. Discipline.",
+        "[crisp] Focus restored. The session continues.",
+      },
+      claude_wrapped = {
+        "[satisfied] The exercise is over. Review it with me.",
+        "[amused] Long session. You both survived, anata.",
+      },
     },
   },
   -- Triss, cast with Shadowheart's voice: a Dryleaf brawler, cocky with bugs, soft with him
@@ -831,6 +911,22 @@ return {
       claude_asked = {
         "[blunt] Weakness ahead. I always find it.",
         "[soft] I'm hard on the code, Tarnished. Never on you.",
+      },
+      claude_summoned = {
+        "[cocky] Summoned a spirit, Tarnished? Fine, it can watch me work.",
+        "[blunt] Backup. Good, more bugs to punch.",
+      },
+      claude_waiting = {
+        "[blunt] It's waiting on you. Tell it what to hit.",
+        "[soft] It won't move without you. Neither would I.",
+      },
+      claude_compacted = {
+        "[blunt] It's taking a swig of estus. Fair.",
+        "[cocky] Lighter, faster. Like a good brawler.",
+      },
+      claude_wrapped = {
+        "[satisfied] Long brawl, all done. Check the damage.",
+        "[soft] It's over. Come rest a minute, Tarnished.",
       },
     },
   },
@@ -970,6 +1066,22 @@ return {
         "[into the radio] I'm checking every room of this PR before I sign off.",
         "[teasing] Relax, rookie. Carlos isn't my type. You are.",
       },
+      claude_summoned = {
+        "[into the radio] Partner's on comms. Let's clear this place.",
+        "[teasing] New backup, rookie. Try to keep up with both of us.",
+      },
+      claude_waiting = {
+        "[into the radio] Your partner's holding the door. Your call.",
+        "[calm] It's waiting on you. Give the word.",
+      },
+      claude_compacted = {
+        "[practical] Saving at the typewriter. Good habit.",
+        "[calm] One ink ribbon down. Keep moving.",
+      },
+      claude_wrapped = {
+        "[relieved] Area's clear. Check what it found.",
+        "[teasing] Long run, rookie. Not bad at all.",
+      },
     },
   },
   -- Malenia
@@ -1108,6 +1220,22 @@ return {
         "[measured] You ask my blade to judge your work. I will find every flaw.",
         "[low] Do not fear my judgment, Cris. I yield to none but you.",
       },
+      claude_summoned = {
+        "[calm] A phantom answers your sign, Cris. Let it fight beside us.",
+        "[measured] Another blade joins us. Watch it before you trust it.",
+      },
+      claude_waiting = {
+        "[firm] Your phantom lowers its blade and waits for you.",
+        "[quiet] It will not strike without your word. Neither will I.",
+      },
+      claude_compacted = {
+        "[serene] It drinks from the flask. Even I must, sometimes.",
+        "[calm] A sip, a breath, and the duel goes on.",
+      },
+      claude_wrapped = {
+        "[warm] Long work, finished. Look it over with me, Cris.",
+        "[quiet pride] Your ally fought well. You chose it well.",
+      },
     },
   },
   -- Raven
@@ -1245,6 +1373,22 @@ return {
       claude_asked = {
         "[reluctant] Fine, I'll review it. Don't tell Beast Boy.",
         "[dry] I can feel what you were thinking when you wrote this. [break] Interesting.",
+      },
+      claude_summoned = {
+        "[dry] You summoned something. Great. I'll keep an eye on it.",
+        "[reluctant] A new teammate. Fine. Don't make it weird.",
+      },
+      claude_waiting = {
+        "[dry] It's waiting on you. Patiently. Unlike Beast Boy.",
+        "[flat] Your helper wants an answer. I'd give it one.",
+      },
+      claude_compacted = {
+        "[dry] It's forgetting things on purpose. I get it.",
+        "[calm] Meditating. It'll be clearer after.",
+      },
+      claude_wrapped = {
+        "[flat] It's done. [break] That took a while.",
+        "[soft] Long work. You can look now.",
       },
     },
   },
@@ -1385,6 +1529,22 @@ return {
       claude_asked = {
         "[cheerful] レビューの時間！キングもユリも忙しいから、私が見てあげる。 || Review time! King and Yuri are busy, so I'm checking it myself.",
         "[playful] 日本一のコードには、日本一の目が必要よ、クリスくん！ || Number one code deserves number one eyes, Cris-kun!",
+      },
+      claude_summoned = {
+        "[cheerful] 新しい仲間、登場！一緒にがんばろうね！ || A new teammate arrives! Let's do our best together!",
+        "[playful] 助っ人を呼んだの？私も負けないわよ、クリスくん！ || You called in help? I won't lose to it, Cris-kun!",
+      },
+      claude_waiting = {
+        "[cheerful] 相棒があなたの返事を待ってるよ！ || Your partner is waiting for your answer!",
+        "[playful] ほら、早く答えてあげて！ || Come on, answer it quickly!",
+      },
+      claude_compacted = {
+        "[cheerful] ちょっと一休みして、身軽になったね！ || It took a little break and got lighter!",
+        "[playful] 大事なことだけ覚えてるって、さすが！ || It only keeps what matters, impressive!",
+      },
+      claude_wrapped = {
+        "[cheerful] 長い仕事、お疲れさま！一緒に見てみよう！ || Long work, all done! Let's look at it together!",
+        "[proud] やったね、クリスくん！日本一のチームよ！ || We did it, Cris-kun! Number one team!",
       },
     },
   },

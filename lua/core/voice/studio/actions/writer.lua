@@ -46,6 +46,10 @@ M.CONTEXT = {
   chronicle_opened = "he opened the chronicle of his past days",
   message_written = "he left a message on a line of code, like the messages on the ground in Souls games",
   claude_asked = "he asked you to review his pull request",
+  claude_summoned = "he opened Claude, his coding partner, in a panel beside his code",
+  claude_waiting = "Claude, his coding partner, stopped and needs his answer before going on",
+  claude_compacted = "Claude, his coding partner, ran out of room and is summarizing the conversation",
+  claude_wrapped = "Claude, his coding partner, finished a long piece of work for him",
 }
 
 ---The section of a voice sheet about one character, from its heading to the next one.

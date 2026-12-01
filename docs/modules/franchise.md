@@ -13,7 +13,7 @@ banners, hub messages, message templates, landmarks, places, item categories and
 `require("core.franchise").current()` instead of keeping their own copies, so never hard code
 franchise text in a module. `mechanics` in each lore picks the version a module plays (`travel` fog,
 door or curtain, `boss` duel, stalker or scene, `status` grace, ecg or heartbeat, `rest` embers,
-typewriter or golden_hour, `ranking`), read it with `require("core.franchise").mechanic(name)`.
+typewriter or golden_hour, `ranking`, and for Claude's panel `summon` sign, radio or clapper, `context` estus, typewriter or reel, `aura` breath, ecg or stage_lights), read it with `require("core.franchise").mechanic(name)`.
 `currency`, `merchant` and `banner_styles` (per kind overrides like the dripping death) live there
 too. What the HUD, the commit and PR helpers, `:Review` and `:Trial` say lives in each lore's
 `lines.lua`: every key and its plain line is in `lua/core/franchise/lines.lua`, a line may be a list
