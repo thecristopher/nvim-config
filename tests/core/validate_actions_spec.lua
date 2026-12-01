@@ -66,6 +66,18 @@ describe("problems", function()
     assert.is_true(mentions(validate.problems(broken), 'lines["summon.thinking"]'))
   end)
 
+  it("refuses a lock on nobody built for Leon", function()
+    local broken = lore()
+    broken.skin.combat.lockon = "harpoon"
+    assert.is_true(mentions(validate.problems(broken), "skin.combat.lockon is harpoon"))
+  end)
+
+  it("notices a reticle missing a corner", function()
+    local broken = lore()
+    broken.skin.combat.reticle = { "┏", "┓", "┛" }
+    assert.is_true(mentions(validate.problems(broken), "reticle needs four corners"))
+  end)
+
   it("notices a franchise with no name for the drills", function()
     local broken = lore()
     broken.coach.training = nil

@@ -55,7 +55,11 @@ M.SKIN = {
   "glyphs",
   "tree",
   "syntax",
+  "combat",
 }
+-- what core/combat draws, see each lore's skin.combat
+M.COMBAT = { "lockon", "reticle", "parry", "rewind", "seal", "relic" }
+M.LOCKONS = { "reticle", "laser", "spotlight" }
 -- what core/chrome reads: the mode names, the command line, the preview and the notification titles
 M.CHROME = { "modes", "cmdline", "search", "examine", "history", "notify", "tree" }
 M.CHROME_MODES = { "normal", "insert", "visual", "replace", "command", "terminal" }
@@ -317,6 +321,19 @@ local function check_claude(lore, problems)
   end
 end
 
+-- the flourishes core/combat draws, four corners for the reticle and a glyph at least for a fold
+local function check_combat(lore, problems)
+  local combat = (lore.skin or {}).combat
+  missing_keys(combat, M.COMBAT, "skin.combat", problems)
+  unknown_choice((combat or {}).lockon, M.LOCKONS, "skin.combat.lockon", problems)
+  if combat and #(combat.reticle or {}) ~= 4 then
+    table.insert(problems, "skin.combat.reticle needs four corners")
+  end
+  if combat and #(combat.seal or {}) == 0 then
+    table.insert(problems, "skin.combat.seal is empty")
+  end
+end
+
 local function check_chrome(lore, problems)
   missing_keys(lore.chrome, M.CHROME, "chrome", problems)
   if lore.chrome then
@@ -518,6 +535,7 @@ function M.problems(lore, portrait_exists)
   check_music(lore, problems)
   check_chrome(lore, problems)
   check_claude(lore, problems)
+  check_combat(lore, problems)
   check_hud(lore, problems)
   check_quests(lore, problems)
   check_regions(lore, portrait_exists, problems)
