@@ -418,6 +418,51 @@ function M.onsite_name(boss, coach)
   return ("%s  ·  %s"):format(boss, coach.onsite)
 end
 
+-- a title longer than this would run off a banner
+M.TITLE_MAX = 34
+
+local function short(title)
+  if vim.fn.strchars(title) <= M.TITLE_MAX then
+    return title
+  end
+  return vim.fn.strcharpart(title, 0, M.TITLE_MAX - 1) .. "…"
+end
+
+---The name a fight carries over the boss bar: the region's boss on a path's final level, the
+---exercise's own title anywhere else.
+---@param fight { onsite?: boolean, title?: string }
+---@param boss string the region's boss
+---@param coach { onsite: string, training: string }
+---@return string
+function M.fight_name(fight, boss, coach)
+  if fight.onsite then
+    return M.onsite_name(boss, coach)
+  end
+  return fight.title and short(fight.title) or coach.training
+end
+
+---The banner an exercise opens on: its title, and its track and level under it. nil for a redo,
+---which races its own ghost, or an exercise the plugin did not name.
+---@param focus { title?: string, track?: string, level?: integer, onsite?: boolean, redo?: boolean }
+---@param coach { onsite: string }
+---@return { text: string, subtitle: string }|nil
+function M.intro(focus, coach)
+  if focus.redo or type(focus.title) ~= "string" or focus.title == "" then
+    return nil
+  end
+  local parts = {}
+  if focus.onsite then
+    table.insert(parts, coach.onsite)
+  end
+  if focus.track then
+    table.insert(parts, focus.track)
+  end
+  if focus.level then
+    table.insert(parts, ("level %d"):format(focus.level))
+  end
+  return { text = short(focus.title), subtitle = table.concat(parts, "  ·  ") }
+end
+
 ---What the merchant asks before a hint, nil when there is nothing left to sell. A hint aimed at the
 ---mistake the last run looks like is still for sale after the general ones run out.
 ---@param coach { hint: string } the franchise's coach words

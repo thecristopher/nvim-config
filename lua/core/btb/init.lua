@@ -306,21 +306,41 @@ function M.concepts()
   with_status(show_concepts)
 end
 
--- a run on the final level of a path stages the region's boss on the solution, one hit per test
--- that starts passing. The pass itself is celebrated by BtbResult, so the boss falls quietly
-local function stage_onsite(fight)
+-- every run stages the exercise as a fight on its solution, one hit per test that starts passing:
+-- the region's boss on a path's final level, the exercise's own title anywhere else, walking on
+-- quietly so a save never shouts. The pass itself is celebrated by BtbResult, so the boss falls
+-- without a banner, and a submit that fails names the test that brought you down
+local function stage_fight(fight)
   local lore = require("core.franchise").current()
   local boss = require("core.boss.actions").boss_for(require("core.themes").current().name)
   for _, buf in ipairs(vim.api.nvim_list_bufs()) do
     if vim.b[buf].btb_exercise == fight.id and vim.b[buf].btb_redo ~= true then
       require("core.boss").stage(buf, {
-        name = actions.onsite_name(boss, lore.coach),
+        name = actions.fight_name(fight, boss, lore.coach),
         count = fight.remaining,
         peak = fight.total,
         banner = false,
+        quiet = fight.onsite ~= true,
       })
     end
   end
+  if fight.ok or fight.practice ~= false then
+    return
+  end
+  require("core.banner").show("died", { reward = false, subtitle = fight.fallen })
+end
+
+-- the exercise walks on like a boss entering its arena, its title as the banner's word
+local function introduce(focus)
+  local intro = actions.intro(focus or {}, require("core.franchise").current().coach)
+  if not intro then
+    return
+  end
+  require("core.banner").show("zone", {
+    kind = { text = intro.text },
+    subtitle = intro.subtitle,
+    reward = false,
+  })
 end
 
 ---Asked before a hint is revealed: the shop names the price in silence, you buy or leave.
@@ -362,7 +382,14 @@ function M.setup()
     group = group,
     pattern = "BtbFight",
     callback = function(event)
-      stage_onsite(event.data)
+      stage_fight(event.data)
+    end,
+  })
+  vim.api.nvim_create_autocmd("User", {
+    group = group,
+    pattern = "BtbFocus",
+    callback = function(event)
+      introduce(event.data)
     end,
   })
   -- the hint is paid in the franchise's currency too, the XP it costs leaves the purse.
