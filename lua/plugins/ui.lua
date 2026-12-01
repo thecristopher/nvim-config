@@ -244,7 +244,8 @@ return {
           end,
           indicator = { icon = "▎", style = "icon" },
           buffer_close_icon = "󰅖",
-          modified_icon = "●",
+          -- the relic a modified buffer carries, in the franchise of the day
+          modified_icon = require("core.skin").current().combat.relic,
           close_icon = "󰅙",
           left_trunc_marker = "󰁍",
           right_trunc_marker = "󰁔",

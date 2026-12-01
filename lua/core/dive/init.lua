@@ -50,21 +50,27 @@ local function hover()
   })
 end
 
+-- a jump that lands somewhere new locks on to it the franchise's way, see core/combat
+local function jump(picker)
+  require("core.combat").arm_lockon()
+  picker()
+end
+
 local handlers = {
   definition = function()
-    Snacks.picker.lsp_definitions()
+    jump(Snacks.picker.lsp_definitions)
   end,
   references = function()
     Snacks.picker.lsp_references()
   end,
   implementation = function()
-    Snacks.picker.lsp_implementations()
+    jump(Snacks.picker.lsp_implementations)
   end,
   type_definition = function()
-    Snacks.picker.lsp_type_definitions()
+    jump(Snacks.picker.lsp_type_definitions)
   end,
   declaration = function()
-    Snacks.picker.lsp_declarations()
+    jump(Snacks.picker.lsp_declarations)
   end,
   peek_definition = function()
     vim.cmd("Glance definitions")
@@ -94,7 +100,7 @@ local handlers = {
     end
     vim.api.nvim_set_current_win(mouse.winid)
     vim.api.nvim_win_set_cursor(mouse.winid, { mouse.line, math.max(mouse.column - 1, 0) })
-    Snacks.picker.lsp_definitions()
+    jump(Snacks.picker.lsp_definitions)
   end,
 }
 

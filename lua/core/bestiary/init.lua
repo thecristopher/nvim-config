@@ -41,6 +41,9 @@ local function read(buf)
     return
   end
   local kills = actions.felled(before.counts, counts)
+  if next(kills) ~= nil then
+    require("core.combat").parry(buf)
+  end
   local repo = repo_of(buf)
   if not repo or next(kills) == nil then
     return
