@@ -20,7 +20,11 @@ EldentreeMusicChanged` (`require("core.music").now_playing()` returns `track, so
 (titled `music.now_playing`) replaces itself in place and stays quiet for 10 s after startup and
 while the panel or the HUD names the song. While the panel is closed and lyrics are shown the
 statusline sings the synced line (`core/music/ticker.lua`, its timer runs only while a song plays),
-which asks LRCLIB for every song while lyrics are shown. The panel refuses to open under `WIDTH + 4`
+and music notes (`NOTES`) instead of the song's name while nobody sings or the song is instrumental,
+which asks LRCLIB for every song while lyrics are shown. The sung line takes all the room the rest
+of the statusline leaves (`lyric_room` in its actions, never under the song name's 40 columns),
+measured from the bar lualine rendered last before each new line, so it is only cut when the bar
+really is full. The panel refuses to open under `WIDTH + 4`
 columns.
 
 Every new song heard while it plays counts one play per year in `eldentree_music.json` in state

@@ -12,8 +12,8 @@ false` silences all. `MOMENTS` also has `committed` ({branch}), `pr_opened` ({nu
 A region's `spoken` in `voices.lua` maps moments to clips in `sounds/<franchise>/voices/<region>/`
 (file name without extension to the words it says, brought in with `scripts/sounds.py --voice`), and
 `say` plays one out loud on the voice channel of `core/sound` (`speak`, over the moments and the
-HUD) with its words in the dialogue box, falling back to the written line when sound is off or nvim
-is unfocused. A spoken line stays up until its voice is over, a cached clip or a
+HUD) with its words in the dialogue box, falling back to the written line when sound is off, nvim
+is unfocused or another nvim was used after it (only one speaks, see [sound](sound.md)). A spoken line stays up until its voice is over, a cached clip or a
 Fish Audio take still on its way alike (`on_done` through `core/sound`'s `speak`), then lingers
 `LINGER_MS` and never leaves before `SHOWN_MIN_MS` (`linger` in its actions), with `SHOWN_MAX_MS`
 as a cap for a voice that never says it ended. `SPOKEN` lists the moments only heard out loud (btb's lesson, solves in a row and a

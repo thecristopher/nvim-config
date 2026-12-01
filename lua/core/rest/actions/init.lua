@@ -1,4 +1,5 @@
--- Resting at a Site of Grace: after a long idle the world dims, embers rise, and any key wakes you.
+-- Resting at a Site of Grace: after a long idle in Ghostty the world dims, embers rise, and any key
+-- wakes you.
 local banner = require("core.banner.actions")
 local ease = require("core.motion.actions")
 
@@ -6,7 +7,8 @@ local M = {}
 
 M.DEFAULT_AFTER_MS = 5 * 60 * 1000
 M.FADE_MS = 1600
-M.DEEPEST_ALPHA = 0.78
+-- fully dark, the editor behind it only distracts from where you rest
+M.DEEPEST_ALPHA = 1
 
 -- only drift off from normal mode, nobody wants to be ambushed mid sentence
 function M.should_rest(opts)
@@ -17,6 +19,82 @@ function M.should_rest(opts)
     return false
   end
   return opts.idle >= (opts.after or M.DEFAULT_AFTER_MS)
+end
+
+M.GHOSTTY_BUNDLE = "com.mitchellh.ghostty"
+
+--- Reads the probe's output: the app in front and the seconds since the last key pressed
+--- anywhere, so moving or clicking the mouse never counts as being there.
+---@param output string "<bundle id> <seconds>"
+---@return { front: boolean, key_idle: integer }|nil probe nil when either piece is missing
+function M.parse_probe(output)
+  local bundle, seconds = output:match("^(%S+) ([%d%.]+)")
+  if not bundle then
+    return nil
+  end
+  return { front = bundle == M.GHOSTTY_BUNDLE, key_idle = math.floor(tonumber(seconds) * 1000) }
+end
+
+--- Tells whether a key wakes the rest: only one typed on the keyboard, never the mouse moving,
+--- clicking or scrolling, nor a key a plugin fed.
+---@param typed string the key as typed, through keytrans, empty when nothing was typed
+---@return boolean
+function M.wakes(typed)
+  if typed == "" then
+    return false
+  end
+  return not (
+    typed:find("^<.*Mouse")
+    or typed:find("^<.*ScrollWheel")
+    or typed:find("^<.*Drag>")
+    or typed:find("^<.*Release>")
+  )
+end
+
+--- Returns when Ghostty last saw a key. While it is in front that is the last key anywhere, once
+--- another app takes the front, keys there no longer count and the moment stays put.
+---@param probe { front: boolean, key_idle: integer }
+---@param previous integer|nil the moment the last probe returned, nil before the first one
+---@param now integer milliseconds on the same clock as previous
+---@return integer
+function M.ghostty_active_at(probe, previous, now)
+  if probe.front then
+    return now - probe.key_idle
+  end
+  return previous or now
+end
+
+--- Reads the rest every nvim in Ghostty shares: "rest" or "awake" and when it changed.
+---@param line string|nil the shared file's first line
+---@return { resting: boolean, at: integer }|nil shared nil when the line is missing or broken
+function M.parse_shared(line)
+  local state, at = (line or ""):match("^(%a+) (%d+)$")
+  if state ~= "rest" and state ~= "awake" then
+    return nil
+  end
+  return { resting = state == "rest", at = tonumber(at) }
+end
+
+--- Writes the shared rest as its file's line.
+---@param resting boolean
+---@param at integer epoch milliseconds
+---@return string
+function M.format_shared(resting, at)
+  return ("%s %d"):format(resting and "rest" or "awake", at)
+end
+
+--- Decides what this nvim does about the shared rest: follow another tab into it, wake with it,
+--- or nothing. Only changes newer than the last one seen count, so a rest left from before this
+--- nvim started never pulls it in.
+---@param shared { resting: boolean, at: integer }|nil
+---@param seen integer epoch milliseconds of the last change this nvim followed or made
+---@param resting boolean whether this nvim rests right now
+---@return "rest"|"wake"|nil
+function M.follow(shared, seen, resting)
+  if not shared or shared.at <= seen or shared.resting == resting then
+    return nil
+  end
+  return shared.resting and "rest" or "wake"
 end
 
 -- how dark the veil is, sinking in slowly so it feels like dusk and not a power cut

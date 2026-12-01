@@ -2,10 +2,12 @@
 -- On macOS a resident player (core/sound/player.lua) plays them at once, afplay is the fallback.
 -- Sounds travel on two channels: the HUD's, where each sound replaces the last one, and the
 -- moments', where a bigger moment cuts a smaller one and a smaller one stays quiet. The character's
--- spoken lines (core/voice) have a third one of their own, over both. Nothing plays
--- while nvim is out of focus, except a :Sound preview. A missing file stays quiet,
--- vim.g.eldentree_sound = false silences everything.
+-- spoken lines (core/voice) have a third one of their own, over both, and with several nvims open
+-- only the one used last speaks (core/sound/holder.lua). Nothing plays while nvim is out of focus,
+-- except a :Sound preview. A missing file stays quiet, vim.g.eldentree_sound = false silences
+-- everything.
 local actions = require("core.sound.actions")
+local holder = require("core.sound.holder")
 local player = require("core.sound.player")
 
 local M = {}
@@ -31,6 +33,11 @@ local function silenced(opts)
     return true
   end
   return not focused and not opts.force
+end
+
+-- a spoken line also needs this nvim to be the one in use, so two nvims never talk at once
+local function voice_silenced()
+  return silenced({}) or not holder.holds()
 end
 
 local function stop(entry)
@@ -123,9 +130,10 @@ end
 ---@param path string absolute path of the clip
 ---@param on_done? fun() called once the line is over, ended on its own or cut, never when it did
 ---not start
----@return { kill: fun() }|nil playing nil when sound is off, out of focus or nothing can play it
+---@return { kill: fun() }|nil playing nil when sound is off, out of focus, another nvim holds
+---the voice or nothing can play it
 function M.speak(path, on_done)
-  if silenced({}) then
+  if voice_silenced() then
     return nil
   end
   local command = actions.command(path, executable)
@@ -146,10 +154,11 @@ function M.speak(path, on_done)
   return playing
 end
 
----Whether a sound would be heard right now: sound is on, a screen is attached and nvim has focus.
+---Whether a spoken line would be heard right now: sound is on, a screen is attached, nvim has
+---focus and no other nvim was used after it.
 ---@return boolean
 function M.audible()
-  return not silenced({})
+  return not voice_silenced()
 end
 
 ---Whether a character's spoken line is still playing.
@@ -185,12 +194,20 @@ function M.setup()
     group = group,
     callback = function()
       focused = true
+      holder.claim()
     end,
   })
+  -- the nvim just opened is the one in use
+  if #vim.api.nvim_list_uis() > 0 then
+    holder.claim()
+  end
+  vim.api.nvim_create_autocmd("UIEnter", { group = group, callback = holder.claim })
   -- a terminal inside nvim (Claude's panel) can swallow or swap the focus events, and a key
-  -- pressed in nvim is proof enough that it has the focus
-  vim.on_key(function()
-    focused = true
+  -- typed in nvim is proof enough that it has the focus. Keys a plugin feeds prove nothing
+  vim.on_key(function(_, typed)
+    if holder.on_key(vim.fn.keytrans(typed or "")) then
+      focused = true
+    end
   end, vim.api.nvim_create_namespace("eldentree_sound_focus"))
   vim.api.nvim_create_user_command("Sound", function(cmd)
     -- a preview, so it plays even right after the same event fired and over anything playing

@@ -255,12 +255,28 @@ function M.label(track, max_width)
   return icon .. " " .. require("core.music.actions.panel").fit(text, max_width)
 end
 
+local LYRIC_ICON = "󰎈 "
+
 --- Builds the statusline text for the line being sung, cut to fit.
 ---@param text string the lyric
 ---@param max_width integer
 ---@return string
 function M.lyric_label(text, max_width)
-  return "󰎈 " .. require("core.music.actions.panel").fit(text, max_width)
+  return LYRIC_ICON .. require("core.music.actions.panel").fit(text, max_width)
+end
+
+--- Tells how wide the sung line may be: all the room the rest of the statusline leaves, never
+--- under the width the song's name gets.
+---@param columns integer vim.o.columns
+---@param bar_width integer the statusline as rendered last, uncut
+---@param shown_width integer the music piece's width in that render
+---@param min_width integer the width the song's name gets
+---@return integer
+function M.lyric_room(columns, bar_width, shown_width, min_width)
+  local rest = bar_width - shown_width
+  -- a breath between the lyric and the piece beside it
+  local room = columns - rest - vim.fn.strdisplaywidth(LYRIC_ICON) - 1
+  return math.max(min_width, room)
 end
 
 --- Names a song, so a change of song can be told from a pause or a new position.

@@ -34,6 +34,98 @@ describe("should_rest", function()
   end)
 end)
 
+describe("parse_probe", function()
+  it("reads Ghostty in front while Claire writes Inde a love note", function()
+    assert.same(
+      { front = true, key_idle = 4866 },
+      actions.parse_probe("com.mitchellh.ghostty 4.866277916\n")
+    )
+  end)
+
+  it("knows another app took the front", function()
+    assert.is_false(actions.parse_probe("com.google.Chrome 1.5\n").front)
+  end)
+
+  it("gives nothing when the probe failed", function()
+    assert.is_nil(actions.parse_probe(""))
+  end)
+end)
+
+describe("wakes", function()
+  it("wakes for a key Malenia types", function()
+    assert.is_true(actions.wakes("j"))
+    assert.is_true(actions.wakes("<Esc>"))
+  end)
+
+  it("keeps resting while the mouse moves, clicks or scrolls", function()
+    for _, key in ipairs({
+      "<MouseMove>",
+      "<LeftMouse>",
+      "<2-LeftMouse>",
+      "<LeftDrag>",
+      "<LeftRelease>",
+      "<ScrollWheelDown>",
+      "<C-RightMouse>",
+    }) do
+      assert.is_false(actions.wakes(key), key)
+    end
+  end)
+
+  it("keeps resting for a key a plugin fed", function()
+    assert.is_false(actions.wakes(""))
+  end)
+end)
+
+describe("ghostty_active_at", function()
+  it("takes the last input anywhere while Ghostty is in front", function()
+    assert.equal(7000, actions.ghostty_active_at({ front = true, key_idle = 3000 }, nil, 10000))
+  end)
+
+  it("keeps the last moment while Malenia reads her playlist in another app", function()
+    assert.equal(7000, actions.ghostty_active_at({ front = false, key_idle = 0 }, 7000, 60000))
+  end)
+
+  it("starts counting at the first probe when Ghostty is behind", function()
+    assert.equal(60000, actions.ghostty_active_at({ front = false, key_idle = 0 }, nil, 60000))
+  end)
+end)
+
+describe("parse_shared", function()
+  it("reads the rest Claire left in another tab", function()
+    assert.same({ resting = true, at = 1700 }, actions.parse_shared("rest 1700"))
+  end)
+
+  it("reads a tab that woke", function()
+    assert.same(
+      { resting = false, at = 1800 },
+      actions.parse_shared(actions.format_shared(false, 1800))
+    )
+  end)
+
+  it("gives nothing for a broken line", function()
+    assert.is_nil(actions.parse_shared("dancing 12"))
+    assert.is_nil(actions.parse_shared(nil))
+  end)
+end)
+
+describe("follow", function()
+  it("rests when Malenia rested in another tab", function()
+    assert.equal("rest", actions.follow({ resting = true, at = 2000 }, 1000, false))
+  end)
+
+  it("wakes when Inde woke in another tab", function()
+    assert.equal("wake", actions.follow({ resting = false, at = 2000 }, 1000, true))
+  end)
+
+  it("ignores a rest left from before this nvim opened", function()
+    assert.is_nil(actions.follow({ resting = true, at = 500 }, 1000, false))
+  end)
+
+  it("does nothing when this tab already matches", function()
+    assert.is_nil(actions.follow({ resting = true, at = 2000 }, 1000, true))
+  end)
+end)
+
 describe("veil_alpha", function()
   it("starts clear", function()
     assert.equal(0, actions.veil_alpha(0))
