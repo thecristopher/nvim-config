@@ -204,8 +204,11 @@ local function open_scene(s)
   vim.wo[s.win].winblend = 1
   vim.wo[s.win].winhighlight = "Normal:EldenRestVeil"
 
+  -- the rest usually begins while another app is in front, a sleeping loop would leave the veil
+  -- transparent on its first frame and only hide the HUD behind it
   s.loop = motion.loop({
     interval = 50,
+    unfocused = true,
     on_tick = function(elapsed)
       return draw(s, elapsed)
     end,

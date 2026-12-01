@@ -89,6 +89,24 @@ describe("next_beat", function()
   end)
 end)
 
+describe("awake", function()
+  it("always finishes the fade Claire started for Inde", function()
+    assert.is_true(actions.awake({}, false, false))
+  end)
+
+  it("lets Malenia's ambient loop sleep while the terminal is out of focus", function()
+    assert.is_false(actions.awake({ ambient = true }, false, true))
+  end)
+
+  it("keeps the rest drawing for Inde while Chrome is in front", function()
+    assert.is_true(actions.awake({ ambient = true, unfocused = true }, false, true))
+  end)
+
+  it("stills even the rest once motion is turned off", function()
+    assert.is_false(actions.awake({ ambient = true, unfocused = true }, false, false))
+  end)
+end)
+
 describe("sleep_for", function()
   it("sleeps until the earliest date Inde has planned", function()
     assert.equal(16, actions.sleep_for({ 140, 116, 200 }, 100))

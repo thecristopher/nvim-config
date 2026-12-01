@@ -4,8 +4,9 @@
 single timer wakes for whoever is due next, beats count from the same epoch so rhythms that share a
 period land on the same frame, and it stops when nothing is due. `<leader>um` or `:Motion` stills
 everything, the plugins that animate on their own included (`vim.g.snacks_animate` for snacks scroll
-and indent, `vim.g.minianimate_disable`, smear's `enabled`), ambient loops stop while unfocused and
-a replaying macro jumps every tween to its last frame. Indent guides are snacks.indent, the region's
+and indent, `vim.g.minianimate_disable`, smear's `enabled`), ambient loops stop while unfocused (unless
+`motion.loop` gets `unfocused = true`, like the rest's veil, which begins while another app is in
+front) and a replaying macro jumps every tween to its last frame. Indent guides are snacks.indent, the region's
 rainbow in `EldenIndent1..6` and the scope in `EldenIndentScope` (catppuccin `custom_highlights`),
 drawn only on visible lines: indent-blankline recomputed its scope on every cursor move and was the
 biggest cost of moving around. `core.utils.refresh_statusline()` folds every call in the same tick
