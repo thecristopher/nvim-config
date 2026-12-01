@@ -64,6 +64,15 @@ function M.ghostty_active_at(probe, previous, now)
   return previous or now
 end
 
+--- Returns how long nobody has been here: Ghostty's idle, cut short by this nvim's own last wake.
+--- The probe answers a tick late, so right after a wake it can still report the idle from before.
+---@param own integer milliseconds since this nvim last saw a key or woke
+---@param ghostty integer|nil milliseconds since Ghostty last saw a key, nil until the probe answers
+---@return integer
+function M.idle(own, ghostty)
+  return math.min(own, ghostty or 0)
+end
+
 --- Reads the rest every nvim in Ghostty shares: "rest" or "awake" and when it changed.
 ---@param line string|nil the shared file's first line
 ---@return { resting: boolean, at: integer }|nil shared nil when the line is missing or broken

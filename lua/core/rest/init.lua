@@ -160,6 +160,8 @@ function M.wake(opts)
   close_scene(scene)
   stop_music()
   scene = nil
+  -- waking counts as someone here, even when another tab took the key
+  last_input = vim.uv.now()
   if opts and opts.follow then
     return
   end
@@ -253,11 +255,12 @@ end
 
 -- Ghostty's idle when it can answer, so a tab nobody touched does not rest while another is in use
 local function idle_ms()
+  local own = vim.uv.now() - last_input
   if not ghostty.available() then
-    return vim.uv.now() - last_input
+    return own
   end
   ghostty.refresh()
-  return ghostty.idle() or 0
+  return actions.idle(own, ghostty.idle())
 end
 
 local WATCH_MS = 5000

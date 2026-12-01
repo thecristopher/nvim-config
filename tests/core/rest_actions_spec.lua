@@ -90,6 +90,20 @@ describe("ghostty_active_at", function()
   end)
 end)
 
+describe("idle", function()
+  it("takes Ghostty's idle while Claire types in another tab", function()
+    assert.equal(2000, actions.idle(400000, 2000))
+  end)
+
+  it("stays awake right after Inde woke, even when the probe still reports the old idle", function()
+    assert.equal(100, actions.idle(100, 400000))
+  end)
+
+  it("never rests before the first probe answers", function()
+    assert.equal(0, actions.idle(400000, nil))
+  end)
+end)
+
 describe("parse_shared", function()
   it("reads the rest Claire left in another tab", function()
     assert.same({ resting = true, at = 1700 }, actions.parse_shared("rest 1700"))
