@@ -9,9 +9,11 @@ M.REQUIRED = { "franchise", "skin", "motion" }
 -- bind and queue what the others defined
 M.ORDER = {
   "franchise",
+  "sigils",
   "skin",
   "chrome",
   "terminal",
+  "neovide",
   "title",
   "sound",
   "repos",
@@ -53,6 +55,7 @@ M.ORDER = {
   "claude_panel",
   "summon",
   "combat",
+  "cinema",
   "resize",
   "desk",
   "leader",

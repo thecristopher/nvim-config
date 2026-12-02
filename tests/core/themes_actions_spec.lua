@@ -344,3 +344,65 @@ describe("encode_choice", function()
     assert.equal("2026-10-26 haligtree", actions.encode_choice("2026-10-26", "haligtree"))
   end)
 end)
+
+describe("phase", function()
+  it("lights Claire's morning coffee at dawn", function()
+    assert.equal("dawn", actions.phase(6).phase)
+  end)
+
+  it("keeps the plain day at noon", function()
+    assert.equal("day", actions.phase(12).phase)
+  end)
+
+  it("turns golden for Malenia's sunset date", function()
+    assert.equal("golden", actions.phase(18).phase)
+  end)
+
+  it("falls to night for Inde's late playlist", function()
+    assert.equal("night", actions.phase(23).phase)
+    assert.equal("night", actions.phase(2).phase)
+  end)
+end)
+
+describe("daylight", function()
+  local region = {
+    name = "haligtree",
+    palette = {
+      base = "#000000",
+      mantle = "#000000",
+      crust = "#000000",
+      peach = "#FF8000",
+      text = "#FFFFFF",
+      blue = "#0000FF",
+      rosewater = "#FFC0C0",
+    },
+  }
+
+  it("keeps the region itself during the day", function()
+    assert.equal(region, actions.daylight(region, actions.phase(12)))
+  end)
+
+  it("leans the backgrounds toward peach at the golden hour", function()
+    local lit = actions.daylight(region, actions.phase(18))
+    assert.are_not.equal("#000000", lit.palette.base)
+    assert.equal("golden", lit.phase)
+  end)
+
+  it("never touches the text Malenia reads", function()
+    assert.equal("#FFFFFF", actions.daylight(region, actions.phase(18)).palette.text)
+  end)
+
+  it("leaves the region it lit as it was", function()
+    actions.daylight(region, actions.phase(23))
+    assert.equal("#000000", region.palette.base)
+  end)
+end)
+
+describe("daylight_key", function()
+  it("keeps Elizabeth's Malenia apart from the Haligtree's own", function()
+    assert.are_not.equal(
+      actions.daylight_key("elden_ring", "haligtree", "night"),
+      actions.daylight_key("elizabeth", "haligtree", "night")
+    )
+  end)
+end)

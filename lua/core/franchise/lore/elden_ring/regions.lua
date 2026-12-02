@@ -6,6 +6,50 @@ return {
     character = "Malenia",
     portrait = "malenia.jpg",
     title = "Haligtree",
+    -- the region's own skin over the franchise's (core/skin follow_region): Malenia: a thin frame
+    -- like her prosthetic arm, the scarlet rot blooming on every title, her sword at the command
+    -- line and the waterfowl's petals for a parry
+    skin = {
+      sigils = {
+        ["\u{F0D08}"] = "rot_flower",
+        ["\u{F024A}"] = "rot_flower",
+      },
+      border = "single",
+      ornament = { "\u{F0D08} ", " \u{F0D08}" },
+      glyphs = {
+        prompt = "\u{F0D08} ",
+        spinner = {
+          frames = { "\u{F09F0}", "\u{F024A}" },
+          interval = 160,
+        },
+      },
+      cmdline = {
+        icon = "\u{F04E5}",
+      },
+      combat = {
+        parry = "\u{F0D08}",
+        relic = "\u{F024A}",
+        seal = { "\u{F0D08}" },
+      },
+      tree = {
+        left = "\u{F09F0}",
+        cleared = "\u{F024A}",
+      },
+      music = {
+        bar = {
+          head = "\u{F0D08}",
+        },
+        divider = {
+          gem = "\u{F0D08}",
+        },
+      },
+      syntax = {
+        keyword = {
+          color = "red",
+          style = { "italic" },
+        },
+      },
+    },
     tagline = "Malenia's scarlet rot and bronze",
     palette = {
       base = "#0E0A0D",
@@ -41,6 +85,62 @@ return {
     character = "Ranni",
     portrait = "ranni.jpg",
     title = "Raya Lucaria",
+    -- the region's own skin over the franchise's (core/skin follow_region): Ranni: the academy's
+    -- double frame like stained glass, her dark moon on every title, the moon turning through its
+    -- phases while servers load and rooms going from new moon to full once cleared
+    skin = {
+      sigils = {
+        ["\u{F0F65}"] = "crescent",
+      },
+      border = "double",
+      ornament = { "\u{F0F65} ", " \u{F0F65}" },
+      glyphs = {
+        prompt = "\u{F0F65} ",
+        spinner = {
+          frames = {
+            "\u{F0F64}",
+            "\u{F0F67}",
+            "\u{F0F61}",
+            "\u{F0F68}",
+            "\u{F0F62}",
+            "\u{F0F66}",
+            "\u{F0F63}",
+            "\u{F0F65}",
+          },
+          interval = 140,
+        },
+      },
+      cmdline = {
+        icon = "\u{F1741}",
+      },
+      combat = {
+        parry = "\u{F1741}",
+        relic = "\u{F0F65}",
+        seal = { "\u{F0F64}" },
+      },
+      tree = {
+        left = "\u{F0F64}",
+        cleared = "\u{F0F62}",
+      },
+      music = {
+        bar = {
+          head = "\u{F0F65}",
+        },
+        divider = {
+          gem = "\u{F0F65}",
+        },
+      },
+      syntax = {
+        keyword = {
+          color = "blue",
+          style = { "italic" },
+        },
+        comment = {
+          color = "comment",
+          style = { "italic" },
+        },
+      },
+    },
     tagline = "Rennala's glintstone and full moon",
     palette = {
       base = "#0C0B13",
@@ -76,6 +176,46 @@ return {
     character = "Maliketh",
     portrait = "maliketh.jpg",
     title = "Crumbling Farum Azula",
+    -- the region's own skin over the franchise's (core/skin follow_region): Maliketh: a heavy
+    -- frame like the temple's stone, the black flame on every title, Destined Death at the command
+    -- line and heavy corners closing on a symbol
+    skin = {
+      sigils = {
+        ["\u{F0238}"] = "flame",
+      },
+      border = "bold",
+      ornament = { "\u{F0238} ", " \u{F0238}" },
+      glyphs = {
+        prompt = "\u{F0238} ",
+      },
+      cmdline = {
+        icon = "\u{F068C}",
+      },
+      combat = {
+        parry = "\u{F0787}",
+        relic = "\u{F0238}",
+        seal = { "\u{F068C}" },
+        reticle = { "┏", "┓", "┛", "┗" },
+      },
+      tree = {
+        left = "\u{F0238}",
+        cleared = "\u{F068C}",
+      },
+      music = {
+        bar = {
+          head = "\u{F0238}",
+        },
+        divider = {
+          gem = "\u{F0238}",
+        },
+      },
+      syntax = {
+        keyword = {
+          color = "keyword",
+          style = { "bold" },
+        },
+      },
+    },
     tagline = "dusk storms over the dragon temple",
     palette = {
       base = "#0C0A11",

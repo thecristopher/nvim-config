@@ -26,8 +26,26 @@ local function of_the_day()
   return actions.of_the_day(today(), require("core.franchise").name(), actions.names())
 end
 
+-- the lit copies of a region, one per phase, so palette() stays cheap on every frame
+local lit_cache = {}
+
+local function hour_phase()
+  return actions.phase(tonumber(os.date("%H")))
+end
+
+-- the region as the hour lights it, vim.g.eldentree_daylight = false keeps it as the day sees it
+local function in_daylight(region)
+  if vim.g.eldentree_daylight == false then
+    return region
+  end
+  local phase = hour_phase()
+  local key = actions.daylight_key(require("core.franchise").name(), region.name, phase.phase)
+  lit_cache[key] = lit_cache[key] or actions.daylight(region, phase)
+  return lit_cache[key]
+end
+
 function M.current()
-  return actions.resolve(vim.g.eldentree_region or read_choice() or of_the_day())
+  return in_daylight(actions.resolve(vim.g.eldentree_region or read_choice() or of_the_day()))
 end
 
 function M.palette()
@@ -48,6 +66,7 @@ function M.catppuccin_opts(base_opts, region)
     .. require("core.franchise").name()
     .. "/"
     .. region.name
+    .. (region.phase and ("_" .. region.phase) or "")
   return opts
 end
 
@@ -89,8 +108,12 @@ end
 -- region banner
 function M.apply(name, opts)
   opts = opts or {}
-  local region = actions.resolve(name)
+  local region = in_daylight(actions.resolve(name))
   vim.g.eldentree_region = region.name
+  -- the region's own frames and glyphs go on before the colors, which plugins read at ColorScheme
+  require("core.skin").follow_region(region)
+  -- a preview changes the colors but not the day's region, slow followers like Ghostty wait it out
+  M.previewing = opts.save == false and not opts.drift
   if opts.save ~= false then
     save(region.name)
   end
@@ -183,8 +206,28 @@ function M.follow_franchise()
   M.apply(starting_region(), { announce = true })
 end
 
+-- the phase the colors wear now, checked every few minutes so the light turns with the hour
+local worn_phase
+local DAYLIGHT_CHECK_MS = 5 * 60 * 1000
+-- the light turns slowly, like the sky
+local DAYLIGHT_FADE_MS = 6000
+
+local function follow_daylight()
+  local phase = hour_phase().phase
+  if worn_phase == phase or vim.g.eldentree_daylight == false then
+    return
+  end
+  local first = worn_phase == nil
+  worn_phase = phase
+  if not first then
+    M.apply(M.current().name, { save = false, drift = true, duration = DAYLIGHT_FADE_MS })
+  end
+end
+
 function M.setup(base_opts)
   M.base_opts = base_opts
+  follow_daylight()
+  vim.fn.timer_start(DAYLIGHT_CHECK_MS, follow_daylight, { ["repeat"] = -1 })
   M.pinned = vim.g.eldentree_region ~= nil
   -- the day's region stays for the whole session, traveling between repos never changes it.
   -- It came from the state file or from the date, so there is nothing new to save

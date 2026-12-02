@@ -258,12 +258,18 @@ Everything works in iTerm. A few extras are worth turning on:
   ```
 
 - **Fonts per franchise in Ghostty.** nvim writes the franchise's font, opacity and blur to `~/.config/ghostty/eldentree` and asks Ghostty to reload it (macOS, through AppleScript). Include it once from your Ghostty config, the `?` keeps Ghostty quiet while the file does not exist yet. Reloading applies to every Ghostty window, and leaving the last nvim empties the file so Ghostty goes back to its own look, while other nvims still open keep it. `vim.g.eldentree_ghostty_config = false` turns it off.
-- **Shaders per franchise in Ghostty.** The same file stacks the franchise's GLSL shaders from `shaders/`: a golden bloom that breathes, a security monitor with scanlines or a follow spot with dust in its beam, and a cursor trail of embers, a laser sight or floating hearts on every jump. They follow `<leader>um`, and `vim.g.eldentree_shaders = false` turns them off.
+- **Shaders per franchise in Ghostty.** The same file adds the franchise's GLSL cursor trail from `shaders/`: embers, a laser sight or floating hearts on every jump, never touching the text at rest. They follow `<leader>um`, and `vim.g.eldentree_shaders = false` turns them off.
 
   ```
   config-file = ?~/.config/ghostty/eldentree
   ```
 
+- **A scene behind the code.** In Ghostty the franchise hangs its own backdrop behind the editor: the Elden Ring's broken arcs in a golden haze, rain under a red emergency light, or velvet curtains at both sides of the stage, painted with the region's colors and rendered once with `rsvg-convert`. `vim.g.eldentree_backdrop = false` turns it off.
+- **The Dock and the window speak too.** Ghostty's Dock icon wears the franchise's frame and colors, its own progress bar follows every long wait and a desktop notification tells you when one ends while you are in another app.
+- **Fonts and sigils.** With `font-monaspice-nerd-font` installed each franchise writes in its own Monaspace (Xenon, Krypton or Argon) with handwritten Radon italics, and the Eldentree Sigils font (`fonts/`, copied by `./scripts/install.sh`) draws the franchise's own marks, a grace, a herb, a heart, where the Nerd Font glyphs were.
+- **Cutscenes.** Big banners play inside letterbox bars, every diagnostic an edit fells pops its damage and its name, opening another buffer burns the old page away, and `:Lantern` leaves only the lines around the cursor in the light.
+- **The light of the hour.** Dawn, the golden hour and the night lean the editor's backgrounds toward their own color and the change crossfades in slowly, the text always keeps its contrast.
+- **Neovide.** Run it in Neovide and the cursor throws pixiedust, fires a railgun or lands with a sonic boom per franchise, with blurred floats that cast shadows.
 - **Real image portraits.** Ghostty, Kitty and WezTerm speak the kitty graphics protocol, so the HUD shows the portraits as actual pictures instead of chafa's half blocks. The portraits are JPEG, so snacks needs ImageMagick to convert them (`brew install imagemagick`), without it they stay in chafa. Ghostty is the closest to iTerm in feel: `brew install --cask ghostty`.
 
 Portraits in `images/portraits/` are 828x1008 crops of the originals in `images/`, sharp enough for terminals that draw real pixels on a dense screen, with contrast and color lifted on the game art so it also survives half block rendering, while real photos (`PHOTOS`) keep their own color and only get a touch of sharpening. `python3 scripts/portraits.py` builds them with the face centered, from where `FACES` says it sits in each original, pass names to rebuild only those. A region whose portrait is missing simply shows the HUD without art.

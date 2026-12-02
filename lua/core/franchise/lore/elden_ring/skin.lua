@@ -1,5 +1,8 @@
 -- How the Lands Between dress every component: soft rounded frames, gold ornaments, a quiet statusline.
 return {
+  -- Nerd Font glyphs traded for the Eldentree Sigils font where it can be drawn (core/sigils):
+  -- the grace becomes a drawn guidance of grace
+  sigils = { ["󰫢"] = "grace" },
   -- vim.o.winborder, so pickers, hovers and every Eldentree float wear it
   border = "rounded",
   -- wrapped around float titles
@@ -83,14 +86,29 @@ return {
     sung = { "▸ ", " ◂" },
   },
   terminal = {
-    -- Ghostty shaders stacked in order from shaders/, the last one draws the cursor trail
-    shaders = { "elden_ring/grace_bloom", "elden_ring/cursor_embers" },
+    -- Ghostty shaders from shaders/, only effects that leave the text alone, like the cursor trail
+    shaders = { "elden_ring/cursor_embers" },
+    -- Ghostty wears these once installed (brew install --cask font-monaspice-nerd-font): the slab serif of Xenon reads like an inscription,
+    -- comments and other italics in the handwritten Radon, texture healing and ligatures on
+    fonts = {
+      family = "MonaspiceXe Nerd Font Mono",
+      italic = "MonaspiceRn Nerd Font Mono",
+      features = { "calt", "liga", "ss01", "ss02", "ss03", "ss04", "ss05", "ss06", "ss07", "ss08" },
+    },
+    -- inside Neovide (core/neovide): golden motes rise from the cursor like the grace's light
+    neovide = { vfx = "pixiedust", particle_lifetime = 1.6, particle_speed = 6.0, opacity = 0.94 },
     iterm_profile = "Eldentree Elden Ring",
     kitty_opacity = 0.93,
     ghostty = {
       ["font-family"] = "JetBrainsMono Nerd Font Mono",
       ["font-style"] = "Light",
       ["font-size"] = 16,
+      -- the Dock icon wears the franchise: the frame, the ghost in the title color and the screen
+      -- as a gradient from the bottom up
+      ["macos-icon"] = "custom-style",
+      ["macos-icon-frame"] = "chrome",
+      ["macos-icon-ghost-color"] = "#D8B45A",
+      ["macos-icon-screen-color"] = "#0E0A06,#3A2A12,#8A6A2A",
       ["background-opacity"] = 0.90,
       ["background-blur"] = 8,
     },

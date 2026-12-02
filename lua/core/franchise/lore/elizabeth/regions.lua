@@ -34,6 +34,47 @@ return {
     portrait = "elizabeth_scarlet_witch.jpg",
     figure = "elizabeth_scarlet_witch_figure.jpg",
     title = "Westview",
+    -- the region's own skin over the franchise's (core/skin follow_region): Wanda: her tiara on
+    -- every title, the chaos hex at the prompt and the parry, and a crown on cleared rooms
+    skin = {
+      sigils = {
+        ["\u{F01A5}"] = "tiara",
+      },
+      ornament = { "\u{F01A5} ", " \u{F01A5}" },
+      glyphs = {
+        prompt = "\u{F0AC9} ",
+        spinner = {
+          frames = { "\u{F0ACA}", "\u{F0AC9}" },
+          interval = 160,
+        },
+      },
+      cmdline = {
+        icon = "\u{F01A5}",
+      },
+      combat = {
+        parry = "\u{F0AC9}",
+        relic = "\u{F01A5}",
+        seal = { "\u{F0AC9}" },
+      },
+      tree = {
+        left = "\u{F0ACA}",
+        cleared = "\u{F01A5}",
+      },
+      music = {
+        bar = {
+          head = "\u{F01A5}",
+        },
+        divider = {
+          gem = "\u{F01A5}",
+        },
+      },
+      syntax = {
+        keyword = {
+          color = "red",
+          style = { "italic" },
+        },
+      },
+    },
     tagline = "golden hour behind a scarlet hex",
     palette = {
       base = "#110A0C",
@@ -94,6 +135,43 @@ return {
     portrait = "elizabeth_ada.jpg",
     figure = "elizabeth_ada_figure.jpg",
     title = "Separate Ways",
+    -- the region's own skin over the franchise's (core/skin follow_region): Ada: the butterfly on
+    -- every title, her grappling hook at the command line and butterflies landing on cleared rooms
+    skin = {
+      sigils = {
+        ["\u{F1589}"] = "butterfly",
+        ["\u{F158A}"] = "butterfly",
+      },
+      border = "rounded",
+      ornament = { "\u{F1589} ", " \u{F1589}" },
+      glyphs = {
+        prompt = "\u{F1589} ",
+        spinner = {
+          frames = { "\u{F158A}", "\u{F1589}" },
+          interval = 160,
+        },
+      },
+      cmdline = {
+        icon = "\u{F06E2}",
+      },
+      combat = {
+        parry = "\u{F06E2}",
+        relic = "\u{F1589}",
+        seal = { "\u{F1589}" },
+      },
+      tree = {
+        left = "\u{F158A}",
+        cleared = "\u{F1589}",
+      },
+      music = {
+        bar = {
+          head = "\u{F1589}",
+        },
+        divider = {
+          gem = "\u{F1589}",
+        },
+      },
+    },
     tagline = "a red dress crossing the castle dark",
     palette = {
       base = "#0C0A0B",
@@ -156,6 +234,58 @@ return {
     portrait = "elizabeth_shadowheart.jpg",
     figure = "elizabeth_shadowheart_figure.jpg",
     title = "Moonrise Towers",
+    -- the region's own skin over the franchise's (core/skin follow_region): Shadowheart: Shar's
+    -- dark disc on every title, the moon turning through its phases while servers load, her shield
+    -- for a parry and rooms going from new moon to full
+    skin = {
+      sigils = {
+        ["\u{F0F64}"] = "eclipse",
+      },
+      border = "double",
+      ornament = { "\u{F0F64} ", " \u{F0F64}" },
+      glyphs = {
+        prompt = "\u{F0F64} ",
+        spinner = {
+          frames = {
+            "\u{F0F64}",
+            "\u{F0F67}",
+            "\u{F0F61}",
+            "\u{F0F68}",
+            "\u{F0F62}",
+            "\u{F0F66}",
+            "\u{F0F63}",
+            "\u{F0F65}",
+          },
+          interval = 140,
+        },
+      },
+      cmdline = {
+        icon = "\u{F0498}",
+      },
+      combat = {
+        parry = "\u{F0498}",
+        relic = "\u{F0F64}",
+        seal = { "\u{F0F64}" },
+      },
+      tree = {
+        left = "\u{F0F64}",
+        cleared = "\u{F0F62}",
+      },
+      music = {
+        bar = {
+          head = "\u{F0F64}",
+        },
+        divider = {
+          gem = "\u{F0F64}",
+        },
+      },
+      syntax = {
+        keyword = {
+          color = "mauve",
+          style = { "italic" },
+        },
+      },
+    },
     tagline = "moonlight on silver and old leather",
     palette = {
       base = "#0E0B0A",
@@ -217,6 +347,47 @@ return {
     portrait = "elizabeth_psylocke.jpg",
     figure = "elizabeth_psylocke_figure.jpg",
     title = "Danger Room",
+    -- the region's own skin over the franchise's (core/skin follow_region): Psylocke, Kwannon of
+    -- the Hand: her psychic katana on every title and at the prompt, a ninja at the command line
+    -- and sharp corners closing on a symbol
+    skin = {
+      sigils = {
+        ["\u{F09FC}"] = "blade",
+        ["\u{F04E5}"] = "blade",
+      },
+      border = "bold",
+      ornament = { "\u{F09FC} ", " \u{F09FC}" },
+      glyphs = {
+        prompt = "\u{F04E5} ",
+      },
+      cmdline = {
+        icon = "\u{F0774}",
+      },
+      combat = {
+        parry = "\u{F09FC}",
+        relic = "\u{F0774}",
+        seal = { "\u{F09FC}" },
+        reticle = { "┏", "┓", "┛", "┗" },
+      },
+      tree = {
+        left = "\u{F09FC}",
+        cleared = "\u{F04E5}",
+      },
+      music = {
+        bar = {
+          head = "\u{F09FC}",
+        },
+        divider = {
+          gem = "\u{F09FC}",
+        },
+      },
+      syntax = {
+        ["function"] = {
+          color = "func",
+          style = { "bold" },
+        },
+      },
+    },
     tagline = "a psychic blade and a red sash",
     palette = {
       base = "#0B0A12",
@@ -275,6 +446,46 @@ return {
     portrait = "elizabeth_magik.jpg",
     figure = "elizabeth_magik_figure.jpg",
     title = "Limbo",
+    -- the region's own skin over the franchise's (core/skin follow_region): Magik: a stepping disc
+    -- on every title, Limbo's pentagram at the prompt and the soulsword at the command line and
+    -- the parry
+    skin = {
+      sigils = {
+        ["\u{F05EE}"] = "disc",
+        ["\u{F04E5}"] = "blade",
+      },
+      border = "bold",
+      ornament = { "\u{F05EE} ", " \u{F05EE}" },
+      glyphs = {
+        prompt = "\u{F1667} ",
+      },
+      cmdline = {
+        icon = "\u{F04E5}",
+      },
+      combat = {
+        parry = "\u{F04E5}",
+        relic = "\u{F05EE}",
+        seal = { "\u{F1667}" },
+      },
+      tree = {
+        left = "\u{F1667}",
+        cleared = "\u{F05EE}",
+      },
+      music = {
+        bar = {
+          head = "\u{F05EE}",
+        },
+        divider = {
+          gem = "\u{F05EE}",
+        },
+      },
+      syntax = {
+        keyword = {
+          color = "red",
+          style = { "bold" },
+        },
+      },
+    },
     tagline = "a soulsword lit out of Limbo",
     palette = {
       base = "#0D0B07",
@@ -336,6 +547,48 @@ return {
     portrait = "elizabeth_triss.jpg",
     figure = "elizabeth_triss_figure.jpg",
     title = "Limgrave",
+    -- the region's own skin over the franchise's (core/skin follow_region): Triss, his own
+    -- Tarnished: the grace on every title, the Dryleaf Arts at the prompt and the parry, Torrent
+    -- at the command line and the Erdtree on cleared rooms
+    skin = {
+      sigils = {
+        ["\u{F0AE2}"] = "grace",
+      },
+      ornament = { "\u{F0AE2} ", " \u{F0AE2}" },
+      glyphs = {
+        prompt = "\u{F082C} ",
+        spinner = {
+          frames = { "\u{F0AE3}", "\u{F0AE2}" },
+          interval = 160,
+        },
+      },
+      cmdline = {
+        icon = "\u{F15BF}",
+      },
+      combat = {
+        parry = "\u{F082C}",
+        relic = "\u{F0AE2}",
+        seal = { "\u{F0531}" },
+      },
+      tree = {
+        left = "\u{F0E69}",
+        cleared = "\u{F0531}",
+      },
+      music = {
+        bar = {
+          head = "\u{F0AE2}",
+        },
+        divider = {
+          gem = "\u{F0AE2}",
+        },
+      },
+      syntax = {
+        keyword = {
+          color = "peach",
+          style = { "bold" },
+        },
+      },
+    },
     tagline = "a Tarnished resting at the first grace",
     palette = {
       base = "#0D0A07",
@@ -396,6 +649,39 @@ return {
     portrait = "elizabeth_jill.jpg",
     figure = "elizabeth_jill_figure.jpg",
     title = "Raccoon City",
+    -- the region's own skin over the franchise's (core/skin follow_region): Jill: the master of
+    -- unlocking, a key on every title and at the prompt, her pistol at the command line and the
+    -- knife parry
+    skin = {
+      sigils = {
+        ["\u{F0306}"] = "key",
+      },
+      border = "double",
+      ornament = { "\u{F0306} ", " \u{F0306}" },
+      glyphs = {
+        prompt = "\u{F0306} ",
+      },
+      cmdline = {
+        icon = "\u{F0703}",
+      },
+      combat = {
+        parry = "\u{F09FB}",
+        relic = "\u{F0306}",
+        seal = { "\u{F0F2D}" },
+      },
+      tree = {
+        left = "\u{F0306}",
+        cleared = "\u{F0306}",
+      },
+      music = {
+        bar = {
+          head = "\u{F0306}",
+        },
+        divider = {
+          gem = "\u{F0306}",
+        },
+      },
+    },
     tagline = "a blue top and one last way out",
     palette = {
       base = "#07090D",
@@ -454,6 +740,49 @@ return {
     portrait = "elizabeth_malenia.jpg",
     figure = "elizabeth_malenia_figure.jpg",
     title = "Elphael",
+    -- the region's own skin over the franchise's (core/skin follow_region): Malenia: the scarlet
+    -- rot blooming on every title, her sword at the command line and the waterfowl's petals for a
+    -- parry
+    skin = {
+      sigils = {
+        ["\u{F0D08}"] = "rot_flower",
+        ["\u{F024A}"] = "rot_flower",
+      },
+      ornament = { "\u{F0D08} ", " \u{F0D08}" },
+      glyphs = {
+        prompt = "\u{F0D08} ",
+        spinner = {
+          frames = { "\u{F09F0}", "\u{F024A}" },
+          interval = 160,
+        },
+      },
+      cmdline = {
+        icon = "\u{F04E5}",
+      },
+      combat = {
+        parry = "\u{F0D08}",
+        relic = "\u{F024A}",
+        seal = { "\u{F0D08}" },
+      },
+      tree = {
+        left = "\u{F09F0}",
+        cleared = "\u{F024A}",
+      },
+      music = {
+        bar = {
+          head = "\u{F0D08}",
+        },
+        divider = {
+          gem = "\u{F0D08}",
+        },
+      },
+      syntax = {
+        keyword = {
+          color = "red",
+          style = { "italic" },
+        },
+      },
+    },
     tagline = "scarlet rot under a winged helm",
     palette = {
       base = "#0D0D07",
@@ -512,6 +841,49 @@ return {
     portrait = "elizabeth_raven.jpg",
     figure = "elizabeth_raven_figure.jpg",
     title = "Azarath",
+    -- the region's own skin over the franchise's (core/skin follow_region): Raven: her chakra gem
+    -- on every title, the raven at the prompt, the soul self's eye at the command line and a
+    -- double frame like her cloak
+    skin = {
+      sigils = {
+        ["\u{F01C8}"] = "gem",
+      },
+      border = "double",
+      ornament = { "\u{F01C8} ", " \u{F01C8}" },
+      glyphs = {
+        prompt = "\u{F15C6} ",
+      },
+      cmdline = {
+        icon = "\u{F0208}",
+      },
+      combat = {
+        parry = "\u{F01C8}",
+        relic = "\u{F01C8}",
+        seal = { "\u{F15C6}" },
+      },
+      tree = {
+        left = "\u{F0208}",
+        cleared = "\u{F01C8}",
+      },
+      music = {
+        bar = {
+          head = "\u{F01C8}",
+        },
+        divider = {
+          gem = "\u{F01C8}",
+        },
+      },
+      syntax = {
+        keyword = {
+          color = "mauve",
+          style = { "italic" },
+        },
+        comment = {
+          color = "comment",
+          style = { "italic" },
+        },
+      },
+    },
     tagline = "a velvet hood and a red gem",
     palette = {
       base = "#0A070D",
@@ -571,6 +943,49 @@ return {
     portrait = "elizabeth_mai.jpg",
     figure = "elizabeth_mai_figure.jpg",
     title = "Shiranui Dojo",
+    -- the region's own skin over the franchise's (core/skin follow_region): Mai: her folding fans
+    -- on every title and at the parry, the fans' flames at the prompt and a kunoichi at the
+    -- command line
+    skin = {
+      sigils = {
+        ["\u{F0210}"] = "fan",
+        ["\u{F0238}"] = "flame",
+      },
+      ornament = { "\u{F0210} ", " \u{F0210}" },
+      glyphs = {
+        prompt = "\u{F0238} ",
+        spinner = {
+          frames = { "\u{F0210}", "\u{F0238}" },
+          interval = 160,
+        },
+      },
+      cmdline = {
+        icon = "\u{F0774}",
+      },
+      combat = {
+        parry = "\u{F0210}",
+        relic = "\u{F0210}",
+        seal = { "\u{F0210}" },
+      },
+      tree = {
+        left = "\u{F0210}",
+        cleared = "\u{F0238}",
+      },
+      music = {
+        bar = {
+          head = "\u{F0210}",
+        },
+        divider = {
+          gem = "\u{F0210}",
+        },
+      },
+      syntax = {
+        keyword = {
+          color = "red",
+          style = { "bold" },
+        },
+      },
+    },
     tagline = "a crimson silk and a fan of fire",
     palette = {
       base = "#0D0708",

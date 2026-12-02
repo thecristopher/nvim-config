@@ -120,4 +120,38 @@ function M.text(message, fraction, elapsed_ms, style, width)
   return shown .. "\n" .. M.bar(fraction, elapsed_ms, style) .. "  " .. tail
 end
 
+-- a wait shorter than this ends before anyone looked away, so it posts no desktop notification
+M.DESKTOP_AFTER_MS = 10000
+-- how long the terminal's own bar shows the end (full or red) before it clears
+M.LINGER_DONE_MS = 800
+M.LINGER_FAIL_MS = 2500
+
+---The terminal's own bar for the waits running now: the average when every one knows its end,
+---busy when any does not, clear when none is left.
+---@param tasks table<string, { fraction?: number }> the waits still running, by id
+---@return "clear"|"value"|"busy" state
+---@return number fraction
+function M.native_bar(tasks)
+  local total, count = 0, 0
+  for _, task in pairs(tasks) do
+    if not task.fraction then
+      return "busy", 0
+    end
+    total = total + task.fraction
+    count = count + 1
+  end
+  if count == 0 then
+    return "clear", 0
+  end
+  return "value", total / count
+end
+
+---Tells whether a finished wait deserves a desktop notification.
+---@param elapsed_ms integer how long it took
+---@param focused boolean whether the terminal is in front
+---@return boolean
+function M.worth_desktop(elapsed_ms, focused)
+  return not focused and elapsed_ms >= M.DESKTOP_AFTER_MS
+end
+
 return M

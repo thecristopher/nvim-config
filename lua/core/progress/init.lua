@@ -14,6 +14,47 @@ local function style()
   return actions.style(ok and franchise.current().skin or nil)
 end
 
+-- the waits running now, so the terminal's one bar can speak for all of them
+local running = {}
+local clear_timer
+
+local function terminal()
+  local ok, module = pcall(require, "core.terminal")
+  return ok and module or nil
+end
+
+local function show_native_bar()
+  local term = terminal()
+  if term then
+    term.progress(actions.native_bar(running))
+  end
+end
+
+-- the bar holds the end for a moment so the eye catches it, unless another wait started meanwhile
+local function linger_native_bar(state, ms)
+  local term = terminal()
+  if not term or next(running) then
+    return show_native_bar()
+  end
+  term.progress(state, 1)
+  if clear_timer then
+    clear_timer:stop()
+  end
+  clear_timer = vim.defer_fn(function()
+    clear_timer = nil
+    if not next(running) then
+      term.progress("clear")
+    end
+  end, ms)
+end
+
+local function tell_desktop(task, text, elapsed)
+  local term = terminal()
+  if term and actions.worth_desktop(elapsed, term.focused()) then
+    term.notify_desktop(task.title, text)
+  end
+end
+
 local function stop(timer)
   if timer and not timer:is_closing() then
     timer:stop()
@@ -44,10 +85,18 @@ function M.start(opts)
   local function finish(message, level)
     stop(task.timer)
     task.timer = nil
-    local took = actions.elapsed(vim.uv.now() - task.started)
+    running[task.id] = nil
+    local elapsed = vim.uv.now() - task.started
+    local took = actions.elapsed(elapsed)
     local text = actions.wrap(("%s (%s)"):format(message, took), actions.text_width(vim.o.columns))
     -- the final word replaces the bar under the same id and fades with the notifier's timeout
     vim.notify(text, level, { id = task.id, title = task.title })
+    local failed = level == vim.log.levels.ERROR
+    linger_native_bar(
+      failed and "error" or "value",
+      failed and actions.LINGER_FAIL_MS or actions.LINGER_DONE_MS
+    )
+    tell_desktop(task, ("%s (%s)"):format(message, took), elapsed)
   end
 
   function task:update(message, fraction)
@@ -55,6 +104,7 @@ function M.start(opts)
     self.fraction = fraction or self.fraction
     if self.timer then
       draw()
+      show_native_bar()
     end
   end
 
@@ -70,6 +120,8 @@ function M.start(opts)
     end
   end
 
+  running[task.id] = task
+  show_native_bar()
   task.timer = vim.uv.new_timer()
   task.timer:start(
     0,

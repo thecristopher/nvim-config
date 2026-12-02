@@ -85,6 +85,58 @@ function M.blend(fg, bg, alpha)
   return ("#%02X%02X%02X"):format(mix(fr, br), mix(fgreen, bgreen), mix(fb, bb))
 end
 
+-- the light of the hour: from which hour each phase holds, the color its backgrounds lean toward
+-- and how far. Only the backgrounds lean, the text keeps the contrast the region was tuned for
+M.DAYLIGHT = {
+  { phase = "night", from = 0, color = "blue", amount = 0.05 },
+  { phase = "dawn", from = 6, color = "rosewater", amount = 0.05 },
+  { phase = "day", from = 8 },
+  { phase = "golden", from = 17, color = "peach", amount = 0.07 },
+  { phase = "night", from = 20, color = "blue", amount = 0.05 },
+}
+M.DAYLIGHT_SLOTS = { "base", "mantle", "crust" }
+
+--- The phase of the day an hour falls in.
+---@param hour integer 0 to 23
+---@return table phase from DAYLIGHT
+function M.phase(hour)
+  local current = M.DAYLIGHT[1]
+  for _, phase in ipairs(M.DAYLIGHT) do
+    if hour >= phase.from then
+      current = phase
+    end
+  end
+  return current
+end
+
+--- The key a lit region is kept under. Two franchises can share a region name (haligtree is
+--- Malenia in Elden Ring and in Elizabeth), so the franchise is part of it.
+---@param franchise string
+---@param region string region name
+---@param phase string phase name
+---@return string
+function M.daylight_key(franchise, region, phase)
+  return ("%s:%s:%s"):format(franchise, region, phase)
+end
+
+--- A region as it looks in a phase of the day: its backgrounds leaning toward the phase's color.
+--- The day keeps the region as it is, any other phase returns a copy named after it too, so its
+--- compiled colors never mix with the day's.
+---@param region table with name and palette
+---@param phase table from M.phase
+---@return table region
+function M.daylight(region, phase)
+  if not phase.color then
+    return region
+  end
+  local lit = vim.deepcopy(region)
+  lit.phase = phase.phase
+  for _, slot in ipairs(M.DAYLIGHT_SLOTS) do
+    lit.palette[slot] = M.blend(region.palette[phase.color], region.palette[slot], phase.amount)
+  end
+  return lit
+end
+
 local function channel_luminance(value)
   local c = value / 255
   return c <= 0.03928 and c / 12.92 or ((c + 0.055) / 1.055) ^ 2.4

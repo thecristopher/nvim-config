@@ -1,5 +1,8 @@
 -- How __title__ dresses every component.
 return {
+  -- Nerd Font glyphs traded for an Eldentree Sigils sigil where the font can be drawn, like
+  -- { ["󰫢"] = "grace" } (names in core/sigils/actions)
+  sigils = {},
   -- vim.o.winborder: "rounded", "double", "single", "solid" or "shadow"
   border = "rounded",
   -- wrapped around float titles

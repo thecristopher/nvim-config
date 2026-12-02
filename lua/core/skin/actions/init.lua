@@ -87,4 +87,22 @@ function M.sign_text(signs, severity)
   }
 end
 
+--- A skin with a region's own pieces laid over its franchise's. Maps merge key by key, lists and
+--- plain values are replaced whole, so a three frame spinner never mixes with a four frame one.
+---@param base table the franchise skin
+---@param overrides table|nil the region's skin, only the pieces it changes
+---@return table skin a new table, base and overrides stay untouched
+function M.for_region(base, overrides)
+  local dressed = vim.deepcopy(base)
+  for key, value in pairs(overrides or {}) do
+    local below = dressed[key]
+    local both_maps = type(value) == "table"
+      and type(below) == "table"
+      and not vim.islist(value)
+      and not vim.islist(below)
+    dressed[key] = both_maps and M.for_region(below, value) or vim.deepcopy(value)
+  end
+  return dressed
+end
+
 return M

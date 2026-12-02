@@ -280,3 +280,106 @@ describe("passthrough", function()
     assert.equal("\27Ptmux;\27\27]111\7\27\\", actions.passthrough("\27]111\7", true))
   end)
 end)
+
+describe("progress_bar", function()
+  it("fills Ghostty's bar to Claire's upload percentage", function()
+    assert.equal("\27]9;4;1;42\7", actions.progress_bar("value", 0.42))
+  end)
+
+  it("pulses while the end of Malenia's push is unknown", function()
+    assert.equal("\27]9;4;3;0\7", actions.progress_bar("busy"))
+  end)
+
+  it("turns red when Wesker breaks the test run", function()
+    assert.equal("\27]9;4;2;100\7", actions.progress_bar("error", 1))
+  end)
+
+  it("clears the bar once nothing is left", function()
+    assert.equal("\27]9;4;0;0\7", actions.progress_bar("clear"))
+  end)
+end)
+
+describe("desktop_notification", function()
+  it("posts Inde's review title and body through OSC 777", function()
+    assert.equal(
+      "\27]777;notify;Review;Malenia's PR is ready\7",
+      actions.desktop_notification("Review", "Malenia's PR is ready")
+    )
+  end)
+
+  it("keeps semicolons and newlines from breaking Claire's love note apart", function()
+    assert.equal(
+      "\27]777;notify;Note;see you at 8 bring the playlist\7",
+      actions.desktop_notification("Note", "see you at 8;\nbring the playlist")
+    )
+  end)
+end)
+
+describe("with_backdrop", function()
+  it("hangs Malenia's scene behind the cells, covering the window", function()
+    local settings = actions.with_backdrop({ ["font-size"] = 16 }, "/state/haligtree.png")
+    assert.equal("/state/haligtree.png", settings["background-image"])
+    assert.equal("cover", settings["background-image-fit"])
+    assert.equal(16, settings["font-size"])
+  end)
+
+  it("leaves the settings as they were while the scene still renders", function()
+    local skin = { ["font-size"] = 16 }
+    assert.equal(skin, actions.with_backdrop(skin, nil))
+  end)
+end)
+
+describe("font_file_prefix", function()
+  it("finds Krypton's files the way Nerd Fonts names them", function()
+    assert.equal("MonaspiceKrNerdFontMono", actions.font_file_prefix("MonaspiceKr Nerd Font Mono"))
+  end)
+end)
+
+describe("with_fonts", function()
+  local fonts = {
+    family = "MonaspiceXe Nerd Font Mono",
+    italic = "MonaspiceRn Nerd Font Mono",
+    features = { "calt" },
+  }
+  local function only(...)
+    local set = {}
+    for _, name in ipairs({ ... }) do
+      set[name] = true
+    end
+    return function(family)
+      return set[family] == true
+    end
+  end
+
+  it("dresses Malenia's editor in Xenon with Radon italics once both are installed", function()
+    local settings = actions.with_fonts({}, fonts, only(fonts.family, fonts.italic))
+    assert.equal(fonts.family, settings["font-family"])
+    assert.equal(fonts.italic, settings["font-family-italic"])
+    assert.same({ "calt" }, settings["font-feature"])
+  end)
+
+  it("keeps the skin's font on Claire's laptop without Monaspace", function()
+    local settings =
+      actions.with_fonts({ ["font-family"] = "JetBrainsMono Nerd Font Mono" }, fonts, only())
+    assert.equal("JetBrainsMono Nerd Font Mono", settings["font-family"])
+    assert.is_nil(settings["font-family-italic"])
+    assert.is_nil(settings["font-feature"])
+  end)
+
+  it("hands the settings back when the skin names no fonts", function()
+    local skin = { ["font-size"] = 16 }
+    assert.equal(skin, actions.with_fonts(skin, nil, only()))
+  end)
+end)
+
+describe("with_codepoint_map", function()
+  it("draws the sigils from their own font in Inde's Ghostty", function()
+    local settings = actions.with_codepoint_map({}, "U+10E000-U+10E0FF=Eldentree Sigils")
+    assert.equal("U+10E000-U+10E0FF=Eldentree Sigils", settings["font-codepoint-map"])
+  end)
+
+  it("leaves the settings alone while the font is not installed", function()
+    local skin = {}
+    assert.equal(skin, actions.with_codepoint_map(skin, nil))
+  end)
+end)

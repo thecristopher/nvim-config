@@ -6,6 +6,44 @@ return {
     character = "Claire Redfield",
     portrait = "claire.jpg",
     title = "Raccoon City",
+    -- the region's own skin over the franchise's (core/skin follow_region): Claire: the angel wing
+    -- from the back of her jacket on every title, her bike at the prompt and the radio she kept
+    -- calling Leon on
+    skin = {
+      sigils = {
+        ["\u{F06D3}"] = "wing",
+      },
+      ornament = { "\u{F06D3} ", " \u{F06D3}" },
+      glyphs = {
+        prompt = "\u{F037C} ",
+      },
+      cmdline = {
+        icon = "\u{F043A}",
+      },
+      combat = {
+        parry = "\u{F09FB}",
+        relic = "\u{F06D3}",
+        seal = { "\u{F06D3}" },
+      },
+      tree = {
+        left = "\u{F06D3}",
+        cleared = "\u{F06D3}",
+      },
+      music = {
+        bar = {
+          head = "\u{F06D3}",
+        },
+        divider = {
+          gem = "\u{F06D3}",
+        },
+      },
+      syntax = {
+        keyword = {
+          color = "red",
+          style = { "bold" },
+        },
+      },
+    },
     tagline = "a burning city on its last night",
     palette = {
       base = "#0E0908",
@@ -42,6 +80,39 @@ return {
     character = "Leon S. Kennedy",
     portrait = "leon.jpg",
     title = "Raccoon Police Department",
+    -- the region's own skin over the franchise's (core/skin follow_region): Leon: the RPD badge on
+    -- every title and at the prompt, his pistol at the command line, the knife that parries
+    -- anything and the hall's typewriter on every closed fold
+    skin = {
+      sigils = {
+        ["\u{F1167}"] = "badge",
+        ["\u{F1168}"] = "badge",
+      },
+      ornament = { "\u{F1167} ", " \u{F1167}" },
+      glyphs = {
+        prompt = "\u{F1167} ",
+      },
+      cmdline = {
+        icon = "\u{F0703}",
+      },
+      combat = {
+        parry = "\u{F09FB}",
+        relic = "\u{F1167}",
+        seal = { "\u{F0F2D}" },
+      },
+      tree = {
+        left = "\u{F1168}",
+        cleared = "\u{F1167}",
+      },
+      music = {
+        bar = {
+          head = "\u{F1167}",
+        },
+        divider = {
+          gem = "\u{F1167}",
+        },
+      },
+    },
     tagline = "rain over the marble main hall",
     palette = {
       base = "#0D0A08",
@@ -78,6 +149,50 @@ return {
     character = "Ada Wong",
     portrait = "ada.jpg",
     title = "Saddler's Island",
+    -- the region's own skin over the franchise's (core/skin follow_region): Ada: a rounded frame
+    -- as smooth as her exits, the butterfly on every title, her grappling hook at the command line
+    -- and butterflies landing on cleared rooms
+    skin = {
+      sigils = {
+        ["\u{F1589}"] = "butterfly",
+        ["\u{F158A}"] = "butterfly",
+      },
+      border = "rounded",
+      ornament = { "\u{F1589} ", " \u{F1589}" },
+      glyphs = {
+        prompt = "\u{F1589} ",
+        spinner = {
+          frames = { "\u{F158A}", "\u{F1589}" },
+          interval = 160,
+        },
+      },
+      cmdline = {
+        icon = "\u{F06E2}",
+      },
+      combat = {
+        parry = "\u{F06E2}",
+        relic = "\u{F1589}",
+        seal = { "\u{F1589}" },
+      },
+      tree = {
+        left = "\u{F158A}",
+        cleared = "\u{F1589}",
+      },
+      music = {
+        bar = {
+          head = "\u{F1589}",
+        },
+        divider = {
+          gem = "\u{F1589}",
+        },
+      },
+      syntax = {
+        keyword = {
+          color = "red",
+          style = { "italic" },
+        },
+      },
+    },
     tagline = "cold wind over Separate Ways",
     palette = {
       base = "#0A0D10",

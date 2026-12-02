@@ -20,3 +20,15 @@ separators and tabs really apply. BMP Private Use glyphs (U+E000 to U+F8FF) get 
 literal text: prefer `md-` glyphs and write a needed PUA glyph as a Lua escape (`"\u{E0BC}"`).
 `tests/core/glyphs_spec.lua` fails on any icon, glyph, sign or symbol key left `""` or `" "` outside
 its allow list.
+
+Every region can dress the skin its own way with a `skin` table in its lore's `regions.lua`, naming
+only the pieces it changes (its frame, the glyph on every title, the prompt and spinner, the command
+line, combat, the explorer's rooms, the music bar, the syntax signature and its own `sigils`).
+`for_region` in the actions lays it over the franchise's: maps merge key by key, lists and plain
+values are replaced whole, so a three frame spinner never mixes with a four frame one.
+`follow_region` keeps every franchise's skin as its lore wrote it and refills the lore's skin table
+in place, so every module holding it reads the region's pieces, then wears the sigils again.
+`core/themes` calls it on every region change before the colors load, previews included, so the
+`:Region` picker shows each region's frame while you scroll. Each character's pieces come from its
+lore: for Elizabeth's roles read the region's `coach_note` first (her Psylocke is Kwannon, her Triss
+is a Tarnished of his own).

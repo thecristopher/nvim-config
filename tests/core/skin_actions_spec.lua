@@ -103,3 +103,42 @@ describe("forget_resolved_opts", function()
     end)
   end)
 end)
+
+describe("for_region", function()
+  local franchise = {
+    border = "rounded",
+    ornament = { "◈ ", " ◈" },
+    glyphs = { prompt = "> ", spinner = { frames = { "a", "b", "c", "d" }, interval = 140 } },
+    combat = { parry = "x", relic = "◆" },
+  }
+
+  it("dresses Malenia's region in her own frame", function()
+    assert.equal("single", actions.for_region(franchise, { border = "single" }).border)
+  end)
+
+  it("keeps every piece the region leaves alone", function()
+    local dressed = actions.for_region(franchise, { combat = { parry = "y" } })
+    assert.equal("y", dressed.combat.parry)
+    assert.equal("◆", dressed.combat.relic)
+    assert.equal("rounded", dressed.border)
+  end)
+
+  it("replaces a list whole so Claire's three frames never mix with four", function()
+    local dressed =
+      actions.for_region(franchise, { glyphs = { spinner = { frames = { "1", "2", "3" } } } })
+    assert.same({ "1", "2", "3" }, dressed.glyphs.spinner.frames)
+    assert.equal(140, dressed.glyphs.spinner.interval)
+  end)
+
+  it("leaves the franchise's skin as its lore wrote it for Inde's next role", function()
+    actions.for_region(franchise, { border = "double", glyphs = { prompt = "♥ " } })
+    assert.equal("rounded", franchise.border)
+    assert.equal("> ", franchise.glyphs.prompt)
+  end)
+
+  it("hands back a copy of the franchise's skin when the region changes nothing", function()
+    local dressed = actions.for_region(franchise, nil)
+    assert.same(franchise, dressed)
+    assert.are_not.equal(franchise, dressed)
+  end)
+end)

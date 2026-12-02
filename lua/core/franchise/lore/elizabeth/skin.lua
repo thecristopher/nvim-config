@@ -1,6 +1,9 @@
 -- How Elizabeth dresses every component: a dressing room. Square frames like a stage set, tabs that
 -- slope like a curtain's edge, a vanity mirror ringed with bulbs and her name on a marquee.
 return {
+  -- Nerd Font glyphs traded for the Eldentree Sigils font where it can be drawn (core/sigils):
+  -- a drawn heart and the spotlight's sparkle
+  sigils = { ["󰋑"] = "heart", ["󰆥"] = "sparkle" },
   -- vim.o.winborder, so pickers, hovers and every Eldentree float wear it
   border = "single",
   -- wrapped around float titles
@@ -86,14 +89,29 @@ return {
     sung = { "▸ ", " ◂" },
   },
   terminal = {
-    -- Ghostty shaders stacked in order from shaders/, the last one draws the cursor trail
-    shaders = { "elizabeth/stage_light", "elizabeth/cursor_hearts" },
+    -- Ghostty shaders from shaders/, only effects that leave the text alone, like the cursor trail
+    shaders = { "elizabeth/cursor_hearts" },
+    -- Ghostty wears these once installed (brew install --cask font-monaspice-nerd-font): the warm grotesque of Argon reads like a playbill,
+    -- comments and other italics in the handwritten Radon, texture healing and ligatures on
+    fonts = {
+      family = "MonaspiceAr Nerd Font Mono",
+      italic = "MonaspiceRn Nerd Font Mono",
+      features = { "calt", "liga", "ss01", "ss02", "ss03", "ss04", "ss05", "ss06", "ss07", "ss08" },
+    },
+    -- inside Neovide (core/neovide): every jump lands with a sonic boom, like a spotlight snapping on
+    neovide = { vfx = "sonicboom", particle_lifetime = 1.0, particle_speed = 10.0, opacity = 0.92 },
     iterm_profile = "Eldentree Elizabeth",
     kitty_opacity = 0.92,
     ghostty = {
       ["font-family"] = "JetBrainsMono Nerd Font Mono",
       ["font-style"] = "Medium",
       ["font-size"] = 16,
+      -- the Dock icon wears the franchise: the frame, the ghost in the title color and the screen
+      -- as a gradient from the bottom up
+      ["macos-icon"] = "custom-style",
+      ["macos-icon-frame"] = "plastic",
+      ["macos-icon-ghost-color"] = "#F2B36B",
+      ["macos-icon-screen-color"] = "#14081A,#5A1A4A,#E0609A",
       ["background-opacity"] = 0.88,
       ["background-blur"] = 14,
     },
