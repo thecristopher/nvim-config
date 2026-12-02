@@ -10,6 +10,13 @@ return {
     -- like her prosthetic arm, the scarlet rot blooming on every title, her sword at the command
     -- line and the waterfowl's petals for a parry
     skin = {
+      -- in Ghostty and Neovide: scarlet rot petals fall from every jump, the rot in bloom behind
+      -- the code
+      terminal = {
+        shaders = { "elden_ring/cursor_petals" },
+        backdrop = "haligtree",
+        neovide = { vfx = "torpedo" },
+      },
       sigils = {
         ["\u{F0D08}"] = "rot_flower",
         ["\u{F024A}"] = "rot_flower",
@@ -89,6 +96,13 @@ return {
     -- double frame like stained glass, her dark moon on every title, the moon turning through its
     -- phases while servers load and rooms going from new moon to full once cleared
     skin = {
+      -- in Ghostty and Neovide: glintstone stars twinkle where the cursor passed, her moon over the
+      -- academy, the softer Argon
+      terminal = {
+        shaders = { "elden_ring/cursor_glintstone" },
+        backdrop = "raya_lucaria",
+        fonts = { family = "MonaspiceAr Nerd Font Mono" },
+      },
       sigils = {
         ["\u{F0F65}"] = "crescent",
       },
@@ -180,6 +194,14 @@ return {
     -- frame like the temple's stone, the black flame on every title, Destined Death at the command
     -- line and heavy corners closing on a symbol
     skin = {
+      -- in Ghostty and Neovide: the black flame burns along every jump, the crumbling arches in the
+      -- storm, the hard Krypton
+      terminal = {
+        shaders = { "elden_ring/cursor_black_flame" },
+        backdrop = "farum_azula",
+        fonts = { family = "MonaspiceKr Nerd Font Mono" },
+        neovide = { vfx = "railgun" },
+      },
       sigils = {
         ["\u{F0238}"] = "flame",
       },

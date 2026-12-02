@@ -37,6 +37,13 @@ return {
     -- the region's own skin over the franchise's (core/skin follow_region): Wanda: her tiara on
     -- every title, the chaos hex at the prompt and the parry, and a crown on cleared rooms
     skin = {
+      -- in Ghostty and Neovide: chaos magic braids every jump, a sitcom's scanlines with the hex
+      -- curling in
+      terminal = {
+        shaders = { "elizabeth/cursor_chaos" },
+        backdrop = "westview",
+        neovide = { vfx = "ripple" },
+      },
       sigils = {
         ["\u{F01A5}"] = "tiara",
       },
@@ -138,6 +145,13 @@ return {
     -- the region's own skin over the franchise's (core/skin follow_region): Ada: the butterfly on
     -- every title, her grappling hook at the command line and butterflies landing on cleared rooms
     skin = {
+      -- in Ghostty and Neovide: the grappling hook snaps to every jump, a laser grid and a red
+      -- butterfly
+      terminal = {
+        shaders = { "resident_evil/cursor_grapple" },
+        backdrop = "the_island",
+        neovide = { vfx = "sonicboom" },
+      },
       sigils = {
         ["\u{F1589}"] = "butterfly",
         ["\u{F158A}"] = "butterfly",
@@ -238,6 +252,14 @@ return {
     -- dark disc on every title, the moon turning through its phases while servers load, her shield
     -- for a parry and rooms going from new moon to full
     skin = {
+      -- in Ghostty and Neovide: Shar's dark moon opens where the cursor lands and over the towers,
+      -- the solemn Xenon
+      terminal = {
+        shaders = { "elizabeth/cursor_eclipse" },
+        backdrop = "moonrise",
+        fonts = { family = "MonaspiceXe Nerd Font Mono" },
+        neovide = { vfx = "ripple" },
+      },
       sigils = {
         ["\u{F0F64}"] = "eclipse",
       },
@@ -351,6 +373,14 @@ return {
     -- the Hand: her psychic katana on every title and at the prompt, a ninja at the command line
     -- and sharp corners closing on a symbol
     skin = {
+      -- in Ghostty and Neovide: every jump a cut of the psychic katana with the butterfly at its
+      -- end, the holographic floor, the sharp Neon
+      terminal = {
+        shaders = { "elizabeth/cursor_psiblade" },
+        backdrop = "danger_room",
+        fonts = { family = "MonaspiceNe Nerd Font Mono" },
+        neovide = { vfx = "railgun" },
+      },
       sigils = {
         ["\u{F09FC}"] = "blade",
         ["\u{F04E5}"] = "blade",
@@ -450,6 +480,14 @@ return {
     -- on every title, Limbo's pentagram at the prompt and the soulsword at the command line and
     -- the parry
     skin = {
+      -- in Ghostty and Neovide: stepping discs close where the cursor left and open where it lands,
+      -- Limbo's fire, the rigid Krypton
+      terminal = {
+        shaders = { "elizabeth/cursor_portal" },
+        backdrop = "limbo",
+        fonts = { family = "MonaspiceKr Nerd Font Mono" },
+        neovide = { vfx = "wireframe" },
+      },
       sigils = {
         ["\u{F05EE}"] = "disc",
         ["\u{F04E5}"] = "blade",
@@ -551,6 +589,14 @@ return {
     -- Tarnished: the grace on every title, the Dryleaf Arts at the prompt and the parry, Torrent
     -- at the command line and the Erdtree on cleared rooms
     skin = {
+      -- in Ghostty and Neovide: the grace's embers and the ring over the Lands Between, his own
+      -- Tarnished's, in the Xenon of inscriptions
+      terminal = {
+        shaders = { "elden_ring/cursor_embers" },
+        backdrop = "elden_ring",
+        fonts = { family = "MonaspiceXe Nerd Font Mono" },
+        neovide = { vfx = "pixiedust" },
+      },
       sigils = {
         ["\u{F0AE2}"] = "grace",
       },
@@ -653,6 +699,14 @@ return {
     -- unlocking, a key on every title and at the prompt, her pistol at the command line and the
     -- knife parry
     skin = {
+      -- in Ghostty and Neovide: the S.T.A.R.S. laser sight and the rain over the city, in the
+      -- typewriter's Krypton
+      terminal = {
+        shaders = { "resident_evil/cursor_laser" },
+        backdrop = "resident_evil",
+        fonts = { family = "MonaspiceKr Nerd Font Mono" },
+        neovide = { vfx = "railgun" },
+      },
       sigils = {
         ["\u{F0306}"] = "key",
       },
@@ -744,6 +798,14 @@ return {
     -- rot blooming on every title, her sword at the command line and the waterfowl's petals for a
     -- parry
     skin = {
+      -- in Ghostty and Neovide: scarlet rot petals fall from every jump, the rot in bloom behind
+      -- the code, the Xenon of inscriptions
+      terminal = {
+        shaders = { "elden_ring/cursor_petals" },
+        backdrop = "haligtree",
+        fonts = { family = "MonaspiceXe Nerd Font Mono" },
+        neovide = { vfx = "torpedo" },
+      },
       sigils = {
         ["\u{F0D08}"] = "rot_flower",
         ["\u{F024A}"] = "rot_flower",
@@ -845,6 +907,14 @@ return {
     -- on every title, the raven at the prompt, the soul self's eye at the command line and a
     -- double frame like her cloak
     skin = {
+      -- in Ghostty and Neovide: dark feathers shed from her soul self, Azarath's violet glow, the
+      -- quiet Neon
+      terminal = {
+        shaders = { "elizabeth/cursor_feathers" },
+        backdrop = "azarath",
+        fonts = { family = "MonaspiceNe Nerd Font Mono" },
+        neovide = { vfx = "wireframe" },
+      },
       sigils = {
         ["\u{F01C8}"] = "gem",
       },
@@ -947,6 +1017,13 @@ return {
     -- on every title and at the parry, the fans' flames at the prompt and a kunoichi at the
     -- command line
     skin = {
+      -- in Ghostty and Neovide: her fan's fire climbs from every jump, the dojo's red sun and the
+      -- cherry blossoms
+      terminal = {
+        shaders = { "elizabeth/cursor_flames" },
+        backdrop = "shiranui",
+        neovide = { vfx = "pixiedust" },
+      },
       sigils = {
         ["\u{F0210}"] = "fan",
         ["\u{F0238}"] = "flame",

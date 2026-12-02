@@ -1,7 +1,21 @@
 local actions = require("core.backdrop.actions")
 
 local palette = {}
-for _, slot in ipairs({ "base", "crust", "yellow", "red", "pink", "mauve", "rosewater", "subtext0" }) do
+for _, slot in ipairs({
+  "base",
+  "crust",
+  "yellow",
+  "red",
+  "pink",
+  "mauve",
+  "rosewater",
+  "subtext0",
+  "text",
+  "blue",
+  "lavender",
+  "peach",
+  "surface1",
+}) do
   palette[slot] = "#112233"
 end
 
@@ -12,6 +26,20 @@ describe("svg", function()
       assert.truthy(svg:match("^<svg "))
       assert.truthy(svg:match("</svg>$"))
     end)
+  end
+
+  for scene in pairs(actions.SCENES) do
+    it(
+      ("paints %s whole and only with the region's colors, as Claire would frame it"):format(scene),
+      function()
+        local svg = actions.svg(scene, palette)
+        assert.truthy(svg:match("^<svg "))
+        assert.truthy(svg:match("</svg>$"))
+        for color in svg:gmatch("#%x%x%x%x%x%x") do
+          assert.equal("#112233", color)
+        end
+      end
+    )
   end
 
   it("paints the same scene twice for the same palette", function()
@@ -45,4 +73,28 @@ describe("file_name", function()
       actions.file_name("elizabeth", "Stage", "<svg b/>")
     )
   end)
+end)
+
+describe("characters", function()
+  local root = require("core.utils").root()
+  for _, franchise in ipairs({ "elden_ring", "resident_evil", "elizabeth" }) do
+    for _, region in ipairs(require("core.franchise.lore." .. franchise .. ".regions")) do
+      local terminal = (region.skin or {}).terminal or {}
+      it(
+        ("dresses %s/%s only with scenes and trails that exist, Inde checks"):format(
+          franchise,
+          region.name
+        ),
+        function()
+          if terminal.backdrop then
+            assert.is_function(actions.SCENES[terminal.backdrop], terminal.backdrop)
+          end
+          for _, shader in ipairs(terminal.shaders or {}) do
+            local file = vim.fs.joinpath(root, "shaders", shader .. ".glsl")
+            assert.truthy(vim.uv.fs_stat(file), file)
+          end
+        end
+      )
+    end
+  end
 end)

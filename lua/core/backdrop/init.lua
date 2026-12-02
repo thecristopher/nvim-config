@@ -1,4 +1,4 @@
--- The backdrop: a scene per franchise painted with the region's colors and set as Ghostty's
+-- The backdrop: a scene per franchise (or per character, `terminal.backdrop` in a region's skin) painted with the region's colors and set as Ghostty's
 -- background image, behind the editor's body (core/terminal clears the body's background so it
 -- shows). Rendered once per franchise, region and palette with rsvg-convert into state.
 -- vim.g.eldentree_backdrop = false turns it off.
@@ -16,9 +16,12 @@ function M.wanted()
   return vim.g.eldentree_backdrop ~= false and vim.fn.executable("rsvg-convert") == 1
 end
 
+-- the character's own scene when its skin names one, the franchise's otherwise
 local function scene()
-  local franchise = require("core.franchise").current().name
-  local svg = actions.svg(franchise, require("core.themes").palette())
+  local lore = require("core.franchise").current()
+  local franchise = lore.name
+  local named = (lore.skin.terminal or {}).backdrop
+  local svg = actions.svg(named or franchise, require("core.themes").palette())
   if not svg then
     return nil
   end

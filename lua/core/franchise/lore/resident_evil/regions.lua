@@ -10,6 +10,13 @@ return {
     -- from the back of her jacket on every title, her bike at the prompt and the radio she kept
     -- calling Leon on
     skin = {
+      -- in Ghostty and Neovide: sparks off the asphalt like the bike laid down, rain over the city,
+      -- the plain Neon
+      terminal = {
+        shaders = { "resident_evil/cursor_sparks" },
+        fonts = { family = "MonaspiceNe Nerd Font Mono" },
+        neovide = { vfx = "torpedo" },
+      },
       sigils = {
         ["\u{F06D3}"] = "wing",
       },
@@ -84,6 +91,11 @@ return {
     -- every title and at the prompt, his pistol at the command line, the knife that parries
     -- anything and the hall's typewriter on every closed fold
     skin = {
+      -- in Ghostty and Neovide: the laser sight stays his, the station's hall in long beams of
+      -- light
+      terminal = {
+        backdrop = "rpd",
+      },
       sigils = {
         ["\u{F1167}"] = "badge",
         ["\u{F1168}"] = "badge",
@@ -153,6 +165,14 @@ return {
     -- as smooth as her exits, the butterfly on every title, her grappling hook at the command line
     -- and butterflies landing on cleared rooms
     skin = {
+      -- in Ghostty and Neovide: the grappling hook snaps to every jump, a laser grid and a red
+      -- butterfly, the elegant Argon
+      terminal = {
+        shaders = { "resident_evil/cursor_grapple" },
+        backdrop = "the_island",
+        fonts = { family = "MonaspiceAr Nerd Font Mono" },
+        neovide = { vfx = "sonicboom" },
+      },
       sigils = {
         ["\u{F1589}"] = "butterfly",
         ["\u{F158A}"] = "butterfly",

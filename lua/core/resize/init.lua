@@ -264,31 +264,91 @@ local function on_key(key)
   end
 end
 
+-- the splits as they stood while the terminal held still, put back after a size that bounced
+local steady
+local bouncing = false
+
+local function snapshot()
+  local sizes = { columns = vim.o.columns, lines = vim.o.lines, wins = {} }
+  for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+    if vim.api.nvim_win_get_config(win).relative == "" then
+      sizes.wins[win] = { vim.api.nvim_win_get_width(win), vim.api.nvim_win_get_height(win) }
+    end
+  end
+  return sizes
+end
+
+-- only the same splits go back, a window opened or closed meanwhile leaves the layout to nvim
+local function restore(sizes)
+  local function wins(of)
+    local list = vim.tbl_keys(of.wins)
+    table.sort(list)
+    return list
+  end
+  if not vim.deep_equal(wins(snapshot()), wins(sizes)) then
+    return
+  end
+  for win, size in pairs(sizes.wins) do
+    pcall(vim.api.nvim_win_set_width, win, size[1])
+    pcall(vim.api.nvim_win_set_height, win, size[2])
+  end
+end
+
+local function remember_steady()
+  if not bouncing then
+    steady = snapshot()
+  end
+end
+
+local function settled()
+  bouncing = false
+  local came_back = steady and steady.columns == vim.o.columns and steady.lines == vim.o.lines
+  if came_back then
+    restore(steady)
+  elseif not require("core.claude_panel").is_fullscreen() then
+    M.reset()
+  end
+  steady = snapshot()
+  draw()
+end
+
 function M.setup()
   define_highlights()
   local group = vim.api.nvim_create_augroup("eldentree_resize", { clear = true })
   vim.api.nvim_create_autocmd("ColorScheme", { group = group, callback = define_highlights })
+  steady = snapshot()
   vim.api.nvim_create_autocmd("WinResized", {
     group = group,
     callback = function()
       fit_all()
       draw()
+      remember_steady()
     end,
   })
   vim.api.nvim_create_autocmd("WinClosed", {
     group = group,
     callback = function()
       vim.schedule(draw)
+      vim.schedule(remember_steady)
     end,
   })
-  -- the terminal changed size, so the defaults (a share of the editor) are worth recomputing
+  vim.api.nvim_create_autocmd({ "WinNew", "TabEnter" }, {
+    group = group,
+    callback = function()
+      vim.schedule(remember_steady)
+    end,
+  })
+  -- the terminal changed size, so the defaults (a share of the editor) are worth recomputing. A
+  -- Ghostty reload lays its fonts out again and can bounce the size and back, and nvim hands the
+  -- columns around on the way, so the layout waits for the size to settle and puts every split
+  -- back as it was when it settles where it started
+  local settle = vim.uv.new_timer()
   vim.api.nvim_create_autocmd("VimResized", {
     group = group,
     callback = function()
-      if require("core.claude_panel").is_fullscreen() then
-        return vim.schedule(draw)
-      end
-      vim.schedule(M.reset)
+      bouncing = true
+      settle:stop()
+      settle:start(actions.SETTLE_MS, 0, vim.schedule_wrap(settled))
     end,
   })
   -- on_key instead of mouse mappings, so buffer mappings like the link hover keep theirs

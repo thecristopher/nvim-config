@@ -1,7 +1,8 @@
 -- Neovide: when Eldentree runs inside Neovide instead of a terminal, the franchise dresses it the
 -- way core/terminal dresses Ghostty: cursor particles (pixiedust, railgun, sonicboom), blurred floats
 -- that cast shadows, a gliding scroll, the franchise's font and its opacity. Motion's switch stills
--- every Neovide animation too. Does nothing outside Neovide.
+-- every Neovide animation too. A region whose skin names its own particles brings them along. Does
+-- nothing outside Neovide.
 local actions = require("core.neovide.actions")
 
 local M = {}
@@ -25,7 +26,7 @@ function M.setup()
   apply()
   vim.api.nvim_create_autocmd("User", {
     group = vim.api.nvim_create_augroup("eldentree_neovide", { clear = true }),
-    pattern = { "EldentreeFranchise", "EldentreeMotion" },
+    pattern = { "EldentreeFranchise", "EldentreeRegionSettled", "EldentreeMotion" },
     callback = apply,
   })
 end

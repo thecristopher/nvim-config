@@ -13,7 +13,8 @@ event too. `:Opacity [90|skin]` or `<leader>uo` overrides the skin's opacity in 
 saved in `eldentree_opacity` in state. The Ghostty file is written atomically (a temp file and a
 rename), a suspend only resets OSC 11, and quitting waits at most 500 ms for the reload.
 
-Ghostty also wears the skin's `shaders`: GLSL files under `shaders/<franchise>/`, stacked in order as
+Ghostty also wears the skin's `shaders`: GLSL files under `shaders/<franchise>/` (any franchise's
+folder, a character can borrow another's trail), stacked in order as
 repeated `custom-shader` lines with `custom-shader-animation = true` (they only run while Ghostty is
 focused). Shaders never touch the text at rest: a bloom, scanlines or color fringing made the code
 look blurry, so only the cursor trail stays, drawn from Ghostty's cursor uniforms (embers, a laser
@@ -23,6 +24,15 @@ aside (`draws_cursor_trail`). The shaders follow motion's switch, so `<leader>um
 take them off, and `vim.g.eldentree_shaders = false` turns them off for good. Turning them on or off
 is a Ghostty reload, which drops the images of every tab like any other reload.
 
+Every character wears its own trail, scene, font and Neovide particles through `terminal` in its
+region's skin (`core/skin` merges it over the franchise's, the `ghostty` table and the rest stay):
+Malenia's scarlet rot petals falling, Ranni's glintstone stars, Maliketh's black flame, Claire's
+sparks off the asphalt, Leon's laser sight, Ada's grappling hook, Wanda's chaos braiding the path,
+Shadowheart's dark moon opening where the cursor lands, Psylocke's katana cut with the psychic
+butterfly, Magik's stepping discs, Raven's feathers and Mai's fan fire. The trails share their
+helpers by copy (Ghostty has no includes) and all follow the same rules: the cursor's color, jumps
+of 1.5 cells or more, and a box around the jump outside which every pixel returns at once.
+
 Each skin's `ghostty` table also dresses the Dock icon (`macos-icon = custom-style` with the
 franchise's frame, ghost color and screen gradient). `progress(state, fraction)` sets Ghostty's own
 progress bar (`progress_bar`, OSC 9;4) and `notify_desktop(title, body)` posts a desktop notification
@@ -30,10 +40,12 @@ progress bar (`progress_bar`, OSC 9;4) and `notify_desktop(title, body)` posts a
 in the terminals of `NATIVE_PROGRESS` and `DESKTOP_NOTIFICATIONS`. `focused()` tells whether the
 terminal is in front. Quitting clears the bar.
 
-Ghostty also hangs the franchise's backdrop behind the cells (`with_backdrop`, `background-image`
-with `cover`): `core/backdrop` paints a scene per franchise as an SVG with the region's palette
-(`backdrop/actions`: the Elden Ring's broken arcs in a faint golden haze in the top right corner,
-rain and a red emergency light, velvet curtains with a faint glow on the floor),
+Ghostty also hangs the backdrop behind the cells (`with_backdrop`, `background-image` with
+`cover`): `core/backdrop` paints the scene the skin's `terminal.backdrop` names (the franchise's own
+when it names none) as an SVG with the region's palette (`backdrop/actions` `SCENES`: the Elden
+Ring's broken arcs in a faint golden haze, rain and a red emergency light, velvet curtains, and one
+per character, like the rot in bloom, Ranni's moon, the station's beams of light, Shar's dark moon,
+the Danger Room's grid or Limbo's stepping disc),
 every bright piece kept at the edges so the middle where the code sits stays plain, and renders it once
 with `rsvg-convert` into `eldentree_backdrop/` in state, named after the franchise, the region and
 the SVG's hash. The first time it renders in the background and dresses Ghostty when it lands. While

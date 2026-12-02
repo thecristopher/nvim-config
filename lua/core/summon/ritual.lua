@@ -1,7 +1,9 @@
 -- How Claude's panel comes and goes (<leader>ac). With no Claude running it offers the summoning
--- menu first (new, continue, resume, plan). The panel slides in from the edge while the summon
--- mechanic's sprite pops (the sign, the radio, the clapperboard), the summon sound plays and the
--- character may say a word. Sending it off slides it back out. Motion stilled, it just appears.
+-- menu first (new, continue, resume, plan). A cover in the panel's floor slides off it toward the
+-- edge while the summon mechanic's sprite pops (the sign, the radio, the clapperboard), the summon
+-- sound plays and the character may say a word. Sending it off slides the cover back over it. The
+-- panel itself never changes width on the way, so Claude's terminal is laid out once. Motion
+-- stilled, it just appears.
 local actions = require("core.summon.actions.ritual")
 
 local M = {}
@@ -19,17 +21,84 @@ local function animated()
   return require("core.motion").enabled() and not require("core.claude_panel").is_fullscreen()
 end
 
+-- the slide playing now, a new one ends it first so two never fight over the panel
+local sliding
+
+local function stop_sliding()
+  local state = sliding
+  sliding = nil
+  if not state then
+    return
+  end
+  state.tween:stop()
+  if vim.api.nvim_win_is_valid(state.cover) then
+    pcall(vim.api.nvim_win_close, state.cover, true)
+  end
+end
+
+local function open_cover(win, columns)
+  local buf = vim.api.nvim_create_buf(false, true)
+  vim.bo[buf].bufhidden = "wipe"
+  local cover = vim.api.nvim_open_win(buf, false, {
+    relative = "win",
+    win = win,
+    row = 0,
+    col = vim.api.nvim_win_get_width(win) - columns,
+    width = columns,
+    height = vim.api.nvim_win_get_height(win),
+    style = "minimal",
+    border = "none",
+    focusable = false,
+    zindex = 15,
+    noautocmd = true,
+  })
+  vim.wo[cover].winhighlight = "Normal:EldenPanel,EndOfBuffer:EldenPanel"
+  return cover
+end
+
+-- the cover sits against the editor's edge, its width eased between none and the whole panel
+local function cover_to(state, columns)
+  if columns < 1 then
+    vim.api.nvim_win_set_config(state.cover, { hide = true })
+    return
+  end
+  vim.api.nvim_win_set_config(state.cover, {
+    relative = "win",
+    win = state.win,
+    row = 0,
+    col = state.width - columns,
+    width = columns,
+    hide = false,
+  })
+end
+
 local function slide(win, opening, on_done)
-  local target = require("core.claude_panel").default_width()
-  require("core.motion").tween({
+  stop_sliding()
+  local width = vim.api.nvim_win_get_width(win)
+  local start = actions.covered_at(width, 0, opening)
+  local state = { win = win, width = width, opening = opening }
+  state.cover = open_cover(win, math.max(1, start))
+  if start < 1 then
+    vim.api.nvim_win_set_config(state.cover, { hide = true })
+  end
+  sliding = state
+  state.tween = require("core.motion").tween({
     duration = opening and actions.OPEN_MS or actions.CLOSE_MS,
     easing = opening and "out_cubic" or "in_cubic",
     on_frame = function(t)
-      if vim.api.nvim_win_is_valid(win) then
-        pcall(vim.api.nvim_win_set_width, win, actions.width_at(target, t, opening))
+      if sliding == state and vim.api.nvim_win_is_valid(win) then
+        pcall(cover_to, state, actions.covered_at(width, t, opening))
       end
     end,
-    on_done = on_done,
+    on_done = function()
+      if sliding ~= state then
+        return
+      end
+      stop_sliding()
+      if on_done then
+        on_done()
+      end
+    end,
   })
 end
 
@@ -87,7 +156,10 @@ local function depart(win)
     return vim.cmd("ClaudeCode")
   end
   slide(win, false, function()
-    vim.cmd("ClaudeCode")
+    -- hides only what is still showing, a toggle in between may have hidden it already
+    if require("core.claude_panel").window() then
+      vim.cmd("ClaudeCode")
+    end
   end)
 end
 
@@ -97,6 +169,11 @@ function M.toggle()
     return M.menu()
   end
   local win = require("core.claude_panel").window()
+  if win and sliding and not sliding.opening then
+    -- pressed again while it leaves: let it go now instead of stacking a second departure
+    stop_sliding()
+    return vim.cmd("ClaudeCode")
+  end
   if win then
     return depart(win)
   end
