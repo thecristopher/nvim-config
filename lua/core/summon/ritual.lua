@@ -104,8 +104,8 @@ end
 
 local function flourish()
   local mechanic = require("core.franchise").mechanic("summon")
+  -- no sound here: the character's claude_summoned line greets the panel and a clip would talk over it
   require("core.pixel").play(require("core.summon.sprites")[mechanic])
-  require("core.sound").play("summon")
 end
 
 -- the panel just showed up: slide it in, crown it and let the world greet it
