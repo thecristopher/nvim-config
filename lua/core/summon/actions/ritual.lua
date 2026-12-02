@@ -1,5 +1,5 @@
 -- How Claude's panel comes and goes: the menu a fresh summoning offers, the command each choice
--- runs, and the width the panel slides through as it opens or leaves. Pure logic only,
+-- runs, and how much of the panel the cover still hides as it opens or leaves. Pure logic only,
 -- core/summon/ritual.lua plays it.
 local M = {}
 
@@ -25,14 +25,16 @@ function M.command(args)
   return "ClaudeCode " .. args
 end
 
---- The width the panel has at a point of its slide.
----@param target integer the width it settles on
+--- Columns the cover still hides at a point of the slide. The panel keeps its width the whole time
+--- (a resize per frame would make Claude's terminal lay itself out again on every one), only the
+--- cover over it moves.
+---@param width integer the panel's width
 ---@param t number 0 to 1, eased
 ---@param opening boolean
----@return integer
-function M.width_at(target, t, opening)
-  local share = opening and t or 1 - t
-  return math.max(1, math.floor(target * share + 0.5))
+---@return integer columns covered, 0 once nothing is
+function M.covered_at(width, t, opening)
+  local share = opening and 1 - t or t
+  return math.min(width, math.max(0, math.floor(width * share + 0.5)))
 end
 
 return M

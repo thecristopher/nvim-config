@@ -198,7 +198,8 @@ local function follow_plugins()
   -- only when smear already loaded, requiring it here would load the plugin early
   local smear = package.loaded["smear_cursor"]
   if smear then
-    smear.enabled = on
+    -- a Ghostty shader already draws the trail on the GPU, two trails would fight
+    smear.enabled = on and not require("core.terminal").draws_cursor_trail()
   end
 end
 

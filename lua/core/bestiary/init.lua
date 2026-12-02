@@ -43,6 +43,10 @@ local function read(buf)
   local kills = actions.felled(before.counts, counts)
   if next(kills) ~= nil then
     require("core.combat").parry(buf)
+    local enemies = require("core.franchise").current().bestiary.enemies
+    require("core.cinema").damage(buf, kills, function(key)
+      return actions.enemy(key, enemies)
+    end)
   end
   local repo = repo_of(buf)
   if not repo or next(kills) == nil then

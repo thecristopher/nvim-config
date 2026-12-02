@@ -134,6 +134,9 @@ local OPACITY_FILE = vim.fn.stdpath("state") .. "/eldentree_opacity"
 
 local chosen_opacity
 
+-- the backdrop Ghostty wears right now, the body has to clear its background for it to show
+local wearing_backdrop = false
+
 local function load_opacity()
   local ok, lines = pcall(vim.fn.readfile, OPACITY_FILE, "", 1)
   if ok and lines[1] then
@@ -254,11 +257,89 @@ local function write_ghostty(settings)
   )
 end
 
-local function apply_ghostty()
+-- the shaders move on their own, so they follow motion's switch and an expedition stills them too
+local function wants_shaders()
+  return vim.g.eldentree_shaders ~= false and vim.g.eldentree_motion ~= false
+end
+
+--- Tells whether Ghostty draws the cursor trail with a shader, so smear-cursor steps aside.
+---@return boolean
+function M.draws_cursor_trail()
+  return wants_ghostty() == true and wants_shaders() and #(skin().shaders or {}) > 0
+end
+
+local clear_body_backgrounds
+
+-- the body clears its background while a backdrop shows, and takes it back when the backdrop goes
+local function follow_backdrop(wearing)
+  if wearing == wearing_backdrop then
+    return
+  end
+  wearing_backdrop = wearing
+  if wearing then
+    clear_body_backgrounds()
+  elseif vim.g.colors_name and not (chosen_opacity ~= nil and chosen_opacity < 1) then
+    vim.cmd.colorscheme(vim.g.colors_name)
+  end
+end
+
+local apply_ghostty
+
+-- the backdrop renders in the background the first time, and dresses Ghostty once it is on disk
+local function backdrop_path()
+  return require("core.backdrop").path(function()
+    vim.schedule(apply_ghostty)
+  end)
+end
+
+local FONT_FOLDERS = {
+  vim.fs.joinpath(vim.env.HOME or "", "Library", "Fonts"),
+  "/Library/Fonts",
+}
+local fonts_found = {}
+
+local function font_installed(family)
+  if fonts_found[family] == nil then
+    local prefix = actions.font_file_prefix(family)
+    fonts_found[family] = false
+    for _, folder in ipairs(FONT_FOLDERS) do
+      for _, name in ipairs(require("core.utils").list_dir(folder)) do
+        if vim.startswith(name, prefix) then
+          fonts_found[family] = true
+          break
+        end
+      end
+    end
+  end
+  return fonts_found[family]
+end
+
+-- the sigils' range drawn from their own font, only once the font is installed
+local function sigils_map()
+  local sigils = require("core.sigils")
+  if not sigils.installed() then
+    return nil
+  end
+  return require("core.sigils.actions").codepoint_map()
+end
+
+local function ghostty_settings()
+  local settings = actions.with_opacity(skin().ghostty, chosen_opacity)
+  settings = actions.with_fonts(settings, skin().fonts, font_installed)
+  settings = actions.with_codepoint_map(settings, sigils_map())
+  settings = actions.with_backdrop(settings, backdrop_path())
+  if not wants_shaders() then
+    return settings
+  end
+  local folder = vim.fs.joinpath(require("core.utils").root(), "shaders")
+  return actions.with_shaders(settings, skin().shaders, folder)
+end
+
+function apply_ghostty()
   if not wants_ghostty() then
     return
   end
-  local settings = actions.with_opacity(skin().ghostty, chosen_opacity)
+  local settings = ghostty_settings()
   if not settings then
     return
   end
@@ -268,6 +349,7 @@ local function apply_ghostty()
     return
   end
   worn.ghostty = written
+  follow_backdrop(settings["background-image"] ~= nil)
   register_instance()
   watch_settled()
   write_ghostty(settings)
@@ -291,12 +373,12 @@ function M.takes_opacity()
 end
 
 local function see_through()
-  return chosen_opacity ~= nil and chosen_opacity < 1
+  return wearing_backdrop or (chosen_opacity ~= nil and chosen_opacity < 1)
 end
 
 -- the terminal's own background already wears the region base, so the body looks the same,
 -- only now the terminal's opacity reaches it
-local function clear_body_backgrounds()
+function clear_body_backgrounds()
   if not see_through() then
     return
   end
@@ -369,7 +451,35 @@ local function opacity_command(cmd)
   M.set_opacity(opacity)
 end
 
+-- whether the terminal window is in front, a desktop notification is only worth it when it is not
+local focused = true
+
+--- Tells whether the terminal around nvim has the focus.
+---@return boolean
+function M.focused()
+  return focused
+end
+
+--- Sets the terminal's own progress bar (Ghostty draws it on the window, even from another tab).
+---@param state "clear"|"value"|"error"|"busy"|"paused"
+---@param fraction number|nil 0 to 1
+function M.progress(state, fraction)
+  if actions.NATIVE_PROGRESS[M.name()] then
+    send(actions.progress_bar(state, fraction))
+  end
+end
+
+--- Posts a desktop notification through the terminal, where the terminal can.
+---@param title string
+---@param body string
+function M.notify_desktop(title, body)
+  if actions.DESKTOP_NOTIFICATIONS[M.name()] then
+    send(actions.desktop_notification(title, body))
+  end
+end
+
 local function restore()
+  M.progress("clear")
   send(actions.reset_background())
   if M.name() == "iterm" and vim.g.eldentree_iterm_profiles then
     send(actions.iterm_profile(vim.g.eldentree_iterm_default_profile or "Default"))
@@ -411,15 +521,38 @@ function M.setup()
   vim.api.nvim_create_autocmd("ColorScheme", { group = group, callback = paint_background })
   -- runs before the region crossfade reads the new colors, so the fade keeps the body clear
   vim.api.nvim_create_autocmd("ColorScheme", { group = group, callback = clear_body_backgrounds })
-  vim.api.nvim_create_autocmd(
-    "User",
-    { group = group, pattern = "EldentreeRegionSettled", callback = paint_background }
-  )
+  vim.api.nvim_create_autocmd("User", {
+    group = group,
+    pattern = "EldentreeRegionSettled",
+    callback = function()
+      paint_background()
+      -- a preview passes in a moment, and every Ghostty reload makes it lay out its fonts again
+      if not require("core.themes").previewing then
+        apply_ghostty()
+      end
+    end,
+  })
   vim.api.nvim_create_autocmd(
     "User",
     { group = group, pattern = "EldentreeFranchise", callback = M.apply }
   )
+  vim.api.nvim_create_autocmd(
+    "User",
+    { group = group, pattern = "EldentreeMotion", callback = apply_ghostty }
+  )
   vim.api.nvim_create_autocmd({ "UIEnter", "VimResume" }, { group = group, callback = M.apply })
+  vim.api.nvim_create_autocmd("FocusGained", {
+    group = group,
+    callback = function()
+      focused = true
+    end,
+  })
+  vim.api.nvim_create_autocmd("FocusLost", {
+    group = group,
+    callback = function()
+      focused = false
+    end,
+  })
   vim.api.nvim_create_autocmd("VimLeavePre", { group = group, callback = restore })
   vim.api.nvim_create_autocmd("VimSuspend", { group = group, callback = suspend })
 end

@@ -77,7 +77,40 @@ function M.apply()
   resetup("bufferline.nvim", "bufferline")
 end
 
+-- every franchise's skin as its lore wrote it, before any region dressed it
+local pristine = {}
+-- the franchise and region the skin is dressed for, so the same region is never dressed twice
+local dressed_for
+local set_up = false
+
+--- Dresses the franchise's skin for a region, laying the region's own pieces (its `skin` table) over
+--- the franchise's. The lore's skin table is filled in place, so every module that holds it reads the
+--- region's pieces, and the sigils are worn again on the result.
+---@param region table the region in use
+function M.follow_region(region)
+  local lore = require("core.franchise").current()
+  local key = lore.name .. ":" .. region.name
+  if dressed_for == key then
+    return
+  end
+  dressed_for = key
+  pristine[lore.name] = pristine[lore.name] or vim.deepcopy(lore.skin)
+  local dressed = actions.for_region(pristine[lore.name], region.skin)
+  for name in pairs(lore.skin) do
+    lore.skin[name] = nil
+  end
+  for name, value in pairs(dressed) do
+    lore.skin[name] = value
+  end
+  require("core.sigils").wear(lore.skin)
+  if set_up then
+    M.apply()
+  end
+end
+
 function M.setup()
+  set_up = true
+  M.follow_region(require("core.themes").current())
   M.apply()
   vim.api.nvim_create_autocmd("User", {
     group = vim.api.nvim_create_augroup("eldentree_skin", { clear = true }),

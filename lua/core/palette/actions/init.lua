@@ -265,6 +265,13 @@ M.ENTRIES = {
     key = "<leader>um",
     cmd = "Motion",
   },
+  {
+    icon = "󰛨 ",
+    name = "Lantern",
+    desc = "Only the lines around the cursor in the light",
+    key = "<leader>ul",
+    cmd = "Lantern",
+  },
   { icon = "󰕾 ", name = "Sound", desc = "Preview a sound", cmd = "Sound " },
   {
     icon = "󰍬 ",

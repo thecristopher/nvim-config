@@ -1,6 +1,9 @@
 -- Window borders and resize steps, kept pure so they can be tested without a screen.
 local M = {}
 
+-- how long the terminal's size must hold before the layout follows it
+M.SETTLE_MS = 180
+
 -- columns or rows moved per key press, and per press with shift
 M.STEP = 2
 M.BIG_STEP = 8

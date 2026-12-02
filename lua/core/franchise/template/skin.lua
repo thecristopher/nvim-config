@@ -1,5 +1,8 @@
 -- How __title__ dresses every component.
 return {
+  -- Nerd Font glyphs traded for an Eldentree Sigils sigil where the font can be drawn, like
+  -- { ["󰫢"] = "grace" } (names in core/sigils/actions)
+  sigils = {},
   -- vim.o.winborder: "rounded", "double", "single", "solid" or "shadow"
   border = "rounded",
   -- wrapped around float titles
@@ -76,8 +79,10 @@ return {
     divider = { line = "─", gem = "◈" },
     sung = { "▸ ", " ◂" },
   },
-  -- ghostty takes any Ghostty config keys, written to ~/.config/ghostty/eldentree
+  -- ghostty takes any Ghostty config keys, written to ~/.config/ghostty/eldentree, and shaders
+  -- names GLSL files under shaders/ that Ghostty stacks in order
   terminal = {
+    shaders = {},
     iterm_profile = "Eldentree __title__",
     kitty_opacity = 1.0,
     ghostty = { ["background-opacity"] = 1 },

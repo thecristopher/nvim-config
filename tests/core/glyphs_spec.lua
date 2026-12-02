@@ -43,7 +43,7 @@ local ALLOWED = {
   ["lua/plugins/snacks.lua:29"] = true,
   ["lua/plugins/snacks.lua:30"] = true,
   -- the Lands Between keep the gutter empty, tiny-inline-diagnostic speaks for the errors
-  ["lua/core/franchise/lore/elden_ring/skin.lua:15"] = true,
+  ["lua/core/franchise/lore/elden_ring/skin.lua:18"] = true,
 }
 
 local function holds_glyph(key)

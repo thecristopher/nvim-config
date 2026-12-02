@@ -1,5 +1,8 @@
 -- How Raccoon City dresses every component: the inventory HUD, hard double frames and solid blocks.
 return {
+  -- Nerd Font glyphs traded for the Eldentree Sigils font where it can be drawn (core/sigils):
+  -- the save room's typewriter key and a real herb
+  sigils = { ["󰼭"] = "key", ["󰌪"] = "herb" },
   -- vim.o.winborder, so pickers, hovers and every Eldentree float wear it
   border = "double",
   -- wrapped around float titles, like the tabs of the inventory screen
@@ -82,12 +85,29 @@ return {
     sung = { "▶ ", " ◀" },
   },
   terminal = {
+    -- Ghostty shaders from shaders/, only effects that leave the text alone, like the cursor trail
+    shaders = { "resident_evil/cursor_laser" },
+    -- Ghostty wears these once installed (brew install --cask font-monaspice-nerd-font): the mechanical Krypton reads like a typewriter at a save room,
+    -- comments and other italics in the handwritten Radon, texture healing and ligatures on
+    fonts = {
+      family = "MonaspiceKr Nerd Font Mono",
+      italic = "MonaspiceRn Nerd Font Mono",
+      features = { "calt", "liga", "ss01", "ss02", "ss03", "ss04", "ss05", "ss06", "ss07", "ss08" },
+    },
+    -- inside Neovide (core/neovide): the cursor fires like a railgun
+    neovide = { vfx = "railgun", particle_lifetime = 0.8, particle_speed = 18.0, opacity = 0.98 },
     iterm_profile = "Eldentree Resident Evil",
     kitty_opacity = 0.96,
     ghostty = {
       ["font-family"] = "JetBrainsMono Nerd Font Mono",
       ["font-style"] = "SemiBold",
       ["font-size"] = 16,
+      -- the Dock icon wears the franchise: the frame, the ghost in the title color and the screen
+      -- as a gradient from the bottom up
+      ["macos-icon"] = "custom-style",
+      ["macos-icon-frame"] = "beige",
+      ["macos-icon-ghost-color"] = "#E8E2D4",
+      ["macos-icon-screen-color"] = "#0A0404,#3A0A0C,#C8202C",
       ["background-opacity"] = 0.96,
       ["background-blur"] = false,
     },

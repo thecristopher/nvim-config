@@ -59,16 +59,41 @@ function M.iterm_profile(profile)
 end
 
 --- Lines of the Ghostty config the franchise wears, keys sorted so the file only changes with the skin.
----@param settings table<string, string|number|boolean>|nil Ghostty config keys and values
+--- A list value repeats its key in order, which is how Ghostty stacks shaders.
+---@param settings table<string, string|number|boolean|string[]>|nil Ghostty config keys and values
 ---@return string[]
 function M.ghostty_config(settings)
   local lines = { "# written by Eldentree from the franchise skin, edits here are overwritten" }
   local keys = vim.tbl_keys(settings or {})
   table.sort(keys)
   for _, key in ipairs(keys) do
-    lines[#lines + 1] = key .. " = " .. tostring(settings[key])
+    local values = settings[key]
+    if type(values) ~= "table" then
+      values = { values }
+    end
+    for _, value in ipairs(values) do
+      lines[#lines + 1] = key .. " = " .. tostring(value)
+    end
   end
   return lines
+end
+
+--- Ghostty settings with the franchise's shaders stacked in order, leaving the skin's table untouched.
+---@param settings table<string, string|number|boolean>|nil the skin's Ghostty keys
+---@param names string[]|nil shaders under the shaders folder without extension, like "elden_ring/grace_bloom"
+---@param folder string absolute path of the shaders folder
+---@return table<string, string|number|boolean|string[]>|nil
+function M.with_shaders(settings, names, folder)
+  if not names or #names == 0 then
+    return settings
+  end
+  local merged = vim.deepcopy(settings or {})
+  merged["custom-shader"] = vim.tbl_map(function(name)
+    return vim.fs.joinpath(folder, name .. ".glsl")
+  end, names)
+  -- only while Ghostty is focused, an unfocused window does not burn the GPU on a cursor trail
+  merged["custom-shader-animation"] = true
+  return merged
 end
 
 -- steps the opacity picker offers, from solid to the most see through that stays readable
@@ -109,6 +134,63 @@ function M.with_opacity(settings, opacity)
   end
   local merged = vim.deepcopy(settings or {})
   merged["background-opacity"] = opacity
+  return merged
+end
+
+--- Ghostty settings with a backdrop image behind the cells, leaving the skin's table untouched.
+---@param settings table<string, string|number|boolean>|nil the skin's Ghostty keys
+---@param path string|nil the image, nil keeps the settings as they are
+---@return table<string, string|number|boolean>|nil
+function M.with_backdrop(settings, path)
+  if not path then
+    return settings
+  end
+  local merged = vim.deepcopy(settings or {})
+  merged["background-image"] = path
+  merged["background-image-fit"] = "cover"
+  merged["background-image-position"] = "center"
+  return merged
+end
+
+--- The file name prefix a font family installs under, the way Nerd Fonts name their files.
+---@param family string like "MonaspiceKr Nerd Font Mono"
+---@return string like "MonaspiceKrNerdFontMono"
+function M.font_file_prefix(family)
+  return (family:gsub("%s+", ""))
+end
+
+--- Ghostty settings wearing the franchise's fonts, each one only when it is installed, so a
+--- machine without them keeps the skin's font instead of Ghostty's fallback.
+---@param settings table<string, string|number|boolean>|nil the skin's Ghostty keys
+---@param fonts { family?: string, italic?: string, features?: string[] }|nil the skin's fonts
+---@param installed fun(family: string): boolean
+---@return table<string, string|number|boolean|string[]>|nil
+function M.with_fonts(settings, fonts, installed)
+  if not fonts then
+    return settings
+  end
+  local merged = vim.deepcopy(settings or {})
+  if fonts.family and installed(fonts.family) then
+    merged["font-family"] = fonts.family
+    merged["font-feature"] = fonts.features
+  end
+  if fonts.italic and installed(fonts.italic) then
+    merged["font-family-italic"] = fonts.italic
+    merged["font-family-bold-italic"] = fonts.italic
+  end
+  return merged
+end
+
+--- Ghostty settings that draw a codepoint range from a font of its own, leaving the skin untouched.
+---@param settings table<string, string|number|boolean>|nil the skin's Ghostty keys
+---@param map string|nil like "U+10E000-U+10E0FF=Eldentree Sigils", nil keeps the settings
+---@return table<string, string|number|boolean>|nil
+function M.with_codepoint_map(settings, map)
+  if not map then
+    return settings
+  end
+  local merged = vim.deepcopy(settings or {})
+  merged["font-codepoint-map"] = map
   return merged
 end
 
@@ -167,6 +249,35 @@ end
 ---@return string
 function M.ghostty_reload_script()
   return 'tell application "Ghostty" to perform action "reload_config" on terminal 1'
+end
+
+-- terminals that draw a progress bar from OSC 9;4 and post desktop notifications from OSC 777
+M.NATIVE_PROGRESS = { ghostty = true }
+M.DESKTOP_NOTIFICATIONS = { ghostty = true }
+
+-- the ConEmu progress states, as OSC 9;4 numbers them
+M.PROGRESS_STATES = { clear = 0, value = 1, error = 2, busy = 3, paused = 4 }
+
+--- Sequence that sets the terminal's own progress bar.
+---@param state "clear"|"value"|"error"|"busy"|"paused"
+---@param fraction number|nil 0 to 1, ignored while busy or clear
+---@return string
+function M.progress_bar(state, fraction)
+  local percent = math.floor(math.max(0, math.min(1, fraction or 0)) * 100 + 0.5)
+  return ("\27]9;4;%d;%d\7"):format(M.PROGRESS_STATES[state], percent)
+end
+
+-- OSC 777 splits its fields on semicolons and ends on a control character, so both go
+local function notification_field(text)
+  return vim.trim((text or ""):gsub("[%c;]+", " "))
+end
+
+--- Sequence that posts a desktop notification through the terminal.
+---@param title string
+---@param body string
+---@return string
+function M.desktop_notification(title, body)
+  return ("\27]777;notify;%s;%s\7"):format(notification_field(title), notification_field(body))
 end
 
 --- Wraps a sequence so it passes through tmux to the real terminal.

@@ -7,6 +7,9 @@ return {
     character = "The First Hero",
     portrait = "__name___first_hero.jpg",
     title = "The First Region",
+    -- the region's own pieces of the skin, laid over the franchise's by core/skin (maps merge key by
+    -- key, lists are replaced whole): its frame, the glyph on every title, its sigils and so on
+    skin = {},
     tagline = "describe its sky in a few words",
     palette = {
       base = "#0D0B09",

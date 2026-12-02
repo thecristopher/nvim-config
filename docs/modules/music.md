@@ -37,3 +37,8 @@ While a character's spoken line plays (`User EldentreeVoiceStarted` and `Eldentr
 it down (`core/music/duck.lua`, math and osascript calls in `actions/duck.lua`). Only on macOS and
 only while Apple Music is the one playing, Cider is left alone. Closing nvim while the music is down
 puts the volume back, `vim.g.eldentree_music_duck = false` turns it off.
+
+Every new synced line the ticker sings flashes the statusline's song toward the text color and
+fades it back to the album's tint over 700 ms (`core/music/pulse.lua`), so the bar moves with the
+song's own timing. It reads the resting colors only between pulses, skips while motion is stilled,
+and `vim.g.eldentree_music_pulse = false` turns it off.

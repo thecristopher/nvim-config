@@ -56,6 +56,9 @@ local function tick()
     music().measure_lyric_room()
     state.line = line
     require("core.utils").refresh_statusline()
+    if line then
+      require("core.music.pulse").beat()
+    end
   end
 end
 

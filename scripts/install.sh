@@ -32,6 +32,12 @@ elif [ ! -e "$config" ]; then
   echo "Linked $config to $repo"
 fi
 
+if [ "$(uname)" = "Darwin" ]; then
+  mkdir -p "$HOME/Library/Fonts"
+  cp "$repo/fonts/EldentreeSigils.otf" "$HOME/Library/Fonts/"
+  echo "Installed the Eldentree Sigils font"
+fi
+
 echo "Installing plugins at their locked versions"
 nvim --headless "+Lazy! restore" +qa
 echo "Done. Open nvim and run :checkhealth eldentree to see what is left"

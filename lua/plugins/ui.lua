@@ -464,6 +464,9 @@ return {
     config = function(_, opts)
       local smear = require("smear_cursor")
       smear.setup(opts)
+      -- smear may load after motion's switch was set, and a Ghostty shader may already draw the trail
+      smear.enabled = vim.g.eldentree_motion ~= false
+        and not require("core.terminal").draws_cursor_trail()
       -- assigning the color also flushes smear's color cache, so the trail repaints
       local function follow(mode)
         smear.cursor_color = require("core.themes.actions").cursor_group(mode)

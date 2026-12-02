@@ -158,6 +158,7 @@ M.BINDINGS = {
   { key = "ub", desc = "Boss fights", call = "core.boss:toggle" },
   { key = "uR", desc = "Auto root", handler = "toggle_autoroot" },
   { key = "uo", desc = "Terminal opacity", call = "core.terminal:pick_opacity" },
+  { key = "ul", desc = "Lantern", call = "core.cinema:toggle_lantern" },
   { key = "un", desc = "Dismiss notifications", handler = "notifications_hide" },
   { key = "uN", desc = "Notification history", handler = "notifications_history" },
   { key = "uw", desc = "Wrap", toggle = "option:wrap" },
