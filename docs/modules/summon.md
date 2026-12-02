@@ -15,8 +15,8 @@ pieces follow, each loaded the first time it is needed:
 - `ritual`: with no Claude running, the menu from `CHOICES` (new, continue, resume, plan mode), then
   a cover in the panel's floor slides off it toward the edge (`covered_at`) while the `summon`
   mechanic's sprite (`sprites.lua`: `sign`, `radio`, `clapper`, played by `core.pixel.play`) pops
-  and `summon` sounds. Sending it off slides the cover back over it. The panel keeps its width the
-  whole way, since a width per frame made Claude's terminal lay itself out on every one and its TUI
+  with no sound, so the character's `claude_summoned` line is the only voice. Sending it off slides
+  the cover back over it. The panel keeps its width the whole way, since a width per frame made Claude's terminal lay itself out on every one and its TUI
   came out at the wrong size. A second press while it leaves hides it at once. Stilled or
   fullscreen, it just appears
 - `crown`: the panel's winbar (`pieces`, `fit` by priority, `render`): the mode's sigil and the
