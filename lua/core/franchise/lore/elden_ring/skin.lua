@@ -83,6 +83,8 @@ return {
     sung = { "▸ ", " ◂" },
   },
   terminal = {
+    -- Ghostty shaders stacked in order from shaders/, the last one draws the cursor trail
+    shaders = { "elden_ring/grace_bloom", "elden_ring/cursor_embers" },
     iterm_profile = "Eldentree Elden Ring",
     kitty_opacity = 0.93,
     ghostty = {

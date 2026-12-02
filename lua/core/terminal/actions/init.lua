@@ -59,16 +59,41 @@ function M.iterm_profile(profile)
 end
 
 --- Lines of the Ghostty config the franchise wears, keys sorted so the file only changes with the skin.
----@param settings table<string, string|number|boolean>|nil Ghostty config keys and values
+--- A list value repeats its key in order, which is how Ghostty stacks shaders.
+---@param settings table<string, string|number|boolean|string[]>|nil Ghostty config keys and values
 ---@return string[]
 function M.ghostty_config(settings)
   local lines = { "# written by Eldentree from the franchise skin, edits here are overwritten" }
   local keys = vim.tbl_keys(settings or {})
   table.sort(keys)
   for _, key in ipairs(keys) do
-    lines[#lines + 1] = key .. " = " .. tostring(settings[key])
+    local values = settings[key]
+    if type(values) ~= "table" then
+      values = { values }
+    end
+    for _, value in ipairs(values) do
+      lines[#lines + 1] = key .. " = " .. tostring(value)
+    end
   end
   return lines
+end
+
+--- Ghostty settings with the franchise's shaders stacked in order, leaving the skin's table untouched.
+---@param settings table<string, string|number|boolean>|nil the skin's Ghostty keys
+---@param names string[]|nil shaders under the shaders folder without extension, like "elden_ring/grace_bloom"
+---@param folder string absolute path of the shaders folder
+---@return table<string, string|number|boolean|string[]>|nil
+function M.with_shaders(settings, names, folder)
+  if not names or #names == 0 then
+    return settings
+  end
+  local merged = vim.deepcopy(settings or {})
+  merged["custom-shader"] = vim.tbl_map(function(name)
+    return vim.fs.joinpath(folder, name .. ".glsl")
+  end, names)
+  -- only while Ghostty is focused, an unfocused window does not burn the GPU on a cursor trail
+  merged["custom-shader-animation"] = true
+  return merged
 end
 
 -- steps the opacity picker offers, from solid to the most see through that stays readable

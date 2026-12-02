@@ -254,11 +254,31 @@ local function write_ghostty(settings)
   )
 end
 
+-- the shaders move on their own, so they follow motion's switch and an expedition stills them too
+local function wants_shaders()
+  return vim.g.eldentree_shaders ~= false and vim.g.eldentree_motion ~= false
+end
+
+--- Tells whether Ghostty draws the cursor trail with a shader, so smear-cursor steps aside.
+---@return boolean
+function M.draws_cursor_trail()
+  return wants_ghostty() == true and wants_shaders() and #(skin().shaders or {}) > 0
+end
+
+local function ghostty_settings()
+  local settings = actions.with_opacity(skin().ghostty, chosen_opacity)
+  if not wants_shaders() then
+    return settings
+  end
+  local folder = vim.fs.joinpath(require("core.utils").root(), "shaders")
+  return actions.with_shaders(settings, skin().shaders, folder)
+end
+
 local function apply_ghostty()
   if not wants_ghostty() then
     return
   end
-  local settings = actions.with_opacity(skin().ghostty, chosen_opacity)
+  local settings = ghostty_settings()
   if not settings then
     return
   end
@@ -418,6 +438,10 @@ function M.setup()
   vim.api.nvim_create_autocmd(
     "User",
     { group = group, pattern = "EldentreeFranchise", callback = M.apply }
+  )
+  vim.api.nvim_create_autocmd(
+    "User",
+    { group = group, pattern = "EldentreeMotion", callback = apply_ghostty }
   )
   vim.api.nvim_create_autocmd({ "UIEnter", "VimResume" }, { group = group, callback = M.apply })
   vim.api.nvim_create_autocmd("VimLeavePre", { group = group, callback = restore })

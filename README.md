@@ -258,6 +258,7 @@ Everything works in iTerm. A few extras are worth turning on:
   ```
 
 - **Fonts per franchise in Ghostty.** nvim writes the franchise's font, opacity and blur to `~/.config/ghostty/eldentree` and asks Ghostty to reload it (macOS, through AppleScript). Include it once from your Ghostty config, the `?` keeps Ghostty quiet while the file does not exist yet. Reloading applies to every Ghostty window, and leaving the last nvim empties the file so Ghostty goes back to its own look, while other nvims still open keep it. `vim.g.eldentree_ghostty_config = false` turns it off.
+- **Shaders per franchise in Ghostty.** The same file stacks the franchise's GLSL shaders from `shaders/`: a golden bloom that breathes, a security monitor with scanlines or a follow spot with dust in its beam, and a cursor trail of embers, a laser sight or floating hearts on every jump. They follow `<leader>um`, and `vim.g.eldentree_shaders = false` turns them off.
 
   ```
   config-file = ?~/.config/ghostty/eldentree

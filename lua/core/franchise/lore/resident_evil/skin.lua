@@ -82,6 +82,8 @@ return {
     sung = { "▶ ", " ◀" },
   },
   terminal = {
+    -- Ghostty shaders stacked in order from shaders/, the last one draws the cursor trail
+    shaders = { "resident_evil/crt", "resident_evil/cursor_laser" },
     iterm_profile = "Eldentree Resident Evil",
     kitty_opacity = 0.96,
     ghostty = {

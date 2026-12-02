@@ -76,8 +76,10 @@ return {
     divider = { line = "─", gem = "◈" },
     sung = { "▸ ", " ◂" },
   },
-  -- ghostty takes any Ghostty config keys, written to ~/.config/ghostty/eldentree
+  -- ghostty takes any Ghostty config keys, written to ~/.config/ghostty/eldentree, and shaders
+  -- names GLSL files under shaders/ that Ghostty stacks in order
   terminal = {
+    shaders = {},
     iterm_profile = "Eldentree __title__",
     kitty_opacity = 1.0,
     ghostty = { ["background-opacity"] = 1 },

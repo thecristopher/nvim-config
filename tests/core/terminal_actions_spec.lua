@@ -108,6 +108,75 @@ describe("opacity_label", function()
   end)
 end)
 
+describe("ghostty_config with stacked values", function()
+  it("repeats the key for every shader of Malenia's glow, in order", function()
+    assert.same(
+      {
+        "# written by Eldentree from the franchise skin, edits here are overwritten",
+        "custom-shader = /shaders/grace_bloom.glsl",
+        "custom-shader = /shaders/cursor_embers.glsl",
+      },
+      actions.ghostty_config({
+        ["custom-shader"] = { "/shaders/grace_bloom.glsl", "/shaders/cursor_embers.glsl" },
+      })
+    )
+  end)
+end)
+
+describe("with_shaders", function()
+  it("resolves Claire's monitor and laser from the shaders folder", function()
+    local settings = actions.with_shaders(
+      { ["font-size"] = 16 },
+      { "resident_evil/crt", "resident_evil/cursor_laser" },
+      "/eldentree/shaders"
+    )
+    assert.same({
+      "/eldentree/shaders/resident_evil/crt.glsl",
+      "/eldentree/shaders/resident_evil/cursor_laser.glsl",
+    }, settings["custom-shader"])
+  end)
+
+  it("animates the shaders so the cursor trail can move", function()
+    local settings = actions.with_shaders(nil, { "elizabeth/cursor_hearts" }, "/shaders")
+    assert.is_true(settings["custom-shader-animation"])
+  end)
+
+  it("keeps the font Inde picked when it stacks the shaders", function()
+    local settings = actions.with_shaders(
+      { ["font-size"] = 16 },
+      { "elden_ring/grace_bloom" },
+      "/s"
+    )
+    assert.equal(16, settings["font-size"])
+  end)
+
+  it("leaves the skin's table untouched for Malenia's next fight", function()
+    local skin = { ["font-size"] = 16 }
+    actions.with_shaders(skin, { "elden_ring/grace_bloom" }, "/s")
+    assert.is_nil(skin["custom-shader"])
+  end)
+
+  it("hands the settings back as they were when no shader is named", function()
+    local skin = { ["font-size"] = 16 }
+    assert.equal(skin, actions.with_shaders(skin, {}, "/s"))
+  end)
+end)
+
+describe("franchise shaders", function()
+  local root = require("core.utils").root()
+
+  for _, name in ipairs({ "elden_ring", "resident_evil", "elizabeth" }) do
+    it(("finds every shader the %s skin names on disk"):format(name), function()
+      local shaders = require("core.franchise.actions").lore(name).skin.terminal.shaders
+      assert.is_true(#shaders > 0)
+      for _, shader in ipairs(shaders) do
+        local path = vim.fs.joinpath(root, "shaders", shader .. ".glsl")
+        assert.equal(1, vim.fn.filereadable(path), path)
+      end
+    end)
+  end
+end)
+
 describe("with_opacity", function()
   it("lays Inde's choice over Malenia's skin", function()
     local skin = { ["font-style"] = "Light", ["background-opacity"] = 0.94 }

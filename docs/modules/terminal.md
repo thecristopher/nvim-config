@@ -12,3 +12,14 @@ anew. A reload drops the images of every tab, so the nvim that reloads leaves it
 event too. `:Opacity [90|skin]` or `<leader>uo` overrides the skin's opacity in Kitty and Ghostty,
 saved in `eldentree_opacity` in state. The Ghostty file is written atomically (a temp file and a
 rename), a suspend only resets OSC 11, and quitting waits at most 500 ms for the reload.
+
+Ghostty also wears the skin's `shaders`: GLSL files under `shaders/<franchise>/`, stacked in order as
+repeated `custom-shader` lines with `custom-shader-animation = true` (they only run while Ghostty is
+focused). The first pass is the franchise's ambience (Elden Ring's breathing gold bloom, Resident
+Evil's security monitor, Elizabeth's follow spot with dust in its beam) and the last one draws the
+cursor trail from Ghostty's cursor uniforms (embers, a laser sight, floating hearts), lit in the
+cursor's own color so it follows the mode and the region. A trail only plays on jumps of at least 1.5
+cell heights. While the shader draws the trail smear-cursor steps aside (`draws_cursor_trail`). The
+shaders follow motion's switch, so `<leader>um` and an expedition take them off, and
+`vim.g.eldentree_shaders = false` turns them off for good. Turning them on or off is a Ghostty reload,
+which drops the images of every tab like any other reload.

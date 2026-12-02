@@ -86,6 +86,8 @@ return {
     sung = { "▸ ", " ◂" },
   },
   terminal = {
+    -- Ghostty shaders stacked in order from shaders/, the last one draws the cursor trail
+    shaders = { "elizabeth/stage_light", "elizabeth/cursor_hearts" },
     iterm_profile = "Eldentree Elizabeth",
     kitty_opacity = 0.92,
     ghostty = {
