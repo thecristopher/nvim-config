@@ -28,6 +28,9 @@ M.NAMES = {
   "disc",
   "gem",
   "fan",
+  "marigold",
+  "stars",
+  "raven",
 }
 
 M.FAMILY = "Eldentree Sigils"

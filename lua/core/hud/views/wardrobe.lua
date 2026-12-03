@@ -5,6 +5,8 @@
 -- the quest you left open (scene, cast, location and call time). Everything sits centered on screen
 -- at any size. Pure: model in, rows out.
 local hud = require("core.hud.actions")
+local surface = require("core.hud.actions.surface")
+local ambient = require("core.hud.actions.ambient")
 local parts = require("core.hud.views.parts")
 
 local M = {}
@@ -194,7 +196,7 @@ local function top_edge(title, note, width, focused)
   local fill = width - 4 - vim.api.nvim_strwidth(label) - vim.api.nvim_strwidth(tail)
   return {
     { "╭─", frame_hl(focused) },
-    { label, focused and "EldenHudTitle" or "EldenHudSection" },
+    { label, focused and "EldenHudTitle" or "EldenHudLabel" },
     { ("─"):rep(math.max(0, fill)), frame_hl(focused) },
     { tail, "EldenHudCount" },
     { "─╮", frame_hl(focused) },
@@ -213,12 +215,15 @@ local function bottom_edge(note, width, focused)
   }
 end
 
--- one row inside a frame, cut or padded to the frame's inner width
+-- one row inside a frame on the panel's tone, cut or padded to the frame's inner width
 local function framed(chunks, width, focused)
   local inner = width - 4
-  local row = { { "│ ", frame_hl(focused) } }
-  vim.list_extend(row, hud.pad_chunks(hud.clip(chunks, inner), inner))
-  table.insert(row, { " │", frame_hl(focused) })
+  local body = { { " " } }
+  vim.list_extend(body, hud.pad_chunks(hud.clip(chunks, inner), inner))
+  table.insert(body, { " " })
+  local row = { { "│", frame_hl(focused) } }
+  vim.list_extend(row, surface.fill(body, width - 2, "EldenHudPanel"))
+  table.insert(row, { "│", frame_hl(focused) })
   return row
 end
 
@@ -329,7 +334,15 @@ local function close_up(model, width)
   )
   local rows = { top_edge(model.examine or "Close up", nil, width, false) }
   local name = item and hud.fit_name(item.name, width - 4) or ""
-  table.insert(rows, framed({ { name, "EldenHudName" } }, width, false))
+  -- the piece's category on a pill at the right, when the name leaves it room
+  local category = item
+      and item.category
+      and surface.pill(item.category, "EldenHudCategoryPill", "EldenHudCategoryEdge")
+    or {}
+  table.insert(
+    rows,
+    framed(hud.corner({ { name, "EldenHudName" } }, category, width - 4), width, false)
+  )
   for index = 1, M.CLOSE_UP_ROWS - 1 do
     table.insert(rows, framed({ { lines[index] or "", "EldenHudDesc" } }, width, false))
   end
@@ -496,20 +509,38 @@ end
 
 -- the sign and the rail ------------------------------------------------------------------
 
+-- a row of the marquee's bulbs, numbered around the sign so their light chases all the way round
+local function bulb_row(count, first, step)
+  local row = {}
+  for place = 0, count - 1 do
+    local index = first + place * step
+    table.insert(row, { place > 0 and " " or "" })
+    table.insert(row, { ambient.BULB, ambient.bulb_group(index) })
+  end
+  return row
+end
+
+-- the marquee: the hub's name between hearts, framed by bulbs that take turns lighting up
 local function sign(model, width)
   local hub = require("core.banner.actions").spaced(model.hub or "")
   local hearts = vim.trim((M.HEART .. " "):rep(3))
   local inner = vim.api.nvim_strwidth(hub) + 2 * vim.api.nvim_strwidth(hearts) + 8
+  -- a bulb on both corners needs an odd width
+  local extra = (inner + 2) % 2 == 0 and 1 or 0
+  local per_row = (inner + 2 + extra + 1) / 2
+  local right, left = per_row + 1, 2 * per_row + 2
   local rows = {
-    { { "╭" .. ("─"):rep(inner) .. "╮", "EldenHudFrameSel" } },
+    bulb_row(per_row, 1, 1),
     {
-      { "│ ", "EldenHudFrameSel" },
+      { ambient.BULB, ambient.bulb_group(left) },
+      { " " },
       { hearts, "EldenHudHeart" },
-      { "   " .. hub .. "   ", "EldenHudTitle" },
+      { "   " .. hub .. "   " .. (" "):rep(extra), "EldenHudTitle" },
       { hearts, "EldenHudHeart" },
-      { " │", "EldenHudFrameSel" },
+      { " " },
+      { ambient.BULB, ambient.bulb_group(right) },
     },
-    { { "╰" .. ("─"):rep(inner) .. "╯", "EldenHudFrameSel" } },
+    bulb_row(per_row, 2 * per_row + 1, -1),
   }
   return vim.tbl_map(function(row)
     return hud.center(row, width)

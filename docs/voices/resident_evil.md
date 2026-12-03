@@ -96,7 +96,7 @@ Decisión de la config, no viene del juego. Claire está enamorada de ti y no lo
 
 ### Cómo habla
 - Precisa y profesional, con vocabulario técnico de operativa (inferencia, por su formación en Delta Force y S.T.A.R.S.).
-- En RE3 (2020) responde con dureza y algo de sarcasmo bajo presión, sobre todo frente a Nemesis y a Carlos al principio (inferencia, no encontré fuente escrita que lo describa).
+- En RE3 (2020) responde con dureza y sarcasmo seco bajo presión: a Carlos le suelta "I know what a radio is" y lo trata con una indiferencia cansada cuando coquetea, y a Nemesis le grita "Come on, you creepy-ass stalker!" (guion en Wikiquote, IMDb, GamesRadar).
 - Frases cortas y resolutivas.
 - Sin ejemplo de cita: la línea más famosa asociada a ella ("Jill sandwich") la dice Barry, no ella.
 
@@ -116,6 +116,9 @@ Decisión de la config, no viene del juego. Claire está enamorada de ti y no lo
 - https://en.wikipedia.org/wiki/Resident_Evil_3_(2020_video_game)
 - https://residentevil.fandom.com/wiki/Jill_Valentine/remake
 - https://www.3djuegos.com/juegos/resident-evil-3/noticias/capcom-explica-los-cambios-realizados-en-jill-carlos-y-200225-101980
+- https://en.wikiquote.org/wiki/Resident_Evil_3_(2020_video_game)
+- https://m.imdb.com/title/tt11419114/characters/nm4434263
+- https://www.gamesradar.com/uk/the-latest-resident-evil-3-trailers-all-about-jill-including-her-role-in-resistance
 
 ---
 

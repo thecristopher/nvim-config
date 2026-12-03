@@ -172,6 +172,64 @@ def sector(cx, cy, inner, rx, ry, start, end, steps=12):
     return out + back
 
 
+def polar(cx, cy, r, angle):
+    """The point r away from the center, angle degrees counterclockwise from the right."""
+    a = math.radians(angle)
+    return (cx + r * math.cos(a), cy + r * math.sin(a))
+
+
+def petal(cx, cy, length, width, angle, fullness=0.6, steps=28):
+    """A rounded petal from its base, fuller than a leaf the smaller fullness is."""
+    a = math.radians(angle)
+    shape = []
+    for i in range(steps * 2):
+        t = i / steps if i < steps else 2 - i / steps
+        side = 1 if i < steps else -1
+        along = t * length
+        across = side * math.sin(math.pi * t) ** fullness * width / 2
+        shape.append((cx + along * math.cos(a) - across * math.sin(a), cy + along * math.sin(a) + across * math.cos(a)))
+    return shape
+
+
+def rotate(points, angle, cx=CX, cy=CY):
+    """A contour turned angle degrees counterclockwise around a center."""
+    a = math.radians(angle)
+    return [
+        (cx + (x - cx) * math.cos(a) - (y - cy) * math.sin(a), cy + (x - cx) * math.sin(a) + (y - cy) * math.cos(a))
+        for x, y in points
+    ]
+
+
+def mirrored(right):
+    """A symmetric contour from its right half, drawn top to bottom, and the left half mirrored back up."""
+    return right + [(2 * CX - x, y) for x, y in reversed(right)]
+
+
+def bezier(p0, p1, p2, p3, steps=16):
+    """The points of a cubic curve, without its last one so curves chain without repeats."""
+    points = []
+    for i in range(steps):
+        t = i / steps
+        u = 1 - t
+        points.append(
+            (
+                u**3 * p0[0] + 3 * u * u * t * p1[0] + 3 * u * t * t * p2[0] + t**3 * p3[0],
+                u**3 * p0[1] + 3 * u * u * t * p1[1] + 3 * u * t * t * p2[1] + t**3 * p3[1],
+            )
+        )
+    return points
+
+
+def rays(cx, cy, inner, outer, count, width, turn=0):
+    """Tapered rays around a center, like a corona."""
+    shapes = []
+    for k in range(count):
+        a = turn + 360 * k / count
+        base_l, base_r = polar(cx, cy, inner, a - width), polar(cx, cy, inner, a + width)
+        shapes.append(filled([base_l, polar(cx, cy, outer, a), base_r]))
+    return shapes
+
+
 # every sigil is a list of closed contours, counterclockwise shapes and clockwise holes
 SIGILS = [
     # grace: the guidance of grace, a four pointed light inside a thin halo
@@ -219,65 +277,144 @@ SIGILS = [
     # sparkle: the glint of a spotlight
     ("sparkle", [star(CX, CY, 300, 40), star(CX + 170, CY + 190, 90, 16)]),
     # the newer sigils run every filled contour clockwise and every hole counterclockwise
-    # rot_flower: Malenia's scarlet rot in bloom, five petals opening
-    ("rot_flower", [filled(leaf(CX, CY, 280, 170, 90 + 72 * k)) for k in range(5)] + [filled(circle(CX, CY, 70))]),
-    # crescent: Ranni's dark moon with two stars beside it
+    # rot_flower: Malenia's scarlet aeonia in bloom, five broad petals over five younger ones, open
+    # around a seed so the bloom reads even at one cell
+    (
+        "rot_flower",
+        [filled(petal(*polar(CX, CY, 92, 90 + 72 * k), 228, 205, 90 + 72 * k, 0.55)) for k in range(5)]
+        + [filled(petal(*polar(CX, CY, 84, 126 + 72 * k), 150, 120, 126 + 72 * k, 0.6)) for k in range(5)]
+        + [filled(circle(CX, CY, 58))],
+    ),
+    # crescent: Ranni's dark moon, a slender crescent cradling her four pointed star
     (
         "crescent",
-        [filled(crescent(CX - 40, CY, 270, -0.3)), filled(star(CX + 190, CY + 170, 80, 16)), filled(star(CX + 150, CY - 90, 50, 10))],
+        [
+            filled(crescent(CX - 50, CY, 290, -0.5)),
+            filled(star(CX + 95, CY + 10, 150, 26)),
+            filled(star(CX + 215, CY + 215, 62, 12)),
+        ],
     ),
-    # flame: a flame with a tongue of dark at its heart, Maliketh's black flame or Triss's fire
-    ("flame", [filled(flame(CX, CY + 10, 600)), hole(flame(CX, CY - 80, 260))]),
-    # wing: an angel's wing, the one on Claire's jacket, feathers hanging from a curved bone
+    # flame: three tongues licking up from one fire with a dark heart, Maliketh's black flame or
+    # Mai's fire
+    (
+        "flame",
+        [
+            filled(
+                bezier((300, 20), (150, 20), (50, 130), (60, 280))
+                + bezier((60, 280), (70, 380), (110, 420), (130, 480))
+                + bezier((130, 480), (180, 410), (210, 390), (230, 410))
+                + bezier((230, 410), (210, 510), (250, 610), (310, 690))
+                + bezier((310, 690), (340, 600), (390, 520), (380, 440))
+                + bezier((380, 440), (420, 470), (450, 500), (480, 560))
+                + bezier((480, 560), (570, 430), (565, 310), (540, 230))
+                + bezier((540, 230), (500, 80), (400, 20), (300, 20))
+            ),
+            hole(drop(CX, 200, 240)),
+        ],
+    ),
+    # wing: the angel's wing on Claire's jacket, a smooth leading edge from the shoulder to the tip,
+    # six feathers scalloped back under it and a line of light between the coverts and the feathers
     (
         "wing",
-        [filled(leaf(95 + 95 * k, 430 + 30 * k, 330 + 75 * k, 115, 258 - 3 * k)) for k in range(5)]
-        + [filled(tilted_ellipse(320, 500, 265, 65, 17))],
+        [
+            filled(
+                bezier((70, 300), (130, 560), (380, 650), (570, 640))
+                + bezier((570, 640), (614, 613), (571, 548), (545, 545))
+                + bezier((545, 545), (586, 508), (528, 448), (500, 450))
+                + bezier((500, 450), (535, 404), (464, 353), (435, 360))
+                + bezier((435, 360), (466, 307), (384, 264), (355, 275))
+                + bezier((355, 275), (379, 219), (293, 185), (265, 200))
+                + bezier((265, 200), (276, 145), (192, 131), (170, 150))
+                + bezier((170, 150), (110, 150), (60, 220), (70, 300))
+            ),
+            hole(
+                bezier((150, 330), (210, 520), (380, 590), (520, 600))
+                + bezier((520, 600), (380, 560), (240, 480), (190, 330))
+                + [(170, 320)]
+            ),
+        ],
     ),
-    # badge: a police star inside its ring, the RPD
-    ("badge", [filled(circle(CX, CY, 285)), hole(circle(CX, CY, 240)), filled(star(CX, CY, 215, 88, points=5))]),
-    # butterfly: Ada's butterfly, broad wings above, smaller ones below and a slender body
+    # badge: the RPD shield with its star cut through it
+    (
+        "badge",
+        [
+            filled(
+                mirrored(
+                    [(CX, 640)]
+                    + bezier((CX, 640), (420, 640), (500, 600), (560, 560))
+                    + bezier((560, 560), (560, 300), (480, 120), (CX, 10))
+                )
+            ),
+            hole(star(CX, CY + 40, 175, 70, points=5)),
+        ],
+    ),
+    # butterfly: Ada's butterfly, broad wings with an eye cut in each, smaller ones below, a slender
+    # body and its antennae
     (
         "butterfly",
         [
-            filled(tilted_ellipse(CX - 145, CY + 120, 160, 100, -35)),
-            filled(tilted_ellipse(CX + 145, CY + 120, 160, 100, 35)),
-            filled(tilted_ellipse(CX - 110, CY - 150, 110, 70, 35)),
-            filled(tilted_ellipse(CX + 110, CY - 150, 110, 70, -35)),
-            filled(ellipse(CX, CY, 26, 250)),
+            filled(tilted_ellipse(CX - 160, CY + 120, 165, 112, -32)),
+            hole(circle(CX - 185, CY + 140, 42)),
+            filled(tilted_ellipse(CX + 160, CY + 120, 165, 112, 32)),
+            hole(circle(CX + 185, CY + 140, 42)),
+            filled(tilted_ellipse(CX - 105, CY - 150, 105, 72, 38)),
+            filled(tilted_ellipse(CX + 105, CY - 150, 105, 72, -38)),
+            filled(ellipse(CX, CY - 10, 28, 230)),
+            filled(bar(CX - 8, CY + 200, CX - 95, CY + 310, 18)),
+            filled(bar(CX + 8, CY + 200, CX + 95, CY + 310, 18)),
         ],
     ),
-    # tiara: the Scarlet Witch's crown, a tall point flanked by two curving horns
+    # tiara: the Scarlet Witch's crown, a tall blade in the middle and two horns curving up and out
+    # from the band that joins them, a jewel cut in the blade
     (
         "tiara",
         [
+            filled(mirrored([(CX, 660)] + bezier((CX, 660), (360, 480), (370, 300), (340, 120)) + [(CX, 90)])),
+            hole([(CX, 400), (CX + 34, 330), (CX, 250), (CX - 34, 330)]),
             filled(
-                [
-                    (40, 100), (560, 100), (560, 170), (470, 430), (400, 240), (CX, 640),
-                    (200, 240), (130, 430), (40, 170),
-                ]
-            )
+                bezier((60, 200), (200, 130), (400, 130), (540, 200))
+                + bezier((540, 200), (520, 160), (510, 150), (500, 140))
+                + bezier((500, 140), (400, 80), (200, 80), (100, 140))
+                + bezier((100, 140), (90, 150), (80, 160), (60, 200))
+            ),
+            filled(
+                bezier((330, 110), (470, 150), (560, 300), (540, 600))
+                + bezier((540, 600), (500, 380), (440, 250), (330, 200))
+            ),
+            filled(
+                bezier((270, 110), (130, 150), (40, 300), (60, 600))
+                + bezier((60, 600), (100, 380), (160, 250), (270, 200))
+            ),
         ],
     ),
-    # eclipse: Shar's dark disc inside its violet ring
-    ("eclipse", [filled(circle(CX, CY, 285)), hole(circle(CX, CY, 220)), filled(circle(CX + 45, CY + 35, 150))]),
-    # blade: Psylocke's psychic knife, a long edge over a guard and pommel
+    # eclipse: Shar's dark disc swallowing the light, a sliver of it left at the edge and a corona
+    # of rays around it
+    (
+        "eclipse",
+        [filled(circle(CX, CY, 175)), hole(crescent(CX + 10, CY, 150, -0.62))]
+        + rays(CX, CY, 200, 295, 12, 7)
+        + rays(CX, CY, 200, 250, 12, 5, turn=15),
+    ),
+    # blade: Psylocke's psychic knife, a long edge with a fuller cut down it over a curved guard
     (
         "blade",
         [
-            filled(leaf(CX, CY - 150, 590, 120, 90)),
-            filled(rect(CX - 150, CY - 175, CX + 150, CY - 130)),
-            filled(rect(CX - 30, CY - 290, CX + 30, CY - 175)),
-            filled(circle(CX, CY - 305, 40)),
+            filled(leaf(CX, CY - 150, 600, 126, 90)),
+            hole(leaf(CX, CY - 60, 380, 34, 90)),
+            filled(arc(CX, CY + 40, 200, 160, 232, 308)),
+            filled(rect(CX - 30, CY - 300, CX + 30, CY - 150)),
+            filled(circle(CX, CY - 318, 40)),
         ],
     ),
-    # disc: Magik's stepping disc, a ring of runes around the way through
+    # disc: Magik's stepping disc, a ring of fire with its runes at the four winds and the way
+    # through in the middle
     (
         "disc",
-        [filled(circle(CX, CY, 285)), hole(circle(CX, CY, 235))]
-        + [filled(star(CX + 170 * math.cos(2 * math.pi * k / 8), CY + 170 * math.sin(2 * math.pi * k / 8), 40, 14)) for k in range(8)],
+        [filled(circle(CX, CY, 290)), hole(circle(CX, CY, 240))]
+        + [filled(star(*polar(CX, CY, 165, 90 * k), 62, 20)) for k in range(4)]
+        + [filled(star(CX, CY, 95, 32, turn=45))],
     ),
-    # gem: Raven's chakra gem, a diamond with a facet cut into it
+    # gem: a diamond with a facet cut into it
     (
         "gem",
         [
@@ -290,6 +427,42 @@ SIGILS = [
     (
         "fan",
         [filled(sector(CX, CY - 270, 90, 290, 590, 40 + 17 * k, 54 + 17 * k)) for k in range(6)] + [filled(circle(CX, CY - 270, 55))],
+    ),
+    # marigold: Triss Merigold's flower, two rings of short petals around a hollow heart
+    (
+        "marigold",
+        [filled(petal(*polar(CX, CY, 118, 360 * k / 12), 172, 92, 360 * k / 12, 0.5)) for k in range(12)]
+        + [filled(petal(*polar(CX, CY, 96, 15 + 360 * k / 12), 118, 74, 15 + 360 * k / 12, 0.5)) for k in range(12)]
+        + [filled(circle(CX, CY, 92)), hole(circle(CX, CY, 52)), filled(circle(CX, CY, 24))],
+    ),
+    # stars: Jill's S.T.A.R.S. star, a bold star with a smaller one inside its cut out heart
+    (
+        "stars",
+        [
+            filled(star(CX, CY + 10, 310, 130, points=5)),
+            hole(star(CX, CY + 10, 190, 80, points=5)),
+            filled(star(CX, CY + 10, 105, 44, points=5)),
+        ],
+    ),
+    # raven: Raven's soul self, a raven seen from below with its wings raised, its head and its tail
+    (
+        "raven",
+        [
+            filled(
+                [(CX + 20, CY + 60), (CX + 150, CY + 200), (CX + 300, CY + 290), (CX + 250, CY + 150),
+                 (CX + 285, CY + 140), (CX + 230, CY + 40), (CX + 260, CY + 30), (CX + 190, CY - 50),
+                 (CX + 210, CY - 70), (CX + 60, CY - 70)]
+            ),
+            filled(
+                [(CX - 20, CY + 60), (CX - 60, CY - 70), (CX - 210, CY - 70), (CX - 190, CY - 50),
+                 (CX - 260, CY + 30), (CX - 230, CY + 40), (CX - 285, CY + 140), (CX - 250, CY + 150),
+                 (CX - 300, CY + 290), (CX - 150, CY + 200)]
+            ),
+            filled(ellipse(CX, CY - 30, 70, 150)),
+            filled(circle(CX, CY + 150, 62)),
+            filled([(CX - 22, CY + 190), (CX, CY + 290), (CX + 22, CY + 190)]),
+            filled([(CX - 45, CY - 150), (CX - 90, CY - 310), (CX, CY - 260), (CX + 90, CY - 310), (CX + 45, CY - 150)]),
+        ],
     ),
 ]
 

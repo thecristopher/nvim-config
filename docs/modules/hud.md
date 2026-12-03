@@ -2,12 +2,14 @@
 
 `lua/core/hud/`: the start screen, an inventory HUD drawn in its own buffer (`eldentree_hud`),
 opened on an empty start, with `:Hud` or `<leader>jh`. `skin.dashboard` picks the view in
-`core/hud/views/`: `roundtable` (Elden Ring: category tabs, Inventory and Chest grids, the
-description under them), `inventory` (Resident Evil: STATUS panel with the survivor and DATA, plate
-tabs ITEM KEYS BOX FILE MAP EXIT, the COMMAND menu EQUIP CHECK COMBN, the item banner) and
+`core/hud/views/`: `roundtable` (Elden Ring: the open tab on a pill, the Inventory as filled
+cards with ghost cards in the free slots, the Sites of Grace beside it, the description on a panel
+under them), `inventory` (Resident Evil: STATUS and DATA as filled panels in thin round frames,
+plate tabs with round ends ITEM KEYS BOX FILE MAP EXIT, the COMMAND menu EQUIP CHECK COMBN, the
+item banner between fading rules) and
 `wardrobe` (Elizabeth: her whole figure in a vanity mirror ringed with hearts on the left, over a
 dressing table, standing every row the mirror leaves up to `PORTRAIT.max` (60), and beside her a
-marquee sign, the tabs hanging as tags from a clothes rail and two framed columns, the rack with a
+marquee sign framed by bulbs, the tabs hanging as tags from a clothes rail and two framed columns, the rack with a
 close up of the selected piece and the stages with the call sheet of the quest, capped at
 `SIDE_MAX`. The mirror stays on the left while its portrait stands at least `LEFT_SHARE` of the
 tallest any shape allows, otherwise it stands above the body). The hub chases light around every
@@ -22,7 +24,22 @@ grid, and in roundtable the quest's changes also give their rows up before the i
 STATUS's top edge and DATA ends on its bottom edge, the room left over goes between the grid and
 DATA. The whole stage is centered, chunks carry a `spot` so the cursor and the portrait land exactly
 where the layout put them. The quest's last file is the newest recent file inside the project
-(`last_in`), not the newest anywhere. `core/hud/views/parts.lua` holds the pieces the views share
+(`last_in`), not the newest anywhere. `core/hud/actions/surface.lua` is the modern surface the views stand on: rules fading into the
+background a shade at a time (`fade_rule`, `EldenHudFade1` to `EldenHudFade6`), pills with round
+ends (`pill`), the half cell edges of a filled card (`edge`), section labels led by an accent bar
+(`label`) and rows painted onto a surface (`fill`), its looks built from `overlay0` since some
+regions keep `surface0` as dark as the base. A chunk's background goes on at `BG_PRIORITY`, and the
+hub keeps its weather out of every row holding one, the same way it stays out of framed rows.
+`core/hud/actions/ambient.lua` is each world's own life over that surface, drawn by changing a few
+highlight groups per frame (never the buffer) in a `core/motion` loop that waits for the entrance
+to settle (`SETTLE_MS`) and only sets a group again when its look changed: the light of grace
+flowing out from the Roundtable's title along every fading rule (`grace_boost`, `grace_looks`),
+the Resident Evil CRT (a refresh bar rolling down the screen, `roll_row`, scanlines under every
+other row, `scanline`, only on a solid body since on a see through one they would be opaque
+stripes, and the banner's name under a lamp that fails now and then, `lamp_dark`, `EldenHudLamp`)
+and the marquee's bulbs chasing round the dressing room's sign in three phases (`bulb_group`,
+`bulb_phase`, `bulb_looks`).
+`core/hud/views/parts.lua` holds the pieces the views share
 (the champion's plaque, the quest block with branch and changes, the changed files).
 `core/hud/items.lua` fills the tabs from real data, and anything that needs a process (branches with
 their ahead counts in one `for-each-ref`, stashes, the map survey) goes through
@@ -44,7 +61,8 @@ old pixels, and converting and sending it again when its mtime changed during th
 from `hud_groups` in `core/hud/actions`, and its transitions start from a lit or sunk copy and fade
 to rest on core/motion's clock: the selection glows and settles on every move (`selection_flash`), a
 new tab flashes its plate or rule, and the whole HUD rises out of the background when it opens
-(`sunk`). The key hints color each key apart from its label (`hint_chunks`). The selected item's
+(`sunk`), unveiling itself row by row from the top (`cascade`, `CASCADE_MS`) with the portrait
+waiting for the front to reach it. The key hints color each key apart from its label (`hint_chunks`). The selected item's
 description types itself in (`typing_ms`, `reveal` in core/hud/actions, views cut it with
 `model.typed`). The trophies tab (`items.trophies`, counting in `core/hud/actions/trophies.lua`,
 words in `lore.trophies`) sits inside Resident Evil's FILE tab. While music plays, `parts.player`
@@ -54,11 +72,12 @@ redrawing on `User EldentreeMusicChanged`. The snacks dashboard is off Each lore
 (category and flavor per item kind), `trophy_icons`, `stats` (the Roundtable's attributes, RE's
 conditions and ribbons, the call sheet's labels), `used` (the Roundtable's use toast), a lore's
 optional `guest_messages` (`GUEST_CHANCE`), and `validate` asks each view for what it reads.
-Roundtable: runes held in the corner, an item screen band (name, category, effect, italic flavor), a
-glint along the selected frame (`state.glint`, `glint_run`), the attributes under the plaque when
+Roundtable: runes held in the corner, an item screen band (name, category, effect, italic flavor), a glint along the
+selected card's edges (`state.glint`, `glint_run`), the attributes under the plaque when
 every pair fits or in the footer otherwise, and an "Obtained" toast on use. Resident Evil: the grid
-is an attaché case (`pack`, `case_move`, `case_scroll`, `joint` in `core/hud/actions`, items carry
-`size`), with the condition (FINE, CAUTION, DANGER) under the survivor, the typewriter caret and ink
+is an attaché case of thin walls with round outer corners (`pack`, `case_move`, `case_scroll`,
+`joint` with `thin` in `core/hud/actions`, items carry `size`), items on filled tiles and empty
+cells faint, with the condition (FINE, CAUTION, DANGER) under the survivor, the typewriter caret and ink
 ribbons on the banner, and Check opening a paged file reader (`pages`). Elizabeth: the call sheet
 reads SCENE, CAST, LOCATION and CALL, and a spotlight spills onto the rows beside the selection. HUD
 floats open beside the selection (`float_beside`) and hide the portrait while open, `:Hud` from a

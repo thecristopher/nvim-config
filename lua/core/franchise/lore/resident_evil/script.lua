@@ -103,7 +103,7 @@ return {
         "[cheerful] Happy {weekday}! Coffee, then we take this city back.",
       },
       region_arrived = {
-        "[curious] Raccoon City, huh? I'm looking for my brother. Chris. Almost your name. Weird, right?",
+        "[curious] Raccoon City, huh? I'm looking for my brother, Chris. Hey, you have the same name... [laughing] weird, right?",
         "[confident] I'm not a cop, Cris, but I'm not leaving you here either.",
       },
       traveled = {

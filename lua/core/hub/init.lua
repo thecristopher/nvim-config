@@ -71,10 +71,24 @@ local FRAME_EDGES = { "│", "║", "┃", "┌", "└", "┏", "┗", "╔", "�
 -- the hearts ringing the dressing room's mirror and sign, see core/hud/views/wardrobe
 local HEART = require("core.hud.views.wardrobe").HEART
 
+-- rows where the HUD painted a filled surface (a card, a panel), zero based
+local function surface_rows(buf)
+  local rows = {}
+  local hud_ns = vim.api.nvim_create_namespace("eldentree_hud")
+  local priority = require("core.hud.actions").BG_PRIORITY
+  for _, mark in ipairs(vim.api.nvim_buf_get_extmarks(buf, hud_ns, 0, -1, { details = true })) do
+    if mark[4].priority == priority then
+      rows[mark[2]] = true
+    end
+  end
+  return rows
+end
+
 local function index_buffer(buf)
   local lines = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
   local rows = {}
   local marks = gilded_marks()
+  local surfaces = surface_rows(buf)
   for row, line in ipairs(lines) do
     local cells, chars, col = {}, {}, 0
     local starts = vim.str_utf_pos(line)
@@ -92,8 +106,8 @@ local function index_buffer(buf)
         gilded = true
       end
     end
-    -- rows crossing a frame belong to panels, the weather stays out of them entirely
-    local framed = false
+    -- rows crossing a frame or a filled card belong to panels, the weather stays out of them
+    local framed = surfaces[row - 1] == true
     for _, edge in ipairs(FRAME_EDGES) do
       framed = framed or line:find(edge, 1, true) ~= nil
     end
