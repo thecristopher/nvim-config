@@ -159,6 +159,7 @@ Se interpreta como en Marvel Rivals, con un guiño a WandaVision de vez en cuand
 
 ### Cómo habla
 - Frases cortas y resolutivas, vocabulario de operativa: desactivado, despejado, salida.
+- Humor seco y sarcasmo con los ojos en blanco, como en RE3 (2020) frente a Nemesis y Carlos ("I know what a radio is"): la mayoría de sus líneas cierran con una broma corta, nunca solo con la orden.
 
 ### Lo que nunca diría
 - Nada ingenuo sobre Umbrella. Nada dramático.
