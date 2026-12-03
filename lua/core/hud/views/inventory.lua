@@ -1,10 +1,11 @@
 -- The Resident Evil hub: the STATUS panel with the survivor's portrait standing tall over their name,
--- area and condition, the attaché case under plate tabs (one lattice of cells where the important
--- items take two or four, empty cells waiting with a dot and counts in green ammo digits) with the
--- COMMAND menu, the DATA of the quest you left open, and the selected item's name across the bottom
+-- area and condition, the attaché case under plate tabs (one lattice of thin walls where the
+-- important items take two or four cells, items on filled tiles, empty cells waiting faint with a
+-- dot and counts in green ammo digits) with the COMMAND menu, the DATA of the quest you left open, and the selected item's name across the bottom
 -- like the old item banners, its description struck in by the typewriter beside the ink ribbons.
 -- Everything sits centered on screen at any size. Pure: model in, rows out.
 local hud = require("core.hud.actions")
+local surface = require("core.hud.actions.surface")
 local parts = require("core.hud.views.parts")
 
 local M = {}
@@ -26,27 +27,6 @@ M.CARET = "▌"
 M.FOOTER_ROWS = 7
 M.DATA_ROWS = 5
 M.CHANGE_ROWS = 2
-
-local FRAMES = {
-  normal = {
-    tl = "╔",
-    tr = "╗",
-    bl = "╚",
-    br = "╝",
-    h = "═",
-    v = "║",
-    hl = "EldenHudFrame",
-  },
-  selected = {
-    tl = "╔",
-    tr = "╗",
-    bl = "╚",
-    br = "╝",
-    h = "═",
-    v = "║",
-    hl = "EldenHudFrameSel",
-  },
-}
 
 -- sizes -----------------------------------------------------------------------------------
 
@@ -146,24 +126,25 @@ end
 
 -- frames ----------------------------------------------------------------------------------
 
+-- a panel filled in its tone inside a thin frame with round corners, its title set in the top edge
 local function boxed(title, body, width, lit)
   local inner = width - 2
-  local label = title ~= "" and ("═ " .. title .. " ") or ""
+  local frame = lit and "EldenHudFrameSel" or "EldenHudFrame"
+  local label = title ~= "" and (" " .. title .. " ") or ""
   local rows = {
     {
-      {
-        "╔" .. label .. ("═"):rep(inner - vim.api.nvim_strwidth(label)) .. "╗",
-        lit and "EldenHudFrameSel" or "EldenHudFrame",
-      },
+      { "╭─", frame },
+      { label, lit and "EldenHudTitle" or "EldenHudLabel" },
+      { ("─"):rep(inner - 1 - vim.api.nvim_strwidth(label)) .. "╮", frame },
     },
   }
   for _, chunks in ipairs(body) do
-    local row = { { "║", "EldenHudFrame" } }
-    vim.list_extend(row, hud.pad_chunks(hud.clip(chunks, inner), inner))
-    table.insert(row, { "║", "EldenHudFrame" })
+    local row = { { "│", frame } }
+    vim.list_extend(row, surface.fill(hud.clip(chunks, inner), inner, "EldenHudPanel"))
+    table.insert(row, { "│", frame })
     table.insert(rows, row)
   end
-  table.insert(rows, { { "╚" .. ("═"):rep(inner) .. "╝", "EldenHudFrame" } })
+  table.insert(rows, { { "╰" .. ("─"):rep(inner) .. "╯", frame } })
   return rows
 end
 
@@ -230,14 +211,18 @@ end
 
 -- the items ---------------------------------------------------------------------------------
 
+-- the plates with round ends, the open one in the accent
 local function tab_plates(model)
   local row = {}
   for index, tab in ipairs(model.tabs) do
-    table.insert(row, {
+    local open = index == model.tab
+    local plate = surface.pill(
       " " .. tab.title .. " ",
-      index == model.tab and "EldenHudTabSel" or "EldenHudTab",
-      spot = index == 1 and "fallback" or nil,
-    })
+      open and "EldenHudTabSel" or "EldenHudTab",
+      open and "EldenHudTabSelEdge" or "EldenHudTabEdge"
+    )
+    plate[1].spot = index == 1 and "fallback" or nil
+    vim.list_extend(row, plate)
     table.insert(row, { " " })
   end
   return row
@@ -320,12 +305,12 @@ end
 local function wall_runs(canvas, y, x, right, down)
   for step = 1, M.SLOT_WIDTH - 1 do
     if right.on and canvas[y][x + step] then
-      canvas[y][x + step] = { "═", right.hl }
+      canvas[y][x + step] = { "─", right.hl }
     end
   end
   for step = 1, M.SLOT_HEIGHT - 1 do
     if down.on and canvas[y + step] then
-      canvas[y + step][x] = { "║", down.hl }
+      canvas[y + step][x] = { "│", down.hl }
     end
   end
 end
@@ -342,10 +327,21 @@ local function draw_walls(canvas, case, view)
       local left, right = segment(nw, sw, view.selected), segment(ne, se, view.selected)
       local y, x = (r - 1) * M.SLOT_HEIGHT + 1, (c - 1) * M.SLOT_WIDTH + 1
       canvas[y][x] = {
-        hud.joint(up.on, down.on, left.on, right.on),
+        hud.joint(up.on, down.on, left.on, right.on, true),
         strongest({ up, down, left, right }),
       }
       wall_runs(canvas, y, x, right, down)
+    end
+  end
+end
+
+-- paints the room inside a tile's walls in one tone, never the outer walls of the case
+local function fill_tile(canvas, top, left, width, height, bg)
+  for y = math.max(2, top), math.min(#canvas - 1, top + height - 1) do
+    for x = left, left + width - 1 do
+      if canvas[y][x] then
+        canvas[y][x] = { " ", bg = bg }
+      end
     end
   end
 end
@@ -357,14 +353,8 @@ local function draw_item(canvas, item, spot, view)
   local width = spot.w * M.SLOT_WIDTH - 1
   local height = spot.h * M.SLOT_HEIGHT - 1
   local selected = item == view.selected_item
-  local bg = selected and "EldenHudSlotSel" or nil
-  for y = top, top + height - 1 do
-    if y > top - 1 and canvas[y] and y > 1 and y < #canvas then
-      for x = left, left + width - 1 do
-        canvas[y][x] = { " ", bg = bg }
-      end
-    end
-  end
+  local bg = selected and "EldenHudSlotSel" or "EldenHudCard"
+  fill_tile(canvas, top, left, width, height, bg)
   local icon = hud.pad(vim.trim(item.icon or "·"), 2)
   write(canvas, top, left + 1, icon, item.icon_hl or "EldenHudIcon", bg, selected and "cursor")
   local name = hud.fit_name(item.slot or item.name, width - 5)
@@ -379,12 +369,14 @@ local function draw_item(canvas, item, spot, view)
   write(canvas, bottom, left + width - 1 - vim.fn.strchars(count), count, "EldenHudAmmo", bg)
 end
 
--- an empty cell waits with a dot in its middle
+-- an empty cell waits faint, with a dot in its middle
 local function draw_empty(canvas, view, row, col)
-  local y = (row - view.first) * M.SLOT_HEIGHT + 3
-  local x = (col - 1) * M.SLOT_WIDTH + math.floor(M.SLOT_WIDTH / 2) + 1
+  local top = (row - view.first) * M.SLOT_HEIGHT + 2
+  local left = (col - 1) * M.SLOT_WIDTH + 2
+  fill_tile(canvas, top, left, M.SLOT_WIDTH - 1, M.SLOT_HEIGHT - 1, "EldenHudGhost")
+  local y, x = top + 1, (col - 1) * M.SLOT_WIDTH + math.floor(M.SLOT_WIDTH / 2) + 1
   if canvas[y] and canvas[y][x] then
-    canvas[y][x] = { "·", "EldenHudCase" }
+    canvas[y][x] = { "·", "EldenHudCase", bg = "EldenHudGhost" }
   end
 end
 
@@ -439,17 +431,19 @@ local function command_menu(menu)
   if not menu then
     return {}
   end
-  local rows = { { { "┌ COMMAND ─┐", "EldenHudFrame" } } }
+  local rows = {
+    { { "╭ ", "EldenHudFrame" }, { "COMMAND", "EldenHudLabel" }, { " ─╮", "EldenHudFrame" } },
+  }
   for index, entry in ipairs(menu.entries) do
     local active = index == menu.index
     local hl = not entry.enabled and "EldenHudDim" or active and "EldenHudTabSel" or "EldenHudName"
     table.insert(rows, {
       { "│", "EldenHudFrame" },
-      { hud.pad((active and "▶" or " ") .. entry.label, 9), hl },
+      { hud.pad((active and "▶" or " ") .. entry.label, 10), hl, bg = "EldenHudPanel" },
       { "│", "EldenHudFrame" },
     })
   end
-  table.insert(rows, { { "└──────────┘", "EldenHudFrame" } })
+  table.insert(rows, { { "╰──────────╯", "EldenHudFrame" } })
   return rows
 end
 
@@ -546,18 +540,16 @@ end
 -- the ink ribbons sit at the right end of the banner's rule, like the count beside the typewriter
 local function ribbon_tail(ribbons, room)
   if not ribbons then
-    return { { ("═"):rep(room), "EldenHudFrame" } }
+    return surface.fade_rule(room, "out")
   end
-  local note = (" %s ×%d "):format(ribbons.word, ribbons.count)
+  local note = (" %s ×%d"):format(ribbons.word, ribbons.count)
   local width = vim.api.nvim_strwidth(note)
   if room < width + 6 then
-    return { { ("═"):rep(room), "EldenHudFrame" } }
+    return surface.fade_rule(room, "out")
   end
-  return {
-    { ("═"):rep(room - width - 2), "EldenHudFrame" },
-    { note, "EldenHudAmmo" },
-    { "══", "EldenHudFrame" },
-  }
+  local tail = surface.fade_rule(room - width, "out")
+  table.insert(tail, { note, "EldenHudAmmo" })
+  return tail
 end
 
 -- "Ink Ribbon" becomes "I N K   R I B B O N", letter by letter so accents stay whole
@@ -572,11 +564,10 @@ local function banner(item, width, typed, ribbons)
       and (hud.first_fit({ spaced(item.name), upper }, width - 8) or hud.fit_name(upper, width - 8))
     or ""
   local side = math.max(2, math.floor((width - vim.api.nvim_strwidth(name) - 4) / 2))
-  local head = {
-    { ("═"):rep(side) .. "╡ ", "EldenHudFrame" },
-    { name, "EldenHudBanner" },
-    { " ╞", "EldenHudFrame" },
-  }
+  -- the name between two rules that fade out toward the edges
+  local head = surface.fade_rule(side, "in")
+  -- the name hangs under a lamp that fails now and then, see core/hud/actions/ambient
+  vim.list_extend(head, { { "  " }, { name, "EldenHudLamp" }, { "  " } })
   vim.list_extend(head, ribbon_tail(ribbons, width - side - vim.api.nvim_strwidth(name) - 4))
   local rows = { head }
   local lines = hud.typed_with_caret(

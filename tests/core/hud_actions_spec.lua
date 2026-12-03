@@ -296,6 +296,7 @@ describe("hud looks", function()
   local p = {
     yellow = "#D8466A",
     base = "#0A0D10",
+    crust = "#050608",
     text = "#E0E0E0",
     subtext0 = "#A0A0A0",
     subtext1 = "#B0B0B0",
@@ -310,7 +311,8 @@ describe("hud looks", function()
   local blend = require("core.themes.actions").blend
 
   it("gives Claire's RE tabs plates and Malenia's a rule", function()
-    assert.equal(p.surface1, hud.hud_groups(p, blend, true).EldenHudTab.bg)
+    local card = require("core.hud.actions.surface").tones(p, blend).card
+    assert.equal(card, hud.hud_groups(p, blend, true).EldenHudTab.bg)
     assert.is_nil(hud.hud_groups(p, blend, false).EldenHudTab.bg)
   end)
 
@@ -485,6 +487,12 @@ describe("the attaché case", function()
     assert.equal("╩", hud.joint(true, false, true, true))
     assert.equal(" ", hud.joint(false, false, false, false))
   end)
+
+  it("draws Leon's thin lattice with round outer corners", function()
+    assert.equal("┼", hud.joint(true, true, true, true, true))
+    assert.equal("╭", hud.joint(false, true, false, true, true))
+    assert.equal("┴", hud.joint(true, false, true, true, true))
+  end)
 end)
 
 describe("item screen helpers", function()
@@ -559,5 +567,27 @@ describe("item screen helpers", function()
     assert.equal(3, #pages)
     assert.equal(" line 11", pages[2][1])
     assert.same({ { " " } }, { hud.pages({ "" }, 40, 10)[1] })
+  end)
+end)
+
+describe("cascade", function()
+  local lines = { "Claire", "Inde", "Malenia" }
+  local marks = { { 0, 0, 6, "EldenHudName" }, { 2, 0, 7, "EldenHudTitle" } }
+
+  it("draws only the rows above the front while the HUD unveils itself", function()
+    local shown, kept = hud.cascade(lines, marks, 2)
+    assert.same({ "Claire", "Inde", "" }, shown)
+    assert.equal(1, #kept)
+    assert.equal("EldenHudName", kept[1][4])
+  end)
+
+  it("keeps every row once the front passed the last one", function()
+    local shown, kept = hud.cascade(lines, marks, 3)
+    assert.same(lines, shown)
+    assert.equal(2, #kept)
+  end)
+
+  it("keeps the line count, so the stage never shifts as it unveils", function()
+    assert.equal(3, #hud.cascade(lines, marks, 0))
   end)
 end)

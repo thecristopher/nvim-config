@@ -598,7 +598,7 @@ return {
         neovide = { vfx = "pixiedust" },
       },
       sigils = {
-        ["\u{F0AE2}"] = "grace",
+        ["\u{F0AE2}"] = "marigold",
       },
       ornament = { "\u{F0AE2} ", " \u{F0AE2}" },
       glyphs = {
@@ -708,31 +708,31 @@ return {
         neovide = { vfx = "railgun" },
       },
       sigils = {
-        ["\u{F0306}"] = "key",
+        ["\u{F04CE}"] = "stars",
       },
       border = "double",
-      ornament = { "\u{F0306} ", " \u{F0306}" },
+      ornament = { "\u{F04CE} ", " \u{F04CE}" },
       glyphs = {
-        prompt = "\u{F0306} ",
+        prompt = "\u{F04CE} ",
       },
       cmdline = {
         icon = "\u{F0703}",
       },
       combat = {
         parry = "\u{F09FB}",
-        relic = "\u{F0306}",
+        relic = "\u{F04CE}",
         seal = { "\u{F0F2D}" },
       },
       tree = {
-        left = "\u{F0306}",
-        cleared = "\u{F0306}",
+        left = "\u{F04CE}",
+        cleared = "\u{F04CE}",
       },
       music = {
         bar = {
-          head = "\u{F0306}",
+          head = "\u{F04CE}",
         },
         divider = {
-          gem = "\u{F0306}",
+          gem = "\u{F04CE}",
         },
       },
     },
@@ -916,7 +916,8 @@ return {
         neovide = { vfx = "wireframe" },
       },
       sigils = {
-        ["\u{F01C8}"] = "gem",
+        ["\u{F01C8}"] = "raven",
+        ["\u{F15C6}"] = "raven",
       },
       border = "double",
       ornament = { "\u{F01C8} ", " \u{F01C8}" },

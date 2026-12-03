@@ -219,15 +219,19 @@ describe("roundtable", function()
     assert.is_truthy(text(view):find("󱌣", 1, true))
   end)
 
-  it("frames the selected slot in heavy gold", function()
-    assert.is_truthy(text(view):find("┏", 1, true))
-    assert.is_true(has_mark(view, "EldenHudFrameSel"))
+  it("lights the selected card in gold with soft edges", function()
+    assert.is_truthy(text(view):find("▄▄▄", 1, true))
+    assert.is_true(has_mark(view, "EldenHudSlotSel"))
+    assert.is_true(has_mark(view, "EldenHudSlotEdge"))
   end)
 
-  it("prints a slot's count in its frame", function()
-    assert.is_truthy(
-      text(view):find("─12─┘", 1, true) or text(view):find("━12━┛", 1, true)
-    )
+  it("prints a slot's count in the card's corner", function()
+    local row = view.lines[view.cursor.row]
+    assert.is_truthy(row:find("12", 1, true))
+  end)
+
+  it("fills the free slots of Malenia's grid with ghost cards", function()
+    assert.is_true(has_mark(view, "EldenHudGhost"))
   end)
 
   it("names every item in its slot, not only the selected one", function()
@@ -324,8 +328,8 @@ describe("inventory", function()
     local line = framed.lines[portrait.row + 1]
     local before = vim.fn.strcharpart(line, 0, portrait.col)
     local after = vim.fn.strcharpart(line, portrait.col + portrait.width)
-    assert.is_truthy(before:find("║", 1, true))
-    assert.is_truthy(after:find("║", 1, true))
+    assert.is_truthy(before:find("│", 1, true))
+    assert.is_truthy(after:find("│", 1, true))
   end)
 
   it("stands the portrait above the survivor when STATUS cannot fit beside the items", function()
@@ -353,14 +357,14 @@ describe("inventory", function()
     local status_top = line_of(wide, "STATUS")
     local plates = line_of(wide, "Tools")
     assert.equal(status_top, plates)
-    -- the bottom of a frame is the last line with ╚ in the column its ╔ opened
+    -- the bottom of a frame is the last line with ╰ in the column its ╭ opened
     local function bottom_of(label)
       local top = line_of(wide, label) + 1
       local line = wide.lines[top]
       local column = vim.fn.strchars(line:sub(1, line:find(label, 1, true) - 1)) - 3
       local bottom
       for index = top, #wide.lines do
-        if vim.fn.strcharpart(wide.lines[index], column, 1) == "╚" then
+        if vim.fn.strcharpart(wide.lines[index], column, 1) == "╰" then
           bottom = index
         end
       end
@@ -492,6 +496,14 @@ describe("wardrobe", function()
   it("rings the marquee sign over the rail with hearts", function()
     assert.is_true(line_of(view, "D R E S S I N G") < line_of(view, "┳"))
     assert.is_truthy(view.lines[line_of(view, "D R E S S I N G") + 1]:find(wardrobe.HEART, 1, true))
+  end)
+
+  it("frames Inde's marquee with bulbs that take turns lighting up", function()
+    local ambient = require("core.hud.actions.ambient")
+    local top = view.lines[line_of(view, "D R E S S I N G")]
+    assert.is_truthy(top:find(ambient.BULB, 1, true))
+    assert.is_true(has_mark(view, "EldenHudBulb1"))
+    assert.is_true(has_mark(view, "EldenHudBulb2"))
   end)
 
   it("tells which tab hangs out of how many", function()
@@ -633,7 +645,8 @@ describe("each world's own look", function()
     }
     local view = roundtable.render(model({ tabs = tools, cursor = { items = 1, chest = 1 } }))
     local name_row = view.lines[line_of(view, " Seek the Realm") + 1]
-    assert.is_truthy(vim.trim(name_row):match("Tool$"))
+    assert.is_truthy(name_row:find("Tool", 1, true))
+    assert.is_true(has_mark(view, "EldenHudCategoryPill"))
     assert.is_truthy(line_of(view, "Even a lost letter leaves a trace."))
     assert.is_true(has_mark(view, "EldenHudFlavor"))
   end)
@@ -713,8 +726,8 @@ describe("each world's own look", function()
     }
     local view = inventory.render(model({ tabs = case, width = 160 }))
     local drawn = text(view)
-    assert.is_truthy(drawn:find("╦", 1, true))
-    assert.is_truthy(drawn:find("╬", 1, true))
+    assert.is_truthy(drawn:find("┬", 1, true))
+    assert.is_truthy(drawn:find("┼", 1, true))
     assert.is_true(has_mark(view, "EldenHudAmmo"))
     assert.is_true(has_mark(view, "EldenHudCase"))
     assert.truthy(view.grids.items.case)

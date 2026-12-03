@@ -2,11 +2,15 @@
 -- Tab changes category, Enter uses the item (or opens the COMMAND menu in Resident Evil), K checks it
 -- and C combines it. The hub's ambient life (shimmer, weather, the quill) runs on top of it.
 local actions = require("core.hud.actions")
+local ambient = require("core.hud.actions.ambient")
 local items = require("core.hud.items")
 
 local M = {}
 
 local ns = vim.api.nvim_create_namespace("eldentree_hud")
+-- the CRT's scanlines and its refresh bar, apart so a frame only moves the bar
+local scan_ns = vim.api.nvim_create_namespace("eldentree_hud_scan")
+local roll_ns = vim.api.nvim_create_namespace("eldentree_hud_roll")
 local state
 local stdin_given = false
 -- when this nvim started, the call time on the dressing room's call sheet
@@ -78,14 +82,128 @@ local function pulse_tab()
   flash.EldenHudTabSel = style() == "inventory" and { fg = p.base, bg = p.text, bold = true }
     or { fg = p.text, bold = true }
   flash.EldenHudRuleSel = { fg = p.text }
+  flash.EldenHudPill = { fg = p.base, bg = p.text, bold = true }
+  flash.EldenHudPillEdge = { fg = p.text }
   fade_to_rest(flash, 260)
 end
 
--- the whole HUD rises out of the background when it opens
+-- the whole HUD rises out of the background when it opens, unveiling itself row by row from the
+-- top while its colors fade in
+local cascading
 local function entrance()
   local p, blend = palette_and_blend()
   local rest = actions.hud_groups(p, blend, style() == "inventory")
   fade_to_rest(actions.sunk(rest, p.base, blend, 0.15), 320)
+  if cascading then
+    cascading:stop()
+  end
+  local shown = state
+  local rows = vim.api.nvim_win_get_height(state.win)
+  cascading = require("core.motion").tween({
+    duration = actions.CASCADE_MS,
+    easing = "out_cubic",
+    frame_ms = 32,
+    on_frame = function(eased, raw)
+      if state ~= shown then
+        return
+      end
+      local front = raw < 1 and math.floor(eased * rows) or nil
+      if front == state.cascade then
+        return
+      end
+      state.cascade = front
+      M.refresh()
+    end,
+  })
+end
+
+-- ambient life ---------------------------------------------------------------------------
+-- each world's own life over the modern surface: grace flowing along the Roundtable's rules, the
+-- Resident Evil CRT and the marquee's bulbs. Frames change highlight groups and one extmark, never
+-- the buffer, on core/motion's clock, so <leader>um stills them
+
+-- the CRT sits under the cards and panels. Its scanlines need a solid body: on a see through one
+-- (opacity or a backdrop) they would be opaque stripes over the terminal's own background
+local function scanlines_wanted()
+  return style() == "inventory" and vim.api.nvim_get_hl(0, { name = "Normal" }).bg ~= nil
+end
+
+local function draw_scanlines()
+  vim.api.nvim_buf_clear_namespace(state.buf, scan_ns, 0, -1)
+  if not scanlines_wanted() then
+    return
+  end
+  for row = 0, vim.api.nvim_buf_line_count(state.buf) - 1 do
+    if ambient.scanline(row) then
+      vim.api.nvim_buf_set_extmark(
+        state.buf,
+        scan_ns,
+        row,
+        0,
+        { line_hl_group = "EldenHudScan", priority = 10 }
+      )
+    end
+  end
+end
+
+local function draw_roll(elapsed)
+  vim.api.nvim_buf_clear_namespace(state.buf, roll_ns, 0, -1)
+  local row = ambient.roll_row(elapsed, vim.api.nvim_buf_line_count(state.buf))
+  if row then
+    vim.api.nvim_buf_set_extmark(
+      state.buf,
+      roll_ns,
+      row,
+      0,
+      { line_hl_group = "EldenHudRoll", priority = 20 }
+    )
+  end
+end
+
+-- the looks this world's life wears at this moment
+local function ambient_looks(elapsed)
+  local p, blend = palette_and_blend()
+  local world = style()
+  if world == "roundtable" then
+    return ambient.grace_looks(p, blend, elapsed)
+  elseif world == "wardrobe" then
+    return ambient.bulb_looks(p, blend, elapsed)
+  elseif world == "inventory" then
+    return { EldenHudLamp = ambient.lamp_look(p, blend, ambient.lamp_dark(elapsed)) }
+  end
+  return {}
+end
+
+-- only the groups that changed since the last frame are set again, so a resting frame costs nothing
+local worn = {}
+local function ambient_frame(elapsed)
+  for name, look in pairs(ambient_looks(elapsed)) do
+    if not vim.deep_equal(worn[name], look) then
+      worn[name] = look
+      vim.api.nvim_set_hl(0, name, look)
+    end
+  end
+  if style() == "inventory" then
+    draw_roll(elapsed)
+  end
+end
+
+local function start_ambient()
+  local shown = state
+  worn = {}
+  return require("core.motion").loop({
+    interval = ambient.FRAME_MS,
+    on_tick = function(elapsed)
+      if state ~= shown or not vim.api.nvim_buf_is_valid(shown.buf) then
+        return false
+      end
+      -- the entrance owns the colors until it settles, and a hidden HUD skips its frames
+      if elapsed < ambient.SETTLE_MS or vim.fn.bufwinid(shown.buf) == -1 then
+        return
+      end
+      ambient_frame(elapsed - ambient.SETTLE_MS)
+    end,
+  })
 end
 
 -- model ----------------------------------------------------------------------------------
@@ -384,10 +502,19 @@ function M.refresh(reload)
   for focus, grid in pairs(drawn.grids) do
     state.offset[focus] = grid.offset
   end
-  paint(drawn.lines, drawn.marks)
+  if state.cascade then
+    paint(actions.cascade(drawn.lines, drawn.marks, state.cascade))
+  else
+    paint(drawn.lines, drawn.marks)
+  end
   place_cursor(drawn.lines, drawn.cursor)
-  if drawn.anchors.portrait and not portrait_hidden then
-    require("core.hud.portrait").show(state.win, portrait_file(), drawn.anchors.portrait)
+  draw_scanlines()
+  local portrait = drawn.anchors.portrait
+  if portrait and not portrait_hidden then
+    -- while the HUD unveils itself the champion waits for the front to reach their row
+    if not state.cascade or state.cascade > portrait.row then
+      require("core.hud.portrait").show(state.win, portrait_file(), portrait)
+    end
   else
     require("core.hud.portrait").close()
   end
@@ -935,6 +1062,9 @@ local function cleanup()
   if state.player then
     state.player:stop()
   end
+  if state.ambient then
+    state.ambient:stop()
+  end
   require("core.hud.portrait").close()
   require("core.hub").stop()
   last_place = { style = state.style, tab = state.tab, cursor = state.cursor }
@@ -1086,6 +1216,7 @@ function M.open()
   entrance()
   require("core.hub").start(buf)
   state.player = follow_player()
+  state.ambient = start_ambient()
 end
 
 -- an empty start, no files and nothing piped in, opens the HUD instead of a blank buffer

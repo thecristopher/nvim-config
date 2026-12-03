@@ -276,6 +276,9 @@ function M.indent(rows, indent)
   end, rows)
 end
 
+-- the priority of a chunk's background, under its own group, so the hub can tell filled surfaces
+M.BG_PRIORITY = 150
+
 --- Turns rows of { text, hl } chunks into buffer lines, highlight marks and named spots.
 --- A chunk may carry `bg`, a background group painted under its own, and `spot`, a name whose
 --- position is recorded so the cursor and the floats land exactly where the layout put them.
@@ -291,7 +294,7 @@ function M.compose(rows)
       end
       if chunk[1] ~= "" then
         if chunk.bg then
-          table.insert(marks, { index - 1, #line, #line + #chunk[1], chunk.bg, 150 })
+          table.insert(marks, { index - 1, #line, #line + #chunk[1], chunk.bg, M.BG_PRIORITY })
         end
         if chunk[2] then
           table.insert(marks, { index - 1, #line, #line + #chunk[1], chunk[2], 200 })
@@ -539,9 +542,11 @@ end
 ---@param plates boolean whether the tabs are plates (Resident Evil) or a rule (Elden Ring)
 ---@return table<string, table> groups for nvim_set_hl
 function M.hud_groups(p, blend, plates)
-  return {
+  local surface = require("core.hud.actions.surface")
+  local groups = {
     EldenHudTitle = { fg = p.yellow, bold = true },
-    EldenHudTab = plates and { fg = p.subtext0, bg = p.surface1 } or { fg = p.overlay1 },
+    EldenHudTab = plates and { fg = p.subtext0, bg = surface.tones(p, blend).card }
+      or { fg = p.overlay1 },
     EldenHudTabSel = plates and { fg = p.base, bg = p.yellow, bold = true }
       or { fg = p.yellow, bold = true },
     EldenHudRule = { fg = p.surface2 },
@@ -576,6 +581,8 @@ function M.hud_groups(p, blend, plates)
     EldenHudCaution = { fg = p.peach, bold = true },
     EldenHudDanger = { fg = p.red, bold = true },
   }
+  local ambient = require("core.hud.actions.ambient")
+  return vim.tbl_extend("force", groups, surface.groups(p, blend), ambient.groups(p, blend))
 end
 
 --- The selection lit up for the moment it lands: a stronger glow and a frame that turns to light,
@@ -584,8 +591,10 @@ end
 ---@param blend fun(fg: string, bg: string, alpha: number): string
 ---@return table<string, table>
 function M.selection_flash(p, blend)
+  local lit = blend(p.yellow, p.base, 0.38)
   return {
-    EldenHudSlotSel = { bg = blend(p.yellow, p.base, 0.38) },
+    EldenHudSlotSel = { bg = lit },
+    EldenHudSlotEdge = { fg = lit },
     EldenHudFrameSel = { fg = blend(p.text, p.yellow, 0.6), bold = true },
   }
 end
@@ -608,6 +617,26 @@ function M.sunk(groups, base, blend, amount)
     out[name] = copy
   end
   return out
+end
+
+-- how long the HUD takes to unveil itself from its first row to its last
+M.CASCADE_MS = 420
+
+--- The HUD halfway through its entrance: the rows above the front drawn, the ones under it still
+--- blank, so the stage unveils itself from the top down.
+---@param lines string[]
+---@param marks table[] as compose returns them, zero based rows
+---@param shown integer how many rows are drawn so far
+---@return string[] lines, table[] marks
+function M.cascade(lines, marks, shown)
+  local out = {}
+  for index, line in ipairs(lines) do
+    out[index] = index <= shown and line or ""
+  end
+  local kept = vim.tbl_filter(function(mark)
+    return mark[1] < shown
+  end, marks)
+  return out, kept
 end
 
 --- The last file touched inside a project, the newest of the recent files under its root. Outside a
@@ -987,17 +1016,38 @@ local JOINTS = {
   ["1111"] = "╬",
 }
 
---- The double line joint where walls meet, from the arms that leave it.
+-- the thin line joints, with round outer corners
+local THIN_JOINTS = {
+  ["0000"] = " ",
+  ["1100"] = "│",
+  ["1000"] = "│",
+  ["0100"] = "│",
+  ["0011"] = "─",
+  ["0010"] = "─",
+  ["0001"] = "─",
+  ["0101"] = "╭",
+  ["0110"] = "╮",
+  ["1001"] = "╰",
+  ["1010"] = "╯",
+  ["1101"] = "├",
+  ["1110"] = "┤",
+  ["0111"] = "┬",
+  ["1011"] = "┴",
+  ["1111"] = "┼",
+}
+
+--- The joint where walls meet, from the arms that leave it, in double lines or thin ones.
 ---@param up boolean
 ---@param down boolean
 ---@param left boolean
 ---@param right boolean
+---@param thin? boolean thin lines with round outer corners
 ---@return string
-function M.joint(up, down, left, right)
+function M.joint(up, down, left, right, thin)
   local function bit(on)
     return on and "1" or "0"
   end
-  return JOINTS[bit(up) .. bit(down) .. bit(left) .. bit(right)]
+  return (thin and THIN_JOINTS or JOINTS)[bit(up) .. bit(down) .. bit(left) .. bit(right)]
 end
 
 --- How many cells of a bar are filled for a song this far along.
