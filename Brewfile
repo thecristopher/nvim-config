@@ -1,5 +1,5 @@
-# Everything Eldentree calls outside of nvim, installed with ./scripts/install.sh or
-# `brew bundle`. lua/eldentree/tools.lua says what each one unlocks
+# Everything Yggdrasil calls outside of nvim, installed with ./scripts/install.sh or
+# `brew bundle`. lua/yggdrasil/tools.lua says what each one unlocks
 brew "neovim"
 brew "git"
 brew "ripgrep"

@@ -1,0 +1,111 @@
+-- The PR draft's pure logic: the prompt Claude drafts from, its answer split into title and body,
+-- the push a branch needs first and the gh command that publishes it.
+local M = {}
+
+--- The prompt Claude drafts the PR from.
+---@param opts { branch: string, base: string, style: string[], vibe: string, log: string, diff: string }
+---@return string
+function M.prompt(opts)
+  local lines = {
+    ("Draft a GitHub pull request for merging branch `%s` into `%s`."):format(
+      opts.branch,
+      opts.base
+    ),
+    "Use the commit log and diff below for context.",
+    "",
+  }
+  vim.list_extend(lines, opts.style)
+  vim.list_extend(lines, {
+    "",
+    require("yggdrasil.commit.actions").vibe_line(opts.vibe, "opener"),
+    "",
+    "Commits (oldest first):",
+    opts.log,
+    "",
+    "Diff:",
+    opts.diff,
+    "",
+    "Respond with EXACTLY this format and nothing else (no code fences, no preamble):",
+    ("TITLE: [%s] <short description of the work, no trailing period, under 72 chars>"):format(
+      opts.branch
+    ),
+    "===",
+    "<1 to 2 casual sentences about what this PR does and why>",
+    "",
+    "## What changed",
+    "- <specific thing that was done>",
+    "- <specific thing that was done>",
+  })
+  return table.concat(lines, "\n")
+end
+
+--- Splits Claude's answer into title and body: the TITLE: and === format, or the first line.
+---@param text string
+---@return string title, string body
+function M.parse_draft(text)
+  local title, body = text:match("TITLE:%s*(.-)\n===\n?(.*)")
+  if not title then
+    title, body = text:match("^(.-)\n(.*)")
+  end
+  return vim.trim(title or text), vim.trim(body or "")
+end
+
+--- The title and body in the edited draft: the first line, then everything after the blank one.
+---@param lines string[]
+---@return string title, string body
+function M.read_draft(lines)
+  return vim.trim(lines[1] or ""), vim.trim(table.concat(vim.list_slice(lines, 3), "\n"))
+end
+
+--- The push a branch needs before GitHub can see it, and the question asked first.
+---@param branch string
+---@param has_upstream boolean
+---@param ahead integer commits not pushed yet
+---@return string[]|nil command nil when everything is already there
+---@return string|nil question
+function M.push_plan(branch, has_upstream, ahead)
+  if not has_upstream then
+    local asked = ("Branch '%s' has no upstream. Push to origin now?"):format(branch)
+    return { "git", "push", "-u", "origin", branch }, asked
+  end
+  if ahead == 0 then
+    return nil, nil
+  end
+  return { "git", "push" },
+    ("Push %d unpushed commit(s) on '%s' to origin now?"):format(ahead, branch)
+end
+
+--- The gh command that edits the open PR or creates a new one.
+---@param ctx { base: string, branch: string, pr: { number: integer }|nil }
+---@param title string
+---@param body_file string
+---@return string[]
+function M.gh_command(ctx, title, body_file)
+  if ctx.pr then
+    return {
+      "gh",
+      "pr",
+      "edit",
+      tostring(ctx.pr.number),
+      "--title",
+      title,
+      "--body-file",
+      body_file,
+    }
+  end
+  return {
+    "gh",
+    "pr",
+    "create",
+    "--title",
+    title,
+    "--body-file",
+    body_file,
+    "--base",
+    ctx.base,
+    "--head",
+    ctx.branch,
+  }
+end
+
+return M

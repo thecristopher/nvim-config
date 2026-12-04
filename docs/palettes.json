@@ -1,0 +1,8 @@
+[
+  { "franchise": "Elden Ring", "region": "Haligtree", "character": "Malenia", "colors": { "base": "#0E0A0D", "mantle": "#0A0709", "crust": "#060406", "surface0": "#1D141B", "text": "#EAD5E4", "subtext0": "#AF93A8", "yellow": "#E47FAD", "peach": "#E0A050" } },
+  { "franchise": "Elden Ring", "region": "Raya Lucaria", "character": "Ranni", "colors": { "base": "#0C0B13", "mantle": "#09080F", "crust": "#06050B", "surface0": "#191828", "text": "#E2E1F5", "subtext0": "#A6A4C9", "yellow": "#A499F7", "peach": "#E0A86A" } },
+  { "franchise": "Elden Ring", "region": "Crumbling Farum Azula", "character": "Maliketh", "colors": { "base": "#0C0A11", "mantle": "#08070C", "crust": "#050408", "surface0": "#18141F", "text": "#E6DCF0", "subtext0": "#A898BB", "yellow": "#C08AF0", "peach": "#E8A870" } },
+  { "franchise": "Resident Evil", "region": "Raccoon City", "character": "Claire Redfield", "colors": { "base": "#0E0908", "mantle": "#0A0605", "crust": "#060303", "surface0": "#1C1312", "text": "#ECDCD4", "subtext0": "#B49890", "yellow": "#E0453E", "peach": "#E8B06A" } },
+  { "franchise": "Resident Evil", "region": "Raccoon Police Department", "character": "Leon S. Kennedy", "colors": { "base": "#0D0A08", "mantle": "#090705", "crust": "#050403", "surface0": "#1A1511", "text": "#E2DCC8", "subtext0": "#A59C82", "yellow": "#D4975E", "peach": "#E0B070" } },
+  { "franchise": "Resident Evil", "region": "Saddler's Island", "character": "Ada Wong", "colors": { "base": "#0A0D10", "mantle": "#07090C", "crust": "#040507", "surface0": "#151A1F", "text": "#E0E6E8", "subtext0": "#9AAAB0", "yellow": "#D8466A", "peach": "#E8B070" } }
+]

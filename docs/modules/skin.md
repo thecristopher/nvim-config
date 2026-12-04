@@ -1,24 +1,24 @@
 # Skin
 
-`lua/core/skin/`: applies the franchise skin: `vim.o.winborder` (so snacks pickers, hovers and
-Eldentree floats follow it), the cursor's shapes (`skin.cursor`, turned into `guicursor` by
-`core/themes/actions`), the small marks in `skin.glyphs` (indent guides and scope, listchars, fold
+`lua/yggdrasil/skin/`: applies the franchise skin: `vim.o.winborder` (so snacks pickers, hovers and
+Yggdrasil floats follow it), the cursor's shapes (`skin.cursor`, turned into `guicursor` by
+`yggdrasil/themes/actions`), the small marks in `skin.glyphs` (indent guides and scope, listchars, fold
 and diff fill, the lines between windows (`split`) and the mark past the end of the buffer (`eob`),
 the picker prompt, which-key's icons, satellite's thumb and noice's spinner, registered as
-`eldentree`), pushed live into each loaded plugin by `core/skin/glyphs.lua` (every push in a pcall,
+`yggdrasil`), pushed live into each loaded plugin by `yggdrasil/skin/glyphs.lua` (every push in a pcall,
 they reach into plugin internals) while the specs read them on load, diagnostic signs, lualine
 separators and bufferline tabs (re-setup from their lazy specs on switch). Never hard code a float
-border or a level glyph, use `require("core.skin").border()` and `require("core.skin").icon(level)`
+border or a level glyph, use `require("yggdrasil.skin").border()` and `require("yggdrasil.skin").icon(level)`
 (`skin.icons`, read by lualine, bufferline and every notification, snacks' own icons stay blank so
-the franchise's wins), and `require("core.skin").title(text)` for ornamented titles. Every glyph in
+the franchise's wins), and `require("yggdrasil.skin").title(text)` for ornamented titles. Every glyph in
 a lore, skin or view must exist in the Nerd Font (JetBrainsMono Nerd Font Mono): symbols the font
 lacks get drawn by the terminal from another font with a different weight and size. Prefer the `md-`
 Material icons (the grace is `md-star_four_points`, the petals `md-flower`). The only exception is
-RE's `₧`, the merchant's currency, which has no icon. On `EldentreeFranchise` the skin re-setups
+RE's `₧`, the merchant's currency, which has no icon. On `YggdrasilFranchise` the skin re-setups
 lualine and bufferline after `forget_resolved_opts` drops lazy's cached opts, so the new franchise's
 separators and tabs really apply. BMP Private Use glyphs (U+E000 to U+F8FF) get lost when written as
 literal text: prefer `md-` glyphs and write a needed PUA glyph as a Lua escape (`"\u{E0BC}"`).
-`tests/core/glyphs_spec.lua` fails on any icon, glyph, sign or symbol key left `""` or `" "` outside
+`tests/yggdrasil/glyphs_spec.lua` fails on any icon, glyph, sign or symbol key left `""` or `" "` outside
 its allow list.
 
 Every region can dress the skin its own way with a `skin` table in its lore's `regions.lua`, naming
@@ -28,7 +28,7 @@ line, combat, the explorer's rooms, the music bar, the syntax signature and its 
 values are replaced whole, so a three frame spinner never mixes with a four frame one.
 `follow_region` keeps every franchise's skin as its lore wrote it and refills the lore's skin table
 in place, so every module holding it reads the region's pieces, then wears the sigils again.
-`core/themes` calls it on every region change before the colors load, previews included, so the
+`yggdrasil/themes` calls it on every region change before the colors load, previews included, so the
 `:Region` picker shows each region's frame while you scroll. Each character's pieces come from its
 lore: for Elizabeth's roles read the region's `coach_note` first (her Psylocke is Kwannon, her Triss
 is a Tarnished of his own).

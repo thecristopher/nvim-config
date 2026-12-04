@@ -26,23 +26,23 @@ return {
     init = function()
       -- Open tree on directory argument
       if vim.fn.argc(-1) == 1 then
-        local stat = vim.uv.fs_stat(vim.fn.argv(0))
+        local stat = vim.uv.fs_stat(vim.fn.argv(0) --[[@as string]])
         if stat and stat.type == "directory" then
           require("neo-tree")
         end
       end
     end,
-    -- a function, so the skin is read when the tree loads, and core/tree reads it again on every
+    -- a function, so the skin is read when the tree loads, and yggdrasil/tree reads it again on every
     -- render so a franchise switch only redraws
     opts = function()
-      local tree = require("core.tree")
+      local tree = require("yggdrasil.tree")
       return {
         sources = { "filesystem", "buffers", "git_status", "document_symbols" },
         open_files_do_not_replace_types = { "terminal", "Trouble", "trouble", "qf", "Outline" },
         filesystem = {
           bind_to_cwd = false,
           -- guides and folders from skin.tree, the project's name on the root, the rooms
-          -- of :Map on folders and the open threads and messages on files, see core/tree
+          -- of :Map on folders and the open threads and messages on files, see yggdrasil/tree
           components = tree.components(),
           renderers = {
             directory = {
@@ -56,7 +56,7 @@ return {
                   { "symlink_target", zindex = 10, highlight = "NeoTreeSymbolicLinkTarget" },
                   { "clipboard", zindex = 10 },
                   -- the one mark a folder wears: errors or TODOs still left in its room
-                  { "eldentree_room", zindex = 20, align = "right" },
+                  { "yggdrasil_room", zindex = 20, align = "right" },
                   { "file_size", zindex = 10, align = "right" },
                   { "type", zindex = 10, align = "right" },
                   { "last_modified", zindex = 10, align = "right" },
@@ -74,7 +74,7 @@ return {
                   { "symlink_target", zindex = 10, highlight = "NeoTreeSymbolicLinkTarget" },
                   { "clipboard", zindex = 10 },
                   { "bufnr", zindex = 10 },
-                  { "eldentree_marks", zindex = 20, align = "right" },
+                  { "yggdrasil_marks", zindex = 20, align = "right" },
                   { "modified", zindex = 20, align = "right" },
                   { "diagnostics", zindex = 20, align = "right" },
                   { "git_status", zindex = 10, align = "right" },
@@ -99,7 +99,7 @@ return {
           },
         },
         default_component_configs = {
-          -- the markers and folders are filled from skin.tree by core/tree on every render, the open
+          -- the markers and folders are filled from skin.tree by yggdrasil/tree on every render, the open
           -- or closed folder says what an expander would
           indent = {
             indent_size = 2,
@@ -193,7 +193,7 @@ return {
         popups = {
           position = { col = "50%", row = "30%" },
           size = { width = 60, height = 15 },
-          border = { style = require("core.skin").border() },
+          border = { style = require("yggdrasil.skin").border() },
         },
       }
     end,

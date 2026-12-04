@@ -6,7 +6,7 @@ return {
     priority = 900,
     lazy = false,
     opts = {
-      -- the start screen is the inventory HUD (core/hud), this stays off so the two never fight
+      -- the start screen is the inventory HUD (yggdrasil/hud), this stays off so the two never fight
       dashboard = { enabled = false },
 
       -- long messages wrap inside the notification instead of running off its edge
@@ -21,7 +21,7 @@ return {
         margin = { top = 0, right = 1, bottom = 0 },
         padding = true,
         sort = { "level", "added" },
-        -- left blank so core/chrome dresses each level in the franchise's glyph, see skin.icons
+        -- left blank so yggdrasil/chrome dresses each level in the franchise's glyph, see skin.icons
         icons = {
           error = "",
           warn = "",
@@ -29,9 +29,9 @@ return {
           debug = "",
           trace = "",
         },
-        -- the game's messages: the franchise's word for the level and the hour, see core/chrome
+        -- the game's messages: the franchise's word for the level and the hour, see yggdrasil/chrome
         style = function(buf, notif, ctx)
-          require("core.chrome.notify").style(buf, notif, ctx)
+          require("yggdrasil.chrome.notify").style(buf, notif, ctx)
         end,
         top_down = true,
       },
@@ -43,14 +43,14 @@ return {
       indent = {
         enabled = true,
         indent = {
-          -- the skin's guide, see skin.glyphs, swapped live by core/skin/glyphs
-          char = require("core.skin").glyphs().indent,
+          -- the skin's guide, see skin.glyphs, swapped live by yggdrasil/skin/glyphs
+          char = require("yggdrasil.skin").glyphs().indent,
           hl = "SnacksIndent",
         },
         scope = {
           enabled = true,
-          char = require("core.skin").glyphs().scope,
-          hl = "EldenIndentScope",
+          char = require("yggdrasil.skin").glyphs().scope,
+          hl = "YggIndentScope",
           underline = false,
         },
         chunk = { enabled = false },
@@ -66,7 +66,7 @@ return {
       -- ── Smooth scroll ──────────────────────────────────────────────
       scroll = {
         enabled = true,
-        -- one step per 60 Hz frame, the same beat as core/motion, and a curve that leaves fast
+        -- one step per 60 Hz frame, the same beat as yggdrasil/motion, and a curve that leaves fast
         -- and settles: 12 ms steps meant ~15 full redraws per half page for no visible gain
         animate = { duration = { step = 16, total = 160 }, easing = "outCubic" },
         animate_repeat = { delay = 120, duration = { step = 5, total = 50 }, easing = "linear" },
@@ -105,22 +105,22 @@ return {
       input = { enabled = true },
       picker = {
         enabled = true,
-        prompt = require("core.skin").glyphs().prompt,
+        prompt = require("yggdrasil.skin").glyphs().prompt,
         -- files you open often and files in this repo rise to the top of every picker
         matcher = { frecency = true, cwd_bonus = true },
-        -- each franchise lays the picker out its own way and frames its titles, see core/chrome
+        -- each franchise lays the picker out its own way and frames its titles, see yggdrasil/chrome
         layouts = {
-          grace = require("core.chrome.picker").GRACE,
-          inventory = require("core.chrome.picker").INVENTORY,
-          vanity = require("core.chrome.picker").VANITY,
+          grace = require("yggdrasil.chrome.picker").GRACE,
+          inventory = require("yggdrasil.chrome.picker").INVENTORY,
+          vanity = require("yggdrasil.chrome.picker").VANITY,
         },
         layout = {
           cycle = true,
           preset = function()
-            return require("core.chrome.picker").preset()
+            return require("yggdrasil.chrome.picker").preset()
           end,
           config = function(layout)
-            return require("core.chrome.picker").frame(layout)
+            return require("yggdrasil.chrome.picker").frame(layout)
           end,
         },
       },
@@ -178,7 +178,7 @@ return {
       {
         "<leader>fr",
         function()
-          require("core.find").recent()
+          require("yggdrasil.find").recent()
         end,
         desc = "Recent files (<C-a> flips repo and everywhere)",
       },
@@ -276,7 +276,7 @@ return {
       {
         "<leader>gb",
         function()
-          require("core.find").branches()
+          require("yggdrasil.find").branches()
         end,
         desc = "Git branches (each with its session)",
       },
@@ -321,6 +321,7 @@ return {
       vim.api.nvim_create_autocmd("User", {
         pattern = "VeryLazy",
         callback = function()
+          -- selene: allow(global_usage)
           if not _G.Snacks then
             _G.Snacks = require("snacks")
           end

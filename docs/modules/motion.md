@@ -1,15 +1,18 @@
 # Motion
 
-`lua/core/motion/`: shared animation engine (tween, ambient loop, highlight fades) on one clock: a
+`lua/yggdrasil/motion/`: shared animation engine (tween, ambient loop, highlight fades) on one clock: a
 single timer wakes for whoever is due next, beats count from the same epoch so rhythms that share a
 period land on the same frame, and it stops when nothing is due. `<leader>um` or `:Motion` stills
 everything, the plugins that animate on their own included (`vim.g.snacks_animate` for snacks scroll
 and indent, `vim.g.minianimate_disable`, smear's `enabled`), ambient loops stop while unfocused (unless
 `motion.loop` gets `unfocused = true`, like the rest's veil, which begins while another app is in
-front) and a replaying macro jumps every tween to its last frame. Indent guides are snacks.indent, the region's
-rainbow in `EldenIndent1..6` and the scope in `EldenIndentScope` (catppuccin `custom_highlights`),
+front) and a replaying macro jumps every tween to its last frame. `DURATIONS` (`quick` 220 ms,
+`settle` 320 ms) are the shared lengths, and `vim.g.yggdrasil_motion_pace` (0.25 to 1, `paced` in its
+actions) quickens every tween at once. It never slows one down, since modules close their floats on
+their own timers. Indent guides are snacks.indent, the region's
+rainbow in `YggIndent1..6` and the scope in `YggIndentScope` (catppuccin `custom_highlights`),
 drawn only on visible lines: indent-blankline recomputed its scope on every cursor move and was the
-biggest cost of moving around. `core.utils.refresh_statusline()` folds every call in the same tick
+biggest cost of moving around. `yggdrasil.utils.refresh_statusline()` folds every call in the same tick
 into one repaint, so never call `lualine.refresh` directly. The code area stays calm: indent guides
 in one quiet tone with only the scope in the accent and no scope animation, rainbow only on
 brackets, treesitter context at most 2 lines following the topline on the panel color with a thin

@@ -10,7 +10,7 @@ return {
       {
         "<leader>pc",
         function()
-          require("core.commit").open()
+          require("yggdrasil.commit").open()
         end,
         desc = "Commit: draft with Claude",
       },

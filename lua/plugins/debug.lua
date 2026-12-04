@@ -1,4 +1,4 @@
--- Debugging: nvim-dap with dap-view, F keys like VS Code next to the F12 family in core/dive.
+-- Debugging: nvim-dap with dap-view, F keys like VS Code next to the F12 family in yggdrasil/dive.
 -- Terminals send shifted F keys as F13 and up, so each shifted key is bound under both names.
 
 local function dap()

@@ -3,17 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Eldentree, a Neovim config whose branches are worlds</title>
+<title>Yggdrasil, a Neovim config whose branches are worlds</title>
 <meta name="description" content="A Neovim config that wakes up in a different world every day: colors, words, sounds, the start screen, bosses and banners all change with it.">
 <style>
   :root {
     --base: #1e1e2e; --mantle: #181825; --crust: #11111b; --surface: #313244;
     --text: #cdd6f4; --muted: #a6adc8; --gold: #f9e2af; --peach: #fab387;
   }
+  /* the region of the day crossfades in over the default colors once palettes.json arrives */
+  body, a, h1, h2, .card, .try, figure img { transition: color .8s ease, background-color .8s ease, border-color .8s ease; }
   * { box-sizing: border-box; }
   html { scroll-behavior: smooth; }
   body {
-    margin: 0; background: radial-gradient(ellipse at top, #2a2433 0%, var(--crust) 60%) fixed;
+    margin: 0; background: radial-gradient(ellipse at top, color-mix(in srgb, var(--gold) 14%, var(--base)) 0%, var(--crust) 60%) fixed;
     color: var(--text); font: 17px/1.6 ui-sans-serif, -apple-system, "Segoe UI", sans-serif;
   }
   a { color: var(--gold); }
@@ -23,12 +25,15 @@
   .eyebrow { letter-spacing: .35em; text-transform: uppercase; color: var(--muted); font-size: 13px; }
   h1 {
     margin: 12px 0 8px; font: 600 clamp(48px, 9vw, 96px)/1 Georgia, "Times New Roman", serif;
-    letter-spacing: .12em; color: var(--gold); text-shadow: 0 0 32px rgba(249, 226, 175, .25);
+    letter-spacing: .12em; color: var(--gold); text-shadow: 0 0 32px color-mix(in srgb, var(--gold) 25%, transparent);
   }
   .rule { width: 220px; height: 1px; margin: 20px auto; background: linear-gradient(90deg, transparent, var(--gold), transparent); }
+  .today { min-height: 1.6em; margin-top: 14px; color: var(--muted); font-size: 14px; letter-spacing: .08em; opacity: 0; transition: opacity .8s ease; }
+  .today.shown { opacity: 1; }
+  .today b { color: var(--gold); font-weight: 500; }
   .lede { max-width: 680px; margin: 0 auto; color: var(--muted); font-size: 19px; }
   .try {
-    display: inline-block; margin-top: 32px; padding: 14px 20px; border: 1px solid #4a4433;
+    display: inline-block; margin-top: 32px; padding: 14px 20px; border: 1px solid color-mix(in srgb, var(--gold) 25%, var(--surface));
     border-radius: 10px; background: var(--mantle); color: var(--text); font-size: 14px; text-align: left;
     max-width: 100%; overflow-x: auto;
   }
@@ -57,9 +62,10 @@
 <body>
 <header class="wrap">
   <div class="eyebrow">A Neovim config</div>
-  <h1>ELDENTREE</h1>
+  <h1>YGGDRASIL</h1>
   <div class="rule"></div>
   <p class="lede">A tree whose branches are worlds. Every day it wakes up in a different one, and the colors, the words, the sounds, the start screen, the way you travel and the way you rest all change with it.</p>
+  <div class="today" aria-live="polite"></div>
   <pre class="try"><span>$ </span>curl -fsSL https://raw.githubusercontent.com/thecristopher/nvim-config/main/scripts/try.sh | bash</pre>
   <div class="links">
     <a href="https://github.com/thecristopher/nvim-config">GitHub</a>
@@ -88,6 +94,7 @@
     <h2>Fighting your code</h2>
     <p class="sub">Banners land on commits, PRs, test runs and felled bosses. When you die, the code crumbles into rain behind the banner.</p>
     <figure><img data-src="images/demo/banner.gif" alt="Banners over the editor"></figure>
+    <figure style="margin-top: 28px"><img data-src="images/demo/map.gif" alt="The map of the project, a room per folder"><figcaption>Every folder is a room, red while TODOs are left in it. <code>:Map</code></figcaption></figure>
   </section>
 
   <section>
@@ -114,17 +121,23 @@
   </section>
 
   <section>
+    <h2>Every switch in one place</h2>
+    <p class="sub">Flip any effect on the spot, or wear a profile that flips several: focus, pairing or demo.</p>
+    <figure><img data-src="images/demo/switches.gif" alt="The settings panel with the focus profile worn"></figure>
+  </section>
+
+  <section>
     <h2>Under the costume, a full daily editor</h2>
     <p class="sub">Native LSP, Snacks pickers, git and PRs without leaving nvim, CI and review threads in the buffer, tests and debugging, and Claude Code dressed to match. Runs on macOS, Linux and Windows, and inside Cursor and VS Code.</p>
     <div class="grid">
-      <div class="card"><h3>Your own world</h3><p><code>:Franchise new Silent Hill</code> copies the template, <code>:checkhealth eldentree</code> lists what it still needs.</p></div>
+      <div class="card"><h3>Your own world</h3><p><code>:Franchise new Silent Hill</code> copies the template, <code>:checkhealth yggdrasil</code> lists what it still needs.</p></div>
       <div class="card"><h3>Your own style</h3><p>Commit and PR drafts follow one style guide you can swap for yours.</p></div>
       <div class="card"><h3>Fast</h3><p>Only the statusline and tabs load before the first frame, everything else one plugin per tick.</p></div>
     </div>
   </section>
 </main>
 
-<footer class="wrap">Eldentree is a fan made Neovim config. Elden Ring and Resident Evil belong to their owners.</footer>
+<footer class="wrap">Yggdrasil is a fan made Neovim config. Elden Ring and Resident Evil belong to their owners.</footer>
 
 <script>
   // the GIFs live in the repo, outside the folder Pages serves, so they load from raw GitHub
@@ -133,6 +146,30 @@
     img.loading = "lazy";
     img.src = raw + img.dataset.src;
   });
+
+  // like the editor, the page wakes up in one region a day: palettes.json comes from
+  // scripts/pages.sh and the same day always lands on the same region
+  const slots = { base: "--base", mantle: "--mantle", crust: "--crust", surface0: "--surface",
+    text: "--text", subtext0: "--muted", yellow: "--gold", peach: "--peach" };
+  fetch("palettes.json")
+    .then((response) => response.json())
+    .then((regions) => {
+      if (!regions.length) return;
+      const day = Math.floor(Date.now() / 86400000);
+      const today = regions[day % regions.length];
+      for (const [slot, name] of Object.entries(slots)) {
+        document.documentElement.style.setProperty(name, today.colors[slot]);
+      }
+      const line = document.querySelector(".today");
+      const who = today.character ? ` with ${today.character}` : "";
+      line.innerHTML = "";
+      line.append("Today: ");
+      const where = document.createElement("b");
+      where.textContent = today.region;
+      line.append(where, `, ${today.franchise}${who}`);
+      line.classList.add("shown");
+    })
+    .catch(() => {});
 </script>
 </body>
 </html>

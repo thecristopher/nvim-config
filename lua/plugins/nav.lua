@@ -103,7 +103,7 @@ return {
       columns = { "icon" },
       skip_confirm_for_simple_edits = true,
       view_options = { show_hidden = true },
-      float = { padding = 4, border = require("core.skin").border() },
+      float = { padding = 4, border = require("yggdrasil.skin").border() },
     },
   },
 

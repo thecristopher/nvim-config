@@ -1,23 +1,26 @@
--- Eldentree: a Neovim config forged in the Lands Between
+-- Yggdrasil: a Neovim config forged in the Lands Between
 -- macOS, Linux and Windows | Neovim >= 0.11 | also runs inside Cursor and VS Code
 
--- the bytecode cache before the first require: lazy turns it on too, but only after core has loaded
+-- the bytecode cache before the first require: lazy turns it on too, but only after the config loaded
 vim.loader.enable()
 
 -- Leader keys must be set before lazy.nvim loads plugins
 vim.g.mapleader = " "
 vim.g.maplocalleader = "\\"
 
-require("core.options")
-require("core.keymaps")
-require("core.autocmds")
-require("core.whitespace").setup()
-require("core.spell").setup()
+-- Eldentree's files and switches move to Yggdrasil's names before anything reads them
+require("yggdrasil.migrate").run()
+
+require("yggdrasil.options")
+require("yggdrasil.keymaps")
+require("yggdrasil.autocmds")
+require("yggdrasil.whitespace").setup()
+require("yggdrasil.spell").setup()
 
 if vim.g.vscode then
-  require("core.vscode").setup()
+  require("yggdrasil.vscode").setup()
 else
-  require("eldentree").setup(vim.g.eldentree_modules)
+  require("yggdrasil").setup(vim.g.yggdrasil_modules)
 end
 
 -- ── Bootstrap lazy.nvim ──────────────────────────────────────────────────────
@@ -43,7 +46,7 @@ require("lazy").setup({
     version = false,
     -- inside Cursor or VS Code the editor draws the UI, so only editing plugins load
     cond = function(plugin)
-      return not vim.g.vscode or require("core.vscode").allowed(plugin)
+      return not vim.g.vscode or require("yggdrasil.vscode").allowed(plugin)
     end,
   },
   install = {

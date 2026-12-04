@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Builds fonts/EldentreeSigils.otf, the franchise sigils as real glyphs one cell wide.
+"""Builds fonts/YggdrasilSigils.otf, the franchise sigils as real glyphs one cell wide.
 
 The sigils live in the Supplementary Private Use Area B from U+10E000, which no Nerd Font uses, and
-core/sigils swaps them in for a skin's Nerd Font glyphs once Ghostty can draw them.
+yggdrasil/sigils swaps them in for a skin's Nerd Font glyphs once Ghostty can draw them.
 Needs fontTools: python3 -m pip install fonttools
 """
 
@@ -22,7 +22,7 @@ DESCENT = -200
 # the middle of a cell where an icon sits, between the baseline and the cap height
 CX, CY = 300, 330
 
-OUT = os.path.join(os.path.dirname(__file__), "..", "fonts", "EldentreeSigils.otf")
+OUT = os.path.join(os.path.dirname(__file__), "..", "fonts", "YggdrasilSigils.otf")
 
 
 def circle(cx, cy, r, clockwise=False, steps=64):
@@ -484,10 +484,10 @@ def build():
     builder.setupCharacterMap({FIRST + i: name for i, (name, _) in enumerate(SIGILS)})
     strings = {".notdef": charstring([])}
     strings.update({name: charstring(contours) for name, contours in SIGILS})
-    builder.setupCFF("EldentreeSigils-Regular", {"FullName": "Eldentree Sigils"}, strings, {})
+    builder.setupCFF("YggdrasilSigils-Regular", {"FullName": "Yggdrasil Sigils"}, strings, {})
     builder.setupHorizontalMetrics({name: (ADVANCE, 0) for name in names})
     builder.setupHorizontalHeader(ascent=ASCENT, descent=DESCENT)
-    builder.setupNameTable({"familyName": "Eldentree Sigils", "styleName": "Regular"})
+    builder.setupNameTable({"familyName": "Yggdrasil Sigils", "styleName": "Regular"})
     builder.setupOS2(sTypoAscender=ASCENT, sTypoDescender=DESCENT, usWinAscent=ASCENT, usWinDescent=-DESCENT)
     builder.setupPost(isFixedPitch=1)
     os.makedirs(os.path.dirname(OUT), exist_ok=True)

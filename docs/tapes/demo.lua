@@ -1,11 +1,11 @@
 -- Settings for recording the README demos with vhs: quiet, the same world on every take, and only
 -- the made up repos scripts/record.sh builds. Loaded with `nvim --cmd "luafile $DEMO_LUA"`.
-vim.g.eldentree_sound = false
-vim.g.eldentree_franchise = vim.env.DEMO_FRANCHISE or "elden_ring"
-vim.g.eldentree_region = vim.env.DEMO_REGION
-vim.g.eldentree_title = vim.env.DEMO_TITLE == "1"
-vim.g.eldentree_music = vim.env.DEMO_MUSIC == "1"
-vim.g.eldentree_repo_roots = { vim.env.DEMO_ROOTS }
+vim.g.yggdrasil_sound = false
+vim.g.yggdrasil_franchise = vim.env.DEMO_FRANCHISE or "elden_ring"
+vim.g.yggdrasil_region = vim.env.DEMO_REGION
+vim.g.yggdrasil_title = vim.env.DEMO_TITLE == "1"
+vim.g.yggdrasil_music = vim.env.DEMO_MUSIC == "1"
+vim.g.yggdrasil_repo_roots = { vim.env.DEMO_ROOTS }
 
 -- DEMO_SEED=1 fills the take's fresh state with a made up year: the chronicle, the bestiary, most
 -- feats and a song, so the feats tape unlocks the last two on screen and the year card has a year
@@ -27,15 +27,15 @@ if vim.env.DEMO_SEED == "1" then
       rank = ranks[day % 7 + 1],
     }
   end
-  write("eldentree_chronicle.json", chronicle)
-  write("eldentree_bestiary.json", {
+  write("yggdrasil_chronicle.json", chronicle)
+  write("yggdrasil_bestiary.json", {
     [vim.env.DEMO_REPO or "/haligtree"] = {
       ["Lua undefined-global"] = { kills = 412, last = "2026-06-10" },
       ["Lua unused-local"] = { kills = 230, last = "2026-06-11" },
       ["ts 2322"] = { kills = 388, last = "2026-06-12" },
     },
   })
-  write("eldentree_feats.json", {
+  write("yggdrasil_feats.json", {
     first_blood = "2026-02-14",
     hundred_foes = "2026-02-20",
     thousand_foes = "2026-05-30",
@@ -44,7 +44,7 @@ if vim.env.DEMO_SEED == "1" then
     week_streak = "2026-02-21",
     marathon = "2026-03-08",
   })
-  write("eldentree_music.json", {
+  write("yggdrasil_music.json", {
     ["2026"] = { ["the cure|lovesong"] = { title = "Lovesong", artist = "The Cure", plays = 64 } },
   })
 end

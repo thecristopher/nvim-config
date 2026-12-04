@@ -679,7 +679,7 @@ def compose_typewriter(carriage, key, target):
 # ── voices ───────────────────────────────────────────────────────────────────────
 # The lines a region's character says out loud live in sounds/<franchise>/voices/<region>/, one
 # file per take, named <moment>-<fingerprint> from the take's words (clip_name in
-# lua/core/voice/studio/actions), so a clip only ever plays under the words it says. They play on
+# lua/yggdrasil/voice/studio/actions), so a clip only ever plays under the words it says. They play on
 # their own channel over the moments, so they sit a little louder than the moments do.
 
 VOICE_LOUDNESS = -21
@@ -709,7 +709,7 @@ def import_voice(source, franchise, region, stem, scratch):
 # The sounds heard hundreds of times a day get a few siblings, each a hair higher or lower and a
 # touch quicker or slower, so they never repeat exactly. Pitch moves by playing at another rate,
 # then the tempo is set back to where it was plus the timing nudge. Variants are files named
-# <event>_2.wav and on, which core/sound already picks among.
+# <event>_2.wav and on, which yggdrasil/sound already picks among.
 
 VARIANTS = {
     "hud_move": [(0.97, 1.0), (1.03, 0.98), (1.06, 1.02)],

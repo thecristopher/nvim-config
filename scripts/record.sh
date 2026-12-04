@@ -32,6 +32,16 @@ make_repo stormveil "find a better gate than the front one"
 make_repo spencer-mansion "file the crest keys by room"
 make_repo leyndell "polish the golden tree"
 
+# the map tape walks the haligtree's rooms, so it gets a few more of them, some still with TODOs
+haligtree="$sandbox/repos/haligtree"
+mkdir -p "$haligtree/tests" "$haligtree/docs" "$haligtree/scripts" "$haligtree/lua/rot"
+printf -- '-- TODO: a spec for the love note\nreturn {}\n' >"$haligtree/tests/love_note_spec.lua"
+printf '# The haligtree\n\nEvery branch Miquella planted.\n' >"$haligtree/docs/branches.md"
+printf '#!/usr/bin/env bash\n# TODO: water the tree every morning\n' >"$haligtree/scripts/water.sh"
+printf -- '-- the scarlet bloom, cleared\nreturn {}\n' >"$haligtree/lua/rot/bloom.lua"
+git -C "$haligtree" add .
+git -C "$haligtree" -c user.name="Malenia" -c user.email="malenia@haligtree.co" commit -q -m "Grow the rooms"
+
 # back-to-basics gets its own made up world too: a drawn path, a forged exercise and the coach's
 # briefing, with a fake Claude, so no real progress shows up and nothing calls Claude
 btb_dir="${BTB_DIR:-$HOME/Documents/GitHub/back-to-basics}"
@@ -53,5 +63,10 @@ for tape in "$@"; do
   # a fresh state per take, so the title screen and first visits happen every time
   export XDG_STATE_HOME="$sandbox/state/$tape"
   echo "Recording $tape"
-  vhs "docs/tapes/$tape.tape"
+  # vhs draws in its own browser terminal, so the one this script runs in must not leak through:
+  # nvim would dress the real Ghostty or iTerm and trade glyphs for sigils vhs has no font for
+  env -u TERM_PROGRAM -u TERM_PROGRAM_VERSION -u LC_TERMINAL -u LC_TERMINAL_VERSION \
+    -u GHOSTTY_RESOURCES_DIR -u GHOSTTY_BIN_DIR -u GHOSTTY_SHELL_FEATURES -u GHOSTTY_SURFACE_ID \
+    -u ITERM_SESSION_ID -u ITERM_PROFILE -u KITTY_WINDOW_ID -u KITTY_PID -u TERMINFO \
+    vhs "docs/tapes/$tape.tape"
 done

@@ -1,0 +1,85 @@
+local actions = require("yggdrasil.pr.actions")
+
+describe("parse_draft", function()
+  it("splits Claude's TITLE and === answer for Malenia's PR", function()
+    local title, body = actions.parse_draft(
+      "TITLE: [feature/haligtree] Add the love letter\n===\nA note for Miquella.\n\n## What changed\n- Wrote it"
+    )
+    assert.equal("[feature/haligtree] Add the love letter", title)
+    assert.equal("A note for Miquella.\n\n## What changed\n- Wrote it", body)
+  end)
+
+  it("falls back to the first line when the format slipped", function()
+    local title, body = actions.parse_draft("Plan Claire's date\nDinner at eight")
+    assert.equal("Plan Claire's date", title)
+    assert.equal("Dinner at eight", body)
+  end)
+end)
+
+describe("read_draft", function()
+  it("reads the title and the body after the blank line", function()
+    local title, body = actions.read_draft({ " Share Inde's playlist ", "", "Every song", "" })
+    assert.equal("Share Inde's playlist", title)
+    assert.equal("Every song", body)
+  end)
+end)
+
+describe("push_plan", function()
+  it("pushes a new branch with its upstream first", function()
+    local cmd, question = actions.push_plan("feature/date-night", false, 0)
+    assert.same({ "git", "push", "-u", "origin", "feature/date-night" }, cmd)
+    assert.is_truthy(assert(question):find("no upstream", 1, true))
+  end)
+
+  it("asks nothing when every commit is already on GitHub", function()
+    assert.is_nil(actions.push_plan("feature/date-night", true, 0))
+  end)
+
+  it("pushes the commits Claire has not pushed yet", function()
+    local cmd, question = actions.push_plan("feature/date-night", true, 3)
+    assert.same({ "git", "push" }, cmd)
+    assert.is_truthy(assert(question):find("3 unpushed", 1, true))
+  end)
+end)
+
+describe("gh_command", function()
+  it("creates a PR from the branch into its base", function()
+    local cmd = actions.gh_command({ base = "main", branch = "feature/rings" }, "Rings", "/tmp/b")
+    assert.same({
+      "gh",
+      "pr",
+      "create",
+      "--title",
+      "Rings",
+      "--body-file",
+      "/tmp/b",
+      "--base",
+      "main",
+      "--head",
+      "feature/rings",
+    }, cmd)
+  end)
+
+  it("edits the PR Malenia already opened", function()
+    local cmd = actions.gh_command(
+      { base = "main", branch = "feature/rings", pr = { number = 42 } },
+      "Rings",
+      "/tmp/b"
+    )
+    assert.same({ "gh", "pr", "edit", "42", "--title", "Rings", "--body-file", "/tmp/b" }, cmd)
+  end)
+end)
+
+describe("prompt", function()
+  it("asks for the branch in brackets in the title", function()
+    local prompt = actions.prompt({
+      branch = "feature/rings",
+      base = "main",
+      style = {},
+      vibe = "",
+      log = "",
+      diff = "",
+    })
+    assert.is_truthy(prompt:find("TITLE: [feature/rings]", 1, true))
+  end)
+end)

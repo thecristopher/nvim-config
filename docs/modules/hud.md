@@ -1,8 +1,14 @@
 # HUD
 
-`lua/core/hud/`: the start screen, an inventory HUD drawn in its own buffer (`eldentree_hud`),
-opened on an empty start, with `:Hud` or `<leader>jh`. `skin.dashboard` picks the view in
-`core/hud/views/`: `roundtable` (Elden Ring: the open tab on a pill, the Inventory as filled
+`lua/yggdrasil/hud/`: the start screen, an inventory HUD drawn in its own buffer (`yggdrasil_hud`),
+opened on an empty start, with `:Hud` or `<leader>jh`. `init.lua` holds the state, the keys and the
+lifecycle, and hands the rest to its siblings: `world.lua` (the style, view, palette and HUD words),
+`model.lua` (everything a view draws, `build`), `life.lua` (the highlights, transitions and ambient
+loop), `floats.lua` (details, the file reader, the toast) and `window.lua` (the window it wears).
+The pure logic is split the same way: `actions/text.lua` (fitting text, chunks), `actions/looks.lua`
+(highlight looks, the cascade) and `actions/case.lua` (the attaché case), all reachable through
+`yggdrasil.hud.actions`. `skin.dashboard` picks the view in
+`yggdrasil/hud/views/`: `roundtable` (Elden Ring: the open tab on a pill, the Inventory as filled
 cards with ghost cards in the free slots, the Sites of Grace beside it, the description on a panel
 under them), `inventory` (Resident Evil: STATUS and DATA as filled panels in thin round frames,
 plate tabs with round ends ITEM KEYS BOX FILE MAP EXIT, the COMMAND menu EQUIP CHECK COMBN, the
@@ -17,57 +23,57 @@ heart (`HEART` in the view, `heart_lit` in the hub's actions), and a lore's `hud
 roundtable and wardrobe tabs (Elizabeth's Vanity, Props, Roles). Views are pure (model in, lines and
 marks out) and size themselves from the window in their `plan`: the portrait gets the room first and
 should always show: every shape is tried (beside a body of two columns or more, beside a single
-column, above the body with the name under it) and `biggest_portrait` in `core/hud/actions` keeps
+column, above the body with the name under it) and `biggest_portrait` in `yggdrasil/hud/actions` keeps
 the one where it stands tallest, the quest or changed file rows give way before it does, then the
 grid, and in roundtable the quest's changes also give their rows up before the inventory drops under
 `GRID_ROWS.comfort` (two rows). In inventory both columns share their edges: the plates start on
 STATUS's top edge and DATA ends on its bottom edge, the room left over goes between the grid and
 DATA. The whole stage is centered, chunks carry a `spot` so the cursor and the portrait land exactly
 where the layout put them. The quest's last file is the newest recent file inside the project
-(`last_in`), not the newest anywhere. `core/hud/actions/surface.lua` is the modern surface the views stand on: rules fading into the
-background a shade at a time (`fade_rule`, `EldenHudFade1` to `EldenHudFade6`), pills with round
+(`last_in`), not the newest anywhere. `yggdrasil/hud/actions/surface.lua` is the modern surface the views stand on: rules fading into the
+background a shade at a time (`fade_rule`, `YggHudFade1` to `YggHudFade6`), pills with round
 ends (`pill`), the half cell edges of a filled card (`edge`), section labels led by an accent bar
 (`label`) and rows painted onto a surface (`fill`), its looks built from `overlay0` since some
 regions keep `surface0` as dark as the base. A chunk's background goes on at `BG_PRIORITY`, and the
 hub keeps its weather out of every row holding one, the same way it stays out of framed rows.
-`core/hud/actions/ambient.lua` is each world's own life over that surface, drawn by changing a few
-highlight groups per frame (never the buffer) in a `core/motion` loop that waits for the entrance
+`yggdrasil/hud/actions/ambient.lua` is each world's own life over that surface, drawn by changing a few
+highlight groups per frame (never the buffer) in a `yggdrasil/motion` loop that waits for the entrance
 to settle (`SETTLE_MS`) and only sets a group again when its look changed: the light of grace
 flowing out from the Roundtable's title along every fading rule (`grace_boost`, `grace_looks`),
 the Resident Evil CRT (a refresh bar rolling down the screen, `roll_row`, scanlines under every
 other row, `scanline`, only on a solid body since on a see through one they would be opaque
-stripes, and the banner's name under a lamp that fails now and then, `lamp_dark`, `EldenHudLamp`)
+stripes, and the banner's name under a lamp that fails now and then, `lamp_dark`, `YggHudLamp`)
 and the marquee's bulbs chasing round the dressing room's sign in three phases (`bulb_group`,
 `bulb_phase`, `bulb_looks`).
-`core/hud/views/parts.lua` holds the pieces the views share
+`yggdrasil/hud/views/parts.lua` holds the pieces the views share
 (the champion's plaque, the quest block with branch and changes, the changed files).
-`core/hud/items.lua` fills the tabs from real data, and anything that needs a process (branches with
+`yggdrasil/hud/items.lua` fills the tabs from real data, and anything that needs a process (branches with
 their ahead counts in one `for-each-ref`, stashes, the map survey) goes through
-`core/hud/background.lua`, a cache fetched again in the background every 10 s that rebuilds the tabs
+`yggdrasil/hud/background.lua`, a cache fetched again in the background every 10 s that rebuilds the tabs
 when something new lands, so building them never waits on git. Snacks' image detection runs in the
 background too, and nothing may touch snacks' image code until the terminal answers: snacks would
 settle its environment without the answer (Ghostty is only known from it) and keep it all session.
-Meanwhile `supports_images` in `core/terminal` says no, `awaiting_images` says whether pixels are
-coming, and portraits asked for in that moment wait and draw on `User EldentreeImagesKnown` (hub
-keys in `core/hud/keys.lua`, recent files, branches and stashes, ground messages, regions, projects
+Meanwhile `supports_images` in `yggdrasil/terminal` says no, `awaiting_images` says whether pixels are
+coming, and portraits asked for in that moment wait and draw on `User YggdrasilImagesKnown` (hub
+keys in `yggdrasil/hud/keys.lua`, recent files, branches and stashes, ground messages, regions, projects
 with changed file counts, map rooms), every item has `use`, `check` and maybe `combine`. hjkl move,
 Tab switches tabs, Enter uses (or opens COMMAND in RE), K checks, C combines, `?` opens the palette,
 the hub keys and digits still work directly. Reopening lands on the tab and slot you left
-(`resume_place`), unless the franchise changed. `core/hud/portrait.lua` draws the champion with
+(`resume_place`), unless the franchise changed. `yggdrasil/hud/portrait.lua` draws the champion with
 chafa or real pixels, first throwing away snacks' converted copies older than the image
 (`stale_copies`), since snacks keys its cache by path alone and a recropped portrait would keep its
 old pixels, and converting and sending it again when its mtime changed during the session
 (`reload_if_changed`), since snacks also keeps every image it loaded in memory. The HUD's looks come
-from `hud_groups` in `core/hud/actions`, and its transitions start from a lit or sunk copy and fade
-to rest on core/motion's clock: the selection glows and settles on every move (`selection_flash`), a
+from `hud_groups` in `yggdrasil/hud/actions`, and its transitions start from a lit or sunk copy and fade
+to rest on yggdrasil/motion's clock: the selection glows and settles on every move (`selection_flash`), a
 new tab flashes its plate or rule, and the whole HUD rises out of the background when it opens
 (`sunk`), unveiling itself row by row from the top (`cascade`, `CASCADE_MS`) with the portrait
 waiting for the front to reach it. The key hints color each key apart from its label (`hint_chunks`). The selected item's
-description types itself in (`typing_ms`, `reveal` in core/hud/actions, views cut it with
-`model.typed`). The trophies tab (`items.trophies`, counting in `core/hud/actions/trophies.lua`,
+description types itself in (`typing_ms`, `reveal` in yggdrasil/hud/actions, views cut it with
+`model.typed`). The trophies tab (`items.trophies`, counting in `yggdrasil/hud/actions/trophies.lua`,
 words in `lore.trophies`) sits inside Resident Evil's FILE tab. While music plays, `parts.player`
-takes the stats row (the gap above the message in inventory), reading `core.music.now_playing()` and
-redrawing on `User EldentreeMusicChanged`. The snacks dashboard is off Each lore has a `hud.lua`
+takes the stats row (the gap above the message in inventory), reading `yggdrasil.music.now_playing()` and
+redrawing on `User YggdrasilMusicChanged`. The snacks dashboard is off Each lore has a `hud.lua`
 (`lore.hud`): `keys` (name, slot, desc and flavor per hub key), `tabs`, `tab_icons`, `kinds`
 (category and flavor per item kind), `trophy_icons`, `stats` (the Roundtable's attributes, RE's
 conditions and ribbons, the call sheet's labels), `used` (the Roundtable's use toast), a lore's
@@ -76,7 +82,7 @@ Roundtable: runes held in the corner, an item screen band (name, category, effec
 selected card's edges (`state.glint`, `glint_run`), the attributes under the plaque when
 every pair fits or in the footer otherwise, and an "Obtained" toast on use. Resident Evil: the grid
 is an attaché case of thin walls with round outer corners (`pack`, `case_move`, `case_scroll`,
-`joint` with `thin` in `core/hud/actions`, items carry `size`), items on filled tiles and empty
+`joint` with `thin` in `yggdrasil/hud/actions`, items carry `size`), items on filled tiles and empty
 cells faint, with the condition (FINE, CAUTION, DANGER) under the survivor, the typewriter caret and ink
 ribbons on the banner, and Check opening a paged file reader (`pages`). Elizabeth: the call sheet
 reads SCENE, CAST, LOCATION and CALL, and a spotlight spills onto the rows beside the selection. HUD

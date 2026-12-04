@@ -1,20 +1,20 @@
 # Voice
 
-`lua/core/voice/`: the region's character speaks in the dialogue box, titled with their name, when
+`lua/yggdrasil/voice/`: the region's character speaks in the dialogue box, titled with their name, when
 `:Trial` passes or fails, CI finishes, a push lands or an unstaged boss falls
-(`require("core.voice").say(moment, vars)`). Lines live per region and moment in the lore's
+(`require("yggdrasil.voice").say(moment, vars)`). Lines live per region and moment in the lore's
 `voices.lua` (`{branch}`, `{boss}` holes), written from the voice sheets in `docs/voices/`.
 `MOMENTS` in its actions is the list `:checkhealth` asks every region for, and `:Franchise new`
-copies `template/voices.lua` too. A region without lines stays quiet, `vim.g.eldentree_voice =
+copies `template/voices.lua` too. A region without lines stays quiet, `vim.g.yggdrasil_voice =
 false` silences all. `MOMENTS` also has `committed` ({branch}), `pr_opened` ({number}),
 `region_arrived` (a region picked with an announce), `morning`, `conflicts_cleared` and `woke`
-(waking from rest). `M.setup()` greets on the first nvim of the day (`eldentree_morning` in state).
+(waking from rest). `M.setup()` greets on the first nvim of the day (`yggdrasil_morning` in state).
 A region's `spoken` in `voices.lua` maps moments to clips in `sounds/<franchise>/voices/<region>/`
 (file name without extension to the words it says, brought in with `scripts/sounds.py --voice`), and
-`say` plays one out loud on the voice channel of `core/sound` (`speak`, over the moments and the
+`say` plays one out loud on the voice channel of `yggdrasil/sound` (`speak`, over the moments and the
 HUD) with its words in the dialogue box, falling back to the written line when sound is off, nvim
 is unfocused or another nvim was used after it (only one speaks, see [sound](sound.md)). A spoken line stays up until its voice is over, a cached clip or a
-Fish Audio take still on its way alike (`on_done` through `core/sound`'s `speak`), then lingers
+Fish Audio take still on its way alike (`on_done` through `yggdrasil/sound`'s `speak`), then lingers
 `LINGER_MS` and never leaves before `SHOWN_MIN_MS` (`linger` in its actions), with `SHOWN_MAX_MS`
 as a cap for a voice that never says it ended. `SPOKEN` lists the moments only heard out loud (btb's lesson, solves in a row and a
 failed submit from `solve_moment`, hint, boss appearing, rest, expedition, the first travel to a
@@ -33,21 +33,21 @@ ended releases it after `SHOWN_MAX_MS`. A take still on its way from Fish Audio 
 longer holds the voice stays cached and quiet on arrival, so it never talks over another voice and
 leaves its words on screen over the wrong audio.
 
-Nobody talks over the title screen's music: while it plays (`music_playing()` in `core/title`),
+Nobody talks over the title screen's music: while it plays (`music_playing()` in `yggdrasil/title`),
 every moment is held in the order it came (`hold` in its actions, once per moment), and they speak
-`AFTER_TITLE_MS` after it ends (`User EldentreeTitleMusicOver`), so the morning greeting, the
+`AFTER_TITLE_MS` after it ends (`User YggdrasilTitleMusicOver`), so the morning greeting, the
 title's own line and `region_arrived` after a switch all wait for the franchise to be announced.
 They speak one at a time: each one waits for the voice before it to end.
 `MUSIC_MAX_MS` in the title's actions caps the wait for a player that never says the music ended.
 
 Every moment fills `{weekday}`, `{daypart}` and `{repo}` (`context` in its actions) under its own
-holes. The lines said lately per moment live in `eldentree_voice_recent.json` in state
-(`core/voice/recent.lua`, `RECENT_SIZE`), so a line comes back only after the others had their
+holes. The lines said lately per moment live in `yggdrasil_voice_recent.json` in state
+(`yggdrasil/voice/recent.lua`, `RECENT_SIZE`), so a line comes back only after the others had their
 turn, across restarts too. The written fallback of a moment in `MOMENTS` also reads every take of
 the role's script and fresh ones as words (`written` in the studio's actions), so a new line can be
 read when it cannot be heard. `:Voice last` shows what was said last and how.
 
-The dialogue box (`core/voice/dialogue.lua`) is one float centered at the bottom, right above the
+The dialogue box (`yggdrasil/voice/dialogue.lua`) is one float centered at the bottom, right above the
 statusline, with the character's name on the skin's frame. Notifications keep the top right, so
 what a character says and what the editor reports never share a stack. A new line replaces the one
 on screen (`speak`), except a written line arriving while a voice speaks, which waits for it to
@@ -59,7 +59,7 @@ studio (Triss borrows Shadowheart's voice, Elden Ring's Malenia and Resident Evi
 
 ## Studio
 
-`lua/core/voice/studio/`: a role cast with a Fish Audio voice speaks its takes out loud. The takes
+`lua/yggdrasil/voice/studio/`: a role cast with a Fish Audio voice speaks its takes out loud. The takes
 live in each lore's `script.lua`, two per moment written with Drama 3 direction (`[how it is said]`
 before the words, `<emphasis>`, `<whisper>`, `<soft>`, `<slow>`, `[break]`), and `voice` is the Fish
 Audio voice id the role is cast with. A role without `voice` stays written, and `say` falls back to
@@ -103,14 +103,14 @@ role has one with it.
 - `:Voice ban` bans the take said last: it leaves the role and the library, its audio goes, and the
   writer is told to write nothing like it. Bans live in `banned.json` beside `lines.json`, travel
   with an export, survive `:Voice prune all` and stop an import from bringing the take back.
-- Money: Drama 3 while the day's spend stays under `vim.g.eldentree_studio_daily` (0.50) and the
-  balance above `vim.g.eldentree_studio_floor` (0.50), the free model (`s2.1-pro-free`) after that
-  or when Fish Audio answers 402. The ledger lives in `eldentree_studio.json` in state, and the
+- Money: Drama 3 while the day's spend stays under `vim.g.yggdrasil_studio_daily` (0.50) and the
+  balance above `vim.g.yggdrasil_studio_floor` (0.50), the free model (`s2.1-pro-free`) after that
+  or when Fish Audio answers 402. The ledger lives in `yggdrasil_studio.json` in state, and the
   prepaid balance is the hard cap.
-- Audio and fresh takes live in `stdpath("data")/eldentree/voices`, out of the repo:
+- Audio and fresh takes live in `stdpath("data")/yggdrasil/voices`, out of the repo:
   `<voice id>/<model>-<hash>-<length>.mp3` at 64 kbps, and `lines.json` for the fresh takes.
 - The key comes from `FISH_API_KEY` or `~/.config/fish-audio/key`
-  (`vim.g.eldentree_fish_key_file`).
+  (`vim.g.yggdrasil_fish_key_file`).
 - `:Voice status` shows the mode, the money and how much of the role is voiced. `:Voice local`
   never calls Fish Audio again and plays only what is cached, `:Voice live` brings it back.
   `:Voice write` asks Claude for fresh takes now. `:Voice prune` deletes free takes that have a paid
@@ -119,4 +119,4 @@ role has one with it.
   takes into a `.tar.gz` (the desktop by default), `:Voice import <file>` adds one without
   overwriting what is cached. That is how the voices reach another machine, Windows included
   (`tar` and `curl` ship with Windows 10 and later, the cache lands in its own
-  `stdpath("data")`). `vim.g.eldentree_studio = false` turns the studio off.
+  `stdpath("data")`). `vim.g.yggdrasil_studio = false` turns the studio off.

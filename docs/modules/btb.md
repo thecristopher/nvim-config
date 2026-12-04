@@ -1,8 +1,8 @@
 # Back to basics
 
-`lua/core/btb/` and `lua/plugins/btb.lua`: back-to-basics (the clone in
-`~/Documents/GitHub/back-to-basics`, or `vim.g.eldentree_btb_dir`). The coach of the day is the
-`character` of the day's region (`coach_of` in `core/btb/actions`): Claire, Malenia and Ada
+`lua/yggdrasil/btb/` and `lua/plugins/btb.lua`: back-to-basics (the clone in
+`~/Documents/GitHub/back-to-basics`, or `vim.g.yggdrasil_btb_dir`). The coach of the day is the
+`character` of the day's region (`coach_of` in `yggdrasil/btb/actions`): Claire, Malenia and Ada
 (`PARTNERS`) by their own btb persona, anyone else handed to btb as `{ id, character, franchise }`
 so it summons them once, without romance, and the stage draws the region's portrait for them. A lore
 whose `coach` names `played_by` and a `bond` (Elizabeth's) makes the coach that person in the role
@@ -13,7 +13,7 @@ the bond when the character's name could mislead (Triss is the learner's own Tar
 Witcher's sorceress). The coach's quick reactions and the comment on a pass go to the voice's
 dialogue box through btb's `speak` hook (`M.speak`), never in a notification, and a written line
 there waits for a voice still speaking. `coach.training` and `coach.lessons`
-naming the hub key and the HUD tab. The stage draws the coach with `core/hud/portrait.lua` in its
+naming the hub key and the HUD tab. The stage draws the coach with `yggdrasil/hud/portrait.lua` in its
 own `btb` slot, coach moments reuse the HUD sounds (quiet while the coach talks, so a clip never
 crosses her voice), and every `User BtbResult` fires `felled` on a
 clean solve or `great` on a level up and pays the XP in runes (a redo pays nothing) without the

@@ -147,7 +147,7 @@ return {
         require("nvim-treesitter").install(parsers)
       end
       vim.api.nvim_create_autocmd("FileType", {
-        group = vim.api.nvim_create_augroup("eldentree_treesitter", { clear = true }),
+        group = vim.api.nvim_create_augroup("yggdrasil_treesitter", { clear = true }),
         callback = start_treesitter,
       })
       setup_selection()
