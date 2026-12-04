@@ -1,16 +1,16 @@
 # Terminal
 
-`lua/core/terminal/`: OSC 11 paints the terminal background with the region base, iTerm switches to
-the skin's profile when `vim.g.eldentree_iterm_profiles = true` (profiles in
-`terminal/iterm/Eldentree.json`), Kitty takes `kitty_opacity` with `vim.g.eldentree_kitty_remote =
-true`, Ghostty reloads `~/.config/ghostty/eldentree` written from the skin's `ghostty` table (macOS
-AppleScript, `vim.g.eldentree_ghostty_config = true`), only when the file changes. Each nvim leaves
-its pid in `eldentree_ghostty/` in state and only the last one to leave empties the file. After a
-reload `User EldentreeTerminalSettled` fires and the HUD portraits draw again, sending the image
+`lua/yggdrasil/terminal/`: OSC 11 paints the terminal background with the region base, iTerm switches to
+the skin's profile when `vim.g.yggdrasil_iterm_profiles = true` (profiles in
+`terminal/iterm/Yggdrasil.json`), Kitty takes `kitty_opacity` with `vim.g.yggdrasil_kitty_remote =
+true`, Ghostty reloads `~/.config/ghostty/yggdrasil` written from the skin's `ghostty` table (macOS
+AppleScript, `vim.g.yggdrasil_ghostty_config = true`), only when the file changes. Each nvim leaves
+its pid in `yggdrasil_ghostty/` in state and only the last one to leave empties the file. After a
+reload `User YggdrasilTerminalSettled` fires and the HUD portraits draw again, sending the image
 anew. A reload drops the images of every tab, so the nvim that reloads leaves its pid in
-`eldentree_ghostty_settled` in state and every other nvim dressing Ghostty polls it and fires the
+`yggdrasil_ghostty_settled` in state and every other nvim dressing Ghostty polls it and fires the
 event too. `:Opacity [90|skin]` or `<leader>uo` overrides the skin's opacity in Kitty and Ghostty,
-saved in `eldentree_opacity` in state. The Ghostty file is written atomically (a temp file and a
+saved in `yggdrasil_opacity` in state. The Ghostty file is written atomically (a temp file and a
 rename), a suspend only resets OSC 11, and quitting waits at most 500 ms for the reload.
 
 Ghostty also wears the skin's `shaders`: GLSL files under `shaders/<franchise>/` (any franchise's
@@ -21,11 +21,11 @@ look blurry, so only the cursor trail stays, drawn from Ghostty's cursor uniform
 sight, floating hearts) in the cursor's own color so it follows the mode and the region. A trail only
 plays on jumps of at least 1.5 cell heights. While the shader draws the trail smear-cursor steps
 aside (`draws_cursor_trail`). The shaders follow motion's switch, so `<leader>um` and an expedition
-take them off, and `vim.g.eldentree_shaders = false` turns them off for good. Turning them on or off
+take them off, and `vim.g.yggdrasil_shaders = false` turns them off for good. Turning them on or off
 is a Ghostty reload, which drops the images of every tab like any other reload.
 
 Every character wears its own trail, scene, font and Neovide particles through `terminal` in its
-region's skin (`core/skin` merges it over the franchise's, the `ghostty` table and the rest stay):
+region's skin (`yggdrasil/skin` merges it over the franchise's, the `ghostty` table and the rest stay):
 Malenia's scarlet rot petals falling, Ranni's glintstone stars, Maliketh's black flame, Claire's
 sparks off the asphalt, Leon's laser sight, Ada's grappling hook, Wanda's chaos braiding the path,
 Shadowheart's dark moon opening where the cursor lands, Psylocke's katana cut with the psychic
@@ -41,17 +41,17 @@ in the terminals of `NATIVE_PROGRESS` and `DESKTOP_NOTIFICATIONS`. `focused()` t
 terminal is in front. Quitting clears the bar.
 
 Ghostty also hangs the backdrop behind the cells (`with_backdrop`, `background-image` with
-`cover`): `core/backdrop` paints the scene the skin's `terminal.backdrop` names (the franchise's own
+`cover`): `yggdrasil/backdrop` paints the scene the skin's `terminal.backdrop` names (the franchise's own
 when it names none) as an SVG with the region's palette (`backdrop/actions` `SCENES`: the Elden
 Ring's broken arcs in a faint golden haze, rain and a red emergency light, velvet curtains, and one
 per character, like the rot in bloom, Ranni's moon, the station's beams of light, Shar's dark moon,
 the Danger Room's grid or Limbo's stepping disc),
 every bright piece kept at the edges so the middle where the code sits stays plain, and renders it once
-with `rsvg-convert` into `eldentree_backdrop/` in state, named after the franchise, the region and
+with `rsvg-convert` into `yggdrasil_backdrop/` in state, named after the franchise, the region and
 the SVG's hash. The first time it renders in the background and dresses Ghostty when it lands. While
 a backdrop shows the body clears its background like a see through opacity does
 (`follow_backdrop`), and loses it when the backdrop goes. A region preview (`themes.previewing`)
-never reloads Ghostty, only the region that stays does. `vim.g.eldentree_backdrop = false` turns it
+never reloads Ghostty, only the region that stays does. `vim.g.yggdrasil_backdrop = false` turns it
 off.
 
 Each skin can name its `fonts` (`family`, `italic`, `features`): Monaspace patched with Nerd Fonts

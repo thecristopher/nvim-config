@@ -1,6 +1,6 @@
 # Progress
 
-`lua/core/progress/`: the one way to report a wait. `require("core.progress").start({ id, title,
+`lua/yggdrasil/progress/`: the one way to report a wait. `require("yggdrasil.progress").start({ id, title,
 message })` keeps a notification on screen with a bar in the skin's `music.bar` style and the
 elapsed time, redrawn until `task:done(message)` or `task:fail(message)`, and `task:update(message,
 fraction)` changes the text or fills the bar. Anything slow (Claude, git over the network, gh, test
@@ -8,7 +8,7 @@ runs, back-to-basics) uses it and runs async, so the bar never freezes and no st
 halfway.
 
 The terminal shows the same waits on its own bar where it can (Ghostty, OSC 9;4 through
-`core.terminal.progress`): the average of every running wait when all of them know their end, a
+`yggdrasil.terminal.progress`): the average of every running wait when all of them know their end, a
 pulse when any does not (`native_bar`), full for `LINGER_DONE_MS` or red for `LINGER_FAIL_MS` when the
 last one ends, then clear. A wait of `DESKTOP_AFTER_MS` or more that ends while the terminal is not in
 front posts a desktop notification (OSC 777, `worth_desktop`).

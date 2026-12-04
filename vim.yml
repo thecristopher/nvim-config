@@ -1,0 +1,27 @@
+---
+# the globals Neovim and the specs give Lua, kept in sync with .luarc.json and lua/plugins/lsp.lua
+base: lua51
+globals:
+  vim:
+    any: true
+  Snacks:
+    any: true
+  describe:
+    args:
+      - type: string
+      - type: function
+  it:
+    args:
+      - type: string
+      - type: function
+  before_each:
+    args:
+      - type: function
+  after_each:
+    args:
+      - type: function
+  pending:
+    args:
+      - type: string
+  assert:
+    any: true

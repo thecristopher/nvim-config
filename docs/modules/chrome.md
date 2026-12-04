@@ -1,6 +1,6 @@
 # Chrome
 
-`lua/core/chrome/`: the editor's chrome per franchise. The mode badge says the franchise's mode
+`lua/yggdrasil/chrome/`: the editor's chrome per franchise. The mode badge says the franchise's mode
 names (`chrome.modes` in the lore) and fades into the next mode's color, line numbers fade with
 their distance to the cursor (the statuscolumn wraps snacks' one), windows out of focus drop their
 cursor line and dim every number to the faintest step (`number_group(relnum, focused)`), so the eye
@@ -12,13 +12,13 @@ extension so the bar stays the same everywhere, every statusline piece has a min
 lualine cutting the bar with `<`, scratch screens like the HUD show neither a file name nor a
 language (`names_itself`), bufferline tabs are sized to their names (`tab_size = 12`) and a new file
 opens beside the current one, the neo-tree root shows the project's name instead of its path and the
-tree drops the "(1 hidden item)" row, there is no colorcolumn: `core/chrome/ruler.lua` tints only
-the part of a line past `textwidth` (or 100) with `EldenOverLength`, so inline blame and long
+tree drops the "(1 hidden item)" row, there is no colorcolumn: `yggdrasil/chrome/ruler.lua` tints only
+the part of a line past `textwidth` (or 100) with `YggOverLength`, so inline blame and long
 comments are never split, and wrapped prose without a textwidth goes without (`ruler_applies`),
 closed folds carry their hidden line tally as a quiet italic note (`UfoFoldedEllipsis`) instead of
 catppuccin's bright pill, notifications are titled with the franchise's word for their level and the
-hour (`chrome.notify`), and `<leader>uN` opens Eldentree's own notification history
-(`core/chrome/notify.lua` `show_history`, lines from `history_lines`) titled `chrome.history`
+hour (`chrome.notify`), and `<leader>uN` opens Yggdrasil's own notification history
+(`yggdrasil/chrome/notify.lua` `show_history`, lines from `history_lines`) titled `chrome.history`
 between the skin's ornaments with the same level words, since snacks keeps its history style
 private, pickers take the layout the skin names (`picker`: `grace`, `inventory` or `vanity`) with
 titles between the ornaments and the preview called `chrome.examine`, and the noice command line is

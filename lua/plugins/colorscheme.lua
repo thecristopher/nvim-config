@@ -1,4 +1,4 @@
--- Eldentree colorscheme: catppuccin mocha recolored per Elden Ring region (<leader>jr)
+-- Yggdrasil colorscheme: catppuccin mocha recolored per Elden Ring region (<leader>jr)
 
 return {
   {
@@ -34,20 +34,20 @@ return {
         types = {},
         operators = {},
       },
-      -- palettes live in core.themes, one per region, swapped in at setup
+      -- palettes live in yggdrasil.themes, one per region, swapped in at setup
       -- ── Custom highlights on top of palette ────────────────────────
       custom_highlights = function(c)
-        local t = require("core.themes.actions").derive(c)
-        local rainbow = require("core.themes.actions").rainbow(c)
-        local guides = require("core.themes.actions").indent_guides(c)
+        local t = require("yggdrasil.themes.actions").derive(c)
+        local rainbow = require("yggdrasil.themes.actions").rainbow(c)
+        local guides = require("yggdrasil.themes.actions").indent_guides(c)
         -- the franchise's syntax signature: which color and style each role of the code wears
         local syntax =
-          require("core.themes.actions").syntax(c, require("core.skin").current().syntax)
+          require("yggdrasil.themes.actions").syntax(c, require("yggdrasil.skin").current().syntax)
         local function role(name)
           return { fg = syntax[name].fg, style = syntax[name].style }
         end
         local function mode_color(mode)
-          return require("core.themes.actions").mode_look(c, t, mode).number
+          return require("yggdrasil.themes.actions").mode_look(c, t, mode).number
         end
         return {
           -- Base vim groups first: treesitter captures and LSP semantic tokens link back to these,
@@ -112,10 +112,10 @@ return {
           CursorIM = { fg = c.base, bg = c.yellow, style = { "bold" } },
           TermCursor = { fg = c.base, bg = c.yellow, style = { "bold" } },
           -- each mode tints the cursor like its line number, see guicursor in options.lua
-          EldenCursorInsert = { fg = c.base, bg = mode_color("i") },
-          EldenCursorVisual = { fg = c.base, bg = mode_color("v") },
-          EldenCursorReplace = { fg = c.base, bg = mode_color("R") },
-          EldenCursorCommand = { fg = c.base, bg = mode_color("c") },
+          YggCursorInsert = { fg = c.base, bg = mode_color("i") },
+          YggCursorVisual = { fg = c.base, bg = mode_color("v") },
+          YggCursorReplace = { fg = c.base, bg = mode_color("R") },
+          YggCursorCommand = { fg = c.base, bg = mode_color("c") },
           -- Line numbers
           LineNr = { fg = c.overlay0 },
           -- Visual selection: warm dark gold
@@ -146,7 +146,7 @@ return {
           PmenuThumb = { bg = c.yellow },
           -- Panels: side windows get their own floor and a region tinted wall, so each zone reads apart
           WinSeparator = { fg = t.separator, bg = c.base },
-          EldenPanel = { fg = c.text, bg = t.panel },
+          YggPanel = { fg = c.text, bg = t.panel },
           NeoTreeNormal = { fg = c.text, bg = t.panel },
           NeoTreeNormalNC = { fg = c.text, bg = t.panel },
           NeoTreeEndOfBuffer = { fg = t.panel, bg = t.panel },
@@ -174,20 +174,20 @@ return {
           IblIndent = { fg = t.indent },
           IblScope = { fg = t.indent_scope },
           -- snacks.indent guides: the rainbow faded toward the background, the scope in full gold
-          EldenIndent1 = { fg = guides[1] },
-          EldenIndent2 = { fg = guides[2] },
-          EldenIndent3 = { fg = guides[3] },
-          EldenIndent4 = { fg = guides[4] },
-          EldenIndent5 = { fg = guides[5] },
-          EldenIndent6 = { fg = guides[6] },
-          EldenIndentScope = { fg = c.yellow, style = { "bold" } },
+          YggIndent1 = { fg = guides[1] },
+          YggIndent2 = { fg = guides[2] },
+          YggIndent3 = { fg = guides[3] },
+          YggIndent4 = { fg = guides[4] },
+          YggIndent5 = { fg = guides[5] },
+          YggIndent6 = { fg = guides[6] },
+          YggIndentScope = { fg = c.yellow, style = { "bold" } },
           -- Rainbow delimiters share the indent rainbow so nesting reads the same everywhere
-          EldenRainbow1 = { fg = rainbow[1] },
-          EldenRainbow2 = { fg = rainbow[2] },
-          EldenRainbow3 = { fg = rainbow[3] },
-          EldenRainbow4 = { fg = rainbow[4] },
-          EldenRainbow5 = { fg = rainbow[5] },
-          EldenRainbow6 = { fg = rainbow[6] },
+          YggRainbow1 = { fg = rainbow[1] },
+          YggRainbow2 = { fg = rainbow[2] },
+          YggRainbow3 = { fg = rainbow[3] },
+          YggRainbow4 = { fg = rainbow[4] },
+          YggRainbow5 = { fg = rainbow[5] },
+          YggRainbow6 = { fg = rainbow[6] },
           -- Satellite scrollbar
           SatelliteBar = { bg = c.surface1 },
           SatelliteCursor = { fg = c.yellow },
@@ -207,7 +207,7 @@ return {
           SnacksDashboardFooter = { fg = c.overlay0, style = { "italic" } },
           SnacksDashboardTitle = { fg = c.rosewater, style = { "bold" } },
           SnacksPickerGitBranch = { fg = c.green, style = { "italic" } },
-          -- Snacks pickers and notifications wear the region's accent, see core/chrome
+          -- Snacks pickers and notifications wear the region's accent, see yggdrasil/chrome
           SnacksPickerBorder = { fg = t.border, bg = c.mantle },
           SnacksPickerTitle = { fg = c.yellow, bg = c.mantle, style = { "bold" } },
           SnacksPickerListTitle = { fg = c.yellow, bg = c.mantle, style = { "bold" } },
@@ -311,10 +311,10 @@ return {
           MultiCursorDisabledVisual = { bg = c.surface1 },
           MultiCursorDisabledSign = { fg = c.overlay1 },
           -- Hover: the docs read like an item description, name in gold and the category below
-          EldenTome = { fg = c.text, bg = c.mantle },
-          EldenTomeBorder = { fg = t.border, bg = c.mantle },
-          EldenTomeTitle = { fg = c.yellow, bg = c.mantle, style = { "bold" } },
-          EldenTomeFooter = { fg = c.overlay2, bg = c.mantle, style = { "italic" } },
+          YggTome = { fg = c.text, bg = c.mantle },
+          YggTomeBorder = { fg = t.border, bg = c.mantle },
+          YggTomeTitle = { fg = c.yellow, bg = c.mantle, style = { "bold" } },
+          YggTomeFooter = { fg = c.overlay2, bg = c.mantle, style = { "italic" } },
           -- Illuminate
           IlluminatedWordText = { bg = t.visual, style = { "underline" } },
           IlluminatedWordRead = { bg = t.visual },
@@ -370,7 +370,7 @@ return {
       },
     },
     config = function(_, opts)
-      require("core.themes").setup(opts)
+      require("yggdrasil.themes").setup(opts)
     end,
   },
 }

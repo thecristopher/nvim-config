@@ -7,12 +7,20 @@ local function setup_diagnostics()
     virtual_text = false,
     -- the franchise skin decides what the gutter shows
     signs = {
-      text = require("core.skin.actions").sign_text(require("core.skin").current().signs, severity),
+      text = require("yggdrasil.skin.actions").sign_text(
+        require("yggdrasil.skin").current().signs,
+        severity
+      ),
     },
     update_in_insert = false,
     underline = true,
     severity_sort = true,
-    float = { border = require("core.skin").border(), source = "if_many", header = "", prefix = "" },
+    float = {
+      border = require("yggdrasil.skin").border(),
+      source = "if_many",
+      header = "",
+      prefix = "",
+    },
   })
 end
 
@@ -165,9 +173,9 @@ end
 
 local function setup_attach()
   vim.api.nvim_create_autocmd("LspAttach", {
-    group = vim.api.nvim_create_augroup("eldentree_lsp_attach", { clear = true }),
+    group = vim.api.nvim_create_augroup("yggdrasil_lsp_attach", { clear = true }),
     callback = function(ev)
-      require("core.dive").attach(ev.buf)
+      require("yggdrasil.dive").attach(ev.buf)
     end,
   })
 end
@@ -215,7 +223,7 @@ return {
     build = ":MasonUpdate",
     opts = {
       ui = {
-        border = require("core.skin").border(),
+        border = require("yggdrasil.skin").border(),
         icons = { package_installed = "✓", package_pending = "➜", package_uninstalled = "✗" },
       },
     },

@@ -14,7 +14,7 @@ return {
       {
         "<leader>pp",
         function()
-          require("core.pr").open()
+          require("yggdrasil.pr").open()
         end,
         desc = "PR: draft & create/update",
       },

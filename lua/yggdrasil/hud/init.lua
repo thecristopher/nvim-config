@@ -1,0 +1,677 @@
+-- The HUD: the start screen dressed as the franchise's inventory. A cursor walks the slots with hjkl,
+-- Tab changes category, Enter uses the item (or opens the COMMAND menu in Resident Evil), K checks it
+-- and C combines it. The hub's ambient life (shimmer, weather, the quill) runs on top of it.
+-- This file holds the state and the keys: the model, the colors, the floats and the window live in
+-- their siblings.
+local actions = require("yggdrasil.hud.actions")
+local floats = require("yggdrasil.hud.floats")
+local items = require("yggdrasil.hud.items")
+local life = require("yggdrasil.hud.life")
+local model = require("yggdrasil.hud.model")
+local window = require("yggdrasil.hud.window")
+local world = require("yggdrasil.hud.world")
+
+local M = {}
+
+local ns = vim.api.nvim_create_namespace("yggdrasil_hud")
+local state
+local stdin_given = false
+
+local style = world.style
+local view = world.view
+
+-- the HUD's state right now, so the motion loops can tell when the HUD they started on closed
+local function current()
+  return state
+end
+
+-- the HUD lives in whichever window shows its buffer, so a split that moves on to another buffer
+-- or a closed zoom float hands it back instead of leaving the portrait behind
+local function valid()
+  if not state or not vim.api.nvim_buf_is_valid(state.buf) then
+    return false
+  end
+  local showing = vim.fn.win_findbuf(state.buf)
+  local win = actions.hud_window(vim.api.nvim_get_current_win(), state.win, showing)
+  if not win then
+    return false
+  end
+  state.win = win
+  return true
+end
+
+-- drawing --------------------------------------------------------------------------------
+
+-- the stage sits in the middle of the window, the weather drifts through the margins around it
+local function frame_vertically(drawn, height)
+  local top = math.max(0, math.floor((height - #drawn.lines) / 2))
+  local lines = {}
+  for _ = 1, top do
+    table.insert(lines, "")
+  end
+  vim.list_extend(lines, drawn.lines)
+  while #lines < height do
+    table.insert(lines, "")
+  end
+  for _, mark in ipairs(drawn.marks) do
+    mark[1] = mark[1] + top
+  end
+  drawn.cursor.row = drawn.cursor.row + top
+  for _, anchor in pairs(drawn.anchors) do
+    anchor.row = anchor.row + top
+  end
+  drawn.lines = lines
+  return drawn
+end
+
+local function paint(lines, marks)
+  vim.bo[state.buf].modifiable = true
+  vim.api.nvim_buf_set_lines(state.buf, 0, -1, false, lines)
+  vim.bo[state.buf].modifiable = false
+  vim.api.nvim_buf_clear_namespace(state.buf, ns, 0, -1)
+  for _, mark in ipairs(marks) do
+    vim.api.nvim_buf_set_extmark(
+      state.buf,
+      ns,
+      mark[1],
+      mark[2],
+      { end_col = mark[3], hl_group = mark[4], priority = mark[5] or 200 }
+    )
+  end
+end
+
+local function place_cursor(lines, cursor)
+  local line = lines[cursor.row]
+  if not line then
+    return
+  end
+  pcall(vim.api.nvim_win_set_cursor, state.win, { cursor.row, actions.byte_col(line, cursor.col) })
+  vim.api.nvim_win_call(state.win, function()
+    vim.fn.winrestview({ topline = 1, leftcol = 0 })
+  end)
+end
+
+-- another float can ask for the portrait to step aside, the terminal paints images over every window
+local portrait_hidden = false
+-- where the HUD was left, so opening it again lands on the same tab and slot
+local last_place = nil
+
+--- Redraws the HUD, and gathers its items again first when reload is true.
+---@param reload boolean|nil
+function M.refresh(reload)
+  if not valid() then
+    return
+  end
+  -- a franchise switch repaints the colors before it announces itself, so the tabs may still belong
+  -- to the other world: they are gathered again, from the first slot, whenever the style changed
+  if state.style ~= style() then
+    state.tab, state.focus, state.menu = 1, "items", nil
+    state.cursor, state.offset =
+      { items = 1, chest = 1, quest = 1 }, { items = 0, chest = 0, quest = 0 }
+    reload = true
+  end
+  if reload then
+    state.style = style()
+    state.tabs, state.chest = items.tabs(state.style)
+    state.stats = model.stats()
+  end
+  state.tab = math.min(state.tab, #state.tabs)
+  local drawn = frame_vertically(
+    view().render(model.build(state, M.selected)),
+    vim.api.nvim_win_get_height(state.win)
+  )
+  state.grids, state.anchors = drawn.grids, drawn.anchors
+  for focus, grid in pairs(drawn.grids) do
+    state.offset[focus] = grid.offset
+  end
+  if state.cascade then
+    paint(actions.cascade(drawn.lines, drawn.marks, state.cascade))
+  else
+    paint(drawn.lines, drawn.marks)
+  end
+  place_cursor(drawn.lines, drawn.cursor)
+  life.draw_scanlines(state)
+  local portrait = drawn.anchors.portrait
+  if portrait and not portrait_hidden then
+    -- while the HUD unveils itself the champion waits for the front to reach their row
+    if not state.cascade or state.cascade > portrait.row then
+      require("yggdrasil.hud.portrait").show(state.win, model.portrait_file(), portrait)
+    end
+  else
+    require("yggdrasil.hud.portrait").close()
+  end
+end
+
+-- moving around --------------------------------------------------------------------------
+
+local function focused_items()
+  if state.focus == "chest" then
+    return state.chest and state.chest.items or {}
+  end
+  if state.focus == "quest" then
+    return state.quest or {}
+  end
+  return state.tabs[state.tab].items
+end
+
+--- The item under the cursor, in whichever pane has the focus.
+---@return table|nil
+function M.selected()
+  return focused_items()[state.cursor[state.focus] or 1]
+end
+
+local function selected()
+  return M.selected()
+end
+
+-- j off the bottom of the slots walks down into the quest, k off its top climbs back
+local function cross_into_quest(direction)
+  local quest = state.grids.quest
+  if direction == "j" and state.focus ~= "quest" and quest and quest.count > 0 then
+    state.focus, state.cursor.quest = "quest", 1
+    return true
+  end
+  if direction == "k" and state.focus == "quest" then
+    state.focus = "items"
+    return true
+  end
+  return false
+end
+
+local function cross_panes(direction)
+  if cross_into_quest(direction) then
+    return true
+  end
+  if not state.chest or state.focus == "quest" then
+    return false
+  end
+  if direction == "l" and state.focus == "items" and #state.chest.items > 0 then
+    state.focus = "chest"
+    return true
+  end
+  if direction == "h" and state.focus == "chest" then
+    state.focus = "items"
+    return true
+  end
+  return false
+end
+
+local function move_menu(direction)
+  if direction ~= "j" and direction ~= "k" then
+    return
+  end
+  state.menu.index =
+    actions.cycle(state.menu.index, #state.menu.entries, direction == "j" and 1 or -1)
+end
+
+-- true while the last thing done on the HUD was using an item, so the HUD leaving because of it
+-- does not cut the item's sound with the close one
+local left_by_use = false
+
+-- plays the HUD's own sound for a moment, or the fallback in a world that has none for it
+local function sound(event, fallback)
+  left_by_use = false
+  require("yggdrasil.sound").play_first({ event, fallback })
+end
+
+-- how long the glint takes to run along the Roundtable's selected frame
+local GLINT_MS = 300
+
+-- the new selection settles in on yggdrasil/motion's clock: its description types itself in and, on the
+-- Roundtable, a glint runs along its frame. Whole at once while motion is stilled, and each frame
+-- redraws only when another character landed or the glint moved a cell
+local settling
+local function settle_selection()
+  if settling then
+    settling:stop()
+  end
+  local item = M.selected()
+  local length = item and vim.fn.strchars(item.desc or "") or 0
+  local typing = actions.typing_ms(length)
+  local glints = style() == "roundtable" and state.focus == "items"
+  local duration = math.max(typing, glints and GLINT_MS or 0)
+  local shown = state
+  if duration == 0 then
+    state.typed, state.glint = nil, nil
+    return M.refresh()
+  end
+  settling = require("yggdrasil.motion").tween({
+    duration = duration,
+    easing = "linear",
+    frame_ms = 32,
+    on_frame = function(_, raw)
+      if state ~= shown then
+        return
+      end
+      local elapsed = raw * duration
+      local typed = elapsed < typing and math.floor(elapsed / typing * length) or nil
+      local glint = glints and elapsed < GLINT_MS and math.floor(elapsed / GLINT_MS * 18) / 18
+        or nil
+      if typed == state.typed and glint == state.glint and raw > 0 then
+        return
+      end
+      state.typed, state.glint = typed, glint
+      M.refresh()
+    end,
+  })
+end
+
+-- the next slot in that direction: through the attaché case's cells, or the plain grid
+local function next_slot(grid, direction)
+  local index = state.cursor[state.focus] or 1
+  if grid.case then
+    return actions.case_move(grid.case, index, direction)
+  end
+  return actions.grid_move(index, grid.count, grid.columns, direction)
+end
+
+local function move(direction)
+  if state.menu then
+    move_menu(direction)
+    sound("hud_move")
+    return M.refresh()
+  end
+  local grid = state.grids[state.focus]
+  local next_index = grid and next_slot(grid, direction)
+  if next_index then
+    state.cursor[state.focus] = next_index
+  elseif not cross_panes(direction) then
+    return
+  end
+  sound("hud_move")
+  settle_selection()
+  life.pulse_selection()
+end
+
+local function switch_tab(step)
+  state.tab = actions.cycle(state.tab, #state.tabs, step)
+  state.focus, state.menu = "items", nil
+  state.cursor.items, state.offset.items = 1, 0
+  sound("hud_tab", "hud_move")
+  settle_selection()
+  life.pulse_tab()
+end
+
+-- using items ----------------------------------------------------------------------------
+
+-- where the selected slot sits on screen, so a float can open beside it instead of over it
+local function selection_on_screen()
+  if not valid() then
+    return nil
+  end
+  return floats.cursor_on_screen(state.win, state.buf)
+end
+
+local function use(item)
+  if not item or not item.use then
+    return
+  end
+  state.menu = nil
+  require("yggdrasil.sound").play_first(actions.use_sounds(item))
+  left_by_use = true
+  floats.toast(item)
+  item.use()
+  vim.schedule(function()
+    M.refresh(true)
+  end)
+end
+
+local function check(item)
+  if not item or not item.check then
+    return
+  end
+  sound("hud_check", "hud_select")
+  -- the safe room reads every item like one of its files, the file's own lines after its details
+  if style() == "inventory" then
+    local lines = item.check()
+    local head = floats.file_head(item.path)
+    if #head > 0 then
+      vim.list_extend(lines, { "", ("─"):rep(20), "" })
+      vim.list_extend(lines, head)
+    end
+    return floats.show_reader(item.name, lines, function()
+      sound("hud_page", "hud_move")
+    end)
+  end
+  floats.show_details(item.name, item.check(), selection_on_screen())
+end
+
+local function combine(item)
+  if not item or not item.combine then
+    return
+  end
+  sound("hud_combine", "hud_select")
+  local result = item.combine()
+  if type(result) == "table" then
+    floats.show_details(item.name, result, selection_on_screen())
+  end
+end
+
+local COMMANDS = {
+  {
+    label = "EQUIP",
+    run = use,
+    ready = function(item)
+      return item.use ~= nil
+    end,
+  },
+  {
+    label = "CHECK",
+    run = check,
+    ready = function(item)
+      return item.check ~= nil
+    end,
+  },
+  {
+    label = "COMBN",
+    run = combine,
+    ready = function(item)
+      return item.combine ~= nil
+    end,
+  },
+}
+
+-- Resident Evil asks what to do with the item first, the Lands Between simply use it
+local function confirm()
+  local item = selected()
+  if not item then
+    return
+  end
+  if style() ~= "inventory" then
+    return use(item)
+  end
+  if not state.menu then
+    sound("hud_menu", "hud_select")
+    local entries = vim.tbl_map(function(command)
+      return { label = command.label, enabled = command.ready(item) }
+    end, COMMANDS)
+    state.menu = { index = 1, entries = entries }
+    return M.refresh()
+  end
+  local command = COMMANDS[state.menu.index]
+  state.menu = nil
+  if command.ready(item) then
+    command.run(item)
+  else
+    sound("hud_back")
+  end
+  M.refresh()
+end
+
+local function escape()
+  if state.menu then
+    state.menu = nil
+    sound("hud_back")
+    M.refresh()
+  end
+end
+
+-- direct keys: a hub key uses its action from anywhere, digits open the chest's projects
+local function use_key(key)
+  for _, tab in ipairs(state.tabs) do
+    for _, item in ipairs(tab.items) do
+      if item.key == key and item.use then
+        return use(item)
+      end
+    end
+  end
+  for _, item in ipairs(state.chest and state.chest.items or {}) do
+    if item.key == key then
+      return use(item)
+    end
+  end
+end
+
+local function map_keys(buf)
+  local function map(lhs, fn)
+    vim.keymap.set("n", lhs, fn, { buffer = buf, nowait = true, silent = true })
+  end
+  for direction, aliases in pairs({
+    h = { "h", "<Left>" },
+    j = { "j", "<Down>" },
+    k = { "k", "<Up>" },
+    l = { "l", "<Right>" },
+  }) do
+    for _, lhs in ipairs(aliases) do
+      map(lhs, function()
+        move(direction)
+      end)
+    end
+  end
+  map("?", function()
+    require("yggdrasil.palette").open()
+  end)
+  map("<Tab>", function()
+    switch_tab(1)
+  end)
+  map("<S-Tab>", function()
+    switch_tab(-1)
+  end)
+  map("]", function()
+    switch_tab(1)
+  end)
+  map("[", function()
+    switch_tab(-1)
+  end)
+  map("<CR>", confirm)
+  map("<Esc>", escape)
+  map("K", function()
+    check(selected())
+  end)
+  map("C", function()
+    combine(selected())
+  end)
+  for _, key in
+    ipairs(require("yggdrasil.hud.actions").direct_keys(require("yggdrasil.hud.keys").keys()))
+  do
+    map(key, function()
+      use_key(key)
+    end)
+  end
+end
+
+-- lifecycle ------------------------------------------------------------------------------
+
+-- the mini player's bar moves on its own, so it is looked at every few seconds and the HUD redraws
+-- only when another cell of the bar filled
+local PLAYER_CHECK_MS = 3000
+local PLAYER_CELLS = require("yggdrasil.hud.views.parts").PLAYER_BAR - 1
+local function follow_player()
+  local shown, last
+  shown = state
+  return require("yggdrasil.motion").loop({
+    interval = PLAYER_CHECK_MS,
+    on_tick = function()
+      if state ~= shown then
+        return false
+      end
+      local music = model.now_playing()
+      local seen = music
+          and table.concat({
+            music.title,
+            tostring(music.playing),
+            tostring(actions.bar_fill(music.elapsed, music.duration, PLAYER_CELLS)),
+          }, "|")
+        or ""
+      if last and seen ~= last then
+        M.refresh()
+      end
+      last = seen
+    end,
+  })
+end
+
+local function cleanup()
+  if not state then
+    return
+  end
+  if state.player then
+    state.player:stop()
+  end
+  if state.ambient then
+    state.ambient:stop()
+  end
+  require("yggdrasil.hud.portrait").close()
+  require("yggdrasil.hub").stop()
+  last_place = { style = state.style, tab = state.tab, cursor = state.cursor }
+  state = nil
+end
+
+local function watch(buf)
+  local group = vim.api.nvim_create_augroup("yggdrasil_hud_buffer", { clear = true })
+  vim.api.nvim_create_autocmd("BufWipeout", { group = group, buffer = buf, callback = cleanup })
+  vim.api.nvim_create_autocmd("BufWinLeave", {
+    group = group,
+    buffer = buf,
+    callback = function()
+      require("yggdrasil.hud.portrait").close()
+      -- quitting nvim is not closing the inventory, and an item that took you away already sounded
+      if vim.v.exiting == vim.NIL and not left_by_use then
+        sound("hud_close")
+      end
+      left_by_use = false
+    end,
+  })
+  vim.api.nvim_create_autocmd("BufWinEnter", {
+    group = group,
+    buffer = buf,
+    callback = function()
+      M.refresh()
+    end,
+  })
+  -- a split or the zoom shows the same buffer in another window, the layout and the portrait go with the cursor
+  vim.api.nvim_create_autocmd("WinEnter", {
+    group = group,
+    buffer = buf,
+    callback = function()
+      local win = vim.api.nvim_get_current_win()
+      if state and actions.follows(state.win, state.buf, win, vim.api.nvim_win_get_buf(win)) then
+        window.dress(win)
+        M.refresh()
+      end
+    end,
+  })
+  vim.api.nvim_create_autocmd({ "VimResized", "WinResized" }, {
+    group = group,
+    callback = function()
+      M.refresh()
+    end,
+  })
+  -- the window the HUD was drawn in now shows something else or is closing, so the HUD and its
+  -- portrait move to the window still showing it once the layout settles
+  vim.api.nvim_create_autocmd({ "BufWinEnter", "WinClosed" }, {
+    group = group,
+    callback = function()
+      vim.schedule(function()
+        local still_there = state
+          and vim.api.nvim_win_is_valid(state.win)
+          and vim.api.nvim_win_get_buf(state.win) == state.buf
+        if state and not still_there then
+          M.refresh()
+        end
+      end)
+    end,
+  })
+end
+
+--- Hides the champion's portrait while something else is drawn over the HUD, and brings it back.
+---@param hidden boolean
+function M.hide_portrait(hidden)
+  portrait_hidden = hidden
+  if valid() then
+    M.refresh()
+  end
+end
+
+--- Opens the HUD in the current window, or the regular window under a focused float.
+function M.open()
+  if valid() then
+    return M.refresh(true)
+  end
+  cleanup()
+  local win = window.regular()
+  if win ~= vim.api.nvim_get_current_win() then
+    vim.api.nvim_set_current_win(win)
+  end
+  local replaced = vim.api.nvim_win_get_buf(win)
+  local buf = vim.api.nvim_create_buf(false, true)
+  vim.bo[buf].bufhidden = "wipe"
+  vim.bo[buf].swapfile = false
+  vim.api.nvim_win_set_buf(win, buf)
+  window.wipe_blank_start(replaced)
+  vim.bo[buf].filetype = "yggdrasil_hud"
+  window.dress(0)
+  local tab, cursor = actions.resume_place(last_place, style())
+  state = {
+    buf = buf,
+    win = vim.api.nvim_get_current_win(),
+    style = style(),
+    tab = tab,
+    focus = "items",
+    cursor = cursor,
+    offset = { items = 0, chest = 0, quest = 0 },
+    grids = {},
+    anchors = {},
+  }
+  life.define_highlights()
+  map_keys(buf)
+  watch(buf)
+  sound("hud_open")
+  M.refresh(true)
+  life.entrance(current, M.refresh)
+  require("yggdrasil.hub").start(buf)
+  state.player = follow_player()
+  state.ambient = life.start_ambient(current)
+end
+
+-- an empty start, no files and nothing piped in, opens the HUD instead of a blank buffer
+local function open_on_start()
+  if stdin_given or vim.fn.argc() > 0 then
+    return
+  end
+  local buf = vim.api.nvim_get_current_buf()
+  if vim.api.nvim_buf_get_name(buf) ~= "" or vim.api.nvim_buf_line_count(buf) > 1 then
+    return
+  end
+  M.open()
+end
+
+function M.setup()
+  local group = vim.api.nvim_create_augroup("yggdrasil_hud", { clear = true })
+  vim.api.nvim_create_autocmd("StdinReadPre", {
+    group = group,
+    callback = function()
+      stdin_given = true
+    end,
+  })
+  vim.api.nvim_create_autocmd("VimEnter", { group = group, callback = open_on_start })
+  vim.api.nvim_create_autocmd("ColorScheme", {
+    group = group,
+    callback = function()
+      life.define_highlights()
+      M.refresh()
+    end,
+  })
+  vim.api.nvim_create_autocmd("User", {
+    group = group,
+    pattern = "YggdrasilFranchise",
+    callback = function()
+      if not valid() then
+        return
+      end
+      life.define_highlights()
+      M.refresh(true)
+    end,
+  })
+  -- a new song, or the same one paused, shows on the mini player right away
+  vim.api.nvim_create_autocmd("User", {
+    group = group,
+    pattern = "YggdrasilMusicChanged",
+    callback = function()
+      M.refresh()
+    end,
+  })
+  vim.api.nvim_create_user_command("Hud", M.open, { desc = "Open the inventory HUD" })
+end
+
+return M

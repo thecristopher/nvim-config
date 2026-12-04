@@ -38,7 +38,7 @@ return {
       {
         "<leader>Ta",
         function()
-          neotest().run.run(vim.uv.cwd())
+          neotest().run.run(vim.fn.getcwd())
         end,
         desc = "Run all in project",
       },
@@ -118,7 +118,7 @@ return {
         status = { virtual_text = true, signs = true },
         output = { open_on_run = false },
         quickfix = { open = false },
-        floating = { border = require("core.skin").border() },
+        floating = { border = require("yggdrasil.skin").border() },
         icons = {
           passed = "✓",
           failed = "✗",

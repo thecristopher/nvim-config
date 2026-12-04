@@ -10,14 +10,14 @@ return {
       {
         "<leader>pr",
         function()
-          require("core.review").open()
+          require("yggdrasil.review").open()
         end,
         desc = "PR: analyze with Claude",
       },
     },
     config = function()
       vim.api.nvim_create_user_command("Review", function(opts)
-        require("core.review").open(opts.args)
+        require("yggdrasil.review").open(opts.args)
       end, { nargs = "?", desc = "Analyze a PR with Claude" })
     end,
   },

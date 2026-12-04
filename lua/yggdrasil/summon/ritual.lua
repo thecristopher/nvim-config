@@ -1,0 +1,185 @@
+-- How Claude's panel comes and goes (<leader>ac). With no Claude running it offers the summoning
+-- menu first (new, continue, resume, plan). A cover in the panel's floor slides off it toward the
+-- edge while the summon mechanic's sprite pops (the sign, the radio, the clapperboard), the summon
+-- sound plays and the character may say a word. Sending it off slides the cover back over it. The
+-- panel itself never changes width on the way, so Claude's terminal is laid out once. Motion
+-- stilled, it just appears.
+local actions = require("yggdrasil.summon.actions.ritual")
+
+local M = {}
+
+local function running()
+  local ok, terminal = pcall(require, "claudecode.terminal")
+  if not ok then
+    return false
+  end
+  local buf = terminal.get_active_terminal_bufnr()
+  return buf ~= nil and vim.api.nvim_buf_is_valid(buf)
+end
+
+local function animated()
+  return require("yggdrasil.motion").enabled()
+    and not require("yggdrasil.claude_panel").is_fullscreen()
+end
+
+-- the slide playing now, a new one ends it first so two never fight over the panel
+local sliding
+
+local function stop_sliding()
+  local state = sliding
+  sliding = nil
+  if not state then
+    return
+  end
+  state.tween:stop()
+  if vim.api.nvim_win_is_valid(state.cover) then
+    pcall(vim.api.nvim_win_close, state.cover, true)
+  end
+end
+
+local function open_cover(win, columns)
+  local buf = vim.api.nvim_create_buf(false, true)
+  vim.bo[buf].bufhidden = "wipe"
+  local cover = vim.api.nvim_open_win(buf, false, {
+    relative = "win",
+    win = win,
+    row = 0,
+    col = vim.api.nvim_win_get_width(win) - columns,
+    width = columns,
+    height = vim.api.nvim_win_get_height(win),
+    style = "minimal",
+    border = "none",
+    focusable = false,
+    zindex = 15,
+    noautocmd = true,
+  })
+  vim.wo[cover].winhighlight = "Normal:YggPanel,EndOfBuffer:YggPanel"
+  return cover
+end
+
+-- the cover sits against the editor's edge, its width eased between none and the whole panel
+local function cover_to(state, columns)
+  if columns < 1 then
+    vim.api.nvim_win_set_config(state.cover, { hide = true })
+    return
+  end
+  vim.api.nvim_win_set_config(state.cover, {
+    relative = "win",
+    win = state.win,
+    row = 0,
+    col = state.width - columns,
+    width = columns,
+    hide = false,
+  })
+end
+
+local function slide(win, opening, on_done)
+  stop_sliding()
+  local width = vim.api.nvim_win_get_width(win)
+  local start = actions.covered_at(width, 0, opening)
+  local state = { win = win, width = width, opening = opening }
+  state.cover = open_cover(win, math.max(1, start))
+  if start < 1 then
+    vim.api.nvim_win_set_config(state.cover, { hide = true })
+  end
+  sliding = state
+  state.tween = require("yggdrasil.motion").tween({
+    duration = opening and actions.OPEN_MS or actions.CLOSE_MS,
+    easing = opening and "out_cubic" or "in_cubic",
+    on_frame = function(t)
+      if sliding == state and vim.api.nvim_win_is_valid(win) then
+        pcall(cover_to, state, actions.covered_at(width, t, opening))
+      end
+    end,
+    on_done = function()
+      if sliding ~= state then
+        return
+      end
+      stop_sliding()
+      if on_done then
+        on_done()
+      end
+    end,
+  })
+end
+
+local function flourish()
+  local mechanic = require("yggdrasil.franchise").mechanic("summon")
+  -- no sound here: the character's claude_summoned line greets the panel and a clip would talk over it
+  require("yggdrasil.pixel").play(require("yggdrasil.summon.sprites")[mechanic])
+end
+
+-- the panel just showed up: slide it in, crown it and let the world greet it
+local function arrive(fresh)
+  vim.schedule(function()
+    local win = require("yggdrasil.claude_panel").window()
+    if not win then
+      return
+    end
+    require("yggdrasil.summon.crown").attach()
+    if animated() then
+      slide(win, true)
+    end
+    flourish()
+    if fresh then
+      pcall(function()
+        require("yggdrasil.voice").say("claude_summoned")
+      end)
+    end
+  end)
+end
+
+local function summon(args)
+  vim.cmd(actions.command(args))
+  arrive(true)
+end
+
+--- Offers the summoning menu, each choice starting Claude its own way.
+function M.menu()
+  local franchise = require("yggdrasil.franchise")
+  local choices = vim.tbl_map(function(choice)
+    return vim.tbl_extend("force", choice, { label = franchise.line(choice.key) })
+  end, actions.CHOICES)
+  vim.ui.select(choices, {
+    prompt = require("yggdrasil.skin").title(franchise.line("summon.menu")),
+    format_item = function(choice)
+      return choice.label
+    end,
+  }, function(choice)
+    if choice then
+      summon(choice.args)
+    end
+  end)
+end
+
+local function depart(win)
+  if not animated() then
+    return vim.cmd("ClaudeCode")
+  end
+  slide(win, false, function()
+    -- hides only what is still showing, a toggle in between may have hidden it already
+    if require("yggdrasil.claude_panel").window() then
+      vim.cmd("ClaudeCode")
+    end
+  end)
+end
+
+--- Opens Claude's panel, offering the menu when Claude is not running, or sends it off.
+function M.toggle()
+  if not running() then
+    return M.menu()
+  end
+  local win = require("yggdrasil.claude_panel").window()
+  if win and sliding and not sliding.opening then
+    -- pressed again while it leaves: let it go now instead of stacking a second departure
+    stop_sliding()
+    return vim.cmd("ClaudeCode")
+  end
+  if win then
+    return depart(win)
+  end
+  vim.cmd("ClaudeCode")
+  arrive(false)
+end
+
+return M

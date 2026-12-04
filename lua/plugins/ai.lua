@@ -70,11 +70,11 @@ return {
         auto_insert = true, -- toggling in drops you straight into Insert mode, ready to type
         snacks_win_opts = {
           position = "right",
-          width = require("core.claude_panel.actions").DEFAULT_SHARE,
-          border = require("core.skin").border(),
+          width = require("yggdrasil.claude_panel.actions").DEFAULT_SHARE,
+          border = require("yggdrasil.skin").border(),
           -- same floor as the tree, focused or not, so Claude always reads as a side panel
           wo = {
-            winhighlight = "Normal:EldenPanel,NormalNC:EldenPanel,EndOfBuffer:EldenPanel,WinSeparator:EldenSummonAura,WinBar:EldenCrown,WinBarNC:EldenCrown,StatusLine:StatusLineTerm,StatusLineNC:StatusLineTermNC",
+            winhighlight = "Normal:YggPanel,NormalNC:YggPanel,EndOfBuffer:YggPanel,WinSeparator:YggSummonAura,WinBar:YggCrown,WinBarNC:YggCrown,StatusLine:StatusLineTerm,StatusLineNC:StatusLineTermNC",
           },
         },
       },
@@ -88,11 +88,11 @@ return {
 
     keys = {
       -- Toggle / navigation
-      -- the franchise's summoning: the menu, the slide and the sprite, see core/summon
+      -- the franchise's summoning: the menu, the slide and the sprite, see yggdrasil/summon
       {
         "<leader>ac",
         function()
-          require("core.summon").toggle()
+          require("yggdrasil.summon").toggle()
         end,
         desc = "Toggle Claude",
       },
@@ -114,21 +114,21 @@ return {
       {
         "<leader>al",
         function()
-          require("core.claude_context").send_function()
+          require("yggdrasil.claude_context").send_function()
         end,
         desc = "Send this function",
       },
       {
         "<leader>ae",
         function()
-          require("core.claude_context").send_diagnostics()
+          require("yggdrasil.claude_context").send_diagnostics()
         end,
         desc = "Ask to fix diagnostics",
       },
       {
         "<leader>ai",
         function()
-          require("core.summon.forge").open()
+          require("yggdrasil.summon.forge").open()
         end,
         desc = "Write a long prompt",
       },
@@ -136,14 +136,14 @@ return {
       {
         "<leader>aj",
         function()
-          require("core.summon.trail").pick()
+          require("yggdrasil.summon.trail").pick()
         end,
         desc = "What Claude changed this turn",
       },
       {
         "<leader>ap",
         function()
-          require("core.summon.alert").answer()
+          require("yggdrasil.summon.alert").answer()
         end,
         desc = "Answer Claude",
       },
@@ -173,7 +173,7 @@ return {
           map("t", "<C-k>", [[<C-\><C-n><C-w>k]], { buffer = args.buf, desc = "Window up" })
           map("t", "<C-l>", [[<C-\><C-n><C-w>l]], { buffer = args.buf, desc = "Window right" })
           -- Ctrl+click opens the urls and file:line references Claude prints
-          require("core.links").attach(args.buf)
+          require("yggdrasil.links").attach(args.buf)
         end,
       })
     end,

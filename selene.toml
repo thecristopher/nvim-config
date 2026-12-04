@@ -1,0 +1,7 @@
+std = "vim"
+
+[lints]
+# lazy.nvim specs and keymap tables mix a list part with named fields on purpose
+mixed_table = "allow"
+# lua51 has no \u{...} escapes, LuaJIT does, and the skins write every Nerd Font glyph that way
+bad_string_escape = "allow"

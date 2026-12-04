@@ -1,11 +1,11 @@
 # Engine
 
-`lua/eldentree/init.lua`: `require("eldentree").setup(opts)` sets up every core module in the order
-they need each other (`ORDER` in `lua/eldentree/modules.lua`). This config calls it from `init.lua`
-with `vim.g.eldentree_modules`, so `options_local.lua` can turn whole modules off:
+`lua/yggdrasil/init.lua`: `require("yggdrasil").setup(opts)` sets up every core module in the order
+they need each other (`ORDER` in `lua/yggdrasil/modules.lua`). This config calls it from `init.lua`
+with `vim.g.yggdrasil_modules`, so `options_local.lua` can turn whole modules off:
 
 ```lua
-vim.g.eldentree_modules = { skip = { "music", "desk" } }
+vim.g.yggdrasil_modules = { skip = { "music", "desk" } }
 ```
 
 `only` keeps just the modules named, `skip` leaves some out, and `franchise`, `skin` and `motion`
@@ -21,25 +21,25 @@ notifications of 16 modules go through `Snacks`. With lazy.nvim:
 ```lua
 {
   "thecristopher/nvim-config",
-  name = "eldentree",
+  name = "yggdrasil",
   lazy = false,
   priority = 900,
   dependencies = { "folke/snacks.nvim" },
   config = function()
-    require("eldentree").setup({ only = { "banner", "boss", "bestiary", "results", "chronicle", "feats", "wrapped", "season" } })
+    require("yggdrasil").setup({ only = { "banner", "boss", "bestiary", "results", "chronicle", "feats", "wrapped", "season" } })
   end,
 }
 ```
 
-Sounds, portraits, lore and the spell list are found from `require("core.utils").root()`, the folder
+Sounds, portraits, lore and the spell list are found from `require("yggdrasil.utils").root()`, the folder
 the engine lives in, so they work the same from the config or from lazy's plugin folder. The look of
 the other plugins (lualine, bufferline, neo-tree, blink) lives in this config's `lua/plugins/`, so a
 borrowed engine brings the worlds, the games and the screens, and its statusline pieces only show
 where the other config adds them to its own lualine.
 
-Two things to know before borrowing it: its modules live under `core.*` and `eldentree.*`, so a
-config with its own `lua/core/` shadows or is shadowed by them, and `leader` binds the leader keys
-in `lua/core/leader/actions/init.lua`, so leave it out with `skip` to keep your own.
+One thing to know before borrowing it: `leader` binds the leader keys in
+`lua/yggdrasil/leader/actions/init.lua`, so leave it out with `skip` to keep your own. Every module
+lives under `yggdrasil.*`, so it never collides with another config's `lua/core/`.
 
-`tests/core/eldentree_modules_spec.lua` checks every module in `ORDER` has a `setup` and every core
+`tests/yggdrasil/yggdrasil_modules_spec.lua` checks every module in `ORDER` has a `setup` and every engine
 module with one is either in `ORDER` or set up on purpose elsewhere (init.lua or a plugin spec).

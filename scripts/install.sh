@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Gets a new machine ready: the programs Eldentree calls, ~/.config/nvim pointing at this clone,
+# Gets a new machine ready: the programs Yggdrasil calls, ~/.config/nvim pointing at this clone,
 # and every plugin at the version lazy-lock.json pins.
 #   ./scripts/install.sh
 set -euo pipefail
@@ -14,7 +14,7 @@ else
   echo "No Homebrew here, install these with your package manager:"
   nvim --clean --headless -l <(cat <<LUA
 package.path = "$repo/lua/?.lua;" .. package.path
-local tools = require("eldentree.tools")
+local tools = require("yggdrasil.tools")
 for _, tool in ipairs(tools.for_platform(tools.TOOLS, false)) do
   if not tools.present(tool, function(bin) return vim.fn.executable(bin) == 1 end) then
     io.stdout:write(("  %-14s %s\n"):format(tools.name(tool), tool.gives))
@@ -34,10 +34,10 @@ fi
 
 if [ "$(uname)" = "Darwin" ]; then
   mkdir -p "$HOME/Library/Fonts"
-  cp "$repo/fonts/EldentreeSigils.otf" "$HOME/Library/Fonts/"
-  echo "Installed the Eldentree Sigils font"
+  cp "$repo/fonts/YggdrasilSigils.otf" "$HOME/Library/Fonts/"
+  echo "Installed the Yggdrasil Sigils font"
 fi
 
 echo "Installing plugins at their locked versions"
 nvim --headless "+Lazy! restore" +qa
-echo "Done. Open nvim and run :checkhealth eldentree to see what is left"
+echo "Done. Open nvim and run :checkhealth yggdrasil to see what is left"

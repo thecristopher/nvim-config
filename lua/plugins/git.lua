@@ -45,7 +45,8 @@ return {
       require("gitsigns").setup(opts)
       -- Blame virtual text: readable but clearly secondary, tinted to the region
       local function set_blame_hl()
-        local tints = require("core.themes.actions").derive(require("core.themes").palette())
+        local tints =
+          require("yggdrasil.themes.actions").derive(require("yggdrasil.themes").palette())
         vim.api.nvim_set_hl(0, "GitSignsCurrentLineBlame", { fg = tints.blame, italic = true })
       end
       set_blame_hl()
@@ -92,7 +93,7 @@ return {
       status_formatter = nil,
       max_file_length = 40000,
       preview_config = {
-        border = require("core.skin").border(),
+        border = require("yggdrasil.skin").border(),
         style = "minimal",
         relative = "cursor",
         row = 0,
@@ -129,9 +130,9 @@ return {
 
         -- Actions
         map("v", "<leader>ghs", ":Gitsigns stage_hunk<CR>", { desc = "Stage hunk" })
-        -- the coin flies to the rune counter once the hunk is in, see core/combat
+        -- the coin flies to the rune counter once the hunk is in, see yggdrasil/combat
         map("n", "<leader>ghs", function()
-          require("core.combat").coin()
+          require("yggdrasil.combat").coin()
           gs.stage_hunk()
         end, { desc = "Stage hunk" })
         map({ "n", "v" }, "<leader>ghr", ":Gitsigns reset_hunk<CR>", { desc = "Reset hunk" })

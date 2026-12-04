@@ -1,0 +1,21 @@
+{
+  "Profiles": [
+    {
+      "Name": "Yggdrasil Elden Ring",
+      "Guid": "yggdrasil-elden-ring",
+      "Dynamic Profile Parent Name": "Default",
+      "Normal Font": "JetBrainsMonoNFM-Light 16",
+      "Transparency": 0.06,
+      "Blur": true,
+      "Blur Radius": 8
+    },
+    {
+      "Name": "Yggdrasil Resident Evil",
+      "Guid": "yggdrasil-resident-evil",
+      "Dynamic Profile Parent Name": "Default",
+      "Normal Font": "JetBrainsMonoNFM-SemiBold 16",
+      "Transparency": 0,
+      "Blur": false
+    }
+  ]
+}

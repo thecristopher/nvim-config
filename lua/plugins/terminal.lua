@@ -35,7 +35,9 @@ return {
       shell = vim.o.shell,
       auto_scroll = true,
       float_opts = {
-        border = require("core.skin.actions").toggleterm_border(require("core.skin").border()),
+        border = require("yggdrasil.skin.actions").toggleterm_border(
+          require("yggdrasil.skin").border()
+        ),
         winblend = 0,
         width = function()
           return math.floor(vim.o.columns * 0.85)
@@ -65,8 +67,8 @@ return {
         map("t", "<C-j>", [[<C-\><C-n><C-W>j]], { buffer = buf, desc = "Window down" })
         map("t", "<C-k>", [[<C-\><C-n><C-W>k]], { buffer = buf, desc = "Window up" })
         map("t", "<C-l>", [[<C-\><C-n><C-W>l]], { buffer = buf, desc = "Window right" })
-        require("core.links").attach(buf)
-        local git_actions = require("core.git.actions")
+        require("yggdrasil.links").attach(buf)
+        local git_actions = require("yggdrasil.git.actions")
         vim.wo[term.window].winbar = git_actions.terminal_hint(git_actions.QUICK_KEYS)
       end
 

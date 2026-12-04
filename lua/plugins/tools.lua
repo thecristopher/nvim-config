@@ -107,7 +107,7 @@ return {
         local function has_config(files)
           return vim.fs.find(files, { upward = true, path = vim.fn.expand("%:p:h") })[1] ~= nil
         end
-        return require("core.lint.actions").runnable(names, is_installed, has_config)
+        return require("yggdrasil.lint.actions").runnable(names, is_installed, has_config)
       end
 
       -- Run lint on save and buffer enter

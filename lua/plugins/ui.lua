@@ -1,7 +1,7 @@
 -- UI layer: statusline, bufferline, command UI, keybinding hints
 
 local function palette()
-  return require("core.themes").palette()
+  return require("yggdrasil.themes").palette()
 end
 
 return {
@@ -12,9 +12,9 @@ return {
     dependencies = { "nvim-tree/nvim-web-devicons" },
     opts = function()
       -- the filetype icon with the language servers, so the filetype never shows twice
-      local chrome = require("core.chrome.actions")
+      local chrome = require("yggdrasil.chrome.actions")
       -- read on every setup, so a franchise switch redraws the bar in its own glyphs
-      local skin = require("core.skin")
+      local skin = require("yggdrasil.skin")
       -- a piece that leaves the bar first when the editor gets narrow
       local function wide(piece)
         return function()
@@ -37,9 +37,9 @@ return {
 
       return {
         options = {
-          theme = "eldentree",
-          component_separators = require("core.skin").current().statusline.component,
-          section_separators = require("core.skin").current().statusline.section,
+          theme = "yggdrasil",
+          component_separators = require("yggdrasil.skin").current().statusline.component,
+          section_separators = require("yggdrasil.skin").current().statusline.section,
           globalstatus = true,
         },
         sections = {
@@ -48,7 +48,7 @@ return {
               "mode",
               -- the franchise names the mode, ROAM in the Lands Between, SURVIVE in Raccoon City
               fmt = function()
-                return require("core.chrome").label()
+                return require("yggdrasil.chrome").label()
               end,
             },
           },
@@ -99,7 +99,7 @@ return {
             -- the focus block counting down while the world stays quiet
             {
               function()
-                return require("core.expedition").statusline()
+                return require("yggdrasil.expedition").statusline()
               end,
               color = function()
                 return { fg = palette().lavender }
@@ -109,27 +109,27 @@ return {
             {
               cond = wide("ci"),
               function()
-                return require("core.ci").statusline()
+                return require("yggdrasil.ci").statusline()
               end,
               on_click = function()
-                require("core.ci").open()
+                require("yggdrasil.ci").open()
               end,
             },
             -- the open review threads of the branch's PR, a click lists them
             {
               cond = wide("ci"),
               function()
-                return require("core.threads").statusline()
+                return require("yggdrasil.threads").statusline()
               end,
               on_click = function()
-                require("core.threads").pick()
+                require("yggdrasil.threads").pick()
               end,
             },
             -- the next back-to-basics exercise getting ready, small enough to not cover the statement
             {
               cond = wide("btb"),
               function()
-                local ok, btb = pcall(require, "core.btb")
+                local ok, btb = pcall(require, "yggdrasil.btb")
                 return ok and btb.statusline() or ""
               end,
               color = function()
@@ -139,26 +139,26 @@ return {
             {
               cond = wide("music"),
               function()
-                return require("core.music").statusline()
+                return require("yggdrasil.music").statusline()
               end,
-              -- defined by core/music, tinted by the album cover when one is known
-              color = "EldenMusicLine",
+              -- defined by yggdrasil/music, tinted by the album cover when one is known
+              color = "YggMusicLine",
               on_click = function()
-                require("core.music").open()
+                require("yggdrasil.music").open()
               end,
             },
             -- the breathing grace, the health ECG or the heartbeat, each with its own highlight group
             {
               cond = wide("status"),
               function()
-                local status = require("core.franchise").mechanic("status")
+                local status = require("yggdrasil.franchise").mechanic("status")
                 if status == "ecg" then
-                  return require("core.ecg").statusline()
+                  return require("yggdrasil.ecg").statusline()
                 end
                 if status == "heartbeat" then
-                  return require("core.heartbeat").statusline()
+                  return require("yggdrasil.heartbeat").statusline()
                 end
-                return require("core.runes").grace()
+                return require("yggdrasil.runes").grace()
               end,
             },
             {
@@ -183,7 +183,7 @@ return {
             {
               cond = wide("runes"),
               function()
-                return require("core.runes").gain()
+                return require("yggdrasil.runes").gain()
               end,
               color = function()
                 return { fg = palette().yellow, gui = "bold" }
@@ -192,7 +192,7 @@ return {
             {
               cond = wide("runes"),
               function()
-                return require("core.runes").held()
+                return require("yggdrasil.runes").held()
               end,
             },
           },
@@ -245,7 +245,7 @@ return {
           indicator = { icon = "▎", style = "icon" },
           buffer_close_icon = "󰅖",
           -- the relic a modified buffer carries, in the franchise of the day
-          modified_icon = require("core.skin").current().combat.relic,
+          modified_icon = require("yggdrasil.skin").current().combat.relic,
           close_icon = "󰅙",
           left_trunc_marker = "󰁍",
           right_trunc_marker = "󰁔",
@@ -253,7 +253,7 @@ return {
           -- bufferline's default is true and warns on every start that it is deprecated
           diagnostics_update_in_insert = false,
           diagnostics_indicator = function(_, _, diag)
-            local skin = require("core.skin")
+            local skin = require("yggdrasil.skin")
             local icons = { error = skin.icon("error") .. " ", warning = skin.icon("warn") .. " " }
             local s = {}
             for k, n in pairs(diag) do
@@ -270,9 +270,11 @@ return {
               -- tree's root row names the project. bufferline counts highlight codes as width, so
               -- the title wears a single group
               text = function()
-                return require("core.skin").title(require("core.franchise").current().chrome.tree)
+                return require("yggdrasil.skin").title(
+                  require("yggdrasil.franchise").current().chrome.tree
+                )
               end,
-              highlight = "EldenTreeTitle",
+              highlight = "YggTreeTitle",
               text_align = "left",
             },
           },
@@ -280,7 +282,7 @@ return {
           show_buffer_icons = true,
           show_buffer_close_icons = true,
           show_tab_indicators = true,
-          separator_style = require("core.skin").current().tabs,
+          separator_style = require("yggdrasil.skin").current().tabs,
           always_show_bufferline = false,
           -- tabs as wide as their names need, so more of them fit before the list is cut short
           tab_size = 12,
@@ -290,7 +292,7 @@ return {
         },
         -- a function so bufferline rebuilds it on every ColorScheme
         highlights = function()
-          return require("core.themes.actions").bufferline_highlights(palette())
+          return require("yggdrasil.themes.actions").bufferline_highlights(palette())
         end,
       }
     end,
@@ -304,7 +306,7 @@ return {
       cmdline = {
         enabled = true,
         view = "cmdline_popup",
-        -- the command line and search are titled and marked by the franchise, see core/chrome
+        -- the command line and search are titled and marked by the franchise, see yggdrasil/chrome
         format = vim.tbl_extend("force", {
           filter = { pattern = "^:%s*!", icon = "$", lang = "bash" },
           lua = {
@@ -314,13 +316,13 @@ return {
           },
           help = { pattern = "^:%s*he?l?p?%s+", icon = "󰋗" },
           input = { view = "cmdline_input", icon = "󰥻 " },
-        }, require("core.chrome.cmdline").formats()),
+        }, require("yggdrasil.chrome.cmdline").formats()),
       },
       messages = { enabled = true, view = "notify", view_error = "notify", view_warn = "notify" },
       popupmenu = { enabled = true, backend = "nui" },
       notify = { enabled = false }, -- use snacks.notifier instead
-      -- every spinner turns in the skin's frames, registered under this name by core/skin/glyphs
-      format = { spinner = { name = require("core.skin.glyphs").SPINNER } },
+      -- every spinner turns in the skin's frames, registered under this name by yggdrasil/skin/glyphs
+      format = { spinner = { name = require("yggdrasil.skin.glyphs").SPINNER } },
       lsp = {
         progress = { enabled = true, view = "mini" },
         override = {
@@ -352,7 +354,7 @@ return {
         cmdline_popup = {
           position = { row = "40%", col = "50%" },
           size = { min_width = 60, width = "auto" },
-          border = { style = require("core.skin").border(), padding = { 0, 1 } },
+          border = { style = require("yggdrasil.skin").border(), padding = { 0, 1 } },
           win_options = {
             winhighlight = "NormalFloat:NoiceCmdlinePopup,FloatBorder:NoiceCmdlinePopupBorder",
           },
@@ -369,7 +371,7 @@ return {
         vim.cmd([[messages clear]])
       end
       require("noice").setup(opts)
-      require("core.skin.glyphs").register_spinner(require("core.skin").glyphs())
+      require("yggdrasil.skin.glyphs").register_spinner(require("yggdrasil.skin").glyphs())
       -- nvim 0.12 sends a "restart" ui event with no group_type shape, and noice errors on it,
       -- which leaves the UI detached after :restart, so events noice cannot parse are skipped
       local noice_ui = require("noice.ui")
@@ -390,10 +392,10 @@ return {
       preset = "modern",
       delay = 300,
       plugins = { marks = true, registers = true, spelling = { enabled = true, suggestions = 20 } },
-      -- the skin's marks, swapped live by core/skin/glyphs
-      icons = require("core.skin.actions").which_key_icons(require("core.skin").glyphs()),
+      -- the skin's marks, swapped live by yggdrasil/skin/glyphs
+      icons = require("yggdrasil.skin.actions").which_key_icons(require("yggdrasil.skin").glyphs()),
       win = {
-        border = require("core.skin").border(),
+        border = require("yggdrasil.skin").border(),
         padding = { 1, 2 },
         -- opaque: with blend the code behind ghosted through every label and made them hard to read
         wo = { winblend = 0 },
@@ -406,7 +408,7 @@ return {
       local wk = require("which-key")
       wk.setup(opts)
       -- groups and icons come from the leader map, so which-key never drifts from the keys
-      wk.add(require("core.leader.actions").which_key_spec({
+      wk.add(require("yggdrasil.leader.actions").which_key_spec({
         gj = { icon = "󰁅", color = "blue" },
         gk = { icon = "󰁝", color = "green" },
         gN = { icon = "󰘬", color = "orange" },
@@ -459,28 +461,28 @@ return {
       smear_between_buffers = true,
       smear_between_neighbor_lines = false,
       scroll_buffer_space = true,
-      filetypes_disabled = { "bigfile", "snacks_dashboard", "eldentree_hud", "lazy", "mason" },
+      filetypes_disabled = { "bigfile", "snacks_dashboard", "yggdrasil_hud", "lazy", "mason" },
     },
     config = function(_, opts)
       local smear = require("smear_cursor")
       smear.setup(opts)
       -- smear may load after motion's switch was set, and a Ghostty shader may already draw the trail
-      smear.enabled = vim.g.eldentree_motion ~= false
-        and not require("core.terminal").draws_cursor_trail()
+      smear.enabled = vim.g.yggdrasil_motion ~= false
+        and not require("yggdrasil.terminal").draws_cursor_trail()
       -- assigning the color also flushes smear's color cache, so the trail repaints
       local function follow(mode)
-        smear.cursor_color = require("core.themes.actions").cursor_group(mode)
+        smear.cursor_color = require("yggdrasil.themes.actions").cursor_group(mode)
       end
-      local group = vim.api.nvim_create_augroup("eldentree_smear", { clear = true })
+      local group = vim.api.nvim_create_augroup("yggdrasil_smear", { clear = true })
       vim.api.nvim_create_autocmd("ModeChanged", {
         group = group,
         callback = function()
-          follow(vim.v.event.new_mode)
+          follow((vim.v.event --[[@as { new_mode: string }]]).new_mode)
         end,
       })
       vim.api.nvim_create_autocmd("User", {
         group = group,
-        pattern = "EldentreeRegionSettled",
+        pattern = "YggdrasilRegionSettled",
         callback = function()
           follow(vim.api.nvim_get_mode().mode)
         end,
@@ -497,12 +499,12 @@ return {
     opts = {
       -- groups live in the colorscheme so they repaint with every region
       highlight = {
-        "EldenRainbow1",
-        "EldenRainbow2",
-        "EldenRainbow3",
-        "EldenRainbow4",
-        "EldenRainbow5",
-        "EldenRainbow6",
+        "YggRainbow1",
+        "YggRainbow2",
+        "YggRainbow3",
+        "YggRainbow4",
+        "YggRainbow5",
+        "YggRainbow6",
       },
       blacklist = { "bigfile" },
     },
@@ -518,7 +520,7 @@ return {
       excluded_filetypes = {
         "neo-tree",
         "snacks_dashboard",
-        "eldentree_hud",
+        "yggdrasil_hud",
         "lazy",
         "mason",
         "Trouble",
@@ -527,7 +529,7 @@ return {
         "bigfile",
       },
       handlers = {
-        cursor = { enable = true, symbols = require("core.skin").glyphs().scrollbar },
+        cursor = { enable = true, symbols = require("yggdrasil.skin").glyphs().scrollbar },
         search = { enable = true },
         diagnostic = { enable = true, min_severity = vim.diagnostic.severity.WARN },
         gitsigns = { enable = true, signs = { add = "│", change = "│", delete = "-" } },

@@ -1,5 +1,5 @@
 -- The playful corner, straight from ThePrimeagen's setup: a motion training game and the code
--- that crumbles into rain (core/banner drops it on YOU DIED too)
+-- that crumbles into rain (yggdrasil/banner drops it on YOU DIED too)
 
 return {
   {

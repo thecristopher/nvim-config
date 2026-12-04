@@ -1,0 +1,39 @@
+---@meta
+-- luassert takes a failure message after its values, which the stub lua-language-server ships
+-- leaves out, and it has `equals` as one more name for `equal`. These overloads only teach the
+-- language server, nothing loads this file.
+
+---@class luassert.internal
+---@field True fun(value: any, message?: string)
+---@field is_true fun(value: any, message?: string)
+---@field is_not_true fun(value: any, message?: string)
+---@field False fun(value: any, message?: string)
+---@field is_false fun(value: any, message?: string)
+---@field is_not_false fun(value: any, message?: string)
+---@field Nil fun(value: any, message?: string)
+---@field is_nil fun(value: any, message?: string)
+---@field is_not_nil fun(value: any, message?: string)
+---@field truthy fun(value: any, message?: string)
+---@field is_truthy fun(value: any, message?: string)
+---@field is_not_truthy fun(value: any, message?: string)
+---@field falsy fun(value: any, message?: string)
+---@field is_falsy fun(value: any, message?: string)
+---@field is_not_falsy fun(value: any, message?: string)
+---@field is_table fun(value: any, message?: string)
+---@field is_string fun(value: any, message?: string)
+---@field is_number fun(value: any, message?: string)
+---@field is_function fun(value: any, message?: string)
+---@field is_boolean fun(value: any, message?: string)
+---@field equals fun(expected: any, actual: any, message?: string)
+---@field not_equals fun(expected: any, actual: any, message?: string)
+---@field near fun(expected: number, actual: number, tolerance: number, message?: string)
+---@field is_near fun(expected: number, actual: number, tolerance: number, message?: string)
+---@field matches fun(pattern: string, actual: string, init?: integer, plain?: boolean, message?: string)
+---@field has_error fun(callback: function, error?: any, message?: string)
+---@field has_no_error fun(callback: function, message?: string)
+---@field errors fun(callback: function, message?: string)
+
+-- busted's assert is also callable like Lua's own, returning the value it checked, so a spec can
+-- write `local svg = assert(actions.svg(...))` and read svg as present from then on
+---@class luassert
+---@overload fun<T>(value: T|nil, message?: string): T

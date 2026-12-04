@@ -17,6 +17,36 @@ jobs:
           version: 2.5.2
           args: --check lua tests init.lua
 
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: NTBBloodbath/selene-action@v1.0.0
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          # same version as the one mason installs locally
+          version: 0.31.0
+          args: lua tests init.lua
+
+  types:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: rhysd/action-setup-vim@v1
+        with:
+          neovim: true
+          version: stable
+      - name: Install lua-language-server
+        # same version as the one mason installs locally, so both read the annotations alike
+        run: |
+          mkdir -p "$RUNNER_TEMP/luals"
+          curl -sL https://github.com/LuaLS/lua-language-server/releases/download/3.18.2/lua-language-server-3.18.2-linux-x64.tar.gz \
+            | tar -xz -C "$RUNNER_TEMP/luals"
+      - name: Check the types
+        env:
+          LUALS: ${{ runner.temp }}/luals/bin/lua-language-server
+        run: ./scripts/luals.sh
+
   tests:
     strategy:
       fail-fast: false

@@ -1,5 +1,5 @@
 -- Diving through code: inline peek windows and clickable breadcrumbs.
--- The F12 family of keys lives in core/dive and binds when an LSP attaches.
+-- The F12 family of keys lives in yggdrasil/dive and binds when an LSP attaches.
 
 return {
   -- VS Code style peek: edit the target right inside the popup, dive again from there
@@ -68,7 +68,7 @@ return {
     config = function()
       local default_enable = require("dropbar.configs").opts.bar.enable
       local sources = require("dropbar.sources")
-      local innermost = require("core.dive.actions").innermost
+      local innermost = require("yggdrasil.dive.actions").innermost
       -- the scopes around the cursor, from the LSP or treesitter, cut to the two innermost
       local fallback = require("dropbar.utils").source.fallback({ sources.lsp, sources.treesitter })
       local scopes = {
@@ -97,7 +97,7 @@ return {
           end,
         },
         menu = {
-          win_configs = { border = require("core.skin").border() },
+          win_configs = { border = require("yggdrasil.skin").border() },
           preview = true,
         },
         icons = {

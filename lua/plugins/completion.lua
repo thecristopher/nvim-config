@@ -74,9 +74,13 @@ return {
       filetypes = { markdown = true, help = true },
     },
     config = function(_, opts)
+      -- copilot.lua takes its options here even though its own annotations say it takes none
+      ---@diagnostic disable-next-line: redundant-parameter
       require("copilot").setup(opts)
       -- unsigned, Copilot answers nothing at all, so the session says once how to sign in
-      require("core.copilot").setup()
+      -- LuaLS matches require("copilot") above to this folder too, they are two different modules
+      ---@diagnostic disable-next-line: different-requires
+      require("yggdrasil.copilot").setup()
     end,
   },
   {
@@ -150,7 +154,7 @@ return {
               if not in_exercise() then
                 return items
               end
-              return require("core.btb.actions").function_names(items)
+              return require("yggdrasil.btb.actions").function_names(items)
             end,
           },
           lazydev = {
@@ -164,12 +168,12 @@ return {
       completion = {
         accept = { auto_brackets = { enabled = true } },
         menu = {
-          border = require("core.skin").border(),
+          border = require("yggdrasil.skin").border(),
           winhighlight = "Normal:BlinkCmpMenu,FloatBorder:BlinkCmpMenuBorder,CursorLine:BlinkCmpMenuSelection",
           draw = {
             treesitter = { "lsp" },
             columns = function(context)
-              return require("core.chrome.actions").completion_columns(context.mode)
+              return require("yggdrasil.chrome.actions").completion_columns(context.mode)
             end,
           },
         },
@@ -177,7 +181,7 @@ return {
           auto_show = true,
           auto_show_delay_ms = 250,
           window = {
-            border = require("core.skin").border(),
+            border = require("yggdrasil.skin").border(),
             winhighlight = "Normal:BlinkCmpDoc,FloatBorder:BlinkCmpDocBorder",
           },
         },
@@ -187,7 +191,7 @@ return {
       -- ── Signature help ───────────────────────────────────────────────
       signature = {
         enabled = true,
-        window = { border = require("core.skin").border() },
+        window = { border = require("yggdrasil.skin").border() },
       },
       -- ── Snippets ────────────────────────────────────────────────────
       snippets = { preset = "default" },

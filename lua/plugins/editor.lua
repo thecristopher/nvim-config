@@ -3,7 +3,7 @@
 -- a yanky put that glows on landing, for an expr mapping
 local function put(plug)
   return function()
-    require("core.chrome.yank").prime_put()
+    require("yggdrasil.chrome.yank").prime_put()
     return plug
   end
 end
@@ -318,7 +318,7 @@ return {
       },
     },
     opts = function()
-      local p = require("core.themes").palette()
+      local p = require("yggdrasil.themes").palette()
       return {
         signs = true,
         sign_priority = 8,
@@ -498,7 +498,7 @@ return {
   -- ── inc-rename: live rename preview ──────────────────────────────
   {
     "smjonas/inc-rename.nvim",
-    -- F2 and <leader>cr are bound per buffer in core/dive once an LSP attaches
+    -- F2 and <leader>cr are bound per buffer in yggdrasil/dive once an LSP attaches
     cmd = "IncRename",
     opts = {},
   },
@@ -542,10 +542,14 @@ return {
     -- each clipboard read costs ~11 ms here and yanky reads it while loading, so it waits for the
     -- first yank or put instead of startup. The ring still starts from the numbered registers
     event = "TextYankPost",
-    -- the TextYankPost autocmd in core/autocmds flashes yanks, puts glow through core/chrome/yank
+    -- the TextYankPost autocmd in yggdrasil/autocmds flashes yanks, puts glow through yggdrasil/chrome/yank
     opts = function()
       return {
-        highlight = { on_put = true, on_yank = false, timer = require("core.chrome.yank").DURATION },
+        highlight = {
+          on_put = true,
+          on_yank = false,
+          timer = require("yggdrasil.chrome.yank").DURATION,
+        },
       }
     end,
     keys = {
