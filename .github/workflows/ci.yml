@@ -21,12 +21,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: NTBBloodbath/selene-action@v1.0.0
-        with:
-          token: ${{ secrets.GITHUB_TOKEN }}
-          # same version as the one mason installs locally
-          version: 0.31.0
-          args: lua tests init.lua
+      - name: Install selene
+        # same version as the one mason installs locally, straight from its release
+        run: |
+          curl -sL -o "$RUNNER_TEMP/selene.zip" https://github.com/Kampfkarren/selene/releases/download/0.31.0/selene-0.31.0-linux.zip
+          unzip -q "$RUNNER_TEMP/selene.zip" -d "$RUNNER_TEMP/selene"
+          chmod +x "$RUNNER_TEMP/selene/selene"
+      - name: Lint
+        run: '"$RUNNER_TEMP/selene/selene" lua tests init.lua'
 
   types:
     runs-on: ubuntu-latest
