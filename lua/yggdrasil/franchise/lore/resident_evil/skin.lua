@@ -76,6 +76,15 @@ return {
     subtitle = "Enter the survival horror",
     color = "#C8202C",
     style = "drip",
+    -- the subtitle typed at a typewriter, ash from the burning city falling past the worn sign
+    typewriter = true,
+    hint = "PRESS ANY KEY",
+    particles = {
+      glyphs = { "·", "˙", "·", "∙" },
+      count = 34,
+      direction = "down",
+      tone = "overlay1",
+    },
   },
   -- the now playing panel: the progress bar fills one block at a time, dividers frame the lyrics
   -- and the marks wrap the sung line

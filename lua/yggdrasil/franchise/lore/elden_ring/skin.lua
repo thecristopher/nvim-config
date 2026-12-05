@@ -77,6 +77,10 @@ return {
     subtitle = "Arise now, ye Tarnished",
     color = "#D8B45A",
     style = "shimmer",
+    -- the subtitle set between rules like a line of lore, embers of grace rising around the ring
+    gem = "◈",
+    hint = "Press any button",
+    particles = { glyphs = { "·", "∙", "•", "·" }, count = 26, direction = "up" },
   },
   -- the now playing panel: the progress bar runs like a gold thread, dividers frame the lyrics
   -- and the marks wrap the sung line

@@ -1,5 +1,6 @@
 -- The title screen: the franchise's name in big block letters, a shimmer, a drip or a marquee of
--- chasing bulbs running through it, and the rule that it shows once a day per franchise. Pure logic only, times are milliseconds.
+-- chasing bulbs running through it, the particles drifting around it, its subtitle's dressing and
+-- the rule that it shows once a day per franchise. Pure logic only, times are milliseconds.
 local ease = require("yggdrasil.motion.actions")
 
 local M = {}
@@ -319,6 +320,130 @@ end
 function M.bulb_lit(index, elapsed)
   local step = math.floor(elapsed / M.MARQUEE.step_ms)
   return (index - step) % M.MARQUEE.every == 0
+end
+
+--- Which of the marquee's two colors a lit bulb wears, so the chase runs in two tones.
+---@param index integer the bulb's place in the order from M.bulbs
+---@return integer 1 or 2
+function M.bulb_tone(index)
+  return math.floor(index / M.MARQUEE.every) % 2 + 1
+end
+
+--- The line a marquee bills under the name: who she plays tonight and where.
+---@param character string|nil the region's character, like Triss
+---@param place string|nil the region's title, like Limgrave
+---@return string|nil nil when the region names nobody
+function M.billing(character, place)
+  if not character or character == "" then
+    return nil
+  end
+  if not place or place == "" then
+    return ("Tonight, as %s"):format(character)
+  end
+  return ("Tonight, as %s in %s"):format(character, place)
+end
+
+-- the drifting particles -----------------------------------------------------------------------
+
+-- how many drift at once, how long one takes to cross the screen and how fast it twinkles
+M.PARTICLES = { count = 28, crossing_ms = 9000, twinkle_ms = 1300 }
+
+-- a stable number from 0 to 1 for a particle and a salt, so each one keeps its own lane and pace
+local function noise(index, salt)
+  local x = math.sin(index * 12.9898 + salt * 78.233) * 43758.5453
+  return x - math.floor(x)
+end
+
+--- Where every particle is at a moment: each keeps its own column and pace, rising like embers
+--- or falling like ash and glitter, and wraps around the screen when it leaves it.
+---@param width integer screen columns
+---@param height integer screen rows
+---@param elapsed number
+---@param opts { glyphs: string[], count?: integer, direction?: "up"|"down" }
+---@return { row: integer, col: integer, glyph: string, glow: number }[] zero based, glow 0 to 1
+function M.particles(width, height, elapsed, opts)
+  local count = opts.count or M.PARTICLES.count
+  local glyphs = opts.glyphs
+  local out = {}
+  if height < 1 or width < 1 or not glyphs or #glyphs == 0 then
+    return out
+  end
+  for index = 1, count do
+    local pace = 0.6 + noise(index, 1) * 0.8
+    local travel = (elapsed / M.PARTICLES.crossing_ms * pace + noise(index, 2)) % 1
+    local fallen = math.floor(travel * height)
+    local row = opts.direction == "down" and fallen or height - 1 - fallen
+    -- a slow sway so the lanes never read as straight lines
+    local sway = math.floor(math.sin(elapsed / 1700 + index) * 1.5 + 0.5)
+    local col = (math.floor(noise(index, 3) * width) + sway) % width
+    local twinkle = (elapsed / M.PARTICLES.twinkle_ms + noise(index, 4)) % 1
+    table.insert(out, {
+      row = row,
+      col = col,
+      glyph = glyphs[1 + math.floor(noise(index, 5) * #glyphs)],
+      glow = 0.35 + 0.65 * math.abs(math.sin(twinkle * math.pi)),
+    })
+  end
+  return out
+end
+
+-- the worn letters -----------------------------------------------------------------------------
+
+--- Wears block letters down like an old sign left in the rain: a few solid cells on the lower
+--- rows go to shades, more of them the lower the row, always the same cells for the same text.
+---@param rows string[] block letter rows from M.big
+---@return string[] the same rows, a few cells shaded
+function M.grime(rows)
+  local out = {}
+  for row, text in ipairs(rows) do
+    local chars = vim.fn.split(text, "\\zs")
+    -- the top rows stay clean, the wear gathers where the drips start
+    local wear = math.max(0, row - 2)
+    for col, char in ipairs(chars) do
+      if char == "█" and wear > 0 then
+        local roll = noise(col, row)
+        if roll < wear * 0.06 then
+          chars[col] = "▒"
+        elseif roll < wear * 0.14 then
+          chars[col] = "▓"
+        end
+      end
+    end
+    out[row] = table.concat(chars)
+  end
+  return out
+end
+
+-- the typed subtitle ---------------------------------------------------------------------------
+
+M.TYPEWRITER = { start_ms = 1200, per_char_ms = 70, caret_ms = 500 }
+
+--- What a typewriter has typed of the subtitle so far, with its caret blinking after the last
+--- letter, the way a save is typed at the typewriter.
+---@param text string
+---@param elapsed number
+---@return string typed the letters typed so far
+---@return string caret the caret, or a blank cell while it blinks off
+function M.typed(text, elapsed)
+  local chars = vim.fn.split(text, "\\zs")
+  local typing = elapsed - M.TYPEWRITER.start_ms
+  local shown = math.max(0, math.min(#chars, math.floor(typing / M.TYPEWRITER.per_char_ms)))
+  local on = math.floor(elapsed / M.TYPEWRITER.caret_ms) % 2 == 0
+  return table.concat(chars, "", 1, shown), on and "▌" or " "
+end
+
+-- the subtitle's frame -------------------------------------------------------------------------
+
+M.FLOURISH_REACH = 6
+
+--- Frames a subtitle between two thin rules with a gem on each side, the way the Lands Between
+--- set a line of lore.
+---@param text string the subtitle, already spaced
+---@param gem string like ◈
+---@return string
+function M.flourish(text, gem)
+  local rule = ("─"):rep(M.FLOURISH_REACH)
+  return ("%s %s  %s  %s %s"):format(rule, gem, text, gem, rule)
 end
 
 return M
