@@ -86,16 +86,21 @@ function M.blend(fg, bg, alpha)
 end
 
 -- the light of the hour: from which hour each phase holds, the color its backgrounds lean toward
--- and how far. The night also dims the text and quiets the accents (dim scales their contrast on
--- the base, fade takes away part of their saturation), never under NIGHT_FLOOR
+-- and how far. The morning lifts the dark backgrounds the most, toward the region's own accent,
+-- and every phase after it lifts them less, so the editor darkens as the day goes on. The night
+-- also dims the text and quiets the accents (dim scales their contrast on the base, fade takes
+-- away part of their saturation), never under NIGHT_FLOOR
 M.DAYLIGHT = {
   { phase = "night", from = 0, color = "blue", amount = 0.05, dim = 0.9, fade = 0.15 },
-  { phase = "dawn", from = 6, color = "rosewater", amount = 0.05 },
-  { phase = "day", from = 8 },
-  { phase = "golden", from = 17, color = "peach", amount = 0.07 },
+  { phase = "dawn", from = 6, color = "rosewater", amount = 0.12 },
+  { phase = "morning", from = 8, color = "yellow", amount = 0.16 },
+  { phase = "noon", from = 12, color = "yellow", amount = 0.13 },
+  { phase = "afternoon", from = 15, color = "yellow", amount = 0.1 },
+  { phase = "golden", from = 17, color = "peach", amount = 0.08 },
   { phase = "night", from = 20, color = "blue", amount = 0.05, dim = 0.9, fade = 0.15 },
 }
-M.DAYLIGHT_SLOTS = { "base", "mantle", "crust" }
+-- the backgrounds a phase lifts, the surfaces too so a panel never sinks under the page
+M.DAYLIGHT_SLOTS = { "base", "mantle", "crust", "surface0", "surface1", "surface2" }
 -- the slots drawn over the backgrounds, the ones a phase dims and fades
 M.FOREGROUND_SLOTS = {
   "overlay0",
@@ -165,8 +170,10 @@ end
 M.PHASE_LABELS = {
   auto = "Follows the hour",
   night = "Dims the text and quiets the accents",
-  dawn = "Leans the backgrounds toward rosewater",
-  day = "The region as it is",
+  dawn = "Lifts the backgrounds toward rosewater",
+  morning = "Lifts the backgrounds toward the accent, the most of the day",
+  noon = "Lifts the backgrounds a little less",
+  afternoon = "Lifts the backgrounds less, the evening is coming",
   golden = "Leans the backgrounds toward peach",
 }
 
@@ -192,12 +199,13 @@ function M.daylight_key(franchise, region, phase)
   return ("%s:%s:%s"):format(franchise, region, phase)
 end
 
---- A region as it looks in a phase of the day: its backgrounds leaning toward the phase's color,
---- its text and accents dimmed and faded when the phase asks. A region may carry a table named
---- after the phase (`night = { color, palette }`): its color is the slot the backgrounds lean
---- toward instead, and its palette slots are worn as they are, over everything derived. The day
---- keeps the region as it is, any other phase returns a copy named after it too, so its compiled
---- colors never mix with the day's.
+--- A region as it looks in a phase of the day: its backgrounds lifted toward the phase's color,
+--- every color drawn on them kept as readable as on the region's own base, and dimmed and faded
+--- when the phase asks. A
+--- region may carry a table named after the phase (`night = { color, palette }`): its color is the
+--- slot the backgrounds lean toward instead, and its palette slots are worn as they are, over
+--- everything derived. A phase with nothing to change keeps the region as it is, any other returns
+--- a copy named after it, so its compiled colors never mix with another phase's.
 ---@param region table with name and palette
 ---@param phase table from M.phase
 ---@return table region
@@ -210,7 +218,16 @@ function M.daylight(region, phase)
   lit.phase = phase.phase
   local lean = region.palette[own.color or phase.color]
   for _, slot in ipairs(M.DAYLIGHT_SLOTS) do
-    lit.palette[slot] = M.blend(lean, region.palette[slot], phase.amount)
+    local color = region.palette[slot]
+    lit.palette[slot] = color and M.blend(lean, color, phase.amount)
+  end
+  -- a lifted page would wash the code out, so every color drawn on it reads as it did by night
+  for _, slot in ipairs(M.FOREGROUND_SLOTS) do
+    local color = lit.palette[slot]
+    if color then
+      local was = M.contrast(color, region.palette.base)
+      lit.palette[slot] = M.brighten_to_contrast(color, lit.palette.base, was)
+    end
   end
   if phase.dim then
     for _, slot in ipairs(M.FOREGROUND_SLOTS) do
@@ -316,6 +333,22 @@ function M.quiet(color, base, phase)
   local faded = M.desaturate(color, phase.fade or 0)
   local ratio = M.contrast(faded, base)
   return M.cap_contrast(faded, base, math.max(ratio * phase.dim, math.min(ratio, M.NIGHT_FLOOR)))
+end
+
+--- Brightens a color toward white until it reads at a contrast on a dark background. A color
+--- that already reads there stays as it is.
+---@param color string "#RRGGBB"
+---@param bg string "#RRGGBB"
+---@param target number contrast ratio to reach
+---@return string
+function M.brighten_to_contrast(color, bg, target)
+  for step = 0, 100 do
+    local brighter = M.blend("#FFFFFF", color, step / 100)
+    if M.contrast(brighter, bg) >= target then
+      return brighter
+    end
+  end
+  return "#FFFFFF"
 end
 
 -- a token and an error underline must never be mistaken for each other

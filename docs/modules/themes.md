@@ -33,18 +33,22 @@ contrast and the floors. `franchise_actions_spec` walks every region through eve
 the code roles read at 4.5 on every tint code sits on (cursor lines, selection, diffs, errors) and
 comments at 3.5 on the selection and diffs, and every slot over its floor.
 
-The hour lights the region (`DAYLIGHT`, `daylight`): dawn, golden hour and night lean the
-backgrounds toward a color, and the night also quiets everything drawn over them (`quiet`: the
+The hour lights the region (`DAYLIGHT`, `daylight`) and darkens it as the day goes on: dawn (6)
+lifts the backgrounds and surfaces (`DAYLIGHT_SLOTS`) toward rosewater, the morning (8) lifts them
+the most toward the region's own accent, noon (12) and afternoon (15) a little less each, the
+golden hour (17) leans them toward peach and the night (20) is the darkest. Every color drawn on a
+lifted page is brightened (`brighten_to_contrast`) back to the contrast it had on the region's own
+base, so the code reads the same at every hour, and the night also quiets everything drawn over them (`quiet`: the
 saturation faded by `fade`, the contrast on the base dimmed to `dim` of what it was, never under
 `NIGHT_FLOOR`, so code still reads at 4.5 on every tint). A region writes its own night in the lore
 (`night = { color, palette }`): `color` is the slot its backgrounds lean toward instead of blue, and
 `palette` slots are worn as they are over everything derived (Shadowheart's moon turns her accent
 colder, Triss's grace burns gold). After the light, `lift_to_floors` lifts any slot a leaning base
-sank under `SLOT_FLOORS` toward the text. `validate.lua` checks each region's night the same way it
-checks the day. Catppuccin compiles per franchise, region and phase.
+sank under `SLOT_FLOORS` toward the text. `validate.lua` checks each region's night the same way it checks the
+region. Catppuccin compiles per franchise, region and phase.
 
 `:Daylight` / `<leader>jl` (or `D` on the HUD) holds a phase until midnight instead of the hour's:
-`:Daylight night`, `:Daylight dawn`, `:Daylight day`, `:Daylight golden`, and `:Daylight auto`
+`:Daylight dawn`, `morning`, `noon`, `afternoon`, `golden` or `night`, and `:Daylight auto`
 lets the hour decide again. The pick lives in `yggdrasil_daylight` in state with its day
 (`phase_choice_for`), so it lets go at midnight like the region. With `vim.g.yggdrasil_daylight =
-false` there is no light to hold, so the command only warns and the HUD leaves the key out.
+false` there is no light to hold, every hour wears the dark region as it is, so the command only warns and the HUD leaves the key out.

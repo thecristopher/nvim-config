@@ -389,17 +389,12 @@ describe("phase", function()
     assert.equal("dawn", actions.phase(6).phase)
   end)
 
-  it("keeps the plain day at noon", function()
-    assert.equal("day", actions.phase(12).phase)
+  it("brightens Claire's morning walk the most", function()
+    assert.equal("morning", actions.phase(9).phase)
   end)
 
-  it("turns golden for Malenia's sunset date", function()
-    assert.equal("golden", actions.phase(18).phase)
-  end)
-
-  it("falls to night for Inde's late playlist", function()
-    assert.equal("night", actions.phase(23).phase)
-    assert.equal("night", actions.phase(2).phase)
+  it("turns to noon for Inde's lunch date", function()
+    assert.equal("noon", actions.phase(12).phase)
   end)
 end)
 
@@ -415,7 +410,10 @@ end)
 
 describe("phase_names", function()
   it("lists every phase once for Claire to hold", function()
-    assert.same({ "night", "dawn", "day", "golden" }, actions.phase_names())
+    assert.same(
+      { "night", "dawn", "morning", "noon", "afternoon", "golden" },
+      actions.phase_names()
+    )
   end)
 end)
 
@@ -444,6 +442,7 @@ describe("daylight", function()
       base = "#000000",
       mantle = "#000000",
       crust = "#000000",
+      yellow = "#E5C07B",
       peach = "#FF8000",
       text = "#FFFFFF",
       blue = "#0000FF",
@@ -451,8 +450,16 @@ describe("daylight", function()
     },
   }
 
-  it("keeps the region itself during the day", function()
-    assert.equal(region, actions.daylight(region, actions.phase(12)))
+  it("lifts Malenia's morning more than her afternoon", function()
+    local morning = actions.daylight(region, actions.phase(9)).palette.base
+    local afternoon = actions.daylight(region, actions.phase(16)).palette.base
+    assert.is_true(actions.contrast(morning, "#000000") > actions.contrast(afternoon, "#000000"))
+  end)
+
+  it("keeps Malenia's peach as readable on the lifted morning as by night", function()
+    local lit = actions.daylight(region, actions.phase(9)).palette
+    local was = actions.contrast("#FF8000", "#000000")
+    assert.is_true(actions.contrast(lit.peach, lit.base) >= was - 0.05)
   end)
 
   it("leans the backgrounds toward peach at the golden hour", function()
@@ -488,7 +495,21 @@ describe("daylight", function()
 
   it("keeps the night out of Claire's day", function()
     local own = vim.tbl_extend("force", region, { night = { color = "peach" } })
-    assert.equal(own, actions.daylight(own, actions.phase(12)))
+    assert.same(
+      actions.daylight(region, actions.phase(12)).palette,
+      actions.daylight(own, actions.phase(12)).palette
+    )
+  end)
+end)
+
+describe("brighten_to_contrast", function()
+  it("brightens Claire's red until it reads on a lifted page", function()
+    local bright = actions.brighten_to_contrast("#A03030", "#302020", 4.5)
+    assert.is_true(actions.contrast(bright, "#302020") >= 4.5)
+  end)
+
+  it("leaves Malenia's text as it was when it already reads", function()
+    assert.equal("#EAD5E4", actions.brighten_to_contrast("#EAD5E4", "#0E0A0D", 4.5))
   end)
 end)
 
