@@ -104,7 +104,8 @@ describe("derive", function()
   end)
 
   it("tints the Haligtree's cursorline a faint rot", function()
-    assert.equal("#1B1117", actions.derive(actions.find("haligtree").palette).cursorline)
+    local p = actions.find("haligtree").palette
+    assert.equal(actions.blend(p.yellow, p.base, 0.06), actions.derive(p).cursorline)
   end)
 
   it("lifts the side panel floor above Malenia's base", function()
@@ -116,7 +117,8 @@ describe("derive", function()
   end)
 
   it("tints the separator with the region accent", function()
-    assert.equal("#61384B", actions.derive(actions.find("haligtree").palette).separator)
+    local p = actions.find("haligtree").palette
+    assert.is_true(actions.hue_distance(actions.derive(p).separator, p.yellow) < 25)
   end)
 
   for _, region in ipairs(actions.regions()) do
@@ -436,6 +438,7 @@ describe("phase_choice_for", function()
 end)
 
 describe("daylight", function()
+  local oklch = require("yggdrasil.themes.actions.oklch")
   local region = {
     name = "haligtree",
     palette = {
@@ -444,32 +447,58 @@ describe("daylight", function()
       crust = "#000000",
       yellow = "#E5C07B",
       peach = "#FF8000",
+      red = "#C02030",
       text = "#FFFFFF",
       blue = "#0000FF",
       rosewater = "#FFC0C0",
     },
   }
+  local function lightness(hex)
+    return (oklch.to_lch(hex))
+  end
+  local function lch_hue(hex)
+    local _, _, hue = oklch.to_lch(hex)
+    return hue
+  end
 
-  it("lifts Malenia's morning more than her afternoon", function()
+  it("lifts Malenia's morning page more than her afternoon", function()
     local morning = actions.daylight(region, actions.phase(9)).palette.base
     local afternoon = actions.daylight(region, actions.phase(16)).palette.base
-    assert.is_true(actions.contrast(morning, "#000000") > actions.contrast(afternoon, "#000000"))
+    assert.is_true(lightness(morning) > lightness(afternoon))
   end)
 
-  it("keeps Malenia's peach as readable on the lifted morning as by night", function()
+  it("sinks the night deepest of all", function()
+    local night = actions.daylight(region, actions.phase(23)).palette.base
+    local golden = actions.daylight(region, actions.phase(18)).palette.base
+    assert.is_true(lightness(night) < lightness(golden))
+  end)
+
+  it("tints Malenia's page with her main color", function()
+    local base = actions.daylight(region, actions.phase(12)).palette.base
+    assert.is_true(math.abs(lch_hue(base) - lch_hue("#E5C07B")) < 8)
+  end)
+
+  it("keeps Claire's red red, readable on every page", function()
+    for _, hour in ipairs({ 7, 9, 13, 16, 18, 23 }) do
+      local lit = actions.daylight(region, actions.phase(hour)).palette
+      assert.is_true(math.abs(lch_hue(lit.red) - lch_hue("#C02030")) < 4)
+      assert.is_true(actions.contrast(lit.red, lit.base) >= actions.ACCENT_CONTRAST)
+    end
+  end)
+
+  it("lets Inde read the text clearly on the lightest page", function()
     local lit = actions.daylight(region, actions.phase(9)).palette
-    local was = actions.contrast("#FF8000", "#000000")
-    assert.is_true(actions.contrast(lit.peach, lit.base) >= was - 0.05)
+    assert.is_true(actions.contrast(lit.text, lit.base) >= 10)
   end)
 
-  it("leans the backgrounds toward peach at the golden hour", function()
-    local lit = actions.daylight(region, actions.phase(18))
-    assert.are_not.equal("#000000", lit.palette.base)
-    assert.equal("golden", lit.phase)
+  it("pulls the accents a step down at night", function()
+    local noon = actions.daylight(region, actions.phase(12)).palette
+    local night = actions.daylight(region, actions.phase(23)).palette
+    assert.is_true(lightness(night.peach) <= lightness(noon.peach))
   end)
 
-  it("never touches the text Malenia reads", function()
-    assert.equal("#FFFFFF", actions.daylight(region, actions.phase(18)).palette.text)
+  it("names the lit copy after its phase", function()
+    assert.equal("golden", actions.daylight(region, actions.phase(18)).phase)
   end)
 
   it("leaves the region it lit as it was", function()
@@ -477,15 +506,10 @@ describe("daylight", function()
     assert.equal("#000000", region.palette.base)
   end)
 
-  it("dims the text Malenia reads at night", function()
-    local lit = actions.daylight(region, actions.phase(23)).palette
-    assert.is_true(actions.contrast(lit.text, lit.base) < actions.contrast("#FFFFFF", "#000000"))
-  end)
-
-  it("leans Malenia's night toward her own color", function()
-    local own = vim.tbl_extend("force", region, { night = { color = "peach" } })
-    local lit = actions.daylight(own, actions.phase(23)).palette
-    assert.equal(actions.blend("#FF8000", "#000000", 0.05), lit.base)
+  it("tints Malenia's night with her own color", function()
+    local own = vim.tbl_extend("force", region, { night = { color = "blue" } })
+    local base = actions.daylight(own, actions.phase(23)).palette.base
+    assert.is_true(math.abs(lch_hue(base) - lch_hue("#0000FF")) < 8)
   end)
 
   it("wears the night colors the region writes for itself", function()
@@ -494,7 +518,7 @@ describe("daylight", function()
   end)
 
   it("keeps the night out of Claire's day", function()
-    local own = vim.tbl_extend("force", region, { night = { color = "peach" } })
+    local own = vim.tbl_extend("force", region, { night = { color = "blue" } })
     assert.same(
       actions.daylight(region, actions.phase(12)).palette,
       actions.daylight(own, actions.phase(12)).palette
@@ -502,69 +526,16 @@ describe("daylight", function()
   end)
 end)
 
-describe("brighten_to_contrast", function()
-  it("brightens Claire's red until it reads on a lifted page", function()
-    local bright = actions.brighten_to_contrast("#A03030", "#302020", 4.5)
-    assert.is_true(actions.contrast(bright, "#302020") >= 4.5)
-  end)
-
-  it("keeps the warmth of Triss's gray while it brightens", function()
-    local bright = actions.brighten_to_contrast("#6E5954", "#2D2015", 4.5)
-    local _, saturation = actions.hue(bright)
-    local _, was = actions.hue("#6E5954")
-    assert.is_true(actions.hue_distance(bright, "#6E5954") < 3)
-    assert.is_true(math.abs(saturation - was) < 0.03)
-  end)
-
-  it("leaves Malenia's text as it was when it already reads", function()
-    assert.equal("#EAD5E4", actions.brighten_to_contrast("#EAD5E4", "#0E0A0D", 4.5))
-  end)
-end)
-
 describe("in_tone_of", function()
-  it("wears Triss's warm page on a gray fill", function()
+  local oklch = require("yggdrasil.themes.actions.oklch")
+
+  it("wears Triss's warm page on a gray fill and keeps its lightness", function()
     local fill = actions.in_tone_of("#3A3A3A", "#2D2015")
-    assert.is_true(actions.hue_distance(fill, "#2D2015") < 3)
-    assert.is_true(math.abs(actions.lightness(fill) - actions.lightness("#3A3A3A")) < 0.01)
-  end)
-end)
-
-describe("from_hsl", function()
-  it("builds Claire's red back from its hue, saturation and lightness", function()
-    local hue, saturation = actions.hue("#CC3333")
-    assert.equal("#CC3333", actions.from_hsl(hue, saturation, actions.lightness("#CC3333")))
-  end)
-end)
-
-describe("desaturate", function()
-  it("fades Claire's amber without turning its hue", function()
-    local faded = actions.desaturate("#E8B06A", 0.5)
-    local hue, saturation = actions.hue(faded)
-    local day_hue, day_saturation = actions.hue("#E8B06A")
-    assert.is_true(math.abs(hue - day_hue) < 2)
-    assert.is_true(saturation < day_saturation)
-  end)
-
-  it("leaves a gray as it was", function()
-    assert.equal("#808080", actions.desaturate("#808080", 0.5))
-  end)
-end)
-
-describe("quiet", function()
-  local night = { dim = 0.9, fade = 0.15 }
-
-  it("dims Malenia's bright text toward the base", function()
-    local quiet = actions.quiet("#EAD5E4", "#0E0A0D", night)
-    assert.is_true(actions.contrast(quiet, "#0E0A0D") < actions.contrast("#EAD5E4", "#0E0A0D"))
-  end)
-
-  it("never dims under the night floor", function()
-    local quiet = actions.quiet("#EAD5E4", "#0E0A0D", { dim = 0.1, fade = 0 })
-    assert.is_true(actions.contrast(quiet, "#0E0A0D") >= actions.NIGHT_FLOOR - 0.3)
-  end)
-
-  it("leaves a color already under the floor as it was", function()
-    assert.equal("#6E5954", actions.quiet("#6E5954", "#0E0908", night))
+    local fill_lightness, _, fill_hue = oklch.to_lch(fill)
+    local gray_lightness = oklch.to_lch("#3A3A3A")
+    local _, _, page_hue = oklch.to_lch("#2D2015")
+    assert.is_true(math.abs(fill_hue - page_hue) < 5)
+    assert.is_true(math.abs(fill_lightness - gray_lightness) < 0.01)
   end)
 end)
 

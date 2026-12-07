@@ -50,12 +50,9 @@ local function hour_phase()
     or actions.phase(tonumber(os.date("%H")) --[[@as integer]])
 end
 
--- the region as the hour lights it, vim.g.yggdrasil_daylight = false keeps it as the day sees it
+-- the region as the hour lights it, vim.g.yggdrasil_daylight = false keeps it at noon all day
 local function in_daylight(region)
-  if vim.g.yggdrasil_daylight == false then
-    return region
-  end
-  local phase = hour_phase()
+  local phase = M.daylight_on() and hour_phase() or actions.phase_named("noon") --[[@as table]]
   local key = actions.daylight_key(require("yggdrasil.franchise").name(), region.name, phase.phase)
   lit_cache[key] = lit_cache[key] or actions.daylight(region, phase)
   return lit_cache[key]

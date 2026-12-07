@@ -33,22 +33,27 @@ contrast and the floors. `franchise_actions_spec` walks every region through eve
 the code roles read at 4.5 on every tint code sits on (cursor lines, selection, diffs, errors) and
 comments at 3.5 on the selection and diffs, and every slot over its floor.
 
-The hour lights the region (`DAYLIGHT`, `daylight`) and darkens it as the day goes on: dawn (6)
-lifts the backgrounds and surfaces (`DAYLIGHT_SLOTS`) toward rosewater, the morning (8) lifts them
-the most toward the region's own accent, noon (12) and afternoon (15) a little less each, the
-golden hour (17) leans them toward peach and the night (20) is the darkest. Every color drawn on a
-lifted page is brightened (`brighten_to_contrast`, raising only its HSL lightness so a warm gray
-stays warm) back to the contrast it had on the region's own base, so the code reads the same at every hour, and the night also quiets everything drawn over them (`quiet`: the
-saturation faded by `fade`, the contrast on the base dimmed to `dim` of what it was, never under
-`NIGHT_FLOOR`, so code still reads at 4.5 on every tint). A region writes its own night in the lore
-(`night = { color, palette }`): `color` is the slot its backgrounds lean toward instead of blue, and
-`palette` slots are worn as they are over everything derived (Shadowheart's moon turns her accent
-colder, Triss's grace burns gold). After the light, `lift_to_floors` lifts any slot a leaning base
-sank under `SLOT_FLOORS` toward the text. `validate.lua` checks each region's night the same way it checks the
-region. Catppuccin compiles per franchise, region and phase.
+The hour lights the region (`DAYLIGHT`, `daylight`) and darkens it as the day goes on, every
+phase built in OKLCH (`themes/actions/oklch.lua`, gamut mapped by lowering only the chroma) from
+one main color, the region's accent (`yellow`). Each phase sets the page's lightness (`page`):
+the morning (8) is the lightest, dawn (6), noon (12), afternoon (15) and the golden hour (17)
+a little darker each, and the night (20) the darkest. `lit_palette` builds the neutrals on that
+page with `LADDER`, each slot a lightness `lift` over the base and a share of the main color's
+chroma in its hue (`PAGE_TINT` keeps the base's tint in range), so every background and gray wears
+the region's color. Every accent keeps its own hue, its lightness and chroma clamped to
+`ACCENT_LIGHTNESS` and `ACCENT_CHROMA`, and `readable` raises only its lightness until it reaches
+`ACCENT_CONTRAST` (7.2) on the page, so the code reads the same at every hour. The night also dims
+the accents by `dim`. A region writes its own night in the lore (`night = { color, palette }`):
+`color` is the slot that becomes the main color instead of the accent, and `palette` slots are worn
+as they are over everything derived (Shadowheart's moon turns her accent colder, Triss's grace
+burns gold). After the light, `lift_to_floors` lifts any slot a leaning base sank under
+`SLOT_FLOORS` toward the text. `in_tone_of` pulls a mixed color back into the page's OKLCH hue and
+chroma, so HUD cards and brightened text stay in the page's tone. `validate.lua` checks each
+region's night the same way it checks the region. Catppuccin compiles per franchise, region and
+phase.
 
 `:Daylight` / `<leader>jl` (or `D` on the HUD) holds a phase until midnight instead of the hour's:
 `:Daylight dawn`, `morning`, `noon`, `afternoon`, `golden` or `night`, and `:Daylight auto`
 lets the hour decide again. The pick lives in `yggdrasil_daylight` in state with its day
 (`phase_choice_for`), so it lets go at midnight like the region. With `vim.g.yggdrasil_daylight =
-false` there is no light to hold, every hour wears the dark region as it is, so the command only warns and the HUD leaves the key out.
+false` there is no light to hold, every hour wears noon, so the command only warns and the HUD leaves the key out.
