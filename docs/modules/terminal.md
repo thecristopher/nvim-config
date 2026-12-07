@@ -10,7 +10,9 @@ reload `User YggdrasilTerminalSettled` fires and the HUD portraits draw again, s
 anew. A reload drops the images of every tab, so the nvim that reloads leaves its pid in
 `yggdrasil_ghostty_settled` in state and every other nvim dressing Ghostty polls it and fires the
 event too. `:Opacity [90|skin]` or `<leader>uo` overrides the skin's opacity in Kitty and Ghostty,
-saved in `yggdrasil_opacity` in state. The Ghostty file is written atomically (a temp file and a
+saved in `yggdrasil_opacity` in state. Any opacity under 1 also writes `background-opacity-cells = true`
+(`with_cell_opacity`): Ghostty keeps cells with their own background opaque by default, so every
+float on `mantle` read darker than the body around it, which lets the desktop through. The Ghostty file is written atomically (a temp file and a
 rename), a suspend only resets OSC 11, and quitting waits at most 500 ms for the reload.
 
 Ghostty also wears the skin's `shaders`: GLSL files under `shaders/<franchise>/` (any franchise's
@@ -48,9 +50,11 @@ per character, like the rot in bloom, Ranni's moon, the station's beams of light
 the Danger Room's grid, Limbo's stepping disc, Makai's full moon with its bats and castle or the city under Malevola's hellfire),
 every bright piece kept at the edges so the middle where the code sits stays plain, and renders it once
 with `rsvg-convert` into `yggdrasil_backdrop/` in state, named after the franchise, the region and
-the SVG's hash. The first time it renders in the background and dresses Ghostty when it lands. While
-a backdrop shows the body clears its background like a see through opacity does
-(`follow_backdrop`), and loses it when the backdrop goes. A region preview (`themes.previewing`)
+the SVG's hash. The first time it renders in the background and dresses Ghostty when it lands. The body
+keeps its background: Ghostty's opacity reaches every cell (`with_cell_opacity`), so the backdrop
+shows through that opacity, and every effect that blends (banners, fog, drift, the pixel sprite)
+mixes with the page instead of with black, which a cleared body made them do. Only Kitty, which has
+no such setting, clears the body's background (`body_groups`) while its chosen opacity is under 1. A region preview (`themes.previewing`)
 never reloads Ghostty, only the region that stays does. `vim.g.yggdrasil_backdrop = false` turns it
 off.
 

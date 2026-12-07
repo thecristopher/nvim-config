@@ -140,6 +140,21 @@ function M.with_opacity(settings, opacity)
   return merged
 end
 
+--- Ghostty settings whose translucency also reaches cells with their own background. Ghostty
+--- keeps those opaque by default, so every float (on mantle) would read darker than the body,
+--- which lets the desktop through. Opaque settings stay as they are.
+---@param settings GhosttySettings|nil
+---@return GhosttySettings|nil
+function M.with_cell_opacity(settings)
+  local opacity = settings and settings["background-opacity"]
+  if not settings or type(opacity) ~= "number" or opacity >= 1 then
+    return settings
+  end
+  local merged = vim.deepcopy(settings)
+  merged["background-opacity-cells"] = true
+  return merged
+end
+
 --- Ghostty settings with a backdrop image behind the cells, leaving the skin's table untouched.
 ---@param settings GhosttySettings|nil the skin's Ghostty keys
 ---@param path string|nil the image, nil keeps the settings as they are

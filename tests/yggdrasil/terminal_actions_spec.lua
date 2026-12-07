@@ -201,6 +201,22 @@ describe("with_opacity", function()
   end)
 end)
 
+describe("with_cell_opacity", function()
+  it("lets Claire's notes float as translucent as the page under them", function()
+    local settings = actions.with_cell_opacity({ ["background-opacity"] = 0.95 }) or {}
+    assert.is_true(settings["background-opacity-cells"])
+  end)
+
+  it("leaves Malenia's opaque skin as it is", function()
+    local skin = { ["background-opacity"] = 1 }
+    assert.equal(skin, actions.with_cell_opacity(skin))
+  end)
+
+  it("leaves Inde's skin untouched when it names no opacity", function()
+    assert.is_nil(actions.with_cell_opacity(nil))
+  end)
+end)
+
 describe("body_groups", function()
   local base, mantle = 0x0E0908, 0x1A1412
 
