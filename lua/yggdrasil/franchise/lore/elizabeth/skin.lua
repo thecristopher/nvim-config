@@ -81,6 +81,11 @@ return {
     subtitle = "Every role, one heart",
     color = "#F2B36B",
     style = "marquee",
+    -- the marquee bills tonight's role under her name, glitter falls from the rigging
+    header = "Now showing",
+    billing = true,
+    hint = "press any key, curtain up",
+    particles = { glyphs = { "✦", "·", "✧", "·" }, count = 22, direction = "down" },
   },
   -- the now playing panel: the progress bar runs like a ribbon, a heart keeps the time
   music = {

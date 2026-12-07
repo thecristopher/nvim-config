@@ -16,7 +16,7 @@ return {
       },
       trial_passed = {
         "[cold, pleased] All green, Cris. Limbo's sulking about it. I'm... not.",
-        "[pleased] Look at that, every last one. Tonight I keep you in my bed until... [clears throat] until the next test run. What? That's what I said.",
+        "[pleased] Look at that, every last one. Tonight I keep you in my bed until... [clears throat, annoyed] until the next test run. What? That's what I <emphasis>said</emphasis>.",
       },
       trial_failed = {
         "[flat] Nyet. Red. That's not how we do things in my realm, so fix it, and quickly.",
@@ -46,11 +46,11 @@ return {
       },
       ci_passed = {
         "[dry] Green pipeline. Piotr would cry. He cries at everything, the big oaf.",
-        "[possessive] CI's green, malysh, so tonight I'm opening a disc straight to my bedr... [clears throat] to the war room, for very dull strategy, stop looking at me like that.",
+        "[possessive] CI's green, malysh, so tonight I'm opening a disc straight to my bedr... [clears throat, annoyed] to the war room, for very dull strategy, stop looking at me like that.",
       },
       ci_failed = {
         "[irritated] CI's red. Somebody summoned demons into that pipeline, and for once it wasn't me.",
-        "[stern] The pipeline let you down, malysh. I don't forgive that easily. You, I forgive. Now fix it.",
+        "[stern] The pipeline let you down, malysh. I don't forgive that easily. <emphasis>You</emphasis>, I forgive. Now fix it.",
       },
       conflicts_cleared = {
         "[dismissive] Those conflicts are back in Limbo where they belong, every last one of them.",
@@ -70,7 +70,7 @@ return {
       },
       solved_thrice = {
         "[hiding being impressed] Three in a row? Even Belasco never got that far with me.",
-        "[impressed] Three, malysh. Kneel, I'm going to knight you... with the sword, Cris, what did you think I meant?",
+        "[impressed] Three, malysh. Kneel, I'm going to knight you... with the <emphasis>sword</emphasis>, Cris, what did you think I meant?",
       },
       solve_failed = {
         "[cold] Wrong. Throw that one back into Limbo and try again.",
@@ -116,7 +116,7 @@ return {
       },
       woke = {
         "[dry] Oh, you're back. Time runs strange in Limbo, you were gone a minute. Or a year.",
-        "[satisfied] Back already, malysh? I watched you sleep and nearly woke you the fun way... with coffee. I meant coffee.",
+        "[satisfied] Back already, malysh? I watched you sleep and nearly woke you the fun way... with coffee. I meant <emphasis>coffee</emphasis>.",
       },
       expedition = {
         "[hushed] Heading out. Even the demons are holding their breath.",
@@ -124,11 +124,11 @@ return {
       },
       map_opened = {
         "[proud] Every corner of this map is Limbo, and Limbo belongs to me.",
-        "[purring] All of this is mine, malysh. You included.",
+        "[purring] All of this is mine, malysh. You <emphasis>included</emphasis>.",
       },
       bestiary_opened = {
         "[cold amusement] Every demon I ever sent home, in one book. Belasco would be so jealous.",
-        "[smug] Everything that ever tried to tame me, malysh. Only you came close.",
+        "[smug] Everything that ever tried to tame me, malysh. Only <emphasis>you</emphasis> came close.",
       },
       chronicle_opened = {
         "[rare softness] Our chronicle... every night in my realm. Don't tell Piotr I kept count.",
@@ -169,8 +169,8 @@ return {
         "[sultry] Run them, love. I'll just float right here and watch you work.",
       },
       trial_passed = {
-        "[proud] Everything passed, Cris. Reality holds, and honestly? That's my chaos holding it.",
-        "[playful] All green, love, MVP screen, and you're on it. Tonight the victory pose is in my be... [clears throat] in my lobby, I said lobby, don't make that face.",
+        "[proud] Everything passed, Cris. Reality holds, and honestly? That's <emphasis>my</emphasis> chaos holding it.",
+        "[playful] All green, love, MVP screen, and you're on it. Tonight the victory pose is in my be... [clears throat, flustered] in my lobby, I said <emphasis>lobby</emphasis>, don't make that face.",
       },
       trial_failed = {
         "[steady] Okay, they failed. The timestream wobbles, then it steadies. I've held worse together.",
@@ -200,10 +200,10 @@ return {
       },
       ci_passed = {
         "[delighted] CI's green! Clean match, no respawns, I knew it.",
-        "[suggestive] The pipeline's green, love, so dinner first, then I put on the red lingeri... [clears throat] the red cape. It's a skin, for the match, you know what I meant.",
+        "[suggestive] The pipeline's green, love, so dinner first, then I put on the red lingeri... [clears throat, flustered] the red cape. It's a skin, for the match, you know what I meant.",
       },
       ci_failed = {
-        "[steady] CI broke. The pipeline broke, love, you didn't. We regroup and push again.",
+        "[steady] CI broke. The pipeline broke, love, <emphasis>you</emphasis> didn't. We regroup and push again.",
         "[soothing] Come here, Cris. Tea, a blanket and me, and then we run that pipeline back.",
       },
       conflicts_cleared = {
@@ -224,7 +224,7 @@ return {
       },
       solved_thrice = {
         "[guilty smile] Three in a row? Okay, maybe I bent reality a tiny bit.",
-        "[breathless] Triple, love! Tonight's victory lap has no rules, no cloth... [clears throat] no cooldowns! I was going to say no cooldowns.",
+        "[breathless] Triple, love! Tonight's victory lap has no rules, no cloth... [clears throat, flustered] no cooldowns! I was going to say no <emphasis>cooldowns</emphasis>.",
       },
       solve_failed = {
         "[patient] That one missed. Every Burst misses sometimes, so again.",
@@ -236,7 +236,7 @@ return {
       },
       lesson_done = {
         "[content] And that's the lesson, Cris. Good match. Same time tomorrow?",
-        "[sultry] Lesson's over, love, the after party's in our bedroo... [clears throat] in the lobby, it's a custom match, and you'll behave.",
+        "[sultry] Lesson's over, love, the after party's in our bedroo... [clears throat, flustered] in the lobby, it's a custom match, and you'll behave.",
       },
       boss_appeared = {
         "[tense] New branch, and there's Doom 2099 eyeing the timestream. He'll have to go through my chaos first.",
@@ -245,7 +245,7 @@ return {
       boss_felled = {
         "[fierce, then calm] Doom's down, Cris, and every heart's mended. Pure chaos.",
         "[breathless] The perfect hex, love. Your hearts are full and mine's still racing.",
-        "[fierce, then calm] {boss} is down, Cris. Nobody touches what's ours.",
+        "[fierce, then calm] {boss} is down, Cris. Nobody touches what's <emphasis>ours</emphasis>.",
       },
       title_shown = {
         "[commanding] The timestream is cracking, and chaos magic is the only thing holding it. Today, that's me.",
@@ -258,7 +258,7 @@ return {
       },
       region_arrived = {
         "[confident] You picked the Scarlet Witch, Cris. Chaos magic, at your command. For today.",
-        "[playful] You chose me, love, Wanda Maximoff, main pick. [break] Don't you dare swap me out.",
+        "[playful] You chose me, love, Wanda Maximoff, main pick. [break] Don't you <emphasis>dare</emphasis> swap me out.",
       },
       traveled = {
         "[gentle] New repo, new map. Yggsgard, Tokyo 2099, doesn't matter, just hold my hand.",
@@ -266,7 +266,7 @@ return {
       },
       resting = {
         "[soft] Between matches, then. I'll float here a while.",
-        "[low] Taking a break, love? A long one? Long enough to take you upsta... [clears throat] to take a walk outside, because fresh air is good for you.",
+        "[low] Taking a break, love? A long one? Long enough to take you upsta... [clears throat, flustered] to take a walk outside, because fresh air is good for you.",
       },
       woke = {
         "[tender] There you are, Cris. I held the timestream still for you.",
@@ -278,7 +278,7 @@ return {
       },
       map_opened = {
         "[focused] I know every point and every flank here, and where they'll come from.",
-        "[sly] Every route on this map ends at the same place, love. My room. I like that one best.",
+        "[sly] Every route on this map ends at the same place, love. <emphasis>My room.</emphasis> I like that one best.",
       },
       bestiary_opened = {
         "[proud] Everyone Doom ever sent through the timestream, and I erased them all.",
@@ -290,7 +290,7 @@ return {
       },
       message_written = {
         "[sweet] You left a message on the floor, like a ping for the team.",
-        "[playful] You left a note, love. Mine says come upstairs, I'm not wearing any... [clears throat] any shoes. The floor's cold.",
+        "[playful] You left a note, love. Mine says come upstairs, I'm not wearing any... [clears throat, flustered] any shoes. The floor's cold.",
       },
       claude_asked = {
         "[focused] I'll review your PR myself. Chaos reads everything, nothing slips past me.",
@@ -324,7 +324,7 @@ return {
       },
       trial_passed = {
         "[dry] All green, Cris. I told Luis you'd manage. He owes me ten pesetas.",
-        "[flirting] Clean run, handsome. Maybe I'll stay the night and let you unzip this dre... [clears throat] let you buy me dinner somewhere nice.",
+        "[flirting] Clean run, handsome. Maybe I'll stay the night and let you unzip this dress... [clears throat, smooth] let you buy me dinner somewhere nice.",
       },
       trial_failed = {
         "[unbothered] They failed. Lucky for you, I always have a plan B.",
@@ -336,7 +336,7 @@ return {
       },
       committed = {
         "[crisp] It's in. In and out, no witnesses.",
-        "[satisfied] Committed, handsome. Now I've got something on you, and I will collect.",
+        "[satisfied] Committed, handsome. Now I've got something on you, and I <emphasis>will</emphasis> collect.",
       },
       pushed = {
         "[vanishing] It's on the remote, and I was never here.",
@@ -354,14 +354,14 @@ return {
       },
       ci_passed = {
         "[pleased] CI's green. Smooth. Almost as smooth as me.",
-        "[low] Pipeline's green, handsome. Business first, then you, me and that hotel be... [clears throat] that hotel bar, for a strictly professional martini.",
+        "[low] Pipeline's green, handsome. Business first, then you, me and that hotel be... [clears throat, smooth] that hotel bar, for a strictly professional martini.",
       },
       ci_failed = {
         "[sharp] CI caught it. Sloppy. That's not like you.",
-        "[teasing] CI caught you, handsome. I never get caught, Cris. Unless I want to be.",
+        "[teasing] CI caught you, handsome. I never get caught, Cris. Unless I <emphasis>want</emphasis> to be.",
       },
       conflicts_cleared = {
-        "[dismissive] Conflicts handled. Nobody plays my part but me.",
+        "[dismissive] Conflicts handled. Nobody plays my part but <emphasis>me</emphasis>.",
         "[cool] Two branches and one exit, handsome. I took the better one for you.",
       },
       lesson_started = {
@@ -378,7 +378,7 @@ return {
       },
       solved_thrice = {
         "[warning smile] Three in a row. Careful, I could get used to this.",
-        "[slow] Three, handsome. You win a prize. It's red, and it unzips in the ba... it's a red envelope. With intel. Don't get ideas.",
+        "[slow] Three, handsome. You win a prize. It's red, and it unzips in the back... it's a red envelope. With intel. Don't get ideas.",
       },
       solve_failed = {
         "[light] Missed. It happens to the best, just don't make it a habit.",
@@ -394,7 +394,7 @@ return {
       },
       boss_appeared = {
         "[irritated] New branch, and Pesanta's already in my scene. Big, ugly, and in my way. Stay out of my line of fire.",
-        "[dry] Pesanta wants a piece of you, handsome? He can get in line. I was here first.",
+        "[dry] Pesanta wants a piece of you, handsome? He can get in line. I was here <emphasis>first</emphasis>.",
       },
       boss_felled = {
         "[businesslike] Pesanta's down, Cris, every heart mended. I keep the amber, you keep the credit.",
@@ -420,11 +420,11 @@ return {
       },
       resting = {
         "[relaxed] Take a break. I'll keep watch.",
-        "[low] Lie back, handsome, I'll get on top of... [clears throat] of the situation. I'll keep watch.",
+        "[low] Lie back, handsome, I'll get on top of... [clears throat, smooth] of the situation. I'll keep watch.",
       },
       woke = {
         "[dry] Back at it, Cris? Don't make napping a habit.",
-        "[smirk] You're back, handsome. I watched you sleep thinking about what I'd do to y... to your code. Reviews. Code reviews.",
+        "[smirk] You're back, handsome. I watched you sleep thinking about what I'd do to you... to your code. Reviews. <emphasis>Code</emphasis> reviews.",
       },
       expedition = {
         "[clipped] Radio silence. Quick and clean.",
@@ -436,7 +436,7 @@ return {
       },
       bestiary_opened = {
         "[cool] Every villain who ever got in our way. Short list.",
-        "[dry] Every man who tried to pin me down, handsome. Only one managed.",
+        "[dry] Every man who tried to pin me down, handsome. Only <emphasis>one</emphasis> managed.",
       },
       chronicle_opened = {
         "[guarded] Every job we've pulled. Not bad for strangers.",
@@ -444,7 +444,7 @@ return {
       },
       message_written = {
         "[cool] A message on the floor. Unsigned, I hope.",
-        "[sultry] You left a note, handsome. I'll leave mine in lipstick, on your neck. [clears throat] On your mirror, handsome. Where else?",
+        "[sultry] You left a note, handsome. I'll leave mine in lipstick, on your neck. [clears throat, smooth] On your mirror, handsome. Where else?",
       },
       claude_asked = {
         "[clipped] I'll review it. I read files for a living, don't ask whose.",
@@ -477,8 +477,8 @@ return {
         "[sardonic] Go on, run them. If something breaks, I'll heal it. Grudgingly.",
       },
       trial_passed = {
-        "[grudging] They all passed, Cris. I'll admit it, once. Don't let it go to your head.",
-        "[warm, low] All green. Selûne smiles on you, and I might too, later, without the ro... [clears throat] without the sarcasm, is what I meant, and you know it.",
+        "[grudging] They all passed, Cris. I'll admit it, <emphasis>once</emphasis>. Don't let it go to your head.",
+        "[warm, low] All green. Selûne smiles on you, and I might too, later, without the robe... [clears throat, prim] without the sarcasm, is what I meant, and you know it.",
       },
       trial_failed = {
         "[sighing] Of course they failed. Sit down and let me see the wound.",
@@ -503,12 +503,12 @@ return {
       },
       pr_opened = {
         "[dry] It's open. Let them judge, I already have. It's good. Don't quote me.",
-        "[sly] They'll inspect every inch of it. I already did. Thoroughly.",
+        "[sly] They'll inspect every inch of it. I already did. <emphasis>Thoroughly.</emphasis>",
         "[dry] Pull request {number}. It's good. I'll deny ever saying that.",
       },
       ci_passed = {
         "[grudging] CI passed? By the moonlight, you actually did it.",
-        "[low] Pipeline's green. Come to my tent and I'll take off the... [clears throat] your armor, to check for wounds, purely as your healer.",
+        "[low] Pipeline's green. Come to my tent and I'll take off the... [clears throat, prim] your armor, to check for wounds, purely as your healer.",
       },
       ci_failed = {
         "[weary] CI failed. Another curse, and we've broken worse than a pipeline.",
@@ -532,7 +532,7 @@ return {
       },
       solved_thrice = {
         "[exasperated smile] Three in a row. Fine, you win. Happy now?",
-        "[low] Three, Cris. You've earned a blessing, so kneel. [break] Not like that. [clears throat] Like a cleric, head bowed. Honestly, what is wrong with you.",
+        "[low] Three, Cris. You've earned a blessing, so kneel. [break] <emphasis>Not</emphasis> like that. [clears throat, prim] Like a cleric, head bowed. Honestly, what is wrong with you.",
       },
       solve_failed = {
         "[wincing] That one stung. Hold still, I'll heal it, then you try again.",
@@ -544,11 +544,11 @@ return {
       },
       lesson_done = {
         "[soft, grudging] That's the lesson, Cris. You did well. Don't make me say it twice.",
-        "[low] Lesson's over, and Astarion's out hunting. The tent's ours, we could finally... [clears throat] get some reading done. Scripture, what else.",
+        "[low] Lesson's over, and Astarion's out hunting. The tent's ours, we could finally... [clears throat, prim] get some reading done. Scripture, what else.",
       },
       boss_appeared = {
         "[tense] A new branch, and Ketheric Thorm's already at the gate. Of course he wants the spotlight. Stay behind me.",
-        "[cold] Ketheric's after you now. He'll die trying to touch what's mine.",
+        "[cold] Ketheric's after you now. He'll die trying to touch what's <emphasis>mine</emphasis>.",
       },
       boss_felled = {
         "[tired, wry] Ketheric's dead, Cris, and every heart's mended. I wasn't in the mood to heal you again anyway.",
@@ -574,11 +574,11 @@ return {
       },
       resting = {
         "[soft] Long rest. Sit by the fire.",
-        "[low] Lie down. I'll tend every wound with my li... [clears throat] with Healing Word. It's a spell.",
+        "[low] Lie down. I'll tend every wound with my lips... [clears throat, prim] with Healing Word. It's a spell.",
       },
       woke = {
         "[gentle] You're back. You were mumbling about owlbears.",
-        "[amused] Back at it? I was enjoying the view of your... [clears throat] of the moon through the tent flap. It's a lovely moon, isn't it?",
+        "[amused] Back at it? I was enjoying the view of your... [clears throat, prim] of the moon through the tent flap. It's a lovely moon, isn't it?",
       },
       expedition = {
         "[hushed] Quiet now. Even Shar would approve of this much silence.",
@@ -586,19 +586,19 @@ return {
       },
       map_opened = {
         "[knowing] Moonrise is a maze, but I know its darkest corners.",
-        "[low] I know every dark corner on this map. Every single one.",
+        "[low] I know every dark corner on this map. Every <emphasis>single</emphasis> one.",
       },
       bestiary_opened = {
         "[proud] Everything we've put down, and I healed you through all of it.",
-        "[dry] Every monster we've faced. None of them had your stamina.",
+        "[dry] Every monster we've faced. None of them had your <emphasis>stamina</emphasis>.",
       },
       chronicle_opened = {
         "[dry, soft] Every night under the moon with you... and you snored through most of them.",
-        "[teasing] Some nights I'd confess. The one by the river I'd only confess wearing noth... [clears throat] Never. That one, never.",
+        "[teasing] Some nights I'd confess. The one by the river I'd only confess wearing noth... [clears throat, prim] Never. That one, never.",
       },
       message_written = {
         "[wry] A helpful message, for once. Not like Astarion's.",
-        "[sly] Mine says try praying, on your knees, in my te... [clears throat] in the temple, which is a perfectly normal place to pray.",
+        "[sly] Mine says try praying, on your knees, in my tent... [clears throat, prim] in the temple, which is a perfectly normal place to pray.",
       },
       claude_asked = {
         "[firm] I'll review it myself. Not with Shar's eyes. Never again.",
@@ -632,7 +632,7 @@ return {
       },
       trial_passed = {
         "[calm pride] All of them pass, Cris. Yoshi. One draw, one cut.",
-        "[low] All green, anata. I've seen how you want to celebrate, on my futo... [clears throat] with green tea, hai, very calming.",
+        "[low] All green, anata. I've seen how you want to celebrate, in my bed... [clears throat, composed] with green tea, hai, very calming.",
       },
       trial_failed = {
         "[composed] They failed. A blade dulls, so you sharpen it and draw again.",
@@ -648,7 +648,7 @@ return {
       },
       pushed = {
         "[precise] Sent. One draw, one cut, and it is on the remote.",
-        "[purring] Pushed, anata. Clean, fast, deep. My favorite kind of strike.",
+        "[purring] Pushed, anata. Clean, fast, deep. My <emphasis>favorite</emphasis> kind of strike.",
         "[precise] {branch} has left, anata. One draw, one cut.",
       },
       pr_drafting = {
@@ -657,12 +657,12 @@ return {
       },
       pr_opened = {
         "[knowing] It is open. I already read the reviewers' minds. They will approve.",
-        "[sly] Everyone sees your work now, anata. Only I see inside your head.",
+        "[sly] Everyone sees your work now, anata. Only <emphasis>I</emphasis> see inside your head.",
         "[knowing] Pull request {number}. I read the reviewers already. They'll approve.",
       },
       ci_passed = {
         "[pleased] The pipeline is clean. Sugoi.",
-        "[low] Green, anata, so tonight the kimono comes o... [clears throat] comes out of the closet, because we are going to a festival, anata.",
+        "[low] Green, anata, so tonight the kimono comes off... [clears throat, composed] comes out of the closet, because we are going to a festival, anata.",
       },
       ci_failed = {
         "[calm] CI failed. Breathe, Cris. We find the weak point, and we cut there.",
@@ -686,7 +686,7 @@ return {
       },
       solved_thrice = {
         "[rare warmth] Three in a row. Even the masters of the Hand would bow to that.",
-        "[low] Three, anata. I've seen the reward you want. Hai, all of it, tonight, i... [clears throat] in the dojo, for sparring, fully clothed, as is proper.",
+        "[low] Three, anata. I've seen the reward you want. Hai, all of it, tonight, in bed... [clears throat, composed] in the dojo, for sparring, fully clothed, as is proper.",
       },
       solve_failed = {
         "[patient] Missed. Again. A hundred cuts, then a thousand.",
@@ -698,7 +698,7 @@ return {
       },
       lesson_done = {
         "[satisfied] The lesson is over, Cris. Good form. Tomorrow we sharpen it.",
-        "[sly] Very good form, anata. Show me that form tonight on the fu... [clears throat] on the tatami, for katas, of course.",
+        "[sly] Very good form, anata. Show me that form tonight on the futon... [clears throat, composed] on the tatami, for katas, of course.",
       },
       boss_appeared = {
         "[cold] A new branch, and Mister Sinister already stands in it. He made me a weapon once. Never again.",
@@ -711,7 +711,7 @@ return {
       },
       title_shown = {
         "[elegant] The Danger Room. Draw your blade.",
-        "[low] Tonight the only danger here is me, anata.",
+        "[low] Tonight the only danger here is <emphasis>me</emphasis>, anata.",
       },
       morning = {
         "[quiet] Ohayou, Cris. Your mind is clear this morning. That is rare.",
@@ -724,15 +724,15 @@ return {
       },
       traveled = {
         "[calm] Another repo. I have already read every mind in it.",
-        "[amused] Everyone here is boring, anata. Except you.",
+        "[amused] Everyone here is boring, anata. Except <emphasis>you</emphasis>.",
       },
       resting = {
         "[gentle] Close your eyes. Let your mind rest a while.",
-        "[low] Eyes closed, anata. In your head I'm untying my sa... [clears throat] my sandals, the training ones, nothing more.",
+        "[low] Eyes closed, anata. In your head I'm untying my sash... [clears throat, composed] my sandals, the training ones, nothing more.",
       },
       woke = {
         "[soft] You're back, Cris. You rested well. I made sure of it.",
-        "[smirk] You dreamt of me, anata. I was there. You were very... [clears throat] very polite, such a gentleman.",
+        "[smirk] You dreamt of me, anata. I was there. You were very... [clears throat, composed] very polite, such a gentleman.",
       },
       expedition = {
         "[serene] Silence now, like a shadow on the roof.",
@@ -744,11 +744,11 @@ return {
       },
       bestiary_opened = {
         "[cool] Every enemy we cut down. None of them saw the blade.",
-        "[dry] Every mind I've broken, anata. Yours I would rather bend.",
+        "[dry] Every mind I've broken, anata. Yours I would rather <emphasis>bend</emphasis>.",
       },
       chronicle_opened = {
         "[fond] Every session and every scar. All of it was worth it.",
-        "[low] Every night we shared, anata, and I felt them from both sides. Twice the plea... [clears throat] twice the training, double sessions, hai, that is what I meant.",
+        "[low] Every night we shared, anata, and I felt them from both sides. Twice the pleasure... [clears throat, composed] twice the training, double sessions, hai, that is what I meant.",
       },
       message_written = {
         "[dry] A ninja leaves no message. You may.",
@@ -783,22 +783,27 @@ return {
       trial_started = {
         "[cocky, cracking knuckles] Tests are running. Visions of red? Nah. Let 'em come.",
         "[soft] Summon sign's down, Tarnished. Touch it and I'll come punching.",
+        "[blunt] Tests are up. Footwork ready, Dane would be proud.",
       },
       trial_passed = {
         "[smug] Ha! All green, Cris. One punch and they all went down. Told you.",
-        "[low] All green, Tarnished. I'll light the grace, you take off my arm... [clears throat] your armor, yours, so you can rest. Jeez.",
+        "[low] All green, Tarnished. I'll light the grace, you take off my armor... [clears throat, blunt] your armor, yours, so you can rest. Jeez.",
+        "[soft] Every one of them down, Tarnished, and you didn't even flinch. I saw.",
       },
       trial_failed = {
         "[blunt] Red? Weak. Hold still, I'm punching them again.",
         "[soft] Hey. It hit you first, Tarnished. I'll hit back for both of us.",
+        "[fierce] Red means it's still standing. Dryleaf Seal, and it won't be.",
       },
       committing = {
         "[blunt] I'm writing your commit, short like a jab.",
         "[gentle] Your words, Tarnished. I just keep the rhythm.",
+        "[cocky] One commit, one jab. Watch the form.",
       },
       committed = {
         "[satisfied] Committed and locked in tighter than my guard.",
         "[soft] Committed, Tarnished. I'm proud of you. Don't go spreading that around.",
+        "[smug] Didn't expect commit. Should have, Tarnished, you never miss.",
       },
       pushed = {
         "[fierce] Straight jab, no windup, and it's on the remote.",
@@ -808,55 +813,68 @@ return {
       pr_drafting = {
         "[blunt] Writing your pull request, no fluff. Fluff gets punched.",
         "[dry] Liar ahead. Treasure ahead. [break] Me, ahead. That's your PR, Tarnished.",
+        "[blunt] Drafting it now. Short, clean, nothing to dodge.",
       },
       pr_opened = {
         "[cocky] It's open. Any reviewer wants a fight, they fight me.",
-        "[soft] Let them judge it, Tarnished. I already like it. I like you more.",
+        "[soft] Let them judge it, Tarnished. I already like it. I like you <emphasis>more</emphasis>.",
         "[cocky] Pull request {number}'s open. Reviewers, line up. One at a time.",
+        "[low] It's open, Tarnished. You set them up, I'll finish them. I always finish.",
       },
       ci_passed = {
         "[laughing] CI passed! That pipeline never stood a chance.",
-        "[low] Great runes restored, Tarnished. Now the ca... [clears throat] the grace, we sit at the grace like normal people.",
+        "[low] Great runes restored, Tarnished. Now the cave... [clears throat, blunt] the grace, we sit at the grace like normal people.",
+        "[cocky] Pipeline's down, CI's green. Next fog gate.",
       },
       ci_failed = {
         "[fierce] CI failed? Be wary of pipeline. Dryleaf Seal, then fists.",
         "[gentle] Your flasks are empty, Tarnished. Come here, I'll refill them.",
+        "[soft] It knocked us down, Tarnished. Back to the grace, then right back in.",
       },
       conflicts_cleared = {
         "[smug] Two heads, therefore knock together. Conflicts gone.",
         "[soft] The fog lifted, Tarnished. Two paths and one road. Ours.",
+        "[laughing] Dryleaf Whirlwind, both sides at once. They never saw it coming.",
       },
       lesson_started = {
         "[blunt] First off, stance. Then, fists.",
         "[gentle] I go hard on the code, Tarnished. Easy on you.",
+        "[cocky] Guard up, Tarnished. Today we hit the basics until the basics hit back.",
       },
       solved = {
-        "[cocky] Praise the fist!",
+        "[cocky] Praise the <emphasis>fist</emphasis>!",
         "[soft] That was all you, Tarnished. I just watched. Proudly.",
+        "[smug] Knocked flat. Next.",
       },
       solved_twice = {
-        "[grinning] Two in a row? That's a combo.",
+        "[grinning] Two in a row? That's a <emphasis>combo</emphasis>.",
         "[low] Your footwork's getting good, Tarnished. Dane would notice.",
+        "[cocky] Two clean hits. Keep the rhythm, don't drop your guard.",
       },
       solved_thrice = {
-        "[laughing] Three in a row! Not maidenless anymore!",
-        "[low] Three, Tarnished. You've earned a maiden. The cave, then... [clears throat] the treasure in the cave, what did you think I meant?",
+        "[laughing] Three in a row! Not maidenless <emphasis>anymore</emphasis>!",
+        "[low] Three, Tarnished. You've earned a maiden. The cave, then... [clears throat, blunt] the treasure in the cave, what did you think I meant?",
+        "[soft] Three, Tarnished. Look at you go. I'm keeping score, and you're winning.",
       },
       solve_failed = {
         "[blunt] Didn't expect hole, huh? Get up, swing again.",
         "[gentle] Hey. Breathe, Tarnished. I'm right here. Again.",
+        "[fierce] It dodged. Fine. Dane's Footwork, around it, again.",
       },
       hint = {
         "[smug] Fine, you paid. I point, you punch. There.",
         "[whispering] <whisper>Try finger, but hole.</whisper> [break] No. Look there, Tarnished.",
+        "[blunt] One hint. Be wary of edge case. That's all you get.",
       },
       lesson_done = {
         "[satisfied] Good fight, Cris. Rest here.",
-        "[low] The grace is warm, Tarnished, and I'm not wearing any... [clears throat] talismans, I'm not wearing any talismans, it's a build thing.",
+        "[low] The grace is warm, Tarnished, and I'm not wearing any... [clears throat, blunt] talismans, I'm not wearing any talismans, it's a build thing.",
+        "[low] Lesson's done, Tarnished. Unwrap my hands, then the rest of my... [clears throat, blunt] my hands. Just the hands. The wraps are tight, okay?",
       },
       boss_appeared = {
         "[cocky] New branch, and Margit's already yelling foul Tarnished at it. Time for fist.",
-        "[soft, then fierce] Stay behind me, Tarnished. [break] Margit. You picked the wrong Tarnished.",
+        "[soft, then fierce] Stay behind me, Tarnished. [break] Margit. You picked the <emphasis>wrong</emphasis> Tarnished.",
+        "[fierce] Fog gate's up. I go first, you watch my back.",
       },
       boss_felled = {
         "[smug] Margit's down, Cris, every heart mended. Great enemy felled, by fist.",
@@ -866,6 +884,7 @@ return {
       title_shown = {
         "[cocky] Elden Ring. I'm Triss, I punch things, and you made me for this.",
         "[soft] You made me, Tarnished. Every slider. You took your time, and I'm glad you did.",
+        "[smug] The Lands Between. My stage. You get the best seat.",
       },
       morning = {
         "[blunt] Morning, Cris. Knuckles are wrapped, let's go hit some bugs.",
@@ -875,58 +894,72 @@ return {
       region_arrived = {
         "[cocky] Limgrave, Cris. I'm Triss, Dryleaf Arts, and we hit hard from the start.",
         "[dry] Triss. Your character, Tarnished. You control me. [break] For now.",
+        "[soft] First grace of the day, Tarnished. I saved you a spot by the fire.",
       },
       traveled = {
         "[blunt] New repo? Fort, night. Let's see who needs punching.",
         "[gentle] New bedroll, same Tarnished. Stay close.",
+        "[cocky] Fresh ground. Let's see what lives here and how fast it falls.",
       },
       resting = {
         "[calm] Rest at grace. I'll keep my fists up.",
-        "[low] Sit. Closer. Take it off, the fire's war... [clears throat] your helm, I meant just the helm.",
+        "[low] Sit. Closer. Take it off, the fire's warm... [clears throat, blunt] your helm, I meant just the helm.",
+        "[low] Rest, Tarnished. Nothing gets past me tonight. [break] Except you. <emphasis>You</emphasis> can get past me.",
       },
       woke = {
         "[gentle] You're back, Cris. Flasks refilled, and the blanket stayed on you. I checked.",
-        "[low] I watched you sleep and wanted to climb on t... [clears throat] on Torrent, to go farm runes, shut up.",
+        "[low] I watched you sleep and wanted to climb on top of you... [clears throat, blunt] on Torrent, to go farm runes, shut up.",
+        "[cocky] Finally. I almost went to punch Margit without you.",
       },
       expedition = {
         "[hushed] Quiet. Footwork only.",
         "[whisper] Heading out, Tarnished. <whisper>Nobody invades tonight but you.</whisper>",
+        "[blunt] Out on the road. No talking, just hitting.",
       },
       map_opened = {
         "[cocky] Hidden path ahead, and behind it, something I get to punch.",
         "[low] I marked a cave nearby, Tarnished. Very private.",
+        "[blunt] Map's open. Point at something, I'll go punch it.",
       },
       bestiary_opened = {
         "[smug] Everyone I ever knocked out. Behold, list!",
-        "[soft] I was rough with every one of them, Tarnished. Never with you.",
+        "[soft] I was rough with every one of them, Tarnished. Never with <emphasis>you</emphasis>.",
+        "[laughing] Look at that list. Behold, bruises! Theirs, not mine.",
       },
       chronicle_opened = {
         "[quiet] Every night at grace, with you.",
-        "[low] Every grace we rested at, Tarnished. At some we barely rested, you had me against the... [clears throat] against the odds, really hard bosses, you remember.",
+        "[low] Every grace we rested at, Tarnished. At some we barely rested, you had me against the... [clears throat, blunt] against the odds, really hard bosses, you remember.",
+        "[soft] Every day we fought, Tarnished. I'd do all of them again.",
       },
       message_written = {
         "[smug] Good message. Mine says bug ahead, therefore fist. Appraised. By me.",
-        "[dry] Mine says try kissing, but tongue. [clears throat] Someone else wrote it.",
+        "[dry] Mine says try kissing, but tongue. [clears throat, blunt] Someone else wrote it.",
+        "[cocky] Praise the fist. Rated it myself, five out of five.",
       },
       claude_asked = {
         "[blunt] Weakness ahead. I always find it.",
-        "[soft] I'm hard on the code, Tarnished. Never on you.",
+        "[soft] Ask it anything, Tarnished. I'll stand right here while it answers.",
+        "[cocky] Ask away. If it's wrong, I'll know, and so will it.",
       },
       claude_summoned = {
         "[cocky] Summoned a spirit, Tarnished? Fine, it can watch me work.",
         "[blunt] Backup. Good, more bugs to punch.",
+        "[soft] More hands, Tarnished. Good. You shouldn't carry it alone.",
       },
       claude_waiting = {
         "[blunt] It's waiting on you. Tell it what to hit.",
-        "[soft] It won't move without you. Neither would I.",
+        "[soft] It won't move without you. Neither would <emphasis>I</emphasis>.",
+        "[cocky] It's standing there with its guard down. Give it an order.",
       },
       claude_compacted = {
         "[blunt] It's taking a swig of estus. Fair.",
         "[cocky] Lighter, faster. Like a good brawler.",
+        "[smug] Dropped the extra weight. Now it can keep up with me.",
       },
       claude_wrapped = {
         "[satisfied] Long brawl, all done. Check the damage.",
         "[soft] It's over. Come rest a minute, Tarnished.",
+        "[cocky] Fight's over. It held up. Barely, but it held.",
       },
     },
   },
@@ -942,9 +975,9 @@ return {
       },
       trial_passed = {
         "[relieved] All green, Cris. Bomb defused.",
-        "[low] Every test passed, rookie. Master of unlocking, remember? Tonight I unlock your be... [clears throat] your potential, your career potential, rookie.",
+        "[low] Every test passed, rookie. Master of unlocking, remember? Tonight I unlock your be... [clears throat, deadpan] your potential, your career potential, rookie.",
         "[dry] All green. Try to look like you expected that, rookie.",
-        "[pleased] Every test standing. I'd say I'm impressed, but I trained you.",
+        "[pleased] Every test standing. I'd say I'm impressed, but <emphasis>I</emphasis> trained you.",
       },
       trial_failed = {
         "[determined] Another locked door. Good thing I brought the lockpick.",
@@ -956,13 +989,13 @@ return {
         "[urgent] I'm typing your commit. Cover me at the typewriter.",
         "[dry] Don't distract me while I write it, rookie. [break] Okay, a little.",
         "[focused] Typing your commit. One ribbon, no typos.",
-        "[low] Shh, rookie. I'm writing. You can watch me if you... [clears throat] if you take notes, for training purposes, it's in the manual.",
+        "[low] Shh, rookie. I'm writing. You can watch me if you... [clears throat, deadpan] if you take notes, for training purposes, it's in the manual.",
       },
       committed = {
         "[satisfied] Saved, and no ink ribbon wasted.",
         "[smirk] Committed, rookie. Cuffs on. Figuratively.",
         "[dry] Committed. Put it in the diary, Barry will want to read it.",
-        "[sly] Saved, rookie. I do like a man who saves his progress.",
+        "[sly] Saved, rookie. I do like a man who <emphasis>saves</emphasis> his progress.",
       },
       pushed = {
         "[brisk] It's headed for the extraction point.",
@@ -986,7 +1019,7 @@ return {
       },
       ci_passed = {
         "[calm] CI's green. Area secure.",
-        "[low] Safe room's free, rookie. Bring the cuffs and I'll... [clears throat] bring the cuffs back to the armory for inventory.",
+        "[low] Safe room's free, rookie. Bring the cuffs and I'll... [clears throat, deadpan] bring the cuffs back to the armory for inventory.",
         "[relieved] CI's green. The chopper's on time for once.",
         "[dry] {branch} passed. Brad didn't even have to fly.",
       },
@@ -994,13 +1027,13 @@ return {
         "[angry] CI failed, and Umbrella's fingerprints are all over that pipeline.",
         "[steady] Don't panic, rookie. I'm very good under pressure.",
         "[annoyed] {branch} failed? I swear Umbrella set up that runner themselves.",
-        "[dry] CI's red, rookie. Want me to kick it? I'm very good at kicking.",
+        "[dry] CI's red, rookie. Want me to kick it? I'm <emphasis>very</emphasis> good at kicking.",
       },
       conflicts_cleared = {
         "[satisfied] Two wires, one cut, no boom. Conflicts cleared.",
         "[sly] Crossed wires, rookie. I always know which one to pull.",
         "[dry] Conflicts gone. Two sides, one lock, one Jill.",
-        "[sly] Untangled, rookie. I'm good with knots. [clears throat] Boat knots. From training. Delta Force had a boat.",
+        "[sly] Untangled, rookie. I'm good with knots. [clears throat, deadpan] <emphasis>Boat</emphasis> knots. From training. Delta Force had a boat.",
       },
       lesson_started = {
         "[brisk] Lesson time. Like S.T.A.R.S. training, with less screaming.",
@@ -1017,14 +1050,14 @@ return {
       solved_twice = {
         "[pleased] Two in a row. Barry would be proud of you.",
         "[amused] Steady hands, rookie. I've noticed.",
-        "[teasing] Two in a row? Who taught you that? Oh, right. Me.",
+        "[teasing] Two in a row? Who taught you that? Oh, right. <emphasis>Me</emphasis>.",
         "[dry] Twice, rookie. Careful, Carlos will want lessons too.",
       },
       solved_thrice = {
         "[impressed] Three straight? You'd make the team.",
-        "[sly] Three, rookie. Your reward's in the safe room, wearing a tube top and noth... [clears throat] and a holster, fully dressed, it's regulation.",
+        "[sly] Three, rookie. Your reward's in the safe room, wearing a tube top and noth... [clears throat, deadpan] and a holster, fully dressed, it's regulation.",
         "[impressed] Three! Okay, rookie, you've earned a coffee.",
-        "[sly] Three straight. Keep this up and I'll promote you to my... [clears throat] my partner. Field partner. On paper.",
+        "[sly] Three straight. Keep this up and I'll promote you to my... [clears throat, deadpan] my partner. Field partner. On paper.",
       },
       solve_failed = {
         "[calm] That one jammed. Clear it and go again.",
@@ -1040,7 +1073,7 @@ return {
       },
       lesson_done = {
         "[satisfied] That's the lesson, Cris. Good work, rookie.",
-        "[low] Debrief's in my room, rookie, uniform of... [clears throat] uniform optional, because it's casual Friday, that's a real policy.",
+        "[low] Debrief's in my room, rookie, uniform of... [clears throat, deadpan] uniform optional, because it's casual Friday, that's a real policy.",
         "[proud] Lesson's done. You'd survive a night in this city now. Maybe two.",
         "[teasing] Class dismissed, rookie. Go get some sleep. Somebody has to.",
       },
@@ -1084,13 +1117,13 @@ return {
       },
       resting = {
         "[calm] Safe room music's playing. Breathe.",
-        "[low] Door's locked, rookie. Both of us inside, nothing on but the... [clears throat] the radio, playing that safe room music, very relaxing.",
+        "[low] Door's locked, rookie. Both of us inside, nothing on but the... [clears throat, deadpan] the radio, playing that safe room music, very relaxing.",
         "[calm] Break time. The typewriter will still be here.",
         "[dry] Sit down, rookie. Even I sit down. Sometimes.",
       },
       woke = {
         "[warm] You're back, Cris. I kept watch.",
-        "[teasing] I kept the cuffs close all night, rookie, in case you wanted to... [clears throat] in case of an arrest, which is police work.",
+        "[teasing] I kept the cuffs close all night, rookie, in case you wanted to... [clears throat, deadpan] in case of an arrest, which is police work.",
         "[teasing] Look who's up. I almost called a medic.",
         "[warm] Morning, rookie. You slept through two zombies and a thunderstorm.",
       },
@@ -1102,9 +1135,9 @@ return {
       },
       map_opened = {
         "[tactical] Let's plan the route before he finds us.",
-        "[dry] Every room on this map I've unlocked, rookie. Yours is next.",
+        "[dry] Every room on this map I've unlocked, rookie. <emphasis>Yours</emphasis> is next.",
         "[tactical] Here's the map. Red means trouble. So, everything.",
-        "[sly] Pick a room, rookie. I've got the key to all of them. [clears throat] All the rooms on this map. The public ones.",
+        "[sly] Pick a room, rookie. I've got the key to all of them. [clears throat, deadpan] All the rooms on this map. The public ones.",
       },
       bestiary_opened = {
         "[grim] Every B.O.W. we put down. Long list, short ammo.",
@@ -1114,19 +1147,19 @@ return {
       },
       chronicle_opened = {
         "[fond] Every night we got out alive.",
-        "[low] And every night after, rookie, in the safe room, on that tiny be... [clears throat] at that tiny typewriter, saving, we did a lot of saving.",
+        "[low] And every night after, rookie, in the safe room, on that tiny be... [clears throat, deadpan] at that tiny typewriter, saving, we did a lot of saving.",
         "[warm] Every night we made it. Not bad for a rookie.",
         "[dry] Our record. Fewer explosions than I'd like, honestly.",
       },
       message_written = {
         "[dry humor] Barry, if you're reading this, no sandwich jokes.",
-        "[sly] Mine says the master of unlocking was here, in your be... [clears throat] in your building, down in the lobby.",
+        "[sly] Mine says the master of unlocking was here, in your be... [clears throat, deadpan] in your building, down in the lobby.",
         "[dry] Message left. Somebody finally reads these.",
         "[teasing] Writing on the walls, rookie? Very Raccoon City of you.",
       },
       claude_asked = {
         "[into the radio] I'm checking every room of this PR before I sign off.",
-        "[teasing] Relax, rookie. Carlos isn't my type. You are.",
+        "[teasing] Relax, rookie. Carlos isn't my type. <emphasis>You</emphasis> are.",
         "[into the radio] Backup, stay on the line. I'm checking this one myself.",
         "[dry] Calling it in, rookie. I still do the heavy lifting.",
       },
@@ -1166,7 +1199,7 @@ return {
       },
       trial_passed = {
         "[calm] Every test stands, Cris. A clean cut.",
-        "[slow] All green. Kneel, I wish to reward you, in my cham... [clears throat] in my garden, among the flowers. Only the flowers.",
+        "[slow] All green. Kneel, I wish to reward you, in my cham... [clears throat, stiffly] in my garden, among the flowers. <emphasis>Only</emphasis> the flowers.",
       },
       trial_failed = {
         "[measured] The rot blooms here. We contain it, as we always have.",
@@ -1178,7 +1211,7 @@ return {
       },
       committed = {
         "[proud] Sealed. A promise kept.",
-        "[slow] I have never known defeat, Cris. Except by you.",
+        "[slow] I have never known defeat, Cris. Except by <emphasis>you</emphasis>.",
       },
       pushed = {
         "[serene] It is sent, on wings.",
@@ -1187,16 +1220,16 @@ return {
       },
       pr_drafting = {
         "[terse] I write your plea. I need few words.",
-        "[slow] I do not plead, Cris. Except for you.",
+        "[slow] I do not plead, Cris. Except for <emphasis>you</emphasis>.",
       },
       pr_opened = {
         "[proud] Let them judge it. My blade already has.",
-        "[low] Let them look. Only you may touch.",
+        "[low] Let them look. Only <emphasis>you</emphasis> may touch.",
         "[low] Pull request {number} stands open. Let them look. Only you may touch.",
       },
       ci_passed = {
         "[solemn pride] The pipeline holds, untouched by rot.",
-        "[soft] It holds. Remove my helm, Cris. Then my... [clears throat] my gauntlet. One gauntlet is enough.",
+        "[soft] It holds. Remove my helm, Cris. Then my... [clears throat, stiffly] my gauntlet. One gauntlet is enough.",
       },
       ci_failed = {
         "[steady] The pipeline fell. We rise together.",
@@ -1220,7 +1253,7 @@ return {
       },
       solved_thrice = {
         "[praise] Three. You move like the waterfowl.",
-        "[slow] Three, Cris. Waterfowl Dance. Tonight I dance upon y... [clears throat] for you, I dance for you, at a distance.",
+        "[slow] Three, Cris. Waterfowl Dance. Tonight I dance upon you... [clears throat, stiffly] for you, I dance for you, at a distance.",
       },
       solve_failed = {
         "[firm] It fell. Rise, and again.",
@@ -1232,7 +1265,7 @@ return {
       },
       lesson_done = {
         "[gentle] Enough for today, Cris. You did well. Rest now.",
-        "[low] You are spent, and I am not. Come to my be... [clears throat] to my side, I said.",
+        "[low] You are spent, and I am not. Come to my be... [clears throat, stiffly] to my side, I said.",
       },
       boss_appeared = {
         "[cold] A new path, and Radahn stands upon it. We meet again. This time my love watches.",
@@ -1262,11 +1295,11 @@ return {
       },
       resting = {
         "[soft] Rest. The snow is quiet.",
-        "[low] My blade is lowered. And my ro... [clears throat] my guard. It is my guard that is lowered.",
+        "[low] My blade is lowered. And my robe... [clears throat, stiffly] my guard. It is my guard that is lowered.",
       },
       woke = {
         "[gentle] You return, Cris. I watched over you.",
-        "[slow] I watched every breath, and longed to wake you with my li... [clears throat] with my light. Scarlet light.",
+        "[slow] I watched every breath, and longed to wake you with my lips... [clears throat, stiffly] with my light. Scarlet light.",
       },
       expedition = {
         "[hushed] Silence, as in the Haligtree snow.",
@@ -1278,15 +1311,15 @@ return {
       },
       bestiary_opened = {
         "[cold] All who fell to us. A long rot.",
-        "[proud] All who fell before me. You fell differently.",
+        "[proud] All who fell before me. You fell <emphasis>differently</emphasis>.",
       },
       chronicle_opened = {
         "[soft] Every battle at your side, and never defeated.",
-        "[low] Every night, Cris. Every surrender. Mine, beneath y... [clears throat] beneath the tree, in the Haligtree's shade.",
+        "[low] Every night, Cris. Every surrender. Mine, beneath you... [clears throat, stiffly] beneath the tree, in the Haligtree's shade.",
       },
       message_written = {
         "[terse] Your mark is left, for whoever follows.",
-        "[slow] Here the blade was lowered. And the robe. [clears throat] Only the blade.",
+        "[slow] Here the blade was lowered. And the robe. [clears throat, stiffly] <emphasis>Only</emphasis> the blade.",
       },
       claude_asked = {
         "[measured] You ask my blade to judge your work. I will find every flaw.",
@@ -1320,7 +1353,7 @@ return {
       },
       trial_passed = {
         "[deadpan] They passed, Cris. I'm not smiling. Almost.",
-        "[low] All green. Stay, quietly, very close... closer. Lose the shi... [clears throat] lose the attitude. You looked smug.",
+        "[low] All green. Stay, quietly, very close... closer. Lose the shirt... [clears throat, flat] lose the attitude. You looked smug.",
       },
       trial_failed = {
         "[calm] They failed. Breathe, it passes.",
@@ -1350,7 +1383,7 @@ return {
       },
       ci_passed = {
         "[monotone] CI passed. Fine. That's good.",
-        "[low] Green. My room, lights off. Not because I'm shy, because I want to feel every... [clears throat] every bit of the silence. It's meditation.",
+        "[low] Green. My room, lights off. Not because I'm shy, because I want to feel every... [clears throat, flat] every bit of the silence. It's meditation.",
       },
       ci_failed = {
         "[warning] CI failed. Don't make me lose my temper.",
@@ -1374,7 +1407,7 @@ return {
       },
       solved_thrice = {
         "[hiding a smile] Three in a row. Okay, I'm smiling. Don't look.",
-        "[low] Three, Cris. A lightbulb just exploded. That's what you do to me when you... [clears throat] when you code. It's a power surge, okay?",
+        "[low] Three, Cris. A lightbulb just exploded. That's what you do to me when you... [clears throat, flat] when you code. It's a power surge, okay?",
       },
       solve_failed = {
         "[calm] Wrong. Breathe and try again.",
@@ -1386,15 +1419,15 @@ return {
       },
       lesson_done = {
         "[dry] That's the lesson, Cris. You were adequate. That's a compliment.",
-        "[low] Come meditate with me. We won't be meditat... [clears throat] we'll be meditating, what else would we do.",
+        "[low] Come meditate with me. We won't be meditat... [clears throat, flat] we'll be meditating, what else would we do.",
       },
       boss_appeared = {
         "[cold] You started a branch and Trigon showed up. Father. Of course he wants the spotlight.",
-        "[fierce] Don't look at him, Cris. Look at me. Only me.",
+        "[fierce] Don't look at him, Cris. Look at me. Only <emphasis>me</emphasis>.",
       },
       boss_felled = {
         "[dry] Trigon's gone, Cris, every heart mended. My father hit harder.",
-        "[breathless] It's gone. I'm shaking. [break] Hold me. That's an order.",
+        "[breathless] It's gone. I'm shaking. [break] Hold me. That's an <emphasis>order</emphasis>.",
         "[dry] {boss} is gone. My father hit harder.",
       },
       title_shown = {
@@ -1416,11 +1449,11 @@ return {
       },
       resting = {
         "[calm] Meditate with me. Eyes closed.",
-        "[low] Eyes closed. I'm taking off my clo... [clears throat] my hood. Keep them closed anyway.",
+        "[low] Eyes closed. I'm taking off my clothes... [clears throat, flat] my hood. Keep them closed anyway.",
       },
       woke = {
         "[flat] You're back. I meditated. You snored.",
-        "[deadpan] I watched you sleep and thought about waking you the fun wa... [clears throat] with a lecture on sleep hygiene.",
+        "[deadpan] I watched you sleep and thought about waking you the fun way... [clears throat, flat] with a lecture on sleep hygiene.",
       },
       expedition = {
         "[relieved] One quiet take. Finally.",
@@ -1428,15 +1461,15 @@ return {
       },
       map_opened = {
         "[dry] Fewer people out there. Better.",
-        "[flat] My room's here. Door locks. Just noting it.",
+        "[flat] My room's here. Door <emphasis>locks</emphasis>. Just noting it.",
       },
       bestiary_opened = {
         "[cold] Everything we banished, into the dark.",
-        "[low] None of them got under my cloak. You did.",
+        "[low] None of them got under my cloak. <emphasis>You</emphasis> did.",
       },
       chronicle_opened = {
         "[soft, rare] Every quiet night with you. I keep them.",
-        "[flat] Some nights the tower lost power because we were... [clears throat] because of the weather, there were a lot of storms that month.",
+        "[flat] Some nights the tower lost power because we were... [clears throat, flat] because of the weather, there were a lot of storms that month.",
       },
       message_written = {
         "[annoyed] A message on the floor. Beast Boy will draw on it anyway.",
@@ -1476,7 +1509,7 @@ return {
       },
       trial_passed = {
         "[cheering] 全部パスしたわよ、クリス！日本一！ || Every single one passed, Cris! Number one in Japan!",
-        "[flirty] オールグリーン、K.O.！ご褒美は二人だけの勝利ポーズ、身につけてるのは扇子だけで… [clears throat] 扇子を持ってるの！ポーズで！もう、エッチ！ || All green, K.O.! You get a private victory pose, nothing on but my f... my fan! I'm holding my fan in the pose, you pervert!",
+        "[flirty] オールグリーン、K.O.！ご褒美は二人だけの勝利ポーズ、身につけてるのは扇子だけで… [clears throat, flustered and loud] 扇子を持ってるの！ポーズで！もう、エッチ！ || All green, K.O.! You get a private victory pose, nothing on but my f... my fan! I'm holding my fan in the pose, you pervert!",
       },
       trial_failed = {
         "[bouncing back] もう！第一ラウンドはバグの勝ち、でも第二ラウンドは私たちのものよ！ || Ugh! Round one goes to the bug, but round two is ours!",
@@ -1506,7 +1539,7 @@ return {
       },
       ci_passed = {
         "[cheering] やったー、CI通った！会場は大盛り上がりよ！ || Yes, CI passed! The crowd goes wild!",
-        "[flirty] 勝利ポーズよ、クリスくん！前から？後ろから？シャワーで、それとも… [clears throat] ステージで！もちろんステージよ、ね！ || Victory pose, Cris-kun! Front or back? In the shower or... on the stage! Obviously on the stage!",
+        "[flirty] 勝利ポーズよ、クリスくん！前から？後ろから？シャワーで、それとも… [clears throat, flustered and loud] ステージで！もちろんステージよ、ね！ || Victory pose, Cris-kun! Front or back? In the shower or... on the stage! Obviously on the stage!",
       },
       ci_failed = {
         "[pumped] CIにダウンさせられた！立って、レフェリーがカウントしてるわよ！ || CI knocked us down! Get up, the referee's counting!",
@@ -1530,7 +1563,7 @@ return {
       },
       solved_thrice = {
         "[laughing] 三連続！日本一！燃えてる…ごめん、それも私だったわ。 || Three in a row! Number one! You're on fire... okay, sorry, that was me.",
-        "[flirty] スーパーコンボよ、クリスくん！私の秘密の技、解放しちゃったわね、あれはベッドの… [clears throat] ボーナスラウンドでしか出ないの！もう、笑わないで！ || Super combo, Cris-kun! You unlocked my secret move, it only works in b... in bonus rounds! Stop laughing!",
+        "[flirty] スーパーコンボよ、クリスくん！私の秘密の技、解放しちゃったわね、あれはベッドの… [clears throat, flustered and loud] ボーナスラウンドでしか出ないの！もう、笑わないで！ || Super combo, Cris-kun! You unlocked my secret move, it only works in b... in bonus rounds! Stop laughing!",
       },
       solve_failed = {
         "[cheerful] あらら、外れちゃった！次のラウンドね！ || Whoops, missed! Next round!",
@@ -1542,7 +1575,7 @@ return {
       },
       lesson_done = {
         "[cheerful] お疲れさま、クリス！レッスン終わり！ || Good work today, Cris! Lesson's over!",
-        "[flirty] じゃあ次は個人レッスンよ、クリスくん！私の部屋で、リボンをほど… [clears throat] リボンはつけたまま！きつく結んで！ちゃんとしたレッスンよ！ || Now the private lesson, Cris-kun! My room, ribbon o... ribbon on, tied tight, a very proper lesson!",
+        "[flirty] じゃあ次は個人レッスンよ、クリスくん！私の部屋で、リボンをほど… [clears throat, flustered and loud] リボンはつけたまま！きつく結んで！ちゃんとしたレッスンよ！ || Now the private lesson, Cris-kun! My room, ribbon o... ribbon on, tied tight, a very proper lesson!",
       },
       boss_appeared = {
         "[defiant] ブランチ作った途端にギース・ハワード？ボスが主役を狙ってる？私のステージでは許さないわよ！ || You open one branch and Geese Howard's already here? The big boss wants the spotlight? Not on my stage!",
@@ -1564,7 +1597,7 @@ return {
       },
       region_arrived = {
         "[showy] 不知火舞、参上！日本一！ || Shiranui Mai, at your service! Number one in Japan!",
-        "[flirty] 私を選んだのね、クリスくん！いい選択よ、みんなそうするけど。[small laugh] || You picked me, Cris-kun! Good choice, everyone does. ",
+        "[flirty] 私を選んだのね、クリスくん！いい選択よ、みんなそうするけど。[small laugh] || You picked me, Cris-kun! Good choice, everyone does.",
       },
       traveled = {
         "[excited] 新しいリポジトリ、新しいアリーナ！いくわよ！ || New repo, new arena! Here we go!",
@@ -1572,11 +1605,11 @@ return {
       },
       resting = {
         "[relaxed] 休憩ね！扇いであげる。 || Intermission! I'll fan you.",
-        "[teasing] それとも膝の上に乗って… [clears throat] そこから扇いであげる！角度がいいのよ！ || Or I could crawl into your lap and... fan you from there! Better angle!",
+        "[teasing] それとも膝の上に乗って… [clears throat, flustered and loud] そこから扇いであげる！角度がいいのよ！ || Or I could crawl into your lap and... fan you from there! Better angle!",
       },
       woke = {
         "[bright] おかえり、クリス！ずっとウォーミングアップしてたわよ！ || You're back, Cris! I've been warming up!",
-        "[flirty] 布団を温めておいたわ、クリスくん、私が中で、着てたのは… [clears throat] 稽古着だけ！ストレッチ用の！いくわよ！ || I warmed up the futon with me in it, Cris-kun, wearing only... my training clothes, for stretching! Let's go!",
+        "[flirty] 布団を温めておいたわ、クリスくん、私が中で、着てたのは… [clears throat, flustered and loud] 稽古着だけ！ストレッチ用の！いくわよ！ || I warmed up the futon with me in it, Cris-kun, wearing only... my training clothes, for stretching! Let's go!",
       },
       expedition = {
         "[whisper] しーっ。忍者モードよ。 || Shh. Ninja mode.",
@@ -1592,11 +1625,11 @@ return {
       },
       chronicle_opened = {
         "[happy] 二人で戦ったトーナメント全部、負けなしよ！ || Every tournament together, and we never lose!",
-        "[flirty] それに打ち上げもね、クリスくん、特に温泉での… [clears throat] パオパオカフェでの！ごはんがすっごく多かったの！ || And the after parties, Cris-kun, especially the one in the hot spri... at the Pao Pao Cafe, there was so much food!",
+        "[flirty] それに打ち上げもね、クリスくん、特に温泉での… [clears throat, flustered and loud] パオパオカフェでの！ごはんがすっごく多かったの！ || And the after parties, Cris-kun, especially the one in the hot spri... at the Pao Pao Cafe, there was so much food!",
       },
       message_written = {
         "[playful] ラブレター？冗談よ。たぶんね。 || A love letter? Kidding. Maybe.",
-        "[teasing] 私のは、舞参上って書いてあるの。ここにも、ここにも、あなたのベッ… [clears throat] あなたのカバンにも！おやつ入れといたからね！ || Mine says Mai was here. And here. And in your be... in your bag! I left you snacks!",
+        "[teasing] 私のは、舞参上って書いてあるの。ここにも、ここにも、あなたのベッ… [clears throat, flustered and loud] あなたのカバンにも！おやつ入れといたからね！ || Mine says Mai was here. And here. And in your be... in your bag! I left you snacks!",
       },
       claude_asked = {
         "[cheerful] レビューの時間！キングもユリも忙しいから、私が見てあげる。 || Review time! King and Yuri are busy, so I'm checking it myself.",

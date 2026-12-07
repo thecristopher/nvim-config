@@ -15,6 +15,9 @@ local scene
 -- its own number, so the cap of an earlier show never ends the music of a later one
 local music = { playing = false, show = 0 }
 
+-- how many shades a drifting particle twinkles through
+local MOTE_LEVELS = 4
+
 local function lore()
   return require("yggdrasil.franchise").current()
 end
@@ -47,6 +50,24 @@ local function paint_groups(elapsed)
     "YggTitleBulbOff",
     { fg = color.mix(veil, color.to_int(p.surface2), alpha), bg = ground }
   )
+  local tone = color.mix(color.to_int(p.pink), 0xFFFFFF, 0.35)
+  vim.api.nvim_set_hl(0, "YggTitleBulbTone", { fg = color.mix(veil, tone, alpha), bg = ground })
+  vim.api.nvim_set_hl(
+    0,
+    "YggTitleHeader",
+    { fg = color.mix(veil, color.mix(title, 0xFFFFFF, 0.2), alpha), bg = ground, bold = true }
+  )
+  local particles = scene.title.particles
+  -- particles wear the title's color unless the world names a palette tone for them, like ash
+  local mote = particles and particles.tone and color.to_int(p[particles.tone]) or title
+  for level = 1, MOTE_LEVELS do
+    local glow = alpha * level / MOTE_LEVELS
+    vim.api.nvim_set_hl(
+      0,
+      "YggTitleMote" .. level,
+      { fg = color.mix(veil, mote, glow), bg = ground }
+    )
+  end
   vim.api.nvim_set_hl(
     0,
     "YggTitleSub",
@@ -111,9 +132,50 @@ end
 
 local function draw_bulbs(elapsed)
   for index, bulb in ipairs(scene.bulbs) do
-    local group = actions.bulb_lit(index, elapsed) and "YggTitleBulbOn" or "YggTitleBulbOff"
+    local group = "YggTitleBulbOff"
+    if actions.bulb_lit(index, elapsed) then
+      group = actions.bulb_tone(index) == 1 and "YggTitleBulbOn" or "YggTitleBulbTone"
+    end
     put(scene.top + bulb.row, scene.col + bulb.col, { { "●", group } })
   end
+  if scene.title.header then
+    local header = banner.spaced(scene.title.header)
+    put(
+      scene.top - 3,
+      banner.center_col(scene.width, vim.fn.strdisplaywidth(header)),
+      { { header, "YggTitleHeader" } }
+    )
+  end
+end
+
+-- the box the name, its ring and its subtitle fill, kept clear of particles
+local function covered(row, col)
+  local box = scene.box
+  return row >= box.top and row <= box.bottom and col >= box.left and col <= box.right
+end
+
+local function draw_particles(elapsed)
+  local opts = scene.title.particles
+  for _, mote in ipairs(actions.particles(scene.width, scene.height, elapsed, opts)) do
+    if not covered(mote.row, mote.col) then
+      local level = math.max(1, math.ceil(mote.glow * MOTE_LEVELS))
+      put(mote.row, mote.col, { { mote.glyph, "YggTitleMote" .. level } })
+    end
+  end
+end
+
+-- the subtitle as each world sets it: typed at a typewriter, framed between rules or plain
+local function subtitle_chunks(elapsed)
+  local text = banner.spaced(scene.subtitle or "")
+  if scene.title.typewriter then
+    local typed, caret = actions.typed(text, elapsed)
+    local full = vim.fn.strdisplaywidth(text)
+    return { { typed, "YggTitleSub" }, { caret, "YggTitleHeader" } }, full + 1
+  end
+  if scene.title.gem then
+    text = actions.flourish(text, scene.title.gem)
+  end
+  return { { text, "YggTitleSub" } }, vim.fn.strdisplaywidth(text)
 end
 
 local function draw(elapsed)
@@ -125,6 +187,9 @@ local function draw(elapsed)
   end
   paint_groups(elapsed)
   vim.api.nvim_buf_clear_namespace(scene.buf, ns, 0, -1)
+  if scene.title.particles then
+    draw_particles(elapsed)
+  end
   for index, text in ipairs(scene.ring) do
     put(scene.top - #scene.ring + index - 1, scene.ring_col, row_chunks(text, elapsed, 0))
   end
@@ -137,13 +202,9 @@ local function draw(elapsed)
   if scene.title.style == "marquee" then
     draw_bulbs(elapsed)
   end
-  local sub = banner.spaced(scene.title.subtitle or "")
-  put(
-    scene.top + #scene.rows + actions.DRIP_DEPTH + 1,
-    banner.center_col(scene.width, vim.fn.strdisplaywidth(sub)),
-    { { sub, "YggTitleSub" } }
-  )
-  local hint = "press any key"
+  local sub, sub_width = subtitle_chunks(elapsed)
+  put(scene.subtitle_row, banner.center_col(scene.width, sub_width), sub)
+  local hint = scene.title.hint or "press any key"
   put(scene.height - 3, banner.center_col(scene.width, #hint), { { hint, "YggTitleHint" } })
 end
 
@@ -161,6 +222,14 @@ local function open_scene()
   scene = { width = width, height = height, title = lore().skin.title }
   scene.rows = title_rows(scene.title.text, width, scene.title.style)
   scene.drips = #scene.rows > 1 and actions.drips(scene.rows[#scene.rows]) or {}
+  -- the drips start from the clean letters, then the sign wears down around them
+  if scene.title.style == "drip" and #scene.rows > 1 then
+    scene.rows = actions.grime(scene.rows)
+  end
+  -- a marquee bills who she plays tonight, every other world keeps its own line
+  local region = require("yggdrasil.themes").current()
+  scene.subtitle = scene.title.billing and actions.billing(region.character, region.title)
+    or scene.title.subtitle
   local letters_width = vim.fn.strdisplaywidth(scene.rows[1])
   scene.bulbs = actions.bulbs(letters_width, #scene.rows)
   scene.top = math.floor(height * 0.32)
@@ -174,6 +243,14 @@ local function open_scene()
   local ring_width = scene.ring[1] and vim.fn.strdisplaywidth(scene.ring[1]) or letters_width
   scene.ring_col = banner.center_col(width, ring_width)
   scene.shimmer_width = math.max(ring_width, letters_width)
+  scene.subtitle_row = scene.top + #scene.rows + actions.DRIP_DEPTH + 1
+  local widest = math.max(ring_width, letters_width) + actions.FLOURISH_REACH * 2
+  scene.box = {
+    top = scene.top - math.max(#scene.ring, 3) - 1,
+    bottom = scene.subtitle_row + 1,
+    left = banner.center_col(width, widest) - 3,
+    right = banner.center_col(width, widest) + widest + 3,
+  }
 
   scene.buf = vim.api.nvim_create_buf(false, true)
   vim.bo[scene.buf].bufhidden = "wipe"

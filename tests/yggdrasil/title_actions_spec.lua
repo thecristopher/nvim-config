@@ -164,3 +164,119 @@ describe("flicker", function()
     assert.is_true(actions.flicker(10) < 1)
   end)
 end)
+
+describe("bulb_tone", function()
+  it("alternates the marquee's two colors along the chase", function()
+    local every = actions.MARQUEE.every
+    assert.are_not.equal(actions.bulb_tone(0), actions.bulb_tone(every))
+  end)
+end)
+
+describe("billing", function()
+  it("bills Malenia in Elphael on the marquee", function()
+    assert.equal("Tonight, as Malenia in Elphael", actions.billing("Malenia", "Elphael"))
+  end)
+
+  it("bills only the role when the stage has no name", function()
+    assert.equal("Tonight, as Claire Redfield", actions.billing("Claire Redfield", nil))
+  end)
+
+  it("bills nobody when the region names no character", function()
+    assert.is_nil(actions.billing(nil, "Raccoon City"))
+  end)
+end)
+
+describe("particles", function()
+  local opts = { glyphs = { "·", "✦" }, count = 12, direction = "up" }
+
+  it("keeps every particle on the screen", function()
+    for _, mote in ipairs(actions.particles(80, 24, 4321, opts)) do
+      assert.is_true(mote.row >= 0 and mote.row < 24)
+      assert.is_true(mote.col >= 0 and mote.col < 80)
+    end
+  end)
+
+  it("drifts the number the world asks for", function()
+    assert.equal(12, #actions.particles(80, 24, 0, opts))
+  end)
+
+  it("lifts embers up as Malenia's grace burns", function()
+    local before = actions.particles(80, 24, 1000, opts)[1]
+    local after = actions.particles(80, 24, 1400, opts)[1]
+    assert.is_true(after.row <= before.row or after.row > 20)
+  end)
+
+  it("lets glitter fall over Inde's anniversary stage", function()
+    local falling = { glyphs = { "✦" }, count = 1, direction = "down" }
+    local before = actions.particles(80, 24, 1000, falling)[1]
+    local after = actions.particles(80, 24, 1400, falling)[1]
+    assert.is_true(after.row >= before.row or after.row < 4)
+  end)
+
+  it("draws nothing without glyphs", function()
+    assert.same({}, actions.particles(80, 24, 0, { glyphs = {} }))
+  end)
+
+  it("glows between dim and bright", function()
+    for _, mote in ipairs(actions.particles(80, 24, 777, opts)) do
+      assert.is_true(mote.glow >= 0.35 and mote.glow <= 1)
+    end
+  end)
+end)
+
+describe("grime", function()
+  local rows = actions.big("RESIDENT EVIL")
+
+  it("keeps the top rows clean", function()
+    local worn = actions.grime(rows)
+    assert.equal(rows[1], worn[1])
+    assert.equal(rows[2], worn[2])
+  end)
+
+  it("wears the bottom row down", function()
+    assert.are_not.equal(rows[actions.HEIGHT], actions.grime(rows)[actions.HEIGHT])
+  end)
+
+  it("keeps every row the same width as Claire's sign", function()
+    for index, row in ipairs(actions.grime(rows)) do
+      assert.equal(vim.fn.strdisplaywidth(rows[index]), vim.fn.strdisplaywidth(row))
+    end
+  end)
+
+  it("wears the same cells every time", function()
+    assert.same(actions.grime(rows), actions.grime(rows))
+  end)
+end)
+
+describe("typed", function()
+  local note = "Claire, meet me at the save room"
+
+  it("types nothing before the typewriter starts", function()
+    local typed = actions.typed(note, 0)
+    assert.equal("", typed)
+  end)
+
+  it("types a few letters at a time", function()
+    local at = actions.TYPEWRITER.start_ms + actions.TYPEWRITER.per_char_ms * 5
+    assert.equal("Clair", (actions.typed(note, at)))
+  end)
+
+  it("ends on the whole love note", function()
+    assert.equal(note, (actions.typed(note, 60000)))
+  end)
+
+  it("blinks its caret", function()
+    local _, on = actions.typed(note, 0)
+    local _, off = actions.typed(note, actions.TYPEWRITER.caret_ms)
+    assert.are_not.equal(on, off)
+  end)
+end)
+
+describe("flourish", function()
+  it("sets Malenia's line between two rules and gems", function()
+    local line = actions.flourish("I am Malenia", "◈")
+    assert.truthy(line:find("◈  I am Malenia  ◈", 1, true))
+    assert.truthy(line:find("^─"))
+    assert.truthy(line:find("─$"))
+  end)
+end)
