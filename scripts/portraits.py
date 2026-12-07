@@ -50,6 +50,8 @@ FACES = {
     "elizabeth_raven": (0.50, 0.38, 1.0),
     "elizabeth_scarlet_witch": (0.50, 0.42, 1.0),
     "elizabeth_shadowheart": (0.50, 0.39, 1.0),
+    "elizabeth_shadowheart_2": (0.50, 0.38, 1.0),
+    "elizabeth_shadowheart_3": (0.50, 0.38, 1.0),
     "elizabeth_triss": (0.50, 0.42, 1.0),
     "leon": (0.50, 0.38, 1.0),
     "malenia": (0.50, 0.0, 1.0),
@@ -69,6 +71,8 @@ PHOTOS = {
     "elizabeth_raven",
     "elizabeth_scarlet_witch",
     "elizabeth_shadowheart",
+    "elizabeth_shadowheart_2",
+    "elizabeth_shadowheart_3",
     "elizabeth_triss",
 }
 
@@ -89,6 +93,8 @@ FIGURES = [
     "elizabeth_raven",
     "elizabeth_scarlet_witch",
     "elizabeth_shadowheart",
+    "elizabeth_shadowheart_2",
+    "elizabeth_shadowheart_3",
     "elizabeth_triss",
 ]
 
