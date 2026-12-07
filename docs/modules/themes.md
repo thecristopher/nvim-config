@@ -37,8 +37,8 @@ The hour lights the region (`DAYLIGHT`, `daylight`) and darkens it as the day go
 lifts the backgrounds and surfaces (`DAYLIGHT_SLOTS`) toward rosewater, the morning (8) lifts them
 the most toward the region's own accent, noon (12) and afternoon (15) a little less each, the
 golden hour (17) leans them toward peach and the night (20) is the darkest. Every color drawn on a
-lifted page is brightened (`brighten_to_contrast`) back to the contrast it had on the region's own
-base, so the code reads the same at every hour, and the night also quiets everything drawn over them (`quiet`: the
+lifted page is brightened (`brighten_to_contrast`, raising only its HSL lightness so a warm gray
+stays warm) back to the contrast it had on the region's own base, so the code reads the same at every hour, and the night also quiets everything drawn over them (`quiet`: the
 saturation faded by `fade`, the contrast on the base dimmed to `dim` of what it was, never under
 `NIGHT_FLOOR`, so code still reads at 4.5 on every tint). A region writes its own night in the lore
 (`night = { color, palette }`): `color` is the slot its backgrounds lean toward instead of blue, and

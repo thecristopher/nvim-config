@@ -335,15 +335,61 @@ function M.quiet(color, base, phase)
   return M.cap_contrast(faded, base, math.max(ratio * phase.dim, math.min(ratio, M.NIGHT_FLOOR)))
 end
 
---- Brightens a color toward white until it reads at a contrast on a dark background. A color
---- that already reads there stays as it is.
+--- Returns a color's HSL lightness.
+---@param hex string "#RRGGBB"
+---@return number from 0 to 1
+function M.lightness(hex)
+  local r, g, b = to_rgb(hex)
+  return (math.max(r, g, b) + math.min(r, g, b)) / 2 / 255
+end
+
+--- Builds a color from its HSL hue, saturation and lightness.
+---@param hue number degrees
+---@param saturation number from 0 to 1
+---@param lightness number from 0 to 1
+---@return string "#RRGGBB"
+function M.from_hsl(hue, saturation, lightness)
+  local chroma = (1 - math.abs(2 * lightness - 1)) * saturation
+  local second = chroma * (1 - math.abs((hue / 60) % 2 - 1))
+  local channels = ({
+    { chroma, second, 0 },
+    { second, chroma, 0 },
+    { 0, chroma, second },
+    { 0, second, chroma },
+    { second, 0, chroma },
+    { chroma, 0, second },
+  })[math.floor(hue / 60) % 6 + 1]
+  local lift = lightness - chroma / 2
+  local function byte(channel)
+    return math.floor((channel + lift) * 255 + 0.5)
+  end
+  return ("#%02X%02X%02X"):format(byte(channels[1]), byte(channels[2]), byte(channels[3]))
+end
+
+--- A color in the tone of a page: its own lightness, the page's hue and saturation, so a fill
+--- mixed from a gray reads as a lighter patch of the same background instead of a gray one.
+---@param color string "#RRGGBB"
+---@param page string "#RRGGBB"
+---@return string
+function M.in_tone_of(color, page)
+  local hue, saturation = M.hue(page)
+  return M.from_hsl(hue, saturation, M.lightness(color))
+end
+
+--- Brightens a color until it reads at a contrast on a dark background, raising only its HSL
+--- lightness so it keeps its hue and saturation: mixing in white would gray a region's warm
+--- overlays, and the surfaces drawn from them. A color that already reads there stays as it is.
 ---@param color string "#RRGGBB"
 ---@param bg string "#RRGGBB"
 ---@param target number contrast ratio to reach
 ---@return string
 function M.brighten_to_contrast(color, bg, target)
-  for step = 0, 100 do
-    local brighter = M.blend("#FFFFFF", color, step / 100)
+  if M.contrast(color, bg) >= target then
+    return color
+  end
+  local hue, saturation = M.hue(color)
+  for step = math.ceil(M.lightness(color) * 200), 200 do
+    local brighter = M.from_hsl(hue, saturation, step / 200)
     if M.contrast(brighter, bg) >= target then
       return brighter
     end

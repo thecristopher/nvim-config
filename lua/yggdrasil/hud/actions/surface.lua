@@ -1,6 +1,8 @@
 -- The modern surface every HUD view can stand on: filled cards with soft half cell edges, rules
 -- that fade out into the background a cell at a time, pills with round ends and small labels led
 -- by an accent bar. Pure: text in, chunks and highlight looks out.
+local themes = require("yggdrasil.themes.actions")
+
 local M = {}
 
 -- how many shades a fading rule walks through, brightest first
@@ -133,12 +135,12 @@ end
 ---@param blend fun(fg: string, bg: string, alpha: number): string
 ---@return { card: string, panel: string, ghost: string }
 function M.tones(p, blend)
-  -- built from overlay0, since some regions keep surface0 almost as dark as the base
-  return {
-    card = blend(p.overlay0, p.base, 0.3),
-    panel = blend(p.overlay0, p.base, 0.18),
-    ghost = blend(p.overlay0, p.base, 0.1),
-  }
+  -- built from overlay0, since some regions keep surface0 almost as dark as the base, and worn in
+  -- the base's tone so a card reads as a lighter patch of the page, never a gray one
+  local function lifted(alpha)
+    return themes.in_tone_of(blend(p.overlay0, p.base, alpha), p.base)
+  end
+  return { card = lifted(0.3), panel = lifted(0.18), ghost = lifted(0.1) }
 end
 
 --- The looks of the modern surface for a region palette.
