@@ -127,6 +127,7 @@ M.BINDINGS = {
   { key = "jf", desc = "Choose today's franchise", call = "yggdrasil.franchise:pick" },
   { key = "jr", desc = "Choose region theme", call = "yggdrasil.themes:pick" },
   { key = "jR", desc = "Next region theme", call = "yggdrasil.themes:cycle" },
+  { key = "ji", desc = "Choose the region's photo", call = "yggdrasil.hud.photos:pick" },
   { key = "jt", desc = "Title screen", call = "yggdrasil.title:show" },
   { key = "jo", desc = "Settings", call = "yggdrasil.settings:open" },
   { key = "jp", desc = "Profile (focus, pairing, demo)", call = "yggdrasil.settings:pick_profile" },

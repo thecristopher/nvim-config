@@ -91,28 +91,50 @@ function M.portrait_fit(max_width, max_height, min_height, ratio)
   return { width = math.floor(height * ratio + 0.5), height = height }
 end
 
---- Picks the look a region wears on a day: its own portrait and figure, or one of its other
---- looks (`looks` in the region), one a day in turn.
+--- Every look a region wears, its own portrait and figure first, then its other `looks`.
 ---@param region table a region, with its portrait, figure and looks
----@param day integer|nil day of the year, the region's own look when nil
+---@return { portrait?: string, figure?: string }[]
+function M.looks(region)
+  local out = { region }
+  for _, look in ipairs(region.looks or {}) do
+    table.insert(out, look)
+  end
+  return out
+end
+
+--- Picks the look a region wears: the one picked for it, or one a day in turn, its own first.
+---@param region table a region, with its portrait, figure and looks
+---@param day integer|nil day of the year, the region's own look when nil and nothing was picked
+---@param pick integer|nil the look picked for the region, a position in `looks`
 ---@return { portrait?: string, figure?: string }
-function M.look_of(region, day)
-  local looks = region.looks or {}
-  if not day or #looks == 0 then
+function M.look_of(region, day, pick)
+  local looks = M.looks(region)
+  if pick and looks[pick] then
+    return looks[pick]
+  end
+  if not day then
     return region
   end
-  local index = day % (#looks + 1)
-  return index == 0 and region or looks[index]
+  return looks[day % #looks + 1]
+end
+
+--- Names a region in the store of picked looks, so two franchises never share a pick.
+---@param franchise string
+---@param region string
+---@return string
+function M.look_key(franchise, region)
+  return franchise .. "/" .. region
 end
 
 --- Picks the image a view draws for a region: its whole figure when the view shows one and the
---- region has it, its portrait otherwise, from the look it wears that day.
+--- look has it, its portrait otherwise.
 ---@param region { portrait?: string, figure?: string, looks?: table[] }
 ---@param shows_figures boolean
 ---@param day integer|nil day of the year
+---@param pick integer|nil the look picked for the region
 ---@return string|nil file, boolean figure
-function M.image_for(region, shows_figures, day)
-  local look = M.look_of(region, day)
+function M.image_for(region, shows_figures, day, pick)
+  local look = M.look_of(region, day, pick)
   if shows_figures and look.figure then
     return look.figure, true
   end

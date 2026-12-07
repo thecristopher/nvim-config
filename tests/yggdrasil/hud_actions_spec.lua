@@ -615,6 +615,36 @@ describe("look_of", function()
     local malenia = { portrait = "malenia.jpg" }
     assert.equal(malenia, hud.look_of(malenia, 200))
   end)
+
+  it("keeps the look picked for Triss whatever the day", function()
+    assert.equal("elizabeth_triss_3.jpg", hud.look_of(triss, 1, 3).portrait)
+    assert.equal("elizabeth_triss.jpg", hud.look_of(triss, 2, 1).portrait)
+  end)
+
+  it("goes back to the day's look when the pick is no longer there", function()
+    assert.equal("elizabeth_triss_2.jpg", hud.look_of(triss, 1, 7).portrait)
+  end)
+end)
+
+describe("looks", function()
+  it("lists Triss's own look first, then her other photos", function()
+    local triss = { portrait = "triss.jpg", looks = { { portrait = "triss_2.jpg" } } }
+    assert.same({ "triss.jpg", "triss_2.jpg" }, {
+      hud.looks(triss)[1].portrait,
+      hud.looks(triss)[2].portrait,
+    })
+  end)
+
+  it("lists only Claire's own look when she has no others", function()
+    assert.equal(1, #hud.looks({ portrait = "claire.jpg" }))
+  end)
+end)
+
+describe("look_key", function()
+  it("keeps a pick in Limgrave apart from one in another franchise", function()
+    local elizabeth = hud.look_key("elizabeth", "limgrave")
+    assert.are_not.equal(elizabeth, hud.look_key("elden_ring", "limgrave"))
+  end)
 end)
 
 describe("image_for", function()
@@ -634,5 +664,9 @@ describe("image_for", function()
 
   it("draws Claire's portrait when her region has no figure", function()
     assert.same({ "claire.jpg", false }, { hud.image_for({ portrait = "claire.jpg" }, true, 4) })
+  end)
+
+  it("draws the figure of the look picked for Mai", function()
+    assert.same({ "elizabeth_mai_figure.jpg", true }, { hud.image_for(mai, true, 1, 1) })
   end)
 end)
