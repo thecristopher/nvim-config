@@ -52,6 +52,8 @@ return {
       },
     },
     tagline = "a burning city on its last night",
+    -- at night: the city burns brighter after dark
+    night = { color = "peach" },
     palette = {
       base = "#0E0908",
       mantle = "#0A0605",
@@ -126,6 +128,8 @@ return {
       },
     },
     tagline = "rain over the marble main hall",
+    -- at night: the emergency lights after the power fails
+    night = { color = "red" },
     palette = {
       base = "#0D0A08",
       mantle = "#090705",
@@ -214,6 +218,8 @@ return {
       },
     },
     tagline = "cold wind over Separate Ways",
+    -- at night: cold sea wind under no moon
+    night = { color = "sapphire" },
     palette = {
       base = "#0A0D10",
       mantle = "#07090C",

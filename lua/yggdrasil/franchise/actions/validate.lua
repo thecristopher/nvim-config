@@ -365,13 +365,14 @@ local function check_syntax(lore, region, problems)
     end
   end
   local tints = themes.derive(p)
-  local comment = themes.contrast(tints.comment, tints.cursorline)
+  local comment = themes.contrast(tints.comment, tints.cursorline_insert)
   if
-    comment < themes.COMMENT_CONTRAST or comment >= themes.contrast(p.subtext0, tints.cursorline)
+    comment < themes.COMMENT_CONTRAST
+    or comment >= themes.contrast(p.subtext0, tints.cursorline_insert)
   then
     table.insert(
       problems,
-      ("%s comments contrast %.2f on the cursor line, keep them at %.1f or more and under the parameters"):format(
+      ("%s comments contrast %.2f on the insert cursor line, keep them at %.1f or more and under the parameters"):format(
         region.name,
         comment,
         themes.COMMENT_CONTRAST
@@ -442,6 +443,37 @@ local function check_palette(region, problems)
   return true
 end
 
+-- a region's own night: it leans toward one of its own colors, names only real slots, and still
+-- passes every palette and syntax check once the night has lit it
+local function check_night(lore, region, problems)
+  local night = region.night
+  if night == nil then
+    return
+  end
+  local p = region.palette
+  if night.color and not (vim.tbl_contains(M.SLOTS, night.color) and p[night.color]) then
+    table.insert(problems, ("%s.night.color names %s, no slot"):format(region.name, night.color))
+    return
+  end
+  for slot, color in pairs(night.palette or {}) do
+    if not vim.tbl_contains(M.SLOTS, slot) or not tostring(color):match("^#%x%x%x%x%x%x$") then
+      table.insert(
+        problems,
+        ("%s.night.palette.%s is not a slot's color"):format(region.name, slot)
+      )
+      return
+    end
+  end
+  if (night.palette or {}).yellow == p.red then
+    table.insert(problems, region.name .. " uses its accent as the error color at night")
+  end
+  local lit = themes.daylight(region, themes.phase(0))
+  lit.name = region.name .. " at night"
+  if check_palette(lit, problems) then
+    check_syntax(lore, lit, problems)
+  end
+end
+
 local function check_region(lore, region, portrait_exists, problems)
   missing_keys(
     region,
@@ -477,6 +509,7 @@ local function check_region(lore, region, portrait_exists, problems)
   end
   if check_palette(region, problems) then
     check_syntax(lore, region, problems)
+    check_night(lore, region, problems)
   end
 end
 

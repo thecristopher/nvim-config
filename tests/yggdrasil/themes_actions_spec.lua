@@ -174,6 +174,35 @@ describe("tint_to_contrast", function()
   end)
 end)
 
+describe("muted", function()
+  it("calls Malenia's gray text shade muted", function()
+    assert.is_true(actions.muted("#BEB69E"))
+  end)
+
+  it("lets Claire's amber stand on its own color", function()
+    assert.is_false(actions.muted("#E8B06A"))
+  end)
+end)
+
+describe("syntax function weight", function()
+  it("gives a gray function with no style the bold it needs", function()
+    local painted = actions.syntax(malenia, { ["function"] = { color = "subtext1" } })
+    assert.same({ "bold" }, painted["function"].style)
+  end)
+
+  it("keeps the style Malenia's signature already gave a gray function", function()
+    local painted =
+      actions.syntax(malenia, { ["function"] = { color = "subtext1", style = { "italic" } } })
+    assert.same({ "italic" }, painted["function"].style)
+  end)
+
+  it("leaves a function colored enough to stand apart without weight", function()
+    local painted = actions.syntax(malenia, { ["function"] = { color = "green" } })
+    assert.is_false(actions.muted(painted["function"].fg))
+    assert.same({}, painted["function"].style)
+  end)
+end)
+
 describe("ui builders", function()
   it("paints lualine normal mode with the region accent", function()
     assert.equal(malenia.yellow, actions.lualine_theme(malenia).normal.a.bg)
@@ -395,6 +424,73 @@ describe("daylight", function()
   it("leaves the region it lit as it was", function()
     actions.daylight(region, actions.phase(23))
     assert.equal("#000000", region.palette.base)
+  end)
+
+  it("dims the text Malenia reads at night", function()
+    local lit = actions.daylight(region, actions.phase(23)).palette
+    assert.is_true(actions.contrast(lit.text, lit.base) < actions.contrast("#FFFFFF", "#000000"))
+  end)
+
+  it("leans Malenia's night toward her own color", function()
+    local own = vim.tbl_extend("force", region, { night = { color = "peach" } })
+    local lit = actions.daylight(own, actions.phase(23)).palette
+    assert.equal(actions.blend("#FF8000", "#000000", 0.05), lit.base)
+  end)
+
+  it("wears the night colors the region writes for itself", function()
+    local own = vim.tbl_extend("force", region, { night = { palette = { rosewater = "#C0C0FF" } } })
+    assert.equal("#C0C0FF", actions.daylight(own, actions.phase(23)).palette.rosewater)
+  end)
+
+  it("keeps the night out of Claire's day", function()
+    local own = vim.tbl_extend("force", region, { night = { color = "peach" } })
+    assert.equal(own, actions.daylight(own, actions.phase(12)))
+  end)
+end)
+
+describe("desaturate", function()
+  it("fades Claire's amber without turning its hue", function()
+    local faded = actions.desaturate("#E8B06A", 0.5)
+    local hue, saturation = actions.hue(faded)
+    local day_hue, day_saturation = actions.hue("#E8B06A")
+    assert.is_true(math.abs(hue - day_hue) < 2)
+    assert.is_true(saturation < day_saturation)
+  end)
+
+  it("leaves a gray as it was", function()
+    assert.equal("#808080", actions.desaturate("#808080", 0.5))
+  end)
+end)
+
+describe("quiet", function()
+  local night = { dim = 0.9, fade = 0.15 }
+
+  it("dims Malenia's bright text toward the base", function()
+    local quiet = actions.quiet("#EAD5E4", "#0E0A0D", night)
+    assert.is_true(actions.contrast(quiet, "#0E0A0D") < actions.contrast("#EAD5E4", "#0E0A0D"))
+  end)
+
+  it("never dims under the night floor", function()
+    local quiet = actions.quiet("#EAD5E4", "#0E0A0D", { dim = 0.1, fade = 0 })
+    assert.is_true(actions.contrast(quiet, "#0E0A0D") >= actions.NIGHT_FLOOR - 0.3)
+  end)
+
+  it("leaves a color already under the floor as it was", function()
+    assert.equal("#6E5954", actions.quiet("#6E5954", "#0E0908", night))
+  end)
+end)
+
+describe("lift_to_floors", function()
+  it("lifts Leon's faint line numbers until they read", function()
+    local p = { base = "#0D0A08", text = "#E2DCC8", overlay0 = "#2A2420" }
+    actions.lift_to_floors(p)
+    assert.is_true(actions.contrast(p.overlay0, p.base) >= actions.SLOT_FLOORS.overlay0)
+  end)
+
+  it("leaves a slot that already reads as it was", function()
+    local p = { base = "#0D0A08", text = "#E2DCC8", overlay0 = "#6E5954" }
+    actions.lift_to_floors(p)
+    assert.equal("#6E5954", p.overlay0)
   end)
 end)
 

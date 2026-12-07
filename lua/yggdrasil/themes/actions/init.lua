@@ -86,15 +86,42 @@ function M.blend(fg, bg, alpha)
 end
 
 -- the light of the hour: from which hour each phase holds, the color its backgrounds lean toward
--- and how far. Only the backgrounds lean, the text keeps the contrast the region was tuned for
+-- and how far. The night also dims the text and quiets the accents (dim scales their contrast on
+-- the base, fade takes away part of their saturation), never under NIGHT_FLOOR
 M.DAYLIGHT = {
-  { phase = "night", from = 0, color = "blue", amount = 0.05 },
+  { phase = "night", from = 0, color = "blue", amount = 0.05, dim = 0.9, fade = 0.15 },
   { phase = "dawn", from = 6, color = "rosewater", amount = 0.05 },
   { phase = "day", from = 8 },
   { phase = "golden", from = 17, color = "peach", amount = 0.07 },
-  { phase = "night", from = 20, color = "blue", amount = 0.05 },
+  { phase = "night", from = 20, color = "blue", amount = 0.05, dim = 0.9, fade = 0.15 },
 }
 M.DAYLIGHT_SLOTS = { "base", "mantle", "crust" }
+-- the slots drawn over the backgrounds, the ones a phase dims and fades
+M.FOREGROUND_SLOTS = {
+  "overlay0",
+  "overlay1",
+  "overlay2",
+  "subtext0",
+  "subtext1",
+  "text",
+  "yellow",
+  "peach",
+  "green",
+  "teal",
+  "lavender",
+  "mauve",
+  "red",
+  "maroon",
+  "rosewater",
+  "flamingo",
+  "blue",
+  "sapphire",
+  "sky",
+  "pink",
+}
+-- a dimmed color keeps the WCAG AAA contrast on the base, so code still reads at 4.5 on the
+-- brightest tint, a diff under a silver accent
+M.NIGHT_FLOOR = 7.0
 
 --- The phase of the day an hour falls in.
 ---@param hour integer 0 to 23
@@ -119,9 +146,12 @@ function M.daylight_key(franchise, region, phase)
   return ("%s:%s:%s"):format(franchise, region, phase)
 end
 
---- A region as it looks in a phase of the day: its backgrounds leaning toward the phase's color.
---- The day keeps the region as it is, any other phase returns a copy named after it too, so its
---- compiled colors never mix with the day's.
+--- A region as it looks in a phase of the day: its backgrounds leaning toward the phase's color,
+--- its text and accents dimmed and faded when the phase asks. A region may carry a table named
+--- after the phase (`night = { color, palette }`): its color is the slot the backgrounds lean
+--- toward instead, and its palette slots are worn as they are, over everything derived. The day
+--- keeps the region as it is, any other phase returns a copy named after it too, so its compiled
+--- colors never mix with the day's.
 ---@param region table with name and palette
 ---@param phase table from M.phase
 ---@return table region
@@ -129,11 +159,23 @@ function M.daylight(region, phase)
   if not phase.color then
     return region
   end
+  local own = region[phase.phase] or {}
   local lit = vim.deepcopy(region)
   lit.phase = phase.phase
+  local lean = region.palette[own.color or phase.color]
   for _, slot in ipairs(M.DAYLIGHT_SLOTS) do
-    lit.palette[slot] = M.blend(region.palette[phase.color], region.palette[slot], phase.amount)
+    lit.palette[slot] = M.blend(lean, region.palette[slot], phase.amount)
   end
+  if phase.dim then
+    for _, slot in ipairs(M.FOREGROUND_SLOTS) do
+      local color = lit.palette[slot]
+      lit.palette[slot] = color and M.quiet(color, lit.palette.base, phase)
+    end
+  end
+  for slot, color in pairs(own.palette or {}) do
+    lit.palette[slot] = color
+  end
+  M.lift_to_floors(lit.palette)
   return lit
 end
 
@@ -201,6 +243,33 @@ end
 function M.hue_distance(a, b)
   local distance = math.abs(M.hue(a) - M.hue(b)) % 360
   return math.min(distance, 360 - distance)
+end
+
+--- Takes away part of a color's saturation, keeping its hue and its HSL lightness.
+---@param hex string "#RRGGBB"
+---@param amount number 0 keeps it, 1 turns it gray
+---@return string
+function M.desaturate(hex, amount)
+  local r, g, b = to_rgb(hex)
+  -- in HSL every channel moves linearly with the saturation, so mixing toward the gray of the same
+  -- lightness scales the saturation and nothing else
+  local gray = math.floor((math.max(r, g, b) + math.min(r, g, b)) / 2 + 0.5)
+  return M.blend(hex, ("#%02X%02X%02X"):format(gray, gray, gray), 1 - amount)
+end
+
+--- A color as a phase quiets it: faded by the phase's fade, then dimmed to the phase's share of
+--- its contrast on the base, never under NIGHT_FLOOR. A color already under the floor stays as it is.
+---@param color string "#RRGGBB"
+---@param base string "#RRGGBB" the background it is read on
+---@param phase table from M.DAYLIGHT, with dim and fade
+---@return string
+function M.quiet(color, base, phase)
+  if M.contrast(color, base) <= M.NIGHT_FLOOR then
+    return color
+  end
+  local faded = M.desaturate(color, phase.fade or 0)
+  local ratio = M.contrast(faded, base)
+  return M.cap_contrast(faded, base, math.max(ratio * phase.dim, math.min(ratio, M.NIGHT_FLOOR)))
 end
 
 -- a token and an error underline must never be mistaken for each other
@@ -276,7 +345,8 @@ function M.cap_contrast(fg, bg, ceiling)
   return fg
 end
 
--- comments read at the WCAG body text minimum even on the cursor line, and stay under the code
+-- comments read at the WCAG body text minimum even on the insert cursor line, the strongest tint
+-- under code being written, and stay under the code
 M.COMMENT_CONTRAST = 4.5
 
 -- the contrast each palette slot needs where it is read: the grays carry line numbers, delimiters,
@@ -295,6 +365,21 @@ function M.slot_contrast(p, slot)
   return M.contrast(p[slot], p.base)
 end
 
+--- Lifts every slot that falls under its SLOT_FLOORS toward the text until it reads again, the way
+--- a palette is fixed by hand, so a leaning background never sinks the line numbers or the errors.
+---@param p table palette, changed in place
+function M.lift_to_floors(p)
+  for slot, floor in pairs(M.SLOT_FLOORS) do
+    local color = p[slot]
+    for step = 1, 100 do
+      if not color or M.slot_contrast(p, slot) >= floor then
+        break
+      end
+      p[slot] = M.blend(p.text, color, step / 100)
+    end
+  end
+end
+
 -- tinted backgrounds are derived, so a new region only needs its 26 base colors
 function M.derive(p)
   local tint = function(color, alpha)
@@ -302,6 +387,7 @@ function M.derive(p)
   end
   local text_contrast = M.contrast(p.text, p.base)
   local cursorline = tint(p.yellow, 0.06)
+  local cursorline_insert = tint(p.yellow, 0.16)
   return {
     -- the accent marks focus (the cursor number, the mode, the scope), the tokens get their own
     -- colors so a keyword never looks like an error in a red region
@@ -310,13 +396,13 @@ function M.derive(p)
     func = M.cap_contrast(p.rosewater, p.base, text_contrast * 0.88),
     comment = M.tint_to_contrast(
       M.blend(p.yellow, p.subtext0, 0.12),
-      cursorline,
+      cursorline_insert,
       M.COMMENT_CONTRAST
     ),
     border = M.blend(p.yellow, p.overlay1, 0.4),
     search = M.away_from_error(p, p.yellow),
     cursorline = cursorline,
-    cursorline_insert = tint(p.yellow, 0.16),
+    cursorline_insert = cursorline_insert,
     visual = tint(p.rosewater, 0.15),
     -- slot_contrast measures red on this same tint, keep them together
     diag_error_bg = tint(p.red, 0.10),
@@ -366,6 +452,26 @@ local function structural_fallbacks(p, role)
   return AWAY_FROM_ERROR
 end
 
+-- under this saturation a function's color reads as one more shade of the text
+M.MUTED_FUNCTION = 0.3
+
+--- Tells whether a function color is too muted to stand apart from the text by color alone.
+---@param color string "#RRGGBB"
+---@return boolean
+function M.muted(color)
+  local _, saturation = M.hue(color)
+  return saturation < M.MUTED_FUNCTION
+end
+
+-- a function that wears the text's gray and no style reads like any variable, so it takes the
+-- weight the color could not give it
+local function function_style(color, style)
+  if #style == 0 and M.muted(color) then
+    return { "bold" }
+  end
+  return style
+end
+
 --- Tells whether a syntax role's color names something a region provides.
 ---@param name string a derived color or a palette slot
 ---@param p table region palette
@@ -390,6 +496,9 @@ function M.syntax(p, syntax)
   for _, role in ipairs(STRUCTURAL) do
     local color, style = pick(role)
     color = M.away_from_error(p, color, taken, structural_fallbacks(p, role))
+    if role == "function" then
+      style = function_style(color, style)
+    end
     table.insert(taken, color)
     roles[role] = { fg = color, style = style }
   end

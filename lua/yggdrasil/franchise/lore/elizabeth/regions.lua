@@ -83,6 +83,8 @@ return {
       },
     },
     tagline = "golden hour behind a scarlet hex",
+    -- at night: the hex glows once the golden hour is gone
+    night = { color = "yellow" },
     palette = {
       base = "#110A0C",
       mantle = "#0C0708",
@@ -187,6 +189,8 @@ return {
       },
     },
     tagline = "a red dress crossing the castle dark",
+    -- at night: the red dress is all the castle dark shows
+    night = { color = "yellow" },
     palette = {
       base = "#0C0A0B",
       mantle = "#080708",
@@ -309,6 +313,8 @@ return {
       },
     },
     tagline = "moonlight on silver and old leather",
+    -- at night: Selune's moon turns the silver colder
+    night = { color = "yellow", palette = { yellow = "#B0C2EE" } },
     palette = {
       base = "#0E0B0A",
       mantle = "#0A0807",
@@ -419,6 +425,8 @@ return {
       },
     },
     tagline = "a psychic blade and a red sash",
+    -- at night: the psychic blade lights the room
+    night = { color = "yellow" },
     palette = {
       base = "#0B0A12",
       mantle = "#08070D",
@@ -525,6 +533,8 @@ return {
       },
     },
     tagline = "a soulsword lit out of Limbo",
+    -- at night: Limbo's fires behind the soulsword
+    night = { color = "red" },
     palette = {
       base = "#0D0B07",
       mantle = "#090805",
@@ -636,6 +646,8 @@ return {
       },
     },
     tagline = "a Tarnished resting at the first grace",
+    -- at night: the first grace burns gold through the night
+    night = { color = "peach", palette = { yellow = "#E4AE5C" } },
     palette = {
       base = "#0D0A07",
       mantle = "#090705",
@@ -737,6 +749,8 @@ return {
       },
     },
     tagline = "a blue top and one last way out",
+    -- at night: the blue top under the streetlights
+    night = { color = "yellow" },
     palette = {
       base = "#07090D",
       mantle = "#050609",
@@ -846,6 +860,8 @@ return {
       },
     },
     tagline = "scarlet rot under a winged helm",
+    -- at night: the scarlet rot glows brighter once the sun is gone
+    night = { color = "red" },
     palette = {
       base = "#0D0D07",
       mantle = "#090905",
@@ -956,6 +972,8 @@ return {
       },
     },
     tagline = "a velvet hood and a red gem",
+    -- at night: her soul self rises in the dark
+    night = { color = "yellow" },
     palette = {
       base = "#0A070D",
       mantle = "#070509",
@@ -1065,6 +1083,8 @@ return {
       },
     },
     tagline = "a crimson silk and a fan of fire",
+    -- at night: the fan of fire lights the night
+    night = { color = "yellow" },
     palette = {
       base = "#0D0708",
       mantle = "#090505",

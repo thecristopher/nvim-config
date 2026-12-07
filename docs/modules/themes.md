@@ -21,12 +21,24 @@ Elizabeth role has them, and her shared lines, templates and landmarks name no c
 code hex colors in plugin specs, read `require("yggdrasil.themes").palette()` so they follow the region.
 Each skin has a syntax signature (`skin.syntax`: a color, a derived name or a palette slot, and a
 style per role, `italic = false` strips every italic). `yggdrasil/themes/actions.syntax` resolves it so
-keyword, function and type stay apart from the error color and from each other. `derive` gives
-`keyword`, `func` (under the text), `comment` (`COMMENT_CONTRAST`, 4.5 on the cursor line and under
-the parameters), `border` and `search`, so the accent marks focus (cursor number, mode, scope,
+keyword, function and type stay apart from the error color and from each other. A function whose color is `muted` (saturation under `MUTED_FUNCTION`, the text's own gray) and whose signature gives it no style is drawn in bold, so it never reads like a variable. `derive` gives
+`keyword`, `func` (under the text), `comment` (`COMMENT_CONTRAST`, 4.5 on the insert cursor line and
+under the parameters), `border` and `search`, so the accent marks focus (cursor number, mode, scope,
 titles) instead of every token. Every palette meets `SLOT_FLOORS` (overlay0 3.0, overlay1 4.0,
 overlay2 4.5, the accent 4.5 and red 4.5 on its own error background, measured by `slot_contrast`),
 so line numbers, delimiters, footers, inlay hints and error messages read in every region: lift a
 slot toward the region's `text` when a new palette falls short, never touch the character's hue. The
 gutter's fade stops at `GUTTER_FLOOR`. `validate.lua` checks the signature, the hue gap, the comment
-contrast and the floors. Catppuccin compiles per franchise and region.
+contrast and the floors. `franchise_actions_spec` walks every region through every daylight phase:
+the code roles read at 4.5 on every tint code sits on (cursor lines, selection, diffs, errors) and
+comments at 3.5 on the selection and diffs, and every slot over its floor.
+
+The hour lights the region (`DAYLIGHT`, `daylight`): dawn, golden hour and night lean the
+backgrounds toward a color, and the night also quiets everything drawn over them (`quiet`: the
+saturation faded by `fade`, the contrast on the base dimmed to `dim` of what it was, never under
+`NIGHT_FLOOR`, so code still reads at 4.5 on every tint). A region writes its own night in the lore
+(`night = { color, palette }`): `color` is the slot its backgrounds lean toward instead of blue, and
+`palette` slots are worn as they are over everything derived (Shadowheart's moon turns her accent
+colder, Triss's grace burns gold). After the light, `lift_to_floors` lifts any slot a leaning base
+sank under `SLOT_FLOORS` toward the text. `validate.lua` checks each region's night the same way it
+checks the day. Catppuccin compiles per franchise, region and phase.

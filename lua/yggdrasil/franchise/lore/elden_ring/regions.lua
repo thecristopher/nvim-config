@@ -58,6 +58,8 @@ return {
       },
     },
     tagline = "Malenia's scarlet rot and bronze",
+    -- at night: the scarlet rot glows brighter once the sun is gone
+    night = { color = "red" },
     palette = {
       base = "#0E0A0D",
       mantle = "#0A0709",
@@ -156,6 +158,8 @@ return {
       },
     },
     tagline = "Rennala's glintstone and full moon",
+    -- at night: Ranni's cold blue moon over the academy
+    night = { color = "lavender" },
     palette = {
       base = "#0C0B13",
       mantle = "#09080F",
@@ -239,6 +243,8 @@ return {
       },
     },
     tagline = "dusk storms over the dragon temple",
+    -- at night: lightning over the temple in the dark
+    night = { color = "sky" },
     palette = {
       base = "#0C0A11",
       mantle = "#08070C",

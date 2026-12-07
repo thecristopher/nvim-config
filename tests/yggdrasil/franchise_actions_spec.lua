@@ -1,6 +1,20 @@
 local actions = require("yggdrasil.franchise.actions")
 local themes = require("yggdrasil.themes.actions")
 
+-- an hour inside each phase of the day's light (DAYLIGHT in yggdrasil.themes.actions)
+local PHASES = { 7, 12, 18, 22 }
+-- the roles that carry the code, and the tints it sits on while you read or write it
+local CODE_ROLES = { "keyword", "function", "type", "string", "constant", "property" }
+local CODE_BACKGROUNDS = {
+  "cursorline",
+  "cursorline_insert",
+  "visual",
+  "diag_error_bg",
+  "diff_add",
+  "diff_change",
+  "diff_text",
+}
+
 local SLOTS = {
   "base",
   "mantle",
@@ -211,15 +225,64 @@ for _, name in ipairs(actions.all_names()) do
         end)
       end
 
-      it(("lets %s's comments read on the cursor line"):format(region.title), function()
+      it(("lets %s's comments read on the insert cursor line"):format(region.title), function()
         local tints = themes.derive(p)
-        assert.is_true(themes.contrast(tints.comment, tints.cursorline) >= themes.COMMENT_CONTRAST)
+        assert.is_true(
+          themes.contrast(tints.comment, tints.cursorline_insert) >= themes.COMMENT_CONTRAST
+        )
       end)
 
       it(("keeps %s's comments quieter than the parameters"):format(region.title), function()
         local comment = themes.contrast(themes.derive(p).comment, p.base)
         assert.is_true(comment < themes.contrast(p.subtext0, p.base))
       end)
+
+      for _, phase in ipairs(PHASES) do
+        local lit = themes.daylight(region, themes.phase(phase)).palette
+        local painted = themes.syntax(lit, (lore.skin or {}).syntax)
+        local tints = themes.derive(lit)
+
+        it(("keeps every %s slot over its floor at %s"):format(region.title, phase), function()
+          for slot, floor in pairs(themes.SLOT_FLOORS) do
+            local ratio = themes.slot_contrast(lit, slot)
+            assert.is_true(ratio >= floor, ("%s: %.2f"):format(slot, ratio))
+          end
+        end)
+
+        it(("sets %s's functions apart from the text at %s"):format(region.title, phase), function()
+          local fn = painted["function"]
+          assert.is_true(not themes.muted(fn.fg) or #fn.style > 0, fn.fg)
+        end)
+
+        it(("keeps %s's code readable at %s on every tint"):format(region.title, phase), function()
+          for _, role in ipairs(CODE_ROLES) do
+            for _, background in ipairs(CODE_BACKGROUNDS) do
+              local ratio = themes.contrast(painted[role].fg, tints[background])
+              assert.is_true(ratio >= 4.5, ("%s on %s: %.2f"):format(role, background, ratio))
+            end
+          end
+        end)
+
+        it(("lets %s's comments read at %s"):format(region.title, phase), function()
+          for _, background in ipairs({ "cursorline", "cursorline_insert", "diag_error_bg" }) do
+            local ratio = themes.contrast(tints.comment, tints[background])
+            assert.is_true(ratio >= themes.COMMENT_CONTRAST, background)
+          end
+          for _, background in ipairs({ "visual", "diff_add", "diff_change", "diff_text" }) do
+            local ratio = themes.contrast(tints.comment, tints[background])
+            assert.is_true(ratio >= 3.5, ("%s: %.2f"):format(background, ratio))
+          end
+        end)
+
+        it(
+          ("keeps %s's comments quieter than the parameters at %s"):format(region.title, phase),
+          function()
+            assert.is_true(
+              themes.contrast(tints.comment, lit.base) < themes.contrast(lit.subtext0, lit.base)
+            )
+          end
+        )
+      end
     end
   end)
 end
