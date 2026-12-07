@@ -171,6 +171,13 @@ M.ENTRIES = {
     cmd = "Region",
   },
   {
+    icon = "󰹉 ",
+    name = "Portrait",
+    desc = "Choose the region's photo",
+    key = "<leader>ji",
+    cmd = "Portrait",
+  },
+  {
     icon = "󰯉 ",
     name = "Franchise",
     desc = "Choose today's world",

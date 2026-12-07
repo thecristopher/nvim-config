@@ -129,12 +129,16 @@ function M.stats()
   )
 end
 
--- the region's image for the view in use, and whether it is a whole figure
+-- the region's image for the view in use, from the look picked or the day's, and whether it is a
+-- whole figure
 local function portrait_image()
+  local photos = require("yggdrasil.hud.photos")
+  local region = require("yggdrasil.themes").current()
   return actions.image_for(
-    require("yggdrasil.themes").current(),
+    region,
     world.view().SHOWS_FIGURES == true,
-    tonumber(os.date("%j"))
+    photos.day(),
+    photos.pick_of(region)
   )
 end
 

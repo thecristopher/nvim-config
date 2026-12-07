@@ -1,0 +1,109 @@
+-- The photo each region wears in the HUD: one a day in turn, or the one picked with :Portrait,
+-- kept per franchise and region in yggdrasil_portraits.json in state until another one is picked.
+local actions = require("yggdrasil.hud.actions")
+
+local M = {}
+
+M.STATE_FILE = vim.fn.stdpath("state") .. "/yggdrasil_portraits.json"
+
+local function read_state()
+  local ok, lines = pcall(vim.fn.readfile, M.STATE_FILE)
+  if not ok then
+    return {}
+  end
+  local decoded_ok, decoded = pcall(vim.json.decode, table.concat(lines, "\n"))
+  return (decoded_ok and type(decoded) == "table") and decoded or {}
+end
+
+local function key_of(region)
+  return actions.look_key(require("yggdrasil.franchise").name(), region.name)
+end
+
+--- The look picked for a region, a position in its looks, nil while it turns by day.
+---@param region table
+---@return integer|nil
+function M.pick_of(region)
+  return tonumber(read_state()[key_of(region)])
+end
+
+--- Keeps a look for a region, nil lets it turn by day again.
+---@param region table
+---@param pick integer|nil
+function M.choose(region, pick)
+  local saved = read_state()
+  saved[key_of(region)] = pick
+  require("yggdrasil.utils").write_state(M.STATE_FILE, { vim.json.encode(saved) })
+  require("yggdrasil.hud").refresh()
+end
+
+--- The day the looks turn on, the day of the year.
+---@return integer
+function M.day()
+  return tonumber(os.date("%j")) --[[@as integer]]
+end
+
+local function file_of(look)
+  return require("yggdrasil.utils").root() .. "/images/portraits/" .. (look.portrait or "")
+end
+
+--- Picks the region's photo in a picker that previews each one.
+function M.pick()
+  local region = require("yggdrasil.themes").current()
+  local looks = actions.looks(region)
+  local picked = M.pick_of(region)
+  local items = {
+    {
+      idx = 1,
+      text = "Daily",
+      label = "One a day in turn",
+      file = file_of(actions.look_of(region, M.day())),
+      chosen = picked == nil,
+    },
+  }
+  for index, look in ipairs(looks) do
+    table.insert(items, {
+      idx = index + 1,
+      text = "Photo " .. index,
+      label = look.portrait,
+      file = file_of(look),
+      pick = index,
+      chosen = picked == index,
+    })
+  end
+
+  Snacks.picker({
+    title = region.character or region.title,
+    items = items,
+    preview = "file",
+    format = function(item)
+      return {
+        { item.chosen and "󰄳 " or "  ", "SnacksPickerIcon" },
+        { ("%-10s"):format(item.text), "SnacksPickerFile" },
+        { item.label, "SnacksPickerComment" },
+      }
+    end,
+    confirm = function(picker, item)
+      picker:close()
+      if item then
+        M.choose(region, item.pick)
+      end
+    end,
+  })
+end
+
+--- `:Portrait` picks in the picker, `:Portrait 2` wears the second photo, `:Portrait daily` turns.
+---@param arg string
+function M.command(arg)
+  if arg == "" then
+    return M.pick()
+  end
+  local region = require("yggdrasil.themes").current()
+  local pick = tonumber(arg)
+  if arg ~= "daily" and not (pick and actions.looks(region)[pick]) then
+    vim.notify(("%s has no photo %s"):format(region.title, arg), vim.log.levels.WARN)
+    return
+  end
+  M.choose(region, pick)
+end
+
+return M

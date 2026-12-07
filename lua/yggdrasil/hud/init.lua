@@ -672,6 +672,15 @@ function M.setup()
     end,
   })
   vim.api.nvim_create_user_command("Hud", M.open, { desc = "Open the inventory HUD" })
+  vim.api.nvim_create_user_command("Portrait", function(cmd)
+    require("yggdrasil.hud.photos").command(cmd.args)
+  end, {
+    nargs = "?",
+    complete = function()
+      return { "daily" }
+    end,
+    desc = "Choose the region's photo in the HUD",
+  })
 end
 
 return M
