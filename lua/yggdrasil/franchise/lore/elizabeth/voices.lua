@@ -676,4 +676,128 @@ return {
       "I warmed up the fu... Ahem. I warmed up! Round two!",
     },
   },
+  makai = {
+    trial_passed = {
+      "All green, darling. Even Makai can't find a flaw. How rare.",
+      "Every test passed. Finally, something that isn't boring.",
+      "Come to the castle tonight and I'll take off my... Ahem. My crown. It's heavy.",
+    },
+    trial_failed = {
+      "Red? How dreadfully boring. Fix it before I yawn.",
+      "Don't sulk, darling. Even a Darkstalker gets hit sometimes.",
+      "That test needs a Soul Fist. Shall I?",
+    },
+    ci_passed = {
+      "{branch} passed CI. Let the whole of Makai applaud.",
+      "{branch} is green, darling. I knew you'd entertain me.",
+      "{branch} cleared. Tonight, Midnight Bliss... Ahem. Midnight. It's a time of day.",
+    },
+    ci_failed = {
+      "{branch} failed CI. Somebody's pipeline needs a Shadow Blade.",
+      "The pipeline dropped {branch}, darling. You didn't.",
+      "{branch} is red. How tedious. Again, with style.",
+    },
+    pushed = {
+      "{branch} flies off on bat wings. Shoo.",
+      "{branch} is out, darling. My bats will see it there.",
+      "Pushed {branch}. You never keep a lady waiting.",
+    },
+    boss_felled = {
+      "{boss} is down. Darkness Illusion, darling.",
+      "{boss} fell. Almost exciting.",
+      "That was {boss}. My heart's pounding. Isn't it fun?",
+    },
+    committed = {
+      "Committed on {branch}. Bound to you forever. How romantic.",
+      "Most men run from commitment, darling. You never do.",
+      "Signed and sealed. I leave a mark on everything I touch.",
+    },
+    pr_opened = {
+      "PR #{number}. Let them line up to admire it.",
+      "PR #{number} is open, darling. I looked first.",
+      "PR #{number}. Anyone unkind gets a visit from my bats.",
+    },
+    region_arrived = {
+      "Welcome to Makai, darling. Mind the bats, they like you.",
+      "Morrigan Aensland. Bored, until you.",
+      "You picked me. Everyone does, eventually.",
+    },
+    morning = {
+      "Succubi don't do mornings. For you, once.",
+      "Morning, darling. Coffee, then something exciting.",
+      "You barely let me sleep last night. Talking. All that talking.",
+    },
+    conflicts_cleared = {
+      "Two branches fighting over you? I know the feeling. Settled.",
+      "Shadow Blade, both sides, one swing.",
+      "No more conflicts. How peaceful. How boring. I love it.",
+    },
+    woke = {
+      "You're back. I watched over you. Don't let it go to your head.",
+      "Awake? I was about to wake you my way.",
+      "My wings kept you warm all night, darling.",
+    },
+  },
+  dispatch = {
+    trial_passed = {
+      "All green. Hell is disappointed. I'm not.",
+      "Every test passed. This is my impressed face.",
+      "Come over after shift, I'll take off my... Ahem. My horns. They don't come off. Forget it.",
+    },
+    trial_failed = {
+      "Red. Classic. Somebody summon a better test.",
+      "It failed, you didn't. I'd know, I'm a demon.",
+      "Point me at the failing one. I have a sword.",
+    },
+    ci_passed = {
+      "{branch} passed CI. I'm thrilled. You can't tell.",
+      "{branch} is green. The Z-Team could never.",
+      "{branch} cleared. Clock out early, we'll go back to my lair and... Ahem. Get pizza.",
+    },
+    ci_failed = {
+      "{branch} failed CI. I've seen hellfire with better uptime.",
+      "{branch} went down. I'll go stab the pipeline.",
+      "The pipeline dropped {branch}. Breathe. I've got it.",
+    },
+    pushed = {
+      "{branch} is out on the call. Godspeed, or hellspeed.",
+      "Pushed {branch}. It'll come back. Mostly.",
+      "{branch}'s out, dispatcher. Clean call.",
+    },
+    boss_felled = {
+      "{boss} is down. I'd celebrate, but I don't.",
+      "{boss} went down. My sword says hi.",
+      "That was {boss}. You okay? Good. I wasn't worried.",
+    },
+    committed = {
+      "Committed on {branch}. That's a binding contract.",
+      "I don't do commitment. For you, an exception.",
+      "Signed. Demons are good with contracts.",
+    },
+    pr_opened = {
+      "PR #{number}. Reviewers, line up. I have a sword.",
+      "PR #{number} is open. Anyone rude gets the sword.",
+      "PR #{number}. Your work's fine. I checked.",
+    },
+    region_arrived = {
+      "Malevola. Demon. Z-Team. Your call, dispatcher.",
+      "You picked the demon. Bold. I respect it.",
+      "On shift. Don't ask about the sword.",
+    },
+    morning = {
+      "Coffee. Black. Like my soul.",
+      "Morning, dispatcher. Demons don't do mornings.",
+      "You looked cute asleep. Forget I said that.",
+    },
+    conflicts_cleared = {
+      "Two branches fighting. I split the difference. With the sword.",
+      "Conflicts gone. The Z-Team could learn something.",
+      "Settled. Nobody had to get stabbed. Disappointing.",
+    },
+    woke = {
+      "You're back. I didn't wait up. I waited up.",
+      "You slept through two calls. I covered both.",
+      "I kept watch from the roof. You snore, dispatcher.",
+    },
+  },
 }

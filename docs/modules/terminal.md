@@ -29,7 +29,7 @@ region's skin (`yggdrasil/skin` merges it over the franchise's, the `ghostty` ta
 Malenia's scarlet rot petals falling, Ranni's glintstone stars, Maliketh's black flame, Claire's
 sparks off the asphalt, Leon's laser sight, Ada's grappling hook, Wanda's chaos braiding the path,
 Shadowheart's dark moon opening where the cursor lands, Psylocke's katana cut with the psychic
-butterfly, Magik's stepping discs, Raven's feathers and Mai's fan fire. The trails share their
+butterfly, Magik's stepping discs, Raven's feathers and Mai's fan fire, with Morrigan wearing the hearts and Malevola the fire. The trails share their
 helpers by copy (Ghostty has no includes) and all follow the same rules: the cursor's color, jumps
 of 1.5 cells or more, and a box around the jump outside which every pixel returns at once.
 
@@ -45,7 +45,7 @@ Ghostty also hangs the backdrop behind the cells (`with_backdrop`, `background-i
 when it names none) as an SVG with the region's palette (`backdrop/actions` `SCENES`: the Elden
 Ring's broken arcs in a faint golden haze, rain and a red emergency light, velvet curtains, and one
 per character, like the rot in bloom, Ranni's moon, the station's beams of light, Shar's dark moon,
-the Danger Room's grid or Limbo's stepping disc),
+the Danger Room's grid, Limbo's stepping disc, Makai's full moon with its bats and castle or the city under Malevola's hellfire),
 every bright piece kept at the edges so the middle where the code sits stays plain, and renders it once
 with `rsvg-convert` into `yggdrasil_backdrop/` in state, named after the franchise, the region and
 the SVG's hash. The first time it renders in the background and dresses Ghostty when it lands. While

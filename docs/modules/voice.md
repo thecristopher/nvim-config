@@ -55,7 +55,7 @@ end (`write`). A written line stays `reading_ms` (`READ_MS_PER_CHAR`, never unde
 (`DIALOGUE_SHARE` of the editor at most, `DIALOGUE_MIN_WIDTH` at least, `DIALOGUE_GAP` rows above
 the statusline). Commit and PR drafting, the commit landing and a new PR speak there too, and their
 progress notification keeps only its own words. Malenia, Ranni, Maliketh, Claire, Leon, Ada and every one of Elizabeth's roles speak through the
-studio (Triss borrows Shadowheart's voice, Elden Ring's Malenia and Resident Evil's Ada share the ones Elizabeth's wear), their audio lives out of the repo.
+studio (Triss borrows Shadowheart's voice, Morrigan Ada's and Malevola Raven's, Elden Ring's Malenia and Resident Evil's Ada share the ones Elizabeth's wear), their audio lives out of the repo.
 
 ## Studio
 

@@ -133,7 +133,8 @@ end
 local function portrait_image()
   return actions.image_for(
     require("yggdrasil.themes").current(),
-    world.view().SHOWS_FIGURES == true
+    world.view().SHOWS_FIGURES == true,
+    tonumber(os.date("%j"))
   )
 end
 

@@ -1653,4 +1653,312 @@ return {
       },
     },
   },
+  -- Morrigan, cast with Ada's voice: the succubus heir of Makai, bored by everyone but him
+  makai = {
+    voice = "a211b99d46894b6ca652f6ff2cee84f1",
+    takes = {
+      trial_started = {
+        "[bored] Tests are running, darling. Entertain me.",
+        "[playful] Run them. I'll sit on your desk and watch. [break] Closely.",
+      },
+      trial_passed = {
+        "[delighted] All green, darling. Even Makai can't find a flaw. How rare.",
+        "[low] Every test passed. Come to the castle tonight and I'll take off my... [clears throat, teasing] my crown. It's heavy. Why are you blushing?",
+      },
+      trial_failed = {
+        "[unimpressed] Red? How dreadfully boring. Fix it before I yawn.",
+        "[soft] Don't sulk, darling. Even a Darkstalker gets hit once in a while.",
+      },
+      committing = {
+        "[amused] I'm writing your commit. In my best handwriting, naturally.",
+        "[teasing] Let me sign it for you, darling. I leave a mark on everything I touch.",
+      },
+      committed = {
+        "[pleased] Committed. Bound to you forever. How romantic.",
+        "[playful] Committed, darling. Most men run from that word. You never <emphasis>do</emphasis>.",
+      },
+      pushed = {
+        "[airy] Off it goes, on bat wings. Shoo.",
+        "[playful] Pushed. My bats will carry it the whole way, darling.",
+        "[airy] {branch} flies off on bat wings, darling. Wave goodbye.",
+      },
+      pr_drafting = {
+        "[lazy] I'm drafting your pull request. Short. Long things bore me.",
+        "[sly] I'll write it, darling, and leave out how much you needed me.",
+      },
+      pr_opened = {
+        "[pleased] It's open. Let the whole of Makai come and admire it.",
+        "[teasing] Everyone's looking at your work now, darling. I looked first.",
+        "[pleased] Pull request {number} is open, darling. Let them line up.",
+      },
+      ci_passed = {
+        "[delighted] CI's green! Finally, something exciting today.",
+        "[low] Green, darling. Tonight I'll show you why they call it Midnight Bliss... [clears throat, teasing] midnight. They call it midnight, it's a time of day.",
+      },
+      ci_failed = {
+        "[sighing] CI failed. Somebody's pipeline needs a Soul Fist.",
+        "[soft] Come here, darling. The pipeline fell, you didn't.",
+      },
+      conflicts_cleared = {
+        "[smug] Two branches fighting over you? I know the feeling. Settled.",
+        "[amused] Shadow Blade, both sides, one swing. Done.",
+      },
+      lesson_started = {
+        "[teasing] Lesson time, darling. Pay attention, I don't repeat myself for free.",
+        "[low] Sit. Closer. I'm a very hands on teacher.",
+      },
+      solved = {
+        "[pleased] Solved. You're less boring than you look.",
+        "[soft] Well done, darling. That was lovely to watch.",
+      },
+      solved_twice = {
+        "[amused] Two in a row? Careful, I might start to care.",
+        "[playful] Twice, darling. You're getting my attention.",
+      },
+      solved_thrice = {
+        "[delighted] Three! Now that's what I call entertainment.",
+        "[low] Three, darling. You've earned a night in my wing of the castle, in my bed... [clears throat, teasing] in my library. Very old books.",
+      },
+      solve_failed = {
+        "[bored] Missed. Again, darling, and with some style this time.",
+        "[soft] Close. Breathe and try again, I'm not going anywhere.",
+      },
+      hint = {
+        "[sly] You bought a hint. My bats whisper it's right there.",
+        "[whispering] <whisper>Look there, darling.</whisper> [break] You're welcome.",
+      },
+      lesson_done = {
+        "[satisfied] That's the lesson. You weren't boring once. A record.",
+        "[low] Class is over, darling. Stay. The fun part starts when the lights go <emphasis>out</emphasis>.",
+      },
+      boss_appeared = {
+        "[cold] A new branch, and Jedah already wants to judge it. How tedious.",
+        "[possessive] Jedah wants your soul, darling? Too late. It's <emphasis>mine</emphasis>.",
+      },
+      boss_felled = {
+        "[triumphant] Jedah's down, every heart mended. Darkness Illusion, darling.",
+        "[breathless] He's gone. My heart's pounding. Isn't it fun?",
+        "[triumphant] {boss} is down, darling. That was almost exciting.",
+      },
+      title_shown = {
+        "[regal] Morrigan Aensland. Heir of Makai. Bored, until you.",
+        "[playful] The castle doors are open, darling. Don't keep me waiting.",
+      },
+      morning = {
+        "[sleepy] Morning, darling. Succubi don't do mornings. For you, once.",
+        "[teasing] Up already? You barely let me sleep last night. [break] Talking. All that talking.",
+        "[sleepy] {weekday} morning, darling. Coffee, then something exciting.",
+      },
+      region_arrived = {
+        "[regal] Welcome to Makai, darling. Mind the bats, they like you.",
+        "[pleased] You picked me. Of course you did. Everyone does, eventually.",
+      },
+      traveled = {
+        "[amused] A new repo? Let's see if anything here can entertain me.",
+        "[playful] Take my hand, darling. I'll fly us there.",
+      },
+      resting = {
+        "[lazy] A break. Wonderful. I'll lie here looking decorative.",
+        "[low] Rest your head on my lap, darling. Or on my chest... [clears throat, teasing] on my wings. They make a lovely pillow. Wings, I said.",
+      },
+      woke = {
+        "[soft] You're back. I watched over you. Don't let it go to your head.",
+        "[teasing] Awake? I was about to wake you my way. You'd have liked it.",
+      },
+      expedition = {
+        "[hushed] Quiet now. Even the bats are holding their breath.",
+        "[whisper] Off we go, darling. <whisper>Nobody follows us out here.</whisper>",
+      },
+      map_opened = {
+        "[regal] All of Makai, darling. Point anywhere, it's yours.",
+        "[sly] Every road on this map leads to my castle. I designed it that way.",
+      },
+      bestiary_opened = {
+        "[bored] Everyone who ever bored me. Long list.",
+        "[amused] Every Darkstalker who tried to catch me. Only you <emphasis>did</emphasis>.",
+      },
+      chronicle_opened = {
+        "[nostalgic] Every night together, darling. Not one was boring.",
+        "[low] Every night. That one under the full moon, when you had me against the... [clears throat, teasing] against the castle wall, for the view, it's a lovely view.",
+      },
+      message_written = {
+        "[amused] A message on the floor? How quaint.",
+        "[sly] Mine says try kissing, but with fangs. [break] Kidding. Mostly.",
+      },
+      claude_asked = {
+        "[lazy] Ask it, darling. If the answer bores me, I'll say so.",
+        "[sly] Go on, ask. I already know what you really want.",
+      },
+      claude_summoned = {
+        "[amused] A new familiar? Cute. It can carry my things.",
+        "[teasing] You summoned help, darling? Am I not enough?",
+      },
+      claude_waiting = {
+        "[bored] It's waiting on you. I'd never make you wait.",
+        "[playful] Answer it, darling. Then answer me.",
+      },
+      claude_compacted = {
+        "[airy] It's forgetting the boring parts. Smart.",
+        "[amused] Lighter now. Like me after a long night.",
+      },
+      claude_wrapped = {
+        "[pleased] Long work, done. Show me, darling.",
+        "[soft] It's finished. Come here and tell me all about it.",
+      },
+    },
+  },
+  -- Malevola, cast with Raven's voice: the Z-Team's deadpan demon, with a sword and a soft spot
+  dispatch = {
+    voice = "f9eb6364c86d428bb8b78dbdc44a176f",
+    takes = {
+      trial_started = {
+        "[deadpan] Tests are running. I'll be over here. Brooding.",
+        "[dry] Dispatch the tests, dispatcher. I'll stand by with the sword.",
+      },
+      trial_passed = {
+        "[deadpan] All green. Hell is disappointed. I'm not.",
+        "[low] Every test passed. Come to my place after shift, I'll take off my... [clears throat, unbothered] my horns. They come off. They don't, actually. Forget it.",
+      },
+      trial_failed = {
+        "[unimpressed] Red. Classic. Somebody summon a better test.",
+        "[soft] Hey. It failed, you didn't. I'd know, I'm a demon.",
+      },
+      committing = {
+        "[dry] Writing your commit. In blood. Kidding. Ink.",
+        "[deadpan] Hold still, I'm signing it. Demons are good with contracts.",
+      },
+      committed = {
+        "[dry] Committed. That's a binding contract, dispatcher.",
+        "[low] Committed. I don't do commitment. [break] For you, I'll make an exception.",
+      },
+      pushed = {
+        "[deadpan] Pushed. It's out there now. Godspeed, or hellspeed.",
+        "[dry] Sent it out on the call. It'll come back. Mostly.",
+        "[deadpan] {branch} is out on the call, dispatcher. Try not to worry.",
+      },
+      pr_drafting = {
+        "[bored] Writing your pull request. No exclamation marks. I have standards.",
+        "[dry] I'll write it. You just sit there being the boss. It suits you.",
+      },
+      pr_opened = {
+        "[deadpan] It's open. Reviewers, line up. I have a sword.",
+        "[dry] Everyone can see it now. I hate being seen. Your work's fine though.",
+        "[deadpan] Pull request {number}'s open. Anyone rude gets the sword.",
+      },
+      ci_passed = {
+        "[flat] CI passed. I'm thrilled. This is my thrilled face.",
+        "[low] Green, dispatcher. Clock out early and we'll go back to my lair and get... [clears throat, unbothered] get pizza. Lairs have pizza.",
+      },
+      ci_failed = {
+        "[dry] CI failed. I've seen hellfire with better uptime.",
+        "[soft] Breathe. I'll go stab the pipeline. Metaphorically.",
+      },
+      conflicts_cleared = {
+        "[deadpan] Two branches fighting. I split the difference. With the sword.",
+        "[dry] Conflicts gone. The Z-Team could learn something.",
+      },
+      lesson_started = {
+        "[bored] Lesson time. Pay attention, I'm only doing this once.",
+        "[dry] Sit. I'm teaching. Don't make it weird.",
+      },
+      solved = {
+        "[flat] Correct. Good. Moving on.",
+        "[soft] That was good, dispatcher. Really. Don't tell anyone I said that.",
+      },
+      solved_twice = {
+        "[deadpan] Two in a row. Should I be worried?",
+        "[dry] Twice. Okay, I'm a little impressed. A little.",
+      },
+      solved_thrice = {
+        "[surprised] Three. Huh. You're actually good at this.",
+        "[low] Three, dispatcher. You've earned a reward. My tail, around your... [clears throat, unbothered] around your coffee mug. It's a demon thing. It keeps it warm.",
+      },
+      solve_failed = {
+        "[unbothered] Missed. Happens. Swing again.",
+        "[soft] Not quite. Again. I'm not going anywhere.",
+      },
+      hint = {
+        "[dry] You paid for a hint. Here. Look there. Don't say I never gave you anything.",
+        "[whispering] <whisper>Right there, dispatcher.</whisper> [break] That was me being nice.",
+      },
+      lesson_done = {
+        "[deadpan] That's the lesson. You survived. Most don't.",
+        "[low] Shift's over. I do my best work after hours, dispatcher. <emphasis>Ask</emphasis> anyone.",
+      },
+      boss_appeared = {
+        "[cold] New branch, and Shroud's already watching it. Of course he is.",
+        "[protective] Shroud wants a piece of you? He goes through <emphasis>me</emphasis>.",
+      },
+      boss_felled = {
+        "[flat] Shroud's down, every heart mended. I'd celebrate, but I don't.",
+        "[soft] It's over. You okay? [break] Good. I wasn't worried.",
+        "[flat] {boss} is down. I'd smile, but my face doesn't do that.",
+      },
+      title_shown = {
+        "[deadpan] Malevola. Demon. Z-Team. Don't ask about the sword.",
+        "[dry] You dispatched me, dispatcher. Bold choice. I respect it.",
+      },
+      morning = {
+        "[groggy] Morning. Demons don't do mornings. Coffee. Black. Like my soul.",
+        "[low] You're up. You looked cute asleep. [break] Forget I said that.",
+        "[groggy] {weekday}. Coffee first, then I'll pretend to care.",
+      },
+      region_arrived = {
+        "[deadpan] SDN, Z-Team, on call. Your call, dispatcher.",
+        "[dry] You picked the demon. Interesting. Everyone else picks the nice ones.",
+      },
+      traveled = {
+        "[dry] New repo. New call. Same sword.",
+        "[deadpan] Moving out. I'll carry the sword, you carry the plan.",
+      },
+      resting = {
+        "[flat] Break. Finally. I'll sit here looking menacing.",
+        "[low] Lie down, dispatcher. I'll keep watch from on top of... [clears throat, unbothered] on top of the roof. Rooftop watch. Very standard.",
+      },
+      woke = {
+        "[dry] You're back. I didn't wait up. [break] I waited up.",
+        "[deadpan] You slept through two calls. I covered both. You owe me.",
+      },
+      expedition = {
+        "[hushed] Radio silence. Just us and the work.",
+        "[whisper] Heading out. <whisper>Nobody calls us for a while.</whisper>",
+      },
+      map_opened = {
+        "[dry] The whole city. Pick a call, I'll take it.",
+        "[deadpan] Every route on this map, and I've already scouted the dark alleys.",
+      },
+      bestiary_opened = {
+        "[flat] Everything we put down. Long shift.",
+        "[dry] None of them got under my skin. You did. It's red, so you can't tell.",
+      },
+      chronicle_opened = {
+        "[soft] Every shift together. I kept count. Don't make it weird.",
+        "[low] Every night after shift, dispatcher. Some nights we never made it past the bedroom... [clears throat, unbothered] the break room. The coffee was terrible.",
+      },
+      message_written = {
+        "[deadpan] A message on the floor. Very helpful. I'll ignore it.",
+        "[dry] Mine says demon ahead, therefore hug. [break] Don't.",
+      },
+      claude_asked = {
+        "[dry] Ask it. If it lies, I'll know.",
+        "[soft] Go on. I'm right here while it answers.",
+      },
+      claude_summoned = {
+        "[deadpan] New hire on the team. I give it a week.",
+        "[dry] Backup. Fine. I'll show it where the sword goes.",
+      },
+      claude_waiting = {
+        "[flat] It's waiting on your call, dispatcher.",
+        "[dry] It won't move without you. Relatable.",
+      },
+      claude_compacted = {
+        "[deadpan] It's forgetting things on purpose. Healthy.",
+        "[dry] Lighter now. Good, the team could use that.",
+      },
+      claude_wrapped = {
+        "[flat] Long call, closed. Check the report.",
+        "[soft] Done. You did good, dispatcher. Now rest.",
+      },
+    },
+  },
 }

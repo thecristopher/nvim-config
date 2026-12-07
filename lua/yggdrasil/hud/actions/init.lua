@@ -91,16 +91,32 @@ function M.portrait_fit(max_width, max_height, min_height, ratio)
   return { width = math.floor(height * ratio + 0.5), height = height }
 end
 
---- Picks the image a view draws for a region: its whole figure when the view shows one and the
---- region has it, its portrait otherwise.
----@param region { portrait?: string, figure?: string }
----@param shows_figures boolean
----@return string|nil file, boolean figure
-function M.image_for(region, shows_figures)
-  if shows_figures and region.figure then
-    return region.figure, true
+--- Picks the look a region wears on a day: its own portrait and figure, or one of its other
+--- looks (`looks` in the region), one a day in turn.
+---@param region table a region, with its portrait, figure and looks
+---@param day integer|nil day of the year, the region's own look when nil
+---@return { portrait?: string, figure?: string }
+function M.look_of(region, day)
+  local looks = region.looks or {}
+  if not day or #looks == 0 then
+    return region
   end
-  return region.portrait, false
+  local index = day % (#looks + 1)
+  return index == 0 and region or looks[index]
+end
+
+--- Picks the image a view draws for a region: its whole figure when the view shows one and the
+--- region has it, its portrait otherwise, from the look it wears that day.
+---@param region { portrait?: string, figure?: string, looks?: table[] }
+---@param shows_figures boolean
+---@param day integer|nil day of the year
+---@return string|nil file, boolean figure
+function M.image_for(region, shows_figures, day)
+  local look = M.look_of(region, day)
+  if shows_figures and look.figure then
+    return look.figure, true
+  end
+  return look.portrait, false
 end
 
 --- Picks the converted copies of an image that are older than the image itself.
