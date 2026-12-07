@@ -1,7 +1,7 @@
 -- Elizabeth: everything the config says and shows while she plays her roles. Each region is a
--- stage and a costume (the Scarlet Witch, Ada, Shadowheart, Psylocke, Magik, Triss,
--- Jill, Malenia, Raven and Mai), and the world speaks like a set: curtains between stages, a
--- heart for a status and the afternoon sun to rest in.
+-- stage and a costume (the Scarlet Witch, Ada, Shadowheart, Psylocke, Magik, Triss, Jill,
+-- Malenia, Raven, Mai, Morrigan and Malevola), and the world speaks like a set: curtains between
+-- stages, a heart for a status and the afternoon sun to rest in.
 return {
   name = "elizabeth",
   title = "Elizabeth",
@@ -91,6 +91,8 @@ return {
     haligtree = "Radahn",
     azarath = "Trigon",
     shiranui = "Geese Howard",
+    makai = "Jedah Dohma",
+    dispatch = "Shroud",
   },
 
   -- drift says where particles travel, speed is rows per second,
@@ -173,6 +175,22 @@ return {
       glyphs = { "·", "∙", "•" },
       drift = "rise",
       speed = { 2.0, 4.6 },
+      from = "red",
+      to = "yellow",
+    },
+    -- moonlit motes drifting over the castle, slow like a bored night
+    makai = {
+      glyphs = { "·", "∘", "˙" },
+      drift = "float",
+      speed = { 0.4, 1.0 },
+      from = "mauve",
+      to = "yellow",
+    },
+    -- hellfire sparks off the sword, rising fast
+    dispatch = {
+      glyphs = { "·", "∙", "•" },
+      drift = "rise",
+      speed = { 2.2, 4.8 },
       from = "red",
       to = "yellow",
     },

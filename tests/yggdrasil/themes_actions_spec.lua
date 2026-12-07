@@ -269,6 +269,16 @@ describe("characters", function()
     end
   end)
 
+  it("keeps every other look of a region on disk", function()
+    local root = vim.fn.getcwd() .. "/images/portraits/"
+    for _, region in ipairs(actions.regions()) do
+      for _, look in ipairs(region.looks or {}) do
+        assert.equal(1, vim.fn.filereadable(root .. look.portrait), look.portrait)
+        assert.equal(1, vim.fn.filereadable(root .. look.figure), look.figure)
+      end
+    end
+  end)
+
   it("never lets two regions share an accent", function()
     local seen = {}
     for _, region in ipairs(actions.regions()) do

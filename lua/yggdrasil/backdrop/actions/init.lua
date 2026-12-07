@@ -610,6 +610,124 @@ local function shiranui(p, seed)
   return footer(parts)
 end
 
+-- a bat in flight, two scalloped wings around a small body
+local function bat(parts, x, y, size, color, alpha)
+  add(
+    parts,
+    '<path d="M %.0f %.0f q %.0f %.0f %.0f %.0f q %.0f %.0f %.0f %.0f q %.0f %.0f %.0f %.0f '
+      .. 'q %.0f %.0f %.0f %.0f q %.0f %.0f %.0f %.0f q %.0f %.0f %.0f %.0f z" fill="%s" '
+      .. 'fill-opacity="%.2f"/>',
+    x,
+    y,
+    -size * 0.5,
+    -size * 0.6,
+    -size,
+    -size * 0.2,
+    size * 0.15,
+    size * 0.35,
+    size * 0.3,
+    size * 0.45,
+    size * 0.2,
+    -size * 0.1,
+    size * 0.5,
+    size * 0.05,
+    size * 0.3,
+    -size * 0.15,
+    size * 0.5,
+    -size * 0.05,
+    size * 0.15,
+    -size * 0.1,
+    size * 0.3,
+    -size * 0.45,
+    size * 0.5,
+    -size * 0.4,
+    -size * 1,
+    size * 0.2,
+    color,
+    alpha
+  )
+end
+
+-- Morrigan: a full moon over Makai in the top right corner, her bats crossing it and the towers
+-- of the Aensland castle black against the bottom right corner
+local function makai(p, seed)
+  local parts = begin(p, glow("moon", p.rosewater, 0.14))
+  local cx, cy = M.WIDTH * 0.84, M.HEIGHT * 0.2
+  glow_at(parts, "moon", cx, cy, 480)
+  add(
+    parts,
+    '<circle cx="%.0f" cy="%.0f" r="150" fill="%s" fill-opacity="0.10"/>',
+    cx,
+    cy,
+    p.rosewater
+  )
+  ring(parts, cx, cy, 150, p.mauve, 2, 0.16)
+  for index = 1, 9 do
+    local x = M.WIDTH * (0.7 + unit(seed .. "bx" .. index) * 0.28)
+    local y = M.HEIGHT * (0.08 + unit(seed .. "by" .. index) * 0.4)
+    bat(parts, x, y, 18 + unit(seed .. "bs" .. index) * 26, p.crust, 0.75)
+  end
+  local ground = M.HEIGHT
+  -- each tower's place across the screen and its height, both as shares of the screen
+  local towers = { { 0.80, 0.30 }, { 0.86, 0.42 }, { 0.92, 0.34 }, { 0.97, 0.24 } }
+  for index, tower in ipairs(towers) do
+    local x, height = M.WIDTH * tower[1], M.HEIGHT * tower[2]
+    local width = 60 + index * 6
+    add(
+      parts,
+      '<path d="M %.0f %.0f v %.0f l %.0f %.0f l %.0f %.0f v %.0f z" fill="%s" fill-opacity="0.85"/>',
+      x - width / 2,
+      ground,
+      -height,
+      width / 2,
+      -width * 0.9,
+      width / 2,
+      width * 0.9,
+      height,
+      p.crust
+    )
+  end
+  motes(parts, seed, 24, p.yellow, right_edge(0.28), 0.4)
+  return footer(parts)
+end
+
+-- Malevola: the city at night from the dispatch floor, hellfire glowing red in the top right
+-- corner, a skyline with a few lit windows along the bottom right and embers rising through it
+local function dispatch(p, seed)
+  local parts = begin(p, glow("hellfire", p.red, 0.14))
+  glow_at(parts, "hellfire", M.WIDTH * 0.9, M.HEIGHT * 0.15, 620)
+  local x = M.WIDTH * 0.62
+  local index = 0
+  while x < M.WIDTH do
+    index = index + 1
+    local width = 50 + unit(seed .. "w" .. index) * 70
+    local height = M.HEIGHT * (0.12 + unit(seed .. "h" .. index) * 0.3)
+    add(
+      parts,
+      '<rect x="%.0f" y="%.0f" width="%.0f" height="%.0f" fill="%s" fill-opacity="0.9"/>',
+      x,
+      M.HEIGHT - height,
+      width,
+      height,
+      p.crust
+    )
+    for window = 1, 4 do
+      if unit(seed .. "lit" .. index .. window) > 0.55 then
+        add(
+          parts,
+          '<rect x="%.0f" y="%.0f" width="6" height="9" fill="%s" fill-opacity="0.35"/>',
+          x + 8 + unit(seed .. "wx" .. index .. window) * (width - 20),
+          M.HEIGHT - height + 12 + unit(seed .. "wy" .. index .. window) * (height - 30),
+          p.yellow
+        )
+      end
+    end
+    x = x + width + 6
+  end
+  motes(parts, seed, 36, p.peach, right_edge(0.3), 0.7)
+  return footer(parts)
+end
+
 M.SCENES = {
   elden_ring = elden_ring,
   resident_evil = resident_evil,
@@ -625,6 +743,8 @@ M.SCENES = {
   limbo = limbo,
   azarath = azarath,
   shiranui = shiranui,
+  makai = makai,
+  dispatch = dispatch,
 }
 
 --- The backdrop of a scene painted with a palette, nil when there is no such scene.

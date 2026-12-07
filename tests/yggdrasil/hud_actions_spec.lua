@@ -587,3 +587,52 @@ describe("cascade", function()
     assert.equal(3, #hud.cascade(lines, marks, 0))
   end)
 end)
+
+describe("look_of", function()
+  local triss = {
+    portrait = "elizabeth_triss.jpg",
+    figure = "elizabeth_triss_figure.jpg",
+    looks = {
+      { portrait = "elizabeth_triss_2.jpg", figure = "elizabeth_triss_2_figure.jpg" },
+      { portrait = "elizabeth_triss_3.jpg", figure = "elizabeth_triss_3_figure.jpg" },
+    },
+  }
+
+  it("wears her own look when no day is given", function()
+    assert.equal(triss, hud.look_of(triss, nil))
+  end)
+
+  it("wears another look on the next day", function()
+    assert.equal("elizabeth_triss_2.jpg", hud.look_of(triss, 1).portrait)
+    assert.equal("elizabeth_triss_3.jpg", hud.look_of(triss, 2).portrait)
+  end)
+
+  it("comes back to her own look once every look was worn", function()
+    assert.equal("elizabeth_triss.jpg", hud.look_of(triss, 3).portrait)
+  end)
+
+  it("keeps Malenia's one look every day when she has no others", function()
+    local malenia = { portrait = "malenia.jpg" }
+    assert.equal(malenia, hud.look_of(malenia, 200))
+  end)
+end)
+
+describe("image_for", function()
+  local mai = {
+    portrait = "elizabeth_mai.jpg",
+    figure = "elizabeth_mai_figure.jpg",
+    looks = { { portrait = "elizabeth_mai_2.jpg", figure = "elizabeth_mai_2_figure.jpg" } },
+  }
+
+  it("draws the day's whole figure in a view that shows figures", function()
+    assert.same({ "elizabeth_mai_2_figure.jpg", true }, { hud.image_for(mai, true, 1) })
+  end)
+
+  it("draws the day's portrait in any other view", function()
+    assert.same({ "elizabeth_mai_2.jpg", false }, { hud.image_for(mai, false, 1) })
+  end)
+
+  it("draws Claire's portrait when her region has no figure", function()
+    assert.same({ "claire.jpg", false }, { hud.image_for({ portrait = "claire.jpg" }, true, 4) })
+  end)
+end)

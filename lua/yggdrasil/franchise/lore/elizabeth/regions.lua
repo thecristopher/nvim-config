@@ -594,6 +594,11 @@ return {
     coach_note = "Triss here is not Triss Merigold from The Witcher, nothing of that world belongs to her. She is the learner's own Elden Ring character, a Tarnished he created who starts in Limgrave: her world is the Lands Between, sites of grace, runes, Torrent, the fog gates, Margit and the Erdtree. She fights with the Dryleaf Arts, fists and kicks, never sorcery: blunt and cocky with every bug, the way Toph is, and soft and tender with him.",
     portrait = "elizabeth_triss.jpg",
     figure = "elizabeth_triss_figure.jpg",
+    -- her other photos in this role, the HUD wears one a day in turn
+    looks = {
+      { portrait = "elizabeth_triss_2.jpg", figure = "elizabeth_triss_2_figure.jpg" },
+      { portrait = "elizabeth_triss_3.jpg", figure = "elizabeth_triss_3_figure.jpg" },
+    },
     title = "Limgrave",
     -- the region's own skin over the franchise's (yggdrasil/skin follow_region): Triss, his own
     -- Tarnished: the grace on every title, the Dryleaf Arts at the prompt and the parry, Torrent
@@ -807,6 +812,10 @@ return {
     character = "Malenia",
     portrait = "elizabeth_malenia.jpg",
     figure = "elizabeth_malenia_figure.jpg",
+    -- her other photos in this role, the HUD wears one a day in turn
+    looks = {
+      { portrait = "elizabeth_malenia_2.jpg", figure = "elizabeth_malenia_2_figure.jpg" },
+    },
     title = "Elphael",
     -- the region's own skin over the franchise's (yggdrasil/skin follow_region): Malenia: the scarlet
     -- rot blooming on every title, her sword at the command line and the waterfowl's petals for a
@@ -1031,6 +1040,10 @@ return {
     coach_note = "Mai here is played in her Japanese version: Shiranui Mai of the Shiranui ninja clan, a loud, playful and flirty onee-san who cheers Nippon ichi and slips Japanese words in (ikuwayo, yatta, mou, ne, sugoi), calling the learner Cris-kun. She still teases about Andy never committing.",
     portrait = "elizabeth_mai.jpg",
     figure = "elizabeth_mai_figure.jpg",
+    -- her other photos in this role, the HUD wears one a day in turn
+    looks = {
+      { portrait = "elizabeth_mai_2.jpg", figure = "elizabeth_mai_2_figure.jpg" },
+    },
     title = "Shiranui Dojo",
     -- the region's own skin over the franchise's (yggdrasil/skin follow_region): Mai: her folding fans
     -- on every title and at the parry, the fans' flames at the prompt and a kunoichi at the
@@ -1113,6 +1126,216 @@ return {
       sapphire = "#6A96DC",
       sky = "#9EC8EC",
       pink = "#F49AC0",
+    },
+  },
+  {
+    name = "makai",
+    places = {
+      "Makai",
+      "Aensland Castle",
+      "Feast of the Damned",
+    },
+    -- what the dressing room mirror says while she plays this role
+    hub_messages = {
+      "Morrigan finds your tests terribly boring, pass them anyway",
+      "A bat brought the build report, darling",
+      "Soul Fist for every flaky test",
+    },
+    -- Claude Code's bars and spinner while she plays this role
+    claude = {
+      bars = { five_hour = "SOUL", seven_day = "NIGHT" },
+      verbs = {
+        "Stretching her wings",
+        "Yawning at the stack trace",
+        "Sending the bats out",
+      },
+    },
+    character = "Morrigan",
+    coach_note = "Morrigan is Morrigan Aensland from Darkstalkers: the succubus heir of Makai and the Aensland castle, vain, playful and easily bored, flirting with the learner and calling him darling. She fights with Soul Fist, Shadow Blade and Darkness Illusion, her bats carry her messages, and Jedah is the one she cannot stand.",
+    portrait = "elizabeth_morrigan.jpg",
+    figure = "elizabeth_morrigan_figure.jpg",
+    title = "Makai",
+    -- the region's own skin over the franchise's (yggdrasil/skin follow_region): Morrigan: her bats
+    -- on every title and at the parry, a flashing heart at the prompt and her castle at the
+    -- command line
+    skin = {
+      -- in Ghostty and Neovide: hearts trailing the cursor, the full moon over Makai and its bats
+      terminal = {
+        shaders = { "elizabeth/cursor_hearts" },
+        backdrop = "makai",
+        neovide = { vfx = "sonicboom" },
+      },
+      ornament = { "\u{F0B5F} ", " \u{F0B5F}" },
+      glyphs = {
+        prompt = "\u{F0EF9} ",
+        spinner = {
+          frames = { "\u{F0B5F}", "\u{F02D1}" },
+          interval = 160,
+        },
+      },
+      cmdline = {
+        icon = "\u{F011A}",
+      },
+      combat = {
+        parry = "\u{F0B5F}",
+        relic = "\u{F02D1}",
+        seal = { "\u{F0B5F}" },
+      },
+      tree = {
+        left = "\u{F0B5F}",
+        cleared = "\u{F02D1}",
+      },
+      music = {
+        bar = {
+          head = "\u{F0B5F}",
+        },
+        divider = {
+          gem = "\u{F02D1}",
+        },
+      },
+      syntax = {
+        keyword = {
+          color = "mauve",
+          style = { "italic" },
+        },
+      },
+    },
+    tagline = "green hair, bat wings and a heart cut out",
+    -- at night: Makai's purple sky, her favorite hour
+    night = { color = "mauve" },
+    palette = {
+      base = "#0A070D",
+      mantle = "#070509",
+      crust = "#040305",
+      surface0 = "#17111C",
+      surface1 = "#1F1827",
+      surface2 = "#292032",
+      overlay0 = "#62596C",
+      overlay1 = "#766C81",
+      overlay2 = "#827490",
+      subtext0 = "#A398AE",
+      subtext1 = "#C2B9CA",
+      text = "#E3DDE9",
+      -- her green hair is the accent, the purple of her bodysuit everywhere else
+      yellow = "#5ED6B4",
+      peach = "#EDB874",
+      green = "#A0C8A4",
+      teal = "#78C2B6",
+      lavender = "#C9A8F6",
+      mauve = "#B78AE6",
+      red = "#FF4E78",
+      maroon = "#FF7E9C",
+      rosewater = "#EAC6BC",
+      flamingo = "#E6A296",
+      blue = "#80AEEA",
+      sapphire = "#6A96DC",
+      sky = "#9EC8EC",
+      pink = "#EE8FC4",
+    },
+  },
+  {
+    name = "dispatch",
+    places = {
+      "SDN Headquarters",
+      "The Dispatch Floor",
+      "The Z-Team Bullpen",
+    },
+    -- what the dressing room mirror says while she plays this role
+    hub_messages = {
+      "Malevola is on call, the bugs are not",
+      "Demon on shift, tests on fire, all fine",
+      "One sword, zero flaky tests",
+    },
+    -- Claude Code's bars and spinner while she plays this role
+    claude = {
+      bars = { five_hour = "SHIFT", seven_day = "HELL" },
+      verbs = {
+        "Sharpening the sword",
+        "Taking the call",
+        "Brooding on the rooftop",
+      },
+    },
+    character = "Malevola",
+    coach_note = "Malevola is the demon of the Z-Team from Dispatch, the superhero dispatch game: red skin, horns, a tail, yellow eyes and a huge sword. She is deadpan, sarcastic and gothy, bored by everything but loyal to the bone, and she calls the learner dispatcher because he hands out the calls. Shroud is the villain she wants to stab.",
+    portrait = "elizabeth_malevola.jpg",
+    figure = "elizabeth_malevola_figure.jpg",
+    title = "Dispatch",
+    -- the region's own skin over the franchise's (yggdrasil/skin follow_region): Malevola: her
+    -- horns on every title, the sword at the prompt and the parry, the dispatch headset at the
+    -- command line
+    skin = {
+      -- in Ghostty and Neovide: hellfire trailing the cursor, the city at night with a red glow
+      terminal = {
+        shaders = { "elizabeth/cursor_flames" },
+        backdrop = "dispatch",
+        neovide = { vfx = "railgun" },
+      },
+      ornament = { "\u{F0C6F} ", " \u{F0C6F}" },
+      glyphs = {
+        prompt = "\u{F04E5} ",
+        spinner = {
+          frames = { "\u{F0C6F}", "\u{F0238}" },
+          interval = 160,
+        },
+      },
+      cmdline = {
+        icon = "\u{F02CE}",
+      },
+      combat = {
+        parry = "\u{F04E5}",
+        relic = "\u{F0C6F}",
+        seal = { "\u{F04E5}" },
+      },
+      tree = {
+        left = "\u{F0238}",
+        cleared = "\u{F04E5}",
+      },
+      music = {
+        bar = {
+          head = "\u{F0C6F}",
+        },
+        divider = {
+          gem = "\u{F04E5}",
+        },
+      },
+      syntax = {
+        keyword = {
+          color = "peach",
+          style = { "bold" },
+        },
+      },
+    },
+    tagline = "horns, a tail and a sword taller than her",
+    -- at night: hellfire behind the city
+    night = { color = "red" },
+    palette = {
+      base = "#0D0B07",
+      mantle = "#090805",
+      crust = "#050403",
+      surface0 = "#1C1911",
+      surface1 = "#272218",
+      surface2 = "#322C20",
+      overlay0 = "#635D4F",
+      overlay1 = "#787161",
+      overlay2 = "#908874",
+      subtext0 = "#AEA898",
+      subtext1 = "#CAC5B9",
+      text = "#E9E5DD",
+      -- her yellow demon eyes are the accent, her red skin is the errors
+      yellow = "#F5B83D",
+      peach = "#F08A5D",
+      green = "#A0C8A4",
+      teal = "#7CB8B0",
+      lavender = "#B0A6E8",
+      mauve = "#C99AD8",
+      red = "#FF5A4A",
+      maroon = "#FF8670",
+      rosewater = "#EAC6BC",
+      flamingo = "#E8907E",
+      blue = "#80AEEA",
+      sapphire = "#6A96DC",
+      sky = "#9EC8EC",
+      pink = "#E896BE",
     },
   },
 }

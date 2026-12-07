@@ -18,7 +18,7 @@ dressing table, standing every row the mirror leaves up to `PORTRAIT.max` (60), 
 marquee sign framed by bulbs, the tabs hanging as tags from a clothes rail and two framed columns, the rack with a
 close up of the selected piece and the stages with the call sheet of the quest, capped at
 `SIDE_MAX`. The mirror stays on the left while its portrait stands at least `LEFT_SHARE` of the
-tallest any shape allows, otherwise it stands above the body). The hub chases light around every
+tallest any shape allows, otherwise it stands above the body). A region with other photos lists them in `looks` (a portrait and a figure each), and `look_of` in `yggdrasil/hud/actions` wears one a day in turn with the region's own. The hub chases light around every
 heart (`HEART` in the view, `heart_lit` in the hub's actions), and a lore's `hud_tabs` renames the
 roundtable and wardrobe tabs (Elizabeth's Vanity, Props, Roles). Views are pure (model in, lines and
 marks out) and size themselves from the window in their `plan`: the portrait gets the room first and
