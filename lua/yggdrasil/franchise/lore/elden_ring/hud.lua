@@ -59,6 +59,18 @@ return {
       desc = "Change the region, its colors and its champion.",
       flavor = "Other skies wait beyond the fog.",
     },
+    i = {
+      name = "Recall a Likeness",
+      slot = "Likeness",
+      desc = "Choose which likeness of the champion the HUD wears.",
+      flavor = "Memory keeps more than one face.",
+    },
+    D = {
+      name = "Turn the Sky",
+      slot = "Sky",
+      desc = "Hold dawn, day, the golden hour or night, or let the sky turn on its own.",
+      flavor = "Even the Erdtree sleeps under the stars.",
+    },
     c = {
       name = "Sacred Rites",
       slot = "Rites",

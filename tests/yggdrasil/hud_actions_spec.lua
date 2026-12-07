@@ -640,6 +640,43 @@ describe("looks", function()
   end)
 end)
 
+describe("has_other_looks", function()
+  it("offers a choice for Malenia's second photo", function()
+    assert.is_true(
+      hud.has_other_looks({ portrait = "malenia.jpg", looks = { { portrait = "m2.jpg" } } })
+    )
+  end)
+
+  it("offers none when Claire has a single photo", function()
+    assert.is_false(hud.has_other_looks({ portrait = "claire.jpg" }))
+  end)
+end)
+
+describe("offered", function()
+  local always = { key = "t" }
+  local yes = {
+    key = "i",
+    available = function()
+      return true
+    end,
+  }
+  local no = {
+    key = "D",
+    available = function()
+      return false
+    end,
+  }
+
+  it("keeps the keys Inde can always use and the ones available now", function()
+    assert.same(
+      { "t", "i" },
+      vim.tbl_map(function(key)
+        return key.key
+      end, hud.offered({ always, yes, no }))
+    )
+  end)
+end)
+
 describe("look_key", function()
   it("keeps a pick in Limgrave apart from one in another franchise", function()
     local elizabeth = hud.look_key("elizabeth", "limgrave")

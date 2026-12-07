@@ -403,6 +403,40 @@ describe("phase", function()
   end)
 end)
 
+describe("phase_named", function()
+  it("finds the night of Malenia's stargazing date", function()
+    assert.equal("night", actions.phase_named("night").phase)
+  end)
+
+  it("knows no phase called auto", function()
+    assert.is_nil(actions.phase_named("auto"))
+  end)
+end)
+
+describe("phase_names", function()
+  it("lists every phase once for Claire to hold", function()
+    assert.same({ "night", "dawn", "day", "golden" }, actions.phase_names())
+  end)
+end)
+
+describe("phase_choice_for", function()
+  it("reads back the night Inde held today", function()
+    assert.equal("night", actions.phase_choice_for("2026-12-07 night", "2026-12-07"))
+  end)
+
+  it("lets yesterday's golden hour go at midnight", function()
+    assert.is_nil(actions.phase_choice_for("2026-12-06 golden", "2026-12-07"))
+  end)
+
+  it("lets the hour decide when auto was picked", function()
+    assert.is_nil(actions.phase_choice_for("2026-12-07 auto", "2026-12-07"))
+  end)
+
+  it("ignores a phase nobody has, like Wesker's eclipse", function()
+    assert.is_nil(actions.phase_choice_for("2026-12-07 eclipse", "2026-12-07"))
+  end)
+end)
+
 describe("daylight", function()
   local region = {
     name = "haligtree",

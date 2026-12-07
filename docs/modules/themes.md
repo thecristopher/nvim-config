@@ -42,3 +42,9 @@ saturation faded by `fade`, the contrast on the base dimmed to `dim` of what it 
 colder, Triss's grace burns gold). After the light, `lift_to_floors` lifts any slot a leaning base
 sank under `SLOT_FLOORS` toward the text. `validate.lua` checks each region's night the same way it
 checks the day. Catppuccin compiles per franchise, region and phase.
+
+`:Daylight` / `<leader>jl` (or `D` on the HUD) holds a phase until midnight instead of the hour's:
+`:Daylight night`, `:Daylight dawn`, `:Daylight day`, `:Daylight golden`, and `:Daylight auto`
+lets the hour decide again. The pick lives in `yggdrasil_daylight` in state with its day
+(`phase_choice_for`), so it lets go at midnight like the region. With `vim.g.yggdrasil_daylight =
+false` there is no light to hold, so the command only warns and the HUD leaves the key out.

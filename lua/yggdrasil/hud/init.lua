@@ -462,7 +462,7 @@ local function map_keys(buf)
     combine(selected())
   end)
   for _, key in
-    ipairs(require("yggdrasil.hud.actions").direct_keys(require("yggdrasil.hud.keys").keys()))
+    ipairs(require("yggdrasil.hud.actions").direct_keys(require("yggdrasil.hud.keys").every()))
   do
     map(key, function()
       use_key(key)

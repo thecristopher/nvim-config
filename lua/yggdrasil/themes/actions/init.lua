@@ -136,6 +136,52 @@ function M.phase(hour)
   return current
 end
 
+--- The phase that goes by a name, nil for "auto" or a name no phase has.
+---@param name string|nil
+---@return table|nil one of DAYLIGHT
+function M.phase_named(name)
+  for _, phase in ipairs(M.DAYLIGHT) do
+    if phase.phase == name then
+      return phase
+    end
+  end
+  return nil
+end
+
+--- The phases a pick can hold, each once, in the order the day goes through them.
+---@return string[]
+function M.phase_names()
+  local names, seen = {}, {}
+  for _, phase in ipairs(M.DAYLIGHT) do
+    if not seen[phase.phase] then
+      seen[phase.phase] = true
+      table.insert(names, phase.phase)
+    end
+  end
+  return names
+end
+
+-- what each phase does to the region, shown beside it in the picker
+M.PHASE_LABELS = {
+  auto = "Follows the hour",
+  night = "Dims the text and quiets the accents",
+  dawn = "Leans the backgrounds toward rosewater",
+  day = "The region as it is",
+  golden = "Leans the backgrounds toward peach",
+}
+
+--- Reads a held phase back, nil when it was held another day, says auto or names no phase.
+---@param line string|nil what the state file holds
+---@param day string today as YYYY-MM-DD
+---@return string|nil phase name
+function M.phase_choice_for(line, day)
+  local saved_day, name = (line or ""):match("^(%S+)%s+(%S+)$")
+  if saved_day ~= day or not M.phase_named(name) then
+    return nil
+  end
+  return name
+end
+
 --- The key a lit region is kept under. Two franchises can share a region name (haligtree is
 --- Malenia in Elden Ring and in Elizabeth), so the franchise is part of it.
 ---@param franchise string

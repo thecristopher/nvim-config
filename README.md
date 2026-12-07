@@ -327,6 +327,7 @@ Every leader key lives in one list, `lua/yggdrasil/leader/actions/init.lua`, gro
 | `<leader>jr`               | Choose a region theme                                                          |
 | `<leader>jR`               | Next region theme                                                              |
 | `<leader>ji`               | Choose the region's photo in the HUD                                           |
+| `<leader>jl`               | Hold dawn, day, golden hour or night until midnight, or follow the hour        |
 | `<leader>jt`               | Title screen                                                                   |
 | `<leader>jo`               | Settings: every switch in one panel                                            |
 | `<leader>jp`               | Wear a profile (focus, pairing, demo) or take it off                           |

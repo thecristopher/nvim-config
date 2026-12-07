@@ -112,7 +112,8 @@ M.QUESTS = {
 
 -- what the HUD reads from lore.hud: a world name for every hub key (see yggdrasil/hud/keys), a category
 -- for every kind of item, the trophies' icons, and what each view names its tabs and stats
-M.HUD_KEYS = { "f", "g", "r", "p", "e", "o", "n", "s", "t", "c", "b", "d", "L", "m", "q", "a" }
+M.HUD_KEYS =
+  { "f", "g", "r", "p", "e", "o", "n", "s", "t", "i", "D", "c", "b", "d", "L", "m", "q", "a" }
 M.HUD_KEY_FIELDS = { "name", "slot", "desc" }
 M.HUD_KINDS = {
   "action",

@@ -29,8 +29,25 @@ end
 -- the lit copies of a region, one per phase, so palette() stays cheap on every frame
 local lit_cache = {}
 
+local daylight_file = vim.fn.stdpath("state") .. "/yggdrasil_daylight"
+
+--- The phase held today with :Daylight, nil while the hour decides.
+---@return string|nil
+function M.daylight_pick()
+  local ok, lines = pcall(vim.fn.readfile, daylight_file, "", 1)
+  return actions.phase_choice_for(ok and lines[1] or nil, today())
+end
+
+--- Whether the light turns at all, vim.g.yggdrasil_daylight = false keeps the plain day.
+---@return boolean
+function M.daylight_on()
+  return vim.g.yggdrasil_daylight ~= false
+end
+
+-- the phase held today, or the one the hour brings
 local function hour_phase()
-  return actions.phase(tonumber(os.date("%H")) --[[@as integer]])
+  return actions.phase_named(M.daylight_pick())
+    or actions.phase(tonumber(os.date("%H")) --[[@as integer]])
 end
 
 -- the region as the hour lights it, vim.g.yggdrasil_daylight = false keeps it as the day sees it
@@ -215,22 +232,77 @@ local DAYLIGHT_CHECK_MS = 5 * 60 * 1000
 -- the light turns slowly, like the sky
 local DAYLIGHT_FADE_MS = 6000
 
-local function follow_daylight()
+local function follow_daylight(duration)
   local phase = hour_phase().phase
-  if worn_phase == phase or vim.g.yggdrasil_daylight == false then
+  if worn_phase == phase or not M.daylight_on() then
     return
   end
   local first = worn_phase == nil
   worn_phase = phase
   if not first then
-    M.apply(M.current().name, { save = false, drift = true, duration = DAYLIGHT_FADE_MS })
+    M.apply(M.current().name, { save = false, drift = true, duration = duration })
   end
+end
+
+local function warn_daylight_off()
+  vim.notify(
+    "The light is off: vim.g.yggdrasil_daylight = false keeps the plain day",
+    vim.log.levels.WARN
+  )
+end
+
+--- Holds a phase of the day until midnight, "auto" lets the hour decide again.
+---@param name string a phase from actions.phase_names() or "auto"
+function M.set_daylight(name)
+  if not M.daylight_on() then
+    return warn_daylight_off()
+  end
+  if name ~= "auto" and not actions.phase_named(name) then
+    vim.notify(("No phase of the day is called %s"):format(name), vim.log.levels.WARN)
+    return
+  end
+  require("yggdrasil.utils").write_state(daylight_file, { actions.encode_choice(today(), name) })
+  follow_daylight(require("yggdrasil.motion").DURATIONS.quick)
+end
+
+--- Picks the phase the colors wear: one held until midnight, or Auto to follow the hour.
+function M.pick_daylight()
+  if not M.daylight_on() then
+    return warn_daylight_off()
+  end
+  local held = M.daylight_pick() or "auto"
+  local items = {}
+  for index, name in ipairs(vim.list_extend({ "auto" }, actions.phase_names())) do
+    table.insert(items, { idx = index, text = name, phase = name })
+  end
+
+  Snacks.picker({
+    title = "Daylight",
+    items = items,
+    layout = { preset = "select" },
+    format = function(item)
+      local marker = item.phase == held and "󰄳 " or "  "
+      return {
+        { marker, "SnacksPickerIcon" },
+        { ("%-8s"):format(item.phase), "SnacksPickerFile" },
+        { actions.PHASE_LABELS[item.phase] or "", "SnacksPickerComment" },
+      }
+    end,
+    confirm = function(picker, item)
+      picker:close()
+      if item then
+        M.set_daylight(item.phase)
+      end
+    end,
+  })
 end
 
 function M.setup(base_opts)
   M.base_opts = base_opts
   follow_daylight()
-  vim.fn.timer_start(DAYLIGHT_CHECK_MS, follow_daylight, { ["repeat"] = -1 })
+  vim.fn.timer_start(DAYLIGHT_CHECK_MS, function()
+    follow_daylight(DAYLIGHT_FADE_MS)
+  end, { ["repeat"] = -1 })
   M.pinned = vim.g.yggdrasil_region ~= nil
   -- the day's region stays for the whole session, traveling between repos never changes it.
   -- It came from the state file or from the date, so there is nothing new to save
@@ -247,6 +319,19 @@ function M.setup(base_opts)
       return actions.names()
     end,
     desc = "Switch region theme",
+  })
+
+  vim.api.nvim_create_user_command("Daylight", function(cmd)
+    if cmd.args == "" then
+      return M.pick_daylight()
+    end
+    M.set_daylight(cmd.args)
+  end, {
+    nargs = "?",
+    complete = function()
+      return vim.list_extend({ "auto" }, actions.phase_names())
+    end,
+    desc = "Hold a phase of the day or let the hour decide",
   })
 end
 

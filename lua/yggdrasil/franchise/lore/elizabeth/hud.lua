@@ -59,6 +59,18 @@ return {
       desc = "Change her role, its colors and its costume.",
       flavor = "Tonight she plays someone new.",
     },
+    i = {
+      name = "Headshots",
+      slot = "Headshots",
+      desc = "Choose which photo of her the mirror shows.",
+      flavor = "She has a favorite. She won't say which.",
+    },
+    D = {
+      name = "Lighting Cue",
+      slot = "Lighting",
+      desc = "Hold dawn, day, golden hour or night on the stage, or let the hour run the board.",
+      flavor = "Every scene looks better in the right light.",
+    },
     c = {
       name = "Production Notes",
       slot = "Notes",
