@@ -69,6 +69,10 @@ function M.text_width(columns)
 end
 
 local function hard_break(word, width)
+  -- a url split over lines no longer opens, so it keeps its line whole and the window wraps it
+  if word:match("^https?://") then
+    return { word }
+  end
   local pieces = {}
   while vim.fn.strdisplaywidth(word) > width do
     table.insert(pieces, vim.fn.strcharpart(word, 0, width))

@@ -5,7 +5,10 @@ message })` keeps a notification on screen with a bar in the skin's `music.bar` 
 elapsed time, redrawn until `task:done(message)` or `task:fail(message)`, and `task:update(message,
 fraction)` changes the text or fills the bar. Anything slow (Claude, git over the network, gh, test
 runs, back-to-basics) uses it and runs async, so the bar never freezes and no status message expires
-halfway.
+halfway. `task:done(message, { keep = true })` leaves the final word on screen until dismissed
+(`<leader>un`), the way the PR draft keeps its url. A url never splits when the message wraps, and
+every url in a notification is underlined and opens with Cmd+click (an OSC 8 link the terminal
+opens) or Ctrl+click (`yggdrasil/chrome/notify.lua`).
 
 The terminal shows the same waits on its own bar where it can (Ghostty, OSC 9;4 through
 `yggdrasil.terminal.progress`): the average of every running wait when all of them know their end, a

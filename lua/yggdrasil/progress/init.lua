@@ -6,7 +6,7 @@ local M = {}
 
 ---@class YggProgress
 ---@field update fun(self: YggProgress, message?: string, fraction?: number)
----@field done fun(self: YggProgress, message?: string)
+---@field done fun(self: YggProgress, message?: string, opts?: { keep?: boolean })
 ---@field fail fun(self: YggProgress, message: string)
 
 local function style()
@@ -82,15 +82,20 @@ function M.start(opts)
     vim.notify(text, vim.log.levels.INFO, { id = task.id, title = task.title, timeout = false })
   end
 
-  local function finish(message, level)
+  local function finish(message, level, keep)
     stop(task.timer)
     task.timer = nil
     running[task.id] = nil
     local elapsed = vim.uv.now() - task.started
     local took = actions.elapsed(elapsed)
     local text = actions.wrap(("%s (%s)"):format(message, took), actions.text_width(vim.o.columns))
-    -- the final word replaces the bar under the same id and fades with the notifier's timeout
-    vim.notify(text, level, { id = task.id, title = task.title })
+    -- the final word replaces the bar under the same id and fades with the notifier's timeout,
+    -- or stays until dismissed when it carries something to click, like a PR's url
+    local shown = { id = task.id, title = task.title }
+    if keep then
+      shown.timeout = false
+    end
+    vim.notify(text, level, shown)
     local failed = level == vim.log.levels.ERROR
     linger_native_bar(
       failed and "error" or "value",
@@ -108,9 +113,9 @@ function M.start(opts)
     end
   end
 
-  function task:done(message)
+  function task:done(message, done_opts)
     if self.timer then
-      finish(message or self.message, vim.log.levels.INFO)
+      finish(message or self.message, vim.log.levels.INFO, done_opts and done_opts.keep)
     end
   end
 

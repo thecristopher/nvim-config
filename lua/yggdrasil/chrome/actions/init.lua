@@ -398,4 +398,22 @@ function M.completion_columns(mode)
   }
 end
 
+---Where the urls sit in a notification's lines, so each can be underlined and opened.
+---@param lines string[]
+---@return { row: integer, first: integer, last: integer, url: string }[] zero based rows, zero based byte columns with last exclusive
+function M.url_marks(lines)
+  local marks = {}
+  for row, line in ipairs(lines) do
+    for _, link in ipairs(require("yggdrasil.links.actions").links_in(line)) do
+      if link.url then
+        table.insert(
+          marks,
+          { row = row - 1, first = link.first - 1, last = link.last, url = link.url }
+        )
+      end
+    end
+  end
+  return marks
+end
+
 return M

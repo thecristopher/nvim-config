@@ -369,3 +369,15 @@ describe("completion_columns", function()
     assert.equal("label", columns[1][1])
   end)
 end)
+
+describe("url_marks", function()
+  it("finds the PR url Claire opened, wherever it sits in the notification", function()
+    local url = "https://github.com/thecristopher/love-notes/pull/14"
+    local marks = actions.url_marks({ "Premiered:", "for Inde " .. url })
+    assert.are.same({ { row = 1, first = 9, last = 9 + #url, url = url } }, marks)
+  end)
+
+  it("marks nothing in a note without links", function()
+    assert.are.same({}, actions.url_marks({ "Malenia saved the file" }))
+  end)
+end)
