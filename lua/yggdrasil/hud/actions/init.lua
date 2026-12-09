@@ -102,6 +102,22 @@ function M.looks(region)
   return out
 end
 
+--- The hub keys offered now: every key without an `available` check, and those whose check says yes.
+---@param keys table[]
+---@return table[]
+function M.offered(keys)
+  return vim.tbl_filter(function(key)
+    return not key.available or key.available()
+  end, keys)
+end
+
+--- Whether a region has more than one photo to choose from.
+---@param region table
+---@return boolean
+function M.has_other_looks(region)
+  return #M.looks(region) > 1
+end
+
 --- Picks the look a region wears: the one picked for it, or one a day in turn, its own first.
 ---@param region table a region, with its portrait, figure and looks
 ---@param day integer|nil day of the year, the region's own look when nil and nothing was picked

@@ -1,4 +1,5 @@
 -- Region lookups and the pure color math that turns palettes into UI colors.
+local oklch = require("yggdrasil.themes.actions.oklch")
 -- The palettes themselves come with the franchise, see yggdrasil/franchise/lore.
 -- Every palette fills the same catppuccin slots, so the highlight rules never change.
 local M = {}
@@ -85,25 +86,38 @@ function M.blend(fg, bg, alpha)
   return ("#%02X%02X%02X"):format(mix(fr, br), mix(fgreen, bgreen), mix(fb, bb))
 end
 
--- the light of the hour: from which hour each phase holds, the color its backgrounds lean toward
--- and how far. The night also dims the text and quiets the accents (dim scales their contrast on
--- the base, fade takes away part of their saturation), never under NIGHT_FLOOR
+-- the light of the hour: from which hour each phase holds and how light its page sits in OKLCH.
+-- The morning is the lightest and every phase after it a little deeper, so the editor darkens as
+-- the day goes on, and the night also pulls every accent a step down (dim)
 M.DAYLIGHT = {
-  { phase = "night", from = 0, color = "blue", amount = 0.05, dim = 0.9, fade = 0.15 },
-  { phase = "dawn", from = 6, color = "rosewater", amount = 0.05 },
-  { phase = "day", from = 8 },
-  { phase = "golden", from = 17, color = "peach", amount = 0.07 },
-  { phase = "night", from = 20, color = "blue", amount = 0.05, dim = 0.9, fade = 0.15 },
+  { phase = "night", from = 0, page = 0.195, dim = 0.03 },
+  { phase = "dawn", from = 6, page = 0.25 },
+  { phase = "morning", from = 8, page = 0.27 },
+  { phase = "noon", from = 12, page = 0.255 },
+  { phase = "afternoon", from = 15, page = 0.24 },
+  { phase = "golden", from = 17, page = 0.225 },
+  { phase = "night", from = 20, page = 0.195, dim = 0.03 },
 }
-M.DAYLIGHT_SLOTS = { "base", "mantle", "crust" }
--- the slots drawn over the backgrounds, the ones a phase dims and fades
-M.FOREGROUND_SLOTS = {
-  "overlay0",
-  "overlay1",
-  "overlay2",
-  "subtext0",
-  "subtext1",
-  "text",
+-- every neutral as a step of lightness over the page, and how much of the page's color it keeps:
+-- the backgrounds keep it all, the text only a warmth of it
+M.LADDER = {
+  crust = { lift = -0.045, color = 1 },
+  mantle = { lift = -0.022, color = 1 },
+  base = { lift = 0, color = 1 },
+  surface0 = { lift = 0.045, color = 0.95 },
+  surface1 = { lift = 0.085, color = 0.9 },
+  surface2 = { lift = 0.125, color = 0.85 },
+  overlay0 = { lift = 0.27, color = 0.7 },
+  overlay1 = { lift = 0.34, color = 0.6 },
+  overlay2 = { lift = 0.41, color = 0.55 },
+  subtext0 = { lift = 0.5, color = 0.45 },
+  subtext1 = { lift = 0.57, color = 0.4 },
+  text = { lift = 0.66, color = 0.32 },
+}
+-- how much of the main color's chroma the page keeps: enough to be its world, never enough to be mud
+M.PAGE_TINT = { share = 0.3, min = 0.018, max = 0.042 }
+-- the colored slots, each kept in its own hue and lightness inside the band code reads well in
+M.ACCENTS = {
   "yellow",
   "peach",
   "green",
@@ -119,9 +133,13 @@ M.FOREGROUND_SLOTS = {
   "sky",
   "pink",
 }
--- a dimmed color keeps the WCAG AAA contrast on the base, so code still reads at 4.5 on the
--- brightest tint, a diff under a silver accent
-M.NIGHT_FLOOR = 7.0
+M.ACCENT_LIGHTNESS = { min = 0.7, max = 0.86 }
+M.ACCENT_CHROMA = { min = 0.06, max = 0.17 }
+-- the contrast every accent keeps on the page, so code still reads at 4.5 on the brightest tint
+-- it sits on (the insert cursor line, the selection, a changed diff line)
+M.ACCENT_CONTRAST = 7.2
+-- the main color leads, a little richer than the other accents
+M.MAIN_CHROMA = { boost = 1.1, min = 0.1, max = 0.18 }
 
 --- The phase of the day an hour falls in.
 ---@param hour integer 0 to 23
@@ -136,6 +154,54 @@ function M.phase(hour)
   return current
 end
 
+--- The phase that goes by a name, nil for "auto" or a name no phase has.
+---@param name string|nil
+---@return table|nil one of DAYLIGHT
+function M.phase_named(name)
+  for _, phase in ipairs(M.DAYLIGHT) do
+    if phase.phase == name then
+      return phase
+    end
+  end
+  return nil
+end
+
+--- The phases a pick can hold, each once, in the order the day goes through them.
+---@return string[]
+function M.phase_names()
+  local names, seen = {}, {}
+  for _, phase in ipairs(M.DAYLIGHT) do
+    if not seen[phase.phase] then
+      seen[phase.phase] = true
+      table.insert(names, phase.phase)
+    end
+  end
+  return names
+end
+
+-- what each phase does to the region, shown beside it in the picker
+M.PHASE_LABELS = {
+  auto = "Follows the hour",
+  night = "The deepest page, the accents a step down",
+  dawn = "A soft page as the day starts",
+  morning = "The lightest page of the day",
+  noon = "A page a little deeper",
+  afternoon = "Deeper still, the evening is coming",
+  golden = "The page sinking toward the night",
+}
+
+--- Reads a held phase back, nil when it was held another day, says auto or names no phase.
+---@param line string|nil what the state file holds
+---@param day string today as YYYY-MM-DD
+---@return string|nil phase name
+function M.phase_choice_for(line, day)
+  local saved_day, name = (line or ""):match("^(%S+)%s+(%S+)$")
+  if saved_day ~= day or not M.phase_named(name) then
+    return nil
+  end
+  return name
+end
+
 --- The key a lit region is kept under. Two franchises can share a region name (haligtree is
 --- Malenia in Elden Ring and in Elizabeth), so the franchise is part of it.
 ---@param franchise string
@@ -146,32 +212,87 @@ function M.daylight_key(franchise, region, phase)
   return ("%s:%s:%s"):format(franchise, region, phase)
 end
 
---- A region as it looks in a phase of the day: its backgrounds leaning toward the phase's color,
---- its text and accents dimmed and faded when the phase asks. A region may carry a table named
---- after the phase (`night = { color, palette }`): its color is the slot the backgrounds lean
---- toward instead, and its palette slots are worn as they are, over everything derived. The day
---- keeps the region as it is, any other phase returns a copy named after it too, so its compiled
---- colors never mix with the day's.
+local function clamp(value, range)
+  return math.max(range.min, math.min(range.max, value))
+end
+
+-- lightness a color climbs per step while it reads too faintly on its page
+local LIGHTNESS_STEP = 0.005
+
+--- The color at an OKLCH point, lifted in lightness alone until it reads at ACCENT_CONTRAST on
+--- the page.
+---@param lightness number
+---@param chroma number
+---@param hue number
+---@param page string "#RRGGBB"
+---@return string
+function M.readable(lightness, chroma, hue, page)
+  local color = oklch.from_lch(lightness, chroma, hue)
+  while M.contrast(color, page) < M.ACCENT_CONTRAST and lightness < 1 do
+    lightness = lightness + LIGHTNESS_STEP
+    color = oklch.from_lch(lightness, chroma, hue)
+  end
+  return color
+end
+
+--- An accent as a phase wears it: its own hue, its lightness and chroma kept inside the band code
+--- reads well in, so a red stays red and a gold stays gold, a step down when the phase dims and
+--- never too faint for its page.
+---@param color string "#RRGGBB"
+---@param dim number lightness taken away
+---@param page string "#RRGGBB"
+---@return string
+function M.accent(color, dim, page)
+  local lightness, chroma, hue = oklch.to_lch(color)
+  return M.readable(
+    clamp(lightness, M.ACCENT_LIGHTNESS) - dim,
+    clamp(chroma, M.ACCENT_CHROMA),
+    hue,
+    page
+  )
+end
+
+--- A region's palette in a phase, every color built in OKLCH from one main color: the page and
+--- every neutral climb the LADDER from the phase's page lightness in the main color's hue, and
+--- the accents keep their own hues.
+---@param p table the region's palette as the lore writes it
+---@param phase table from M.DAYLIGHT
+---@param main string "#RRGGBB" the color the page is tinted with
+---@return table palette
+function M.lit_palette(p, phase, main)
+  local _, main_chroma, main_hue = oklch.to_lch(main)
+  local tint = clamp(main_chroma * M.PAGE_TINT.share, M.PAGE_TINT)
+  local dim = phase.dim or 0
+  local lit = {}
+  for slot, step in pairs(M.LADDER) do
+    lit[slot] = oklch.from_lch(phase.page + step.lift, tint * step.color, main_hue)
+  end
+  for _, slot in ipairs(M.ACCENTS) do
+    lit[slot] = p[slot] and M.accent(p[slot], dim, lit.base)
+  end
+  local main_lightness, accent_chroma, accent_hue = oklch.to_lch(p.yellow)
+  lit.yellow = M.readable(
+    clamp(main_lightness, M.ACCENT_LIGHTNESS) - dim,
+    clamp(accent_chroma * M.MAIN_CHROMA.boost, M.MAIN_CHROMA),
+    accent_hue,
+    lit.base
+  )
+  return lit
+end
+
+--- A region as it looks in a phase of the day, a copy named after the phase so its compiled colors
+--- never mix with another phase's. Its main color is its accent (yellow). A region may carry a
+--- table named after the phase (`night = { color, palette }`): its color names the slot the page
+--- is tinted with instead, and its palette slots are worn as they are, over everything built.
 ---@param region table with name and palette
 ---@param phase table from M.phase
 ---@return table region
 function M.daylight(region, phase)
-  if not phase.color then
-    return region
-  end
   local own = region[phase.phase] or {}
   local lit = vim.deepcopy(region)
   lit.phase = phase.phase
-  local lean = region.palette[own.color or phase.color]
-  for _, slot in ipairs(M.DAYLIGHT_SLOTS) do
-    lit.palette[slot] = M.blend(lean, region.palette[slot], phase.amount)
-  end
-  if phase.dim then
-    for _, slot in ipairs(M.FOREGROUND_SLOTS) do
-      local color = lit.palette[slot]
-      lit.palette[slot] = color and M.quiet(color, lit.palette.base, phase)
-    end
-  end
+  local main = region.palette[own.color or "yellow"]
+  lit.palette = vim.tbl_extend("force", lit.palette, M.lit_palette(region.palette, phase, main))
   for slot, color in pairs(own.palette or {}) do
     lit.palette[slot] = color
   end
@@ -245,31 +366,15 @@ function M.hue_distance(a, b)
   return math.min(distance, 360 - distance)
 end
 
---- Takes away part of a color's saturation, keeping its hue and its HSL lightness.
----@param hex string "#RRGGBB"
----@param amount number 0 keeps it, 1 turns it gray
----@return string
-function M.desaturate(hex, amount)
-  local r, g, b = to_rgb(hex)
-  -- in HSL every channel moves linearly with the saturation, so mixing toward the gray of the same
-  -- lightness scales the saturation and nothing else
-  local gray = math.floor((math.max(r, g, b) + math.min(r, g, b)) / 2 + 0.5)
-  return M.blend(hex, ("#%02X%02X%02X"):format(gray, gray, gray), 1 - amount)
-end
-
---- A color as a phase quiets it: faded by the phase's fade, then dimmed to the phase's share of
---- its contrast on the base, never under NIGHT_FLOOR. A color already under the floor stays as it is.
+--- A color in the tone of a page: its own lightness, the page's hue and chroma, so a fill mixed
+--- from a gray reads as a lighter patch of the same background instead of a gray one.
 ---@param color string "#RRGGBB"
----@param base string "#RRGGBB" the background it is read on
----@param phase table from M.DAYLIGHT, with dim and fade
+---@param page string "#RRGGBB"
 ---@return string
-function M.quiet(color, base, phase)
-  if M.contrast(color, base) <= M.NIGHT_FLOOR then
-    return color
-  end
-  local faded = M.desaturate(color, phase.fade or 0)
-  local ratio = M.contrast(faded, base)
-  return M.cap_contrast(faded, base, math.max(ratio * phase.dim, math.min(ratio, M.NIGHT_FLOOR)))
+function M.in_tone_of(color, page)
+  local lightness = oklch.to_lch(color)
+  local _, chroma, hue = oklch.to_lch(page)
+  return oklch.from_lch(lightness, chroma, hue)
 end
 
 -- a token and an error underline must never be mistaken for each other

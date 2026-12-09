@@ -1,8 +1,6 @@
 local actions = require("yggdrasil.franchise.actions")
 local themes = require("yggdrasil.themes.actions")
 
--- an hour inside each phase of the day's light (DAYLIGHT in yggdrasil.themes.actions)
-local PHASES = { 7, 12, 18, 22 }
 -- the roles that carry the code, and the tints it sits on while you read or write it
 local CODE_ROLES = { "keyword", "function", "type", "string", "constant", "property" }
 local CODE_BACKGROUNDS = {
@@ -237,8 +235,8 @@ for _, name in ipairs(actions.all_names()) do
         assert.is_true(comment < themes.contrast(p.subtext0, p.base))
       end)
 
-      for _, phase in ipairs(PHASES) do
-        local lit = themes.daylight(region, themes.phase(phase)).palette
+      for _, phase in ipairs(themes.phase_names()) do
+        local lit = themes.daylight(region, themes.phase_named(phase) --[[@as table]]).palette
         local painted = themes.syntax(lit, (lore.skin or {}).syntax)
         local tints = themes.derive(lit)
 

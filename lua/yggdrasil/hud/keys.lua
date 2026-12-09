@@ -5,10 +5,11 @@ local function words()
   return require("yggdrasil.franchise").current().words
 end
 
---- Returns the HUD keys: icon, key, what it does, the short name its slot prints and, when it is
---- not the HUD's use sound, the sound it plays.
+--- Returns every HUD key, offered or not: icon, key, what it does, the short name its slot
+--- prints, when it is not the HUD's use sound the sound it plays, and when it is not always offered
+--- whether it is now.
 ---@return table[]
-function M.keys()
+function M.every()
   return {
     {
       icon = "󰍉 ",
@@ -89,6 +90,32 @@ function M.keys()
       slot = "Region",
     },
     {
+      icon = "󰹉 ",
+      key = "i",
+      desc = "Choose Photo",
+      action = function()
+        require("yggdrasil.hud.photos").pick()
+      end,
+      slot = "Photo",
+      available = function()
+        return require("yggdrasil.hud.actions").has_other_looks(
+          require("yggdrasil.themes").current()
+        )
+      end,
+    },
+    {
+      icon = "󰖔 ",
+      key = "D",
+      desc = "Daylight",
+      action = function()
+        require("yggdrasil.themes").pick_daylight()
+      end,
+      slot = "Daylight",
+      available = function()
+        return require("yggdrasil.themes").daylight_on()
+      end,
+    },
+    {
       icon = "󰒓 ",
       key = "c",
       desc = "Config",
@@ -132,6 +159,12 @@ function M.keys()
       slot = "Map",
     },
   }
+end
+
+--- Returns the HUD keys offered right now, the ones with nothing to do left out.
+---@return table[]
+function M.keys()
+  return require("yggdrasil.hud.actions").offered(M.every())
 end
 
 return M

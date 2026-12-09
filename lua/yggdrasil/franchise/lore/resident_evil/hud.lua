@@ -59,6 +59,18 @@ return {
       desc = "Change the location, its colors and its survivor.",
       flavor = "Raccoon City isn't the only nightmare.",
     },
+    i = {
+      name = "Check Photo",
+      slot = "Photo",
+      desc = "Choose which photo of the survivor the HUD shows.",
+      flavor = "A snapshot from before the outbreak.",
+    },
+    D = {
+      name = "Check the Hour",
+      slot = "Hour",
+      desc = "Hold dawn, day, dusk or night, or let the clock decide.",
+      flavor = "The night is longer in Raccoon City.",
+    },
     c = {
       name = "Field Manual",
       slot = "Manual",

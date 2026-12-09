@@ -178,6 +178,13 @@ M.ENTRIES = {
     cmd = "Portrait",
   },
   {
+    icon = "󰖔 ",
+    name = "Daylight",
+    desc = "Hold a phase of the day or follow the hour",
+    key = "<leader>jl",
+    cmd = "Daylight",
+  },
+  {
     icon = "󰯉 ",
     name = "Franchise",
     desc = "Choose today's world",

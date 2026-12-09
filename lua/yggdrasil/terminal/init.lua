@@ -134,9 +134,6 @@ local OPACITY_FILE = vim.fn.stdpath("state") .. "/yggdrasil_opacity"
 
 local chosen_opacity
 
--- the backdrop Ghostty wears right now, the body has to clear its background for it to show
-local wearing_backdrop = false
-
 local function load_opacity()
   local ok, lines = pcall(vim.fn.readfile, OPACITY_FILE, "", 1)
   if ok and lines[1] then
@@ -268,21 +265,6 @@ function M.draws_cursor_trail()
   return wants_ghostty() == true and wants_shaders() and #(skin().shaders or {}) > 0
 end
 
-local clear_body_backgrounds
-
--- the body clears its background while a backdrop shows, and takes it back when the backdrop goes
-local function follow_backdrop(wearing)
-  if wearing == wearing_backdrop then
-    return
-  end
-  wearing_backdrop = wearing
-  if wearing then
-    clear_body_backgrounds()
-  elseif vim.g.colors_name and not (chosen_opacity ~= nil and chosen_opacity < 1) then
-    vim.cmd.colorscheme(vim.g.colors_name)
-  end
-end
-
 local apply_ghostty
 
 -- the backdrop renders in the background the first time, and dresses Ghostty once it is on disk
@@ -325,6 +307,7 @@ end
 
 local function ghostty_settings()
   local settings = actions.with_opacity(skin().ghostty, chosen_opacity)
+  settings = actions.with_cell_opacity(settings)
   settings = actions.with_fonts(settings, skin().fonts, font_installed)
   settings = actions.with_codepoint_map(settings, sigils_map())
   settings = actions.with_backdrop(settings, backdrop_path())
@@ -349,7 +332,6 @@ function apply_ghostty()
     return
   end
   worn.ghostty = written
-  follow_backdrop(settings["background-image"] ~= nil)
   register_instance()
   watch_settled()
   write_ghostty(settings)
@@ -372,13 +354,16 @@ function M.takes_opacity()
   return wants_ghostty() == true
 end
 
+-- only Kitty needs a clear body to show its opacity: Ghostty applies it to every cell
+-- (with_cell_opacity), so its body stays opaque and every blended float, banner and fog mixes
+-- with the page instead of with black. The backdrop then shows through that opacity alone
 local function see_through()
-  return wearing_backdrop or (chosen_opacity ~= nil and chosen_opacity < 1)
+  return chosen_opacity ~= nil and chosen_opacity < 1 and not wants_ghostty()
 end
 
 -- the terminal's own background already wears the region base, so the body looks the same,
 -- only now the terminal's opacity reaches it
-function clear_body_backgrounds()
+local function clear_body_backgrounds()
   if not see_through() then
     return
   end

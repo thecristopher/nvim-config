@@ -127,7 +127,7 @@ end
 function M.groups(p, blend)
   local groups = M.bulb_looks(p, blend, 0)
   groups.YggHudScan = { bg = blend(p.crust, p.base, 0.55) }
-  groups.YggHudRoll = { bg = blend(p.overlay0, p.base, 0.12) }
+  groups.YggHudRoll = { bg = surface.tones(p, blend).ghost }
   groups.YggHudLamp = { fg = p.yellow, bold = true }
   return groups
 end

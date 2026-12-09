@@ -596,7 +596,6 @@ return {
     figure = "elizabeth_triss_figure.jpg",
     -- her other photos in this role, the HUD wears one a day in turn
     looks = {
-      { portrait = "elizabeth_triss_2.jpg", figure = "elizabeth_triss_2_figure.jpg" },
       { portrait = "elizabeth_triss_3.jpg", figure = "elizabeth_triss_3_figure.jpg" },
     },
     title = "Limgrave",
