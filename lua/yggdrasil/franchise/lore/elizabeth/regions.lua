@@ -251,6 +251,11 @@ return {
     character = "Shadowheart",
     portrait = "elizabeth_shadowheart.jpg",
     figure = "elizabeth_shadowheart_figure.jpg",
+    -- her other photos in this role, the HUD wears one a day in turn
+    looks = {
+      { portrait = "elizabeth_shadowheart_2.jpg", figure = "elizabeth_shadowheart_2_figure.jpg" },
+      { portrait = "elizabeth_shadowheart_3.jpg", figure = "elizabeth_shadowheart_3_figure.jpg" },
+    },
     title = "Moonrise Towers",
     -- the region's own skin over the franchise's (yggdrasil/skin follow_region): Shadowheart: Shar's
     -- dark disc on every title, the moon turning through its phases while servers load, her shield
