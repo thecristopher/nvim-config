@@ -29,6 +29,8 @@ function M.prompt(opts)
     ("TITLE: [%s] <short description of the work, no trailing period, under 72 chars>"):format(
       opts.branch
     ),
+    "KIND: <fix, feature, release or polish: what this work mostly is, polish for refactors, tests, docs and chores>",
+    "DEED: <what this work solves or delivers, as a short lowercase noun phrase a friend would say out loud, under 8 words, no branch, no ticket, no trailing period, like the race in the login form>",
     "===",
     "<1 to 2 casual sentences about what this PR does and why>",
     "",
@@ -39,15 +41,31 @@ function M.prompt(opts)
   return table.concat(lines, "\n")
 end
 
+-- the KIND and DEED lines of the head, nil when the draft left them out
+local function deed_of(head)
+  local kind = head:match("\nKIND:%s*([^\n]*)")
+  local deed = head:match("\nDEED:%s*([^\n]*)")
+  deed = deed and vim.trim(deed):gsub("%.$", "")
+  return {
+    kind = kind and vim.trim(kind) ~= "" and vim.trim(kind) or nil,
+    deed = deed ~= "" and deed or nil,
+  }
+end
+
 --- Splits Claude's answer into title and body: the TITLE: and === format, or the first line.
+--- The KIND and DEED lines between them tell what the work solved, for its celebration.
 ---@param text string
----@return string title, string body
+---@return string title
+---@return string body
+---@return Deed deed what the work solved, its stat filled in later by the caller
 function M.parse_draft(text)
-  local title, body = text:match("TITLE:%s*(.-)\n===\n?(.*)")
-  if not title then
-    title, body = text:match("^(.-)\n(.*)")
+  local head, body = text:match("(TITLE:.-)\n===\n?(.*)")
+  if not head then
+    local title, rest = text:match("^(.-)\n(.*)")
+    return vim.trim(title or text), vim.trim(rest or ""), {}
   end
-  return vim.trim(title or text), vim.trim(body or "")
+  local title = head:match("^TITLE:%s*([^\n]*)")
+  return vim.trim(title), vim.trim(body or ""), deed_of(head)
 end
 
 --- The title and body in the edited draft: the first line, then everything after the blank one.

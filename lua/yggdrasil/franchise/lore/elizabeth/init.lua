@@ -13,6 +13,8 @@ return {
   voices = require("yggdrasil.franchise.lore.elizabeth.voices"),
   -- the takes said out loud through Fish Audio, see lua/yggdrasil/voice/studio
   script = require("yggdrasil.franchise.lore.elizabeth.script"),
+  -- the ladder's bosses who speak in their own voice (yggdrasil/ladder)
+  foes = require("yggdrasil.franchise.lore.elizabeth.foes"),
   -- the 8 bit sprites each role pops on a save or a win, see lua/yggdrasil/pixel
   pixels = require("yggdrasil.franchise.lore.elizabeth.pixels"),
   lines = require("yggdrasil.franchise.lore.elizabeth.lines"),
@@ -93,6 +95,18 @@ return {
     shiranui = "Geese Howard",
     makai = "Jedah Dohma",
     dispatch = "Shroud",
+  },
+
+  -- the week's boss ladder of a stage (yggdrasil/ladder): Monday's boss first and Friday's last,
+  -- the weekend stays on the last. Shadowheart's walks her own story in Baldur's Gate 3
+  ladders = {
+    moonrise_towers = {
+      "Auntie Ethel",
+      "Dror Ragzlin",
+      "Balthazar",
+      "Ketheric Thorm",
+      "Viconia DeVir",
+    },
   },
 
   -- drift says where particles travel, speed is rows per second,

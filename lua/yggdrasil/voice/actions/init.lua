@@ -46,6 +46,36 @@ M.SPOKEN = {
   "claude_wrapped",
 }
 
+-- the scenes of a character's arc (yggdrasil/approval), played once a week by the regions that
+-- have one, so neither :checkhealth nor the script spec asks the others for them
+M.SCENES = require("yggdrasil.approval.actions").SCENES
+
+-- what a new PR is celebrated with, one moment per kind of work (yggdrasil/deed), said by the
+-- characters who have words for them, the rest say pr_opened or boss_felled as always
+M.CELEBRATIONS = require("yggdrasil.deed.actions").moments()
+
+-- the character bringing you back after today's boss on the ladder killed you (yggdrasil/ladder)
+M.REVIVED = "revived"
+
+-- what the week's bosses say in their own voice (yggdrasil/ladder): entering the day, striking
+-- you, killing you and falling
+M.FOE = { "boss_entered", "boss_struck", "boss_won", "boss_fell" }
+
+-- every moment a character may have words for without being asked by :checkhealth or the specs
+M.OPTIONAL = vim.list_extend(
+  vim.list_extend(vim.list_extend(vim.deepcopy(M.SCENES), M.CELEBRATIONS), { M.REVIVED }),
+  M.FOE
+)
+
+---Whether a moment can show written words when no voice says it: the ones in MOMENTS, the
+---optional ones (an arc's scenes, a PR's celebrations, a revival), never the ones only heard out
+---loud.
+---@param moment string
+---@return boolean
+function M.written_moment(moment)
+  return vim.tbl_contains(M.MOMENTS, moment) or vim.tbl_contains(M.OPTIONAL, moment)
+end
+
 -- how loud a moment is: while a voice speaks a louder moment takes the place in line before a
 -- quieter one, and an aside stays quiet. Nobody is ever cut. Moments not listed are NORMAL
 M.URGENT, M.NORMAL, M.ASIDE = 3, 2, 1
@@ -63,6 +93,16 @@ M.PRIORITY = {
   solved_thrice = M.URGENT,
   solve_failed = M.URGENT,
   lesson_done = M.URGENT,
+  turned = M.URGENT,
+  devoted = M.URGENT,
+  sealed = M.URGENT,
+  shipped_fix = M.URGENT,
+  shipped_feature = M.URGENT,
+  shipped_release = M.URGENT,
+  shipped_polish = M.URGENT,
+  revived = M.URGENT,
+  boss_won = M.URGENT,
+  boss_fell = M.URGENT,
   trial_started = M.ASIDE,
   committing = M.ASIDE,
   pr_drafting = M.ASIDE,

@@ -26,7 +26,7 @@ return {
   ["hud.back_desc"] = "Close the case and start an empty file.",
   ["hud.leave"] = "Escape {world}",
   ["hud.leave_desc"] = "Close nvim before it closes on you.",
-  ["hud.switch_desc"] = "Wake up in {target} for the rest of the day.",
+  ["hud.switch_desc"] = "Wake up in {target} for the rest of the week.",
 
   ["commit.title"] = "Typewriter",
   ["commit.drafting"] = {
@@ -106,4 +106,6 @@ return {
   ["summon.no_claude"] = "Nobody on the radio, <leader>ac calls in your partner",
 
   ["pickup.obtained"] = "You picked up {item}",
+
+  ["ladder.died"] = "{boss} got you",
 }

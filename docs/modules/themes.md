@@ -1,10 +1,10 @@
 # Theme
 
 Theme: catppuccin mocha recolored per region of the franchise in use. Color math lives in
-`lua/yggdrasil/themes/actions/`, switch with `<leader>jr` or `:Region`. One region per day, the same in
-every repo and every launch (`of_the_day`, from the date and the franchise). Picking one with
-`<leader>jr`, `:Region` or the HUD holds until midnight (`yggdrasil_region` in state keeps the day
-and the name), and traveling between repos never changes it. `vim.g.yggdrasil_region` pins one
+`lua/yggdrasil/themes/actions/`, switch with `<leader>jr` or `:Region`. One region per week, so its
+character keeps you company from Monday to Sunday, the same in every repo and every launch
+(`of_the_week`, from the week's Monday and the franchise). Picking one with `<leader>jr`, `:Region` or
+the HUD holds until the week ends (`yggdrasil_region` in state keeps the week's Monday and the name), and traveling between repos never changes it. `vim.g.yggdrasil_region` pins one
 everywhere. Each region has a `character` and a `portrait` in `images/portraits/` (pre-cropped to
 828x1008, three times the 276:336 box the layouts use, game art with contrast and color lifted, the
 real photos in `PHOTOS` only lightly sharpened) that the hub shows when the file exists. Every

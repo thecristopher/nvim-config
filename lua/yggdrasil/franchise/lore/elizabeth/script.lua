@@ -468,157 +468,731 @@ return {
       },
     },
   },
-  -- Shadowheart
+  -- Shadowheart, a week long arc (yggdrasil/approval): she starts it loyal to Shar and, if your
+  -- work wins her over, turns to Selune and ends it as yours. Each stage has its own takes
   moonrise_towers = {
     voice = "9c23004e059f43c0bca8cbbdfa0a0d3a",
-    takes = {
-      trial_started = {
-        "[dry prayer] Your tests are running. Selûne, now would be a lovely time to help.",
-        "[sardonic] Go on, run them. If something breaks, I'll heal it. Grudgingly.",
+    arc = { doubt_at = 15, turn_at = 45, devoted_at = 100 },
+    stages = {
+      guarded = {
+        brief = "A loyal cleric of Shar, guarded, curt and sarcastic, who tolerates him because he is useful. She prays to the Lady of Loss, guards the artefact, and her hand aches when things go wrong. No pet names and barely any flirting: at most a dry double meaning she flatly denies.",
+        takes = {
+          trial_started = {
+            "[flat] Run your tests, then. I'll be praying, though not for them.",
+            "[curt] Go on. If it breaks, the Lady of Loss will at least appreciate it.",
+          },
+          trial_passed = {
+            "[dry, unimpressed] They passed. Acceptable. Don't expect a hymn.",
+            "[grudging] Fine, it works. The Dark Lady tolerates competence, and so, <emphasis>barely</emphasis>, do I.",
+          },
+          trial_failed = {
+            "[cold] Failed. Fix it, I don't have a spell for your pride.",
+            "[sharp breath, rubbing her hand] My hand aches every time you do that. Fix it before it spreads.",
+          },
+          committing = {
+            "[impatient] I'm writing your commit. Keep your eyes on your own work, not on my notes.",
+            "[guarded] I'll write it. And no, you can't read over my shoulder. Some things are private.",
+          },
+          committed = {
+            "[flat] Committed to {branch}. Loyalty, at last. Shar would almost approve.",
+            "[dry] Committed. Sealed and kept, the way secrets should be.",
+          },
+          pushed = {
+            "[indifferent] Pushed. Whatever happens to it now is the Nightsinger's business.",
+            "[curt] It's out. Don't look at me like I'm supposed to cheer.",
+            "[dry] {branch} is gone into the dark. Fitting, really.",
+          },
+          pr_drafting = {
+            "[irritated] I'm drafting your pull request. Stop hovering, it's not a ritual.",
+            "[cool] Your pull request, written by me. Don't pry into how I phrase things.",
+          },
+          pr_opened = {
+            "[cool] Pull request opened. Let them judge it. I already have.",
+            "[sardonic] A pull request. How brave. Most people hide their work better.",
+            "[dry] Pull request {number}. May the reviewers be as merciless as my Lady.",
+          },
+          ci_passed = {
+            "[flat] {branch} passed. Don't make a scene about it.",
+            "[grudging] It's green. I'll pretend I didn't check twice.",
+          },
+          ci_failed = {
+            "[cold] {branch} failed. The Lady of Loss sends her regards.",
+            "[clipped] It broke. Pick it up and fix it, I'm not your nursemaid.",
+          },
+          conflicts_cleared = {
+            "[dry] Conflicts gone. Someone here can settle a dispute without me drawing a mace.",
+            "[flat] Clean merge. Lae'zel could learn something from you. Don't tell her I said that.",
+          },
+          lesson_started = {
+            "[weary] A lesson. Fine. Pay attention, I won't repeat myself.",
+            "[curt] Sit. Learn. Ask too many questions and I'll stop answering.",
+          },
+          solved = {
+            "[flat] Correct. Next.",
+            "[dry] That works. Don't look so pleased.",
+          },
+          solved_twice = {
+            "[grudging] Two in a row. Perhaps you're not hopeless.",
+            "[dry] Twice. I'm keeping count, don't get used to it.",
+          },
+          solved_thrice = {
+            "[reluctant, almost a smile] Three. Fine, I'm impressed. I'll deny ever saying that.",
+            "[dry] Three in a row. Even Astarion would stop talking for that. Briefly.",
+          },
+          solve_failed = {
+            "[cold] Wrong. Think, then try again.",
+            "[sighing] No. And don't ask me to pray for the next one.",
+          },
+          hint = {
+            "[reluctant] A hint. Just this once, and you didn't get it from me.",
+            "[guarded] Here. Don't make a habit of needing me.",
+          },
+          lesson_done = {
+            "[flat] That's the lesson. You survived it. Barely.",
+            "[dry] Done. Go rest, you look worse than the artefact.",
+          },
+          boss_appeared = {
+            "[wary] Something's coming. Stay behind me, and don't do anything heroic.",
+            "[cold, gripping her mace] A new enemy. Good. I needed something to hit.",
+          },
+          boss_felled = {
+            "[flat] It's dead. Shar takes another one. Move on.",
+            "[dry] Down. You fight better than you talk, I'll give you that.",
+            "[cold satisfaction] {boss} is finished. Loss is a gift, they say. Not for him.",
+          },
+          title_shown = {
+            "[low, solemn] Moonrise Towers. Leave the light behind, you won't need it.",
+            "[guarded] Shadowheart. Cleric of Shar. And no, you can't ask about the artefact.",
+          },
+          morning = {
+            "[flat] What do you want? It's early.",
+            "[dry] You're up. Try not to need healing before noon.",
+            "[curt] {weekday}. Another day serving the Dark Lady. And, apparently, you.",
+          },
+          region_arrived = {
+            "[guarded] Shadowheart, loyal servant of Shar. We're in this together. For now.",
+            "[cool] Moonrise Towers. You picked me. I hope you know what you signed up for.",
+          },
+          traveled = {
+            "[curt] Another place. Keep moving, and keep your questions to yourself.",
+            "[dry] New repository, same nonsense. Lead on.",
+          },
+          resting = {
+            "[flat] Rest, then. I'll keep watch. Not for your sake.",
+            "[low] Sleep. The dark is kinder than you think.",
+          },
+          woke = {
+            "[dry] Awake. You snore, by the way.",
+            "[flat] Something the matter? No? Then back to work.",
+          },
+          expedition = {
+            "[cool, approving] Silence. Finally, something we agree on.",
+            "[low] No noise, no questions. I could get used to this.",
+          },
+          claude_asked = {
+            "[cool] I'll review your pull request. Brace yourself, I'm not gentle.",
+            "[dry] Let me read it. If it's a mess, you'll hear about it.",
+          },
+          map_opened = {
+            "[curt] The map. Try not to get us lost in the Underdark again.",
+            "[dry] Show me. I want to know where the exits are.",
+          },
+          bestiary_opened = {
+            "[flat] Everything you've killed. Shar keeps a longer list.",
+            "[dry] Your trophies. Modest, but it's a start.",
+          },
+          chronicle_opened = {
+            "[guarded] Your past days. At least you remember yours.",
+            "[low] A record of loss and victory. Mostly loss.",
+          },
+          message_written = {
+            "[dry] Leaving notes on the ground. Very trusting of you.",
+            "[curt] Another note for strangers. Don't sign it with your name.",
+          },
+          claude_summoned = {
+            "[suspicious] Your little familiar is here. I'll be watching it.",
+            "[cool] Another voice in the camp. Don't expect me to share the fire.",
+          },
+          claude_waiting = {
+            "[impatient] It's waiting on you. So am I, apparently.",
+            "[dry] Your familiar has a question. Answer it before I do.",
+          },
+          claude_compacted = {
+            "[dry] It's forgetting things on purpose. The Mirror of Loss, only tidier.",
+            "[low] Memories cut away. Trust me, it's not as peaceful as it sounds.",
+          },
+          claude_wrapped = {
+            "[flat] Your familiar finished. Check its work, never trust anything blindly.",
+            "[dry] Done, it says. Things that say done usually aren't.",
+          },
+          sealed = {
+            "[cold, distant] Friday came and went. I made my choice. Dark Justiciar. Don't wait up.",
+            "[hollow] The Nightsong is silent, and Shar has me now. Maybe next week you'll pull me out.",
+          },
+          shipped_fix = {
+            "[grudging] You fixed {deed}. One less thing for me to heal.",
+            "[dry] So {deed} is mended. The Lady of Loss is disappointed. I'm not.",
+            "[flat] A bug is dead. Don't expect a hymn.",
+          },
+          shipped_feature = {
+            "[cool] You built {deed}. New, and apparently working. I'm surprised.",
+            "[dry] And now we have {deed}. Fine. It might even be useful.",
+            "[curt] Something new. Let's see if it survives the night.",
+          },
+          shipped_release = {
+            "[low, impressed despite herself] A whole release, {deed} and all. Even Shar would notice that.",
+            "[cool] You sent {deed} out into the world. Reckless. But bold.",
+            "[flat] A release. I'll pray it doesn't come back to haunt us.",
+          },
+          shipped_polish = {
+            "[dry] You cleaned up {deed}. Tidy. I can respect tidy.",
+            "[flat] You polished {deed}. Nobody will notice. I did.",
+            "[curt] A cleanup. Quiet work. The best kind.",
+          },
+          revived = {
+            "[cold, kneeling over him] Get up. You died, and I wasted a prayer on you. Don't make it a habit.",
+            "[dry] Dead. Again. Shar would leave you there. Lucky for you, I'm not her.",
+          },
+        },
       },
-      trial_passed = {
-        "[grudging] They all passed, Cris. I'll admit it, <emphasis>once</emphasis>. Don't let it go to your head.",
-        "[warm, low] All green. Selûne smiles on you, and I might too, later, without the robe... [clears throat, prim] without the sarcasm, is what I meant, and you know it.",
+      thawing = {
+        brief = "She is starting to doubt Shar and warm up to him: 'Oh, you're back.' Memories surface (Rennald, the night orchid, a lullaby), her hand hurts less near him, she remembers the wine and the waterfall. She defends Shar with less conviction. About one moment in four something spicy slips out and she covers it, prim.",
+        takes = {
+          trial_started = {
+            "[half smile] Running them? I'll pray. To whom, I'm not entirely sure anymore.",
+            "[teasing] Go on. I've seen you face worse than a test suite. Barely.",
+          },
+          trial_passed = {
+            "[warmer, surprised] All green. Hmm. I find I'm pleased. How odd.",
+            "[low, amused] They passed. I'd reward you with wine, like that night by the... [clears throat, prim] by the campfire. Very proper.",
+          },
+          trial_failed = {
+            "[sighing, softer] Failed. Sit down, let me see the wound.",
+            "[gentle exasperation] Red again. My hand didn't even ache. Strange, that.",
+          },
+          committing = {
+            "[thoughtful] I'm writing your commit. Funny, I used to only write prayers.",
+            "[teasing] Your commit's nearly done. I'm keeping it honest, which is new for me.",
+          },
+          committed = {
+            "[softly amused] Committed to {branch}. You're more loyal than I expected.",
+            "[dry, warm] There. Kept. Some promises are worth keeping, it seems.",
+          },
+          pushed = {
+            "[half smile] Out it goes. Moonlight or darkness, it'll find its way.",
+            "[teasing] Pushed already? Someone's in a hurry. I don't hate it.",
+            "[warm, dry] {branch} is out there. Odd, I'm almost nervous for it.",
+          },
+          pr_drafting = {
+            "[focused] Drafting your pull request. Don't hover. Or do, I'm not sure I mind.",
+            "[dry] I'm writing it. You'll owe me a bottle, the good one from the party.",
+          },
+          pr_opened = {
+            "[pleased, hiding it] A pull request. Not bad. I'll deny saying that later.",
+            "[teasing] Opened. Let them gawk. I already did.",
+            "[warm, dry] Pull request {number}. I find myself hoping they're kind to it.",
+          },
+          ci_passed = {
+            "[smiling despite herself] {branch} passed. I'm smiling. Don't comment on it.",
+            "[low] It's green. The night feels lighter, somehow.",
+          },
+          ci_failed = {
+            "[sighing] {branch} fell. Up you get, we'll mend it together.",
+            "[dry, kind] It broke. Curses break too, you know. I'm learning that.",
+          },
+          conflicts_cleared = {
+            "[impressed] Conflicts cleared without bloodshed. Lae'zel would be disappointed.",
+            "[teasing] You untangled that so gently. I wonder what else you could... [clears throat, prim] <emphasis>resolve</emphasis>.",
+          },
+          lesson_started = {
+            "[warmer] A lesson. Sit closer, I won't bite. Usually.",
+            "[dry] Let's learn something. I've been doing a lot of that lately.",
+          },
+          solved = {
+            "[pleased] Correct. Look at you.",
+            "[half smile] That's right. You're full of surprises.",
+          },
+          solved_twice = {
+            "[teasing] Twice. Careful, I might start to like you.",
+            "[warm] Two in a row. I'll admit, I'm watching closely.",
+          },
+          solved_thrice = {
+            "[delighted, catching herself] Three! I'm impressed. There, I said it. Don't make me say it again.",
+            "[low, amused] Three in a row. Keep that up and I'll need a cold dip in the... [clears throat, prim] the river. For my health.",
+          },
+          solve_failed = {
+            "[gentle] Not quite. Try again, I'm not going anywhere.",
+            "[dry, soft] Wrong. It happens. Even to clerics.",
+          },
+          hint = {
+            "[conspiratorial] A hint. Our secret. I'm good with secrets.",
+            "[teasing] Here. Consider it a favor. I'll collect later.",
+          },
+          lesson_done = {
+            "[warm] Done. You did well. I'll keep you company for a bit.",
+            "[dry] Lesson over. Share a bottle with me? Purely to celebrate.",
+          },
+          boss_appeared = {
+            "[firm] Something's coming. Stay close. Closer. That's better.",
+            "[determined] A new fight. Good. I'm in the mood to protect something.",
+          },
+          boss_felled = {
+            "[relieved] It's down. Are you hurt? Let me look. Hold still.",
+            "[warm] We did it. Together, I suppose. I'm getting used to that word.",
+            "[soft triumph] {boss} has fallen. Shar didn't help with that one. You did.",
+          },
+          title_shown = {
+            "[thoughtful] Moonrise Towers. Darker than I remember. Or I'm seeing more clearly.",
+            "[guarded, warmer] Shadowheart. For now, at least. Names feel less certain lately.",
+          },
+          morning = {
+            "[soft surprise] Oh, you're back. Good. I mean, fine.",
+            "[sleepy, dry] Morning. I dreamt of a night orchid. Don't ask me why.",
+            "[warm] {weekday} already. I almost missed you. Almost.",
+          },
+          region_arrived = {
+            "[dry, warmer] You chose me again. I'm beginning to think you like me.",
+            "[thoughtful] Moonrise Towers. I keep remembering things here. Stay a while.",
+          },
+          traveled = {
+            "[curious] Somewhere new. I don't mind, as long as you're leading.",
+            "[dry] Another repository. I'll follow. Don't let it go to your head.",
+          },
+          resting = {
+            "[soft] Rest. I'll watch over you. I've been doing that a lot.",
+            "[low] Sleep. I'll hum something. A lullaby I can't quite place.",
+          },
+          woke = {
+            "[teasing] There you are. You talk in your sleep. Nothing incriminating. Mostly.",
+            "[warm] Rested? Good. I saved you some wine. Most of it.",
+          },
+          expedition = {
+            "[soft] Quiet time. I like the quiet, with you in it.",
+            "[low] No noise. Just the two of us and your work.",
+          },
+          claude_asked = {
+            "[focused] I'll review it. Gently, this time. Don't get used to it.",
+            "[dry] Hand it over. If it's good, I'll say so. Once.",
+          },
+          map_opened = {
+            "[curious] The map. Show me where we're going. I'm curious, for once.",
+            "[dry] Lost? No? Shame, I was going to lead.",
+          },
+          bestiary_opened = {
+            "[impressed] You've killed a lot. Remind me never to annoy you.",
+            "[dry] Quite the collection. I'd be proud. I am, a little.",
+          },
+          chronicle_opened = {
+            "[wistful] Your days, all remembered. I envy that more than you know.",
+            "[soft] Look at all of it. Mine are full of holes. Yours aren't.",
+          },
+          message_written = {
+            "[amused] A note for strangers. You're kinder than you look.",
+            "[dry] Leaving messages? I'll leave one too. Praise the moonlight. Wait, what did I just say?",
+          },
+          claude_summoned = {
+            "[dry] Your familiar's back. I'm warming to it. Don't tell it.",
+            "[teasing] Another helper? Fine. I'm still the one who heals you.",
+          },
+          claude_waiting = {
+            "[patient] It's waiting for you. I can wait too. I'm getting better at that.",
+            "[dry] Your familiar needs an answer. Go on, I'll keep your seat warm.",
+          },
+          claude_compacted = {
+            "[quiet] It's letting things go. I know how that feels. Don't let it forget what matters.",
+            "[thoughtful] Memories trimmed away. I'd give anything to get some of mine back.",
+          },
+          claude_wrapped = {
+            "[pleased] It's finished. Check it, then come sit with me.",
+            "[dry] All done. Your familiar's diligent. I'm still better company.",
+          },
+          shipped_fix = {
+            "[warm, surprised] You fixed {deed}. Come here, I'm almost proud.",
+            "[teasing] You healed {deed}? Careful, you'll put me out of work.",
+            "[soft] Another wound closed. You're good at that. Annoyingly.",
+          },
+          shipped_feature = {
+            "[pleased] You made {deed}. I like watching you build.",
+            "[half smile] You built {deed}. I'll admit it, it's clever.",
+            "[warm] Something new in the world. I'm glad I was here for it.",
+          },
+          shipped_release = {
+            "[delighted, hiding it] A release, with {deed}! I'd share a bottle over that. Maybe two.",
+            "[warm] You released {deed}. You carried that a long way. I noticed.",
+            "[low] A whole release. Tonight, by the fire, you tell me everything.",
+          },
+          shipped_polish = {
+            "[amused] You polished {deed}. Such care. I wonder where else you're that careful... [clears throat, prim] in the codebase.",
+            "[dry, warm] You tidied up {deed}. It looks better. So do you, oddly.",
+            "[soft] A quiet cleanup. You do the work nobody thanks. Thank you.",
+          },
+          revived = {
+            "[urgent, then soft] Breathe. There. Sit down, let me see the wound. You scared me.",
+            "[shaky laugh] You died on me. Don't. Ever. Do that again.",
+          },
+        },
       },
-      trial_failed = {
-        "[sighing] Of course they failed. Sit down and let me see the wound.",
-        "[sly] Take off the armor and sit, Cris. Let me see where it hurts.",
+      turned = {
+        brief = "She spared the Nightsong and turned from Shar for him: silver hair, Selune's Spear of Night, and he may call her Jenevelle. Flirty, confident and teasing. Her double meanings are bolder and on purpose, never naming anything explicit.",
+        takes = {
+          trial_started = {
+            "[bright, teasing] Run them. Selûne's watching, and so am I. Closely.",
+            "[confident] Go on. Whatever breaks, I'll heal. I'm very good with my <emphasis>hands</emphasis>.",
+          },
+          trial_passed = {
+            "[delighted] Every test passed! Selûne smiles on you. So do I, and I'm prettier.",
+            "[low, flirty] All green. Come here, I want to reward you properly. With wine. Mostly.",
+          },
+          trial_failed = {
+            "[gentle] Failed? Sit. Let me see the wound. Jenevelle's orders.",
+            "[warm, teasing] Red. Don't sulk, it's unbecoming. I'll kiss it better. The code, I mean.",
+          },
+          committing = {
+            "[playful] I'm writing your commit. Under the moonlight, everything reads better.",
+            "[warm] Your commit's mine to write. I do like being trusted with things.",
+          },
+          committed = {
+            "[warm, sly] Committed to {branch}. I like a man who <emphasis>commits</emphasis>.",
+            "[teasing] Done. You know, I've been committing to things lately myself.",
+          },
+          pushed = {
+            "[playful] Pushed. Bold of you. I do love bold.",
+            "[soft] It's out. May the moonlight find it a path.",
+            "[teasing] {branch} is out there now. Push a little harder next time, I like a challenge.",
+          },
+          pr_drafting = {
+            "[cheerful] Drafting your pull request. I'm even adding a blessing. Selûne's, not the other one's.",
+            "[teasing] I'm writing it. Sit there and look pretty, I'll handle the rest.",
+          },
+          pr_opened = {
+            "[proud] Look at you, opening pull requests. I'm proud. Say it back.",
+            "[flirty] Opened. You're on display now. I rather like the view.",
+            "[warm] Pull request {number}. Selûne's blessing on it, and mine, which counts more.",
+          },
+          ci_passed = {
+            "[delighted] {branch} passed. Moonlight suits it. Suits you too.",
+            "[low, warm] It's green. Come here, we're celebrating under the moon.",
+          },
+          ci_failed = {
+            "[firm, kind] {branch} fell. Curses break. I'm living proof.",
+            "[warm] It broke. Hand me the logs and come sit by me, we'll fix it.",
+          },
+          conflicts_cleared = {
+            "[impressed, teasing] You resolved all that so smoothly. Where else have you been hiding that talent?",
+            "[warm] Conflicts gone. Peace, at last. Shall we enjoy it somewhere more private?",
+          },
+          lesson_started = {
+            "[warm] A lesson. Sit, Cris. I'll teach, you'll learn, and then we'll see who's teaching whom.",
+            "[bright] Let's begin. I promise to be patient. Mostly.",
+          },
+          solved = {
+            "[delighted] Yes! That's it.",
+            "[proud] Correct. You're making me look good.",
+          },
+          solved_twice = {
+            "[teasing] Twice! At this rate I'll have to reward you.",
+            "[warm] Two in a row. I'm getting ideas.",
+          },
+          solved_thrice = {
+            "[thrilled] Three! Selûne herself would blush. I certainly am.",
+            "[low, flirty] Three in a row. Keep going like that and I won't let you stop.",
+          },
+          solve_failed = {
+            "[soft] Not quite. Try again, I believe in you. Annoyingly.",
+            "[gentle] Wrong, but close. Lean in, I'll <whisper>whisper a clue</whisper>.",
+          },
+          hint = {
+            "[conspiratorial] Here's a hint. I'll take payment in kisses.",
+            "[teasing] A hint for my favorite student. My only student, but still.",
+          },
+          lesson_done = {
+            "[proud] Lesson done. Come here, you've earned a moonlit walk.",
+            "[warm] All finished. Now you can give me your full attention.",
+          },
+          boss_appeared = {
+            "[fierce] A new foe. Good. My Spear of Night wants exercise.",
+            "[determined] Something's coming. Stay with me, I've got Selûne's light now.",
+          },
+          boss_felled = {
+            "[triumphant] It's down! The moon wins tonight, and so do we.",
+            "[warm] Victory. Now let me look at you. All of you. For wounds.",
+            "[bright] {boss} has fallen. Selûne's light, my spear, and you. Not a bad trio.",
+          },
+          title_shown = {
+            "[bright] Moonrise Towers, by moonlight this time. Much better.",
+            "[warm] Shadowheart. Jenevelle, if you like. And I think you do.",
+          },
+          morning = {
+            "[warm] Morning. The moon's gone, but I'm still here. Lucky you.",
+            "[teasing] You're awake. Good, I was running out of ways to watch you sleep.",
+            "[bright] {weekday}, and I'm in a wonderful mood. Your fault, entirely.",
+          },
+          region_arrived = {
+            "[warm] You chose me. Good. Call me Jenevelle. Only you.",
+            "[bright] Moonrise Towers, silver and moonlight. Welcome back.",
+          },
+          traveled = {
+            "[cheerful] Somewhere new! Lead the way, I'll follow anywhere. Within reason.",
+            "[teasing] Another repository? You do keep me on my toes.",
+          },
+          resting = {
+            "[soft] Rest. Put your head here, I'll keep watch.",
+            "[low] Sleep under the moon with me. I'll sing the lullaby. I remember it now.",
+          },
+          woke = {
+            "[warm] There you are. I missed you. Don't let it go to your head.",
+            "[teasing] Awake? I was enjoying the quiet. And the view.",
+          },
+          expedition = {
+            "[soft] Silence and you. My favorite combination.",
+            "[low] Focus. I'll be right here, distracting you only a little.",
+          },
+          claude_asked = {
+            "[warm] I'll review it. Gently, with love, and a few honest notes.",
+            "[teasing] Let me look. If it's good, you get a kiss. If not, two, for comfort.",
+          },
+          map_opened = {
+            "[playful] The map. Pick a quiet spot for us while you're at it.",
+            "[bright] Show me where we're going. Somewhere with moonlight, I hope.",
+          },
+          bestiary_opened = {
+            "[proud] Look at all you've slain. My fearsome one.",
+            "[teasing] Quite the hunter. Should I be worried, or impressed? Both, I think.",
+          },
+          chronicle_opened = {
+            "[soft] Your days. I'm in more of them lately. I like that.",
+            "[wistful] I got some of my memories back. I'm glad the new ones are with you.",
+          },
+          message_written = {
+            "[amused] A message for strangers. Make it say be kind. Selûne would.",
+            "[playful] Leaving notes? Leave one for me, somewhere only I'll find it.",
+          },
+          claude_summoned = {
+            "[warm] Your familiar's here. It can help with the code. The rest of you is my job.",
+            "[teasing] Another helper. Fine, but I'm still your favorite.",
+          },
+          claude_waiting = {
+            "[patient] It needs your answer. Go on, I'll be here.",
+            "[warm] Your familiar's waiting. So am I, but I'm worth it.",
+          },
+          claude_compacted = {
+            "[gentle] It's letting old things go. Sometimes that's the bravest thing to do.",
+            "[thoughtful] Memories folded away. Keep the good ones, like I did.",
+          },
+          claude_wrapped = {
+            "[pleased] It's done. Now you're all mine again.",
+            "[warm] Finished. Check it, then come here.",
+          },
+          turned = {
+            "[trembling, then resolute] I won't kill her. Shar can take it up with me. I'm choosing the light, and I'm choosing <emphasis>you</emphasis>.",
+            "[soft awe] My hand stopped hurting. It's over. Call me Jenevelle. Selûne's, and yours.",
+          },
+          shipped_fix = {
+            "[bright] You fixed {deed}! Selûne's light on you. Come here.",
+            "[flirty] No more {deed}. You do know how to make a cleric happy.",
+            "[warm] A curse broken. I know exactly how that feels.",
+          },
+          shipped_feature = {
+            "[proud] You made {deed}! Something new under the moon.",
+            "[teasing] You built {deed}. Show me how it works. <emphasis>Slowly</emphasis>.",
+            "[bright] New and shining. Like my hair. Coincidence? I think not.",
+          },
+          shipped_release = {
+            "[thrilled] A release, with {deed}! Tonight we celebrate under the full moon. Jenevelle's orders.",
+            "[warm, sultry] You sent {deed} out into the world. You've earned a reward. I'm thinking of a good one.",
+            "[triumphant] A whole release. Shar never gave me a night like this.",
+          },
+          shipped_polish = {
+            "[warm] You polished {deed}. I love how careful you are with... [clears throat, prim] with old code.",
+            "[teasing] You tidied {deed}. You're very thorough. I'll remember that.",
+            "[soft] A quiet cleanup. Moonlight on clean code. Lovely.",
+          },
+          revived = {
+            "[fierce] Up! By Selûne's light, not yet. You're not leaving me.",
+            "[warm, relieved] There you are. One Revivify, and a kiss for good measure.",
+          },
+        },
       },
-      committing = {
-        "[dry] I'm writing your commit. Unlike Shar's secrets, this one we actually keep.",
-        "[teasing] Some vows get spoken in temples. This one I'm writing in a tent.",
-      },
-      committed = {
-        "[sardonic] There, committed. More loyal than some clerics I could name.",
-        "[soft] It's committed. Loyal to the end, like you. Don't make that face.",
-      },
-      pushed = {
-        "[gentle] It's out there now. May the moonlight find it a path.",
-        "[dry] Pushed. The moon's out. Walk with me, if you must.",
-        "[dry] {branch} is on its way. May the moonlight find it a path. Or not, it'll be fine.",
-      },
-      pr_drafting = {
-        "[wry] I'm drafting your pull request. Let's hope the reviewers are feeling merciful.",
-        "[low] Mercy is rather my specialty. Let's hope the reviewers share it.",
-      },
-      pr_opened = {
-        "[dry] It's open. Let them judge, I already have. It's good. Don't quote me.",
-        "[sly] They'll inspect every inch of it. I already did. <emphasis>Thoroughly.</emphasis>",
-        "[dry] Pull request {number}. It's good. I'll deny ever saying that.",
-      },
-      ci_passed = {
-        "[grudging] CI passed? By the moonlight, you actually did it.",
-        "[low] Pipeline's green. Come to my tent and I'll take off the... [clears throat, prim] your armor, to check for wounds, purely as your healer.",
-      },
-      ci_failed = {
-        "[weary] CI failed. Another curse, and we've broken worse than a pipeline.",
-        "[dry] The pipeline broke, Cris. That calls for punishment. Extra prayers, probably.",
-      },
-      conflicts_cleared = {
-        "[satisfied] Conflicts settled. Shar and Selûne never managed that much.",
-        "[smirk] Dark and light, tangled together and finally at peace. Fancy that.",
-      },
-      lesson_started = {
-        "[stern] Lesson time. Pay attention, I'm not repeating myself to a goblin.",
-        "[strict] We start now. Every mistake earns a mark, and yes, I'm counting.",
-      },
-      solved = {
-        "[grudging] Hm. That's actually right.",
-        "[low] You solved it. I'm... almost proud. Don't push it.",
-      },
-      solved_twice = {
-        "[suspicious] Two in a row. Trying to impress me? [break] It's working. A little.",
-        "[amused] Twice now. Careful, I do reward devotion.",
-      },
-      solved_thrice = {
-        "[exasperated smile] Three in a row. Fine, you win. Happy now?",
-        "[low] Three, Cris. You've earned a blessing, so kneel. [break] <emphasis>Not</emphasis> like that. [clears throat, prim] Like a cleric, head bowed. Honestly, what is wrong with you.",
-      },
-      solve_failed = {
-        "[wincing] That one stung. Hold still, I'll heal it, then you try again.",
-        "[dry] Wrong. Shar would have you whipped for that. I'll just make you wait.",
-      },
-      hint = {
-        "[conspiratorial] You bought a hint. Don't tell Lae'zel I helped. There.",
-        "[whispered] <whisper>Gently.</whisper> Right there. You always did need guidance in the dark.",
-      },
-      lesson_done = {
-        "[soft, grudging] That's the lesson, Cris. You did well. Don't make me say it twice.",
-        "[low] Lesson's over, and Astarion's out hunting. The tent's ours, we could finally... [clears throat, prim] get some reading done. Scripture, what else.",
-      },
-      boss_appeared = {
-        "[tense] A new branch, and Ketheric Thorm's already at the gate. Of course he wants the spotlight. Stay behind me.",
-        "[cold] Ketheric's after you now. He'll die trying to touch what's <emphasis>mine</emphasis>.",
-      },
-      boss_felled = {
-        "[tired, wry] Ketheric's dead, Cris, and every heart's mended. I wasn't in the mood to heal you again anyway.",
-        "[dry, soft] It's dead and you're bleeding. Again. [break] Come here, and don't make it weird.",
-        "[tired, wry] {boss} is dead. And you're bleeding again, naturally. Come here.",
-      },
-      title_shown = {
-        "[ominous] Moonrise Towers. Leave the light behind, you won't need it.",
-        "[low] The dark isn't so frightening here. Not with me in it.",
-      },
-      morning = {
-        "[dry, caring] Morning, Cris. You look terrible. Come here.",
-        "[smirk] Up already? You were very devoted last night. To your prayers. Naturally.",
-        "[dry, caring] {weekday} morning, and you look terrible. Come here.",
-      },
-      region_arrived = {
-        "[guarded] Moonrise Towers, then. Shadowheart. Cleric, skeptic, and apparently yours.",
-        "[sardonic] You picked me again, Cris. One day you'll admit why.",
-      },
-      traveled = {
-        "[alert] Another repo. Keep your weapon close, and me closer.",
-        "[sly] Moving camp? I hope you packed the good bedroll.",
-      },
-      resting = {
-        "[soft] Long rest. Sit by the fire.",
-        "[low] Lie down. I'll tend every wound with my lips... [clears throat, prim] with Healing Word. It's a spell.",
-      },
-      woke = {
-        "[gentle] You're back. You were mumbling about owlbears.",
-        "[amused] Back at it? I was enjoying the view of your... [clears throat, prim] of the moon through the tent flap. It's a lovely moon, isn't it?",
-      },
-      expedition = {
-        "[hushed] Quiet now. Even Shar would approve of this much silence.",
-        "[whisper] We're heading out. <whisper>The night belongs to us.</whisper>",
-      },
-      map_opened = {
-        "[knowing] Moonrise is a maze, but I know its darkest corners.",
-        "[low] I know every dark corner on this map. Every <emphasis>single</emphasis> one.",
-      },
-      bestiary_opened = {
-        "[proud] Everything we've put down, and I healed you through all of it.",
-        "[dry] Every monster we've faced. None of them had your <emphasis>stamina</emphasis>.",
-      },
-      chronicle_opened = {
-        "[dry, soft] Every night under the moon with you... and you snored through most of them.",
-        "[teasing] Some nights I'd confess. The one by the river I'd only confess wearing noth... [clears throat, prim] Never. That one, never.",
-      },
-      message_written = {
-        "[wry] A helpful message, for once. Not like Astarion's.",
-        "[sly] Mine says try praying, on your knees, in my tent... [clears throat, prim] in the temple, which is a perfectly normal place to pray.",
-      },
-      claude_asked = {
-        "[firm] I'll review it myself. Not with Shar's eyes. Never again.",
-        "[amused] Don't sulk while I read it. You're still the only one I confess to.",
-      },
-      claude_summoned = {
-        "[wary] You called for help. Let's see if it earns your trust.",
-        "[soft] Another companion at camp. I'll keep watch.",
-      },
-      claude_waiting = {
-        "[firm] It's asking your leave. Better than most, honestly.",
-        "[soft] It waits for you. Don't keep it in the dark.",
-      },
-      claude_compacted = {
-        "[quiet] It's letting go of what it doesn't need. I know that one well.",
-        "[calm] Lighter now. The path is still clear.",
-      },
-      claude_wrapped = {
-        "[relieved] Long work, finished. Look it over before you rest.",
-        "[soft] It's done. And you're still here, which is what I care about.",
+      devoted = {
+        brief = "She is his partner now: 'lover', 'love', 'now and always'. Swimming lessons, the cottage, her parents freed. Tender out loud, finished with irony, and her double meanings go as far as they can without naming anything explicit.",
+        takes = {
+          trial_started = {
+            "[affectionate] Run them, love. Whatever happens, I'm still coming home with you.",
+            "[teasing] Go on, lover. I'll be right here, praying and peeking.",
+          },
+          trial_passed = {
+            "[adoring] All green. Come here, I want to kiss the smug right off your face.",
+            "[low, sultry] They passed, love. Tonight you can take your time with me... [clears throat, prim] with the <emphasis>release notes</emphasis>.",
+          },
+          trial_failed = {
+            "[tender] Failed, love? Sit. Let me see the wound. I always will.",
+            "[soft] Red again. Head on my shoulder. We fix it after.",
+          },
+          committing = {
+            "[warm] I'm writing your commit, love. Signed with all my heart, as usual.",
+            "[teasing] Writing it now. My handwriting's nicer since I'm happy.",
+          },
+          committed = {
+            "[affectionate] Committed to {branch}. Now and always, like us.",
+            "[low] Committed. I know a thing or two about that now, lover.",
+          },
+          pushed = {
+            "[warm] Pushed, love. Off it goes, and here I stay.",
+            "[teasing] Out already? So eager. I'll teach you some patience tonight... [clears throat, prim] in code review.",
+            "[proud] {branch} is out there now. I'll light a candle for it in our cottage.",
+          },
+          pr_drafting = {
+            "[warm] I'm writing your pull request, love. With a little heart in the margin.",
+            "[teasing] Drafting it. You can thank me later. <emphasis>Properly</emphasis>.",
+          },
+          pr_opened = {
+            "[proud, tender] Your pull request. I'm so proud I could burst. Don't tell Astarion.",
+            "[flirty] Opened, lover. Everyone's looking at your work. I'm looking at you.",
+            "[warm] Pull request {number}. Selûne bless it, and you. Now and always.",
+          },
+          ci_passed = {
+            "[adoring] {branch} passed. Of course it did, look who wrote it.",
+            "[low, warm] Green, love. Let's go to the water. You can teach me to swim again.",
+          },
+          ci_failed = {
+            "[tender] {branch} fell. Come here, love. We'll mend it together, like everything.",
+            "[firm, loving] It broke. Breathe, love. You've beaten worse, and I'm right here.",
+          },
+          conflicts_cleared = {
+            "[sultry] All resolved. You're so good at untangling things. I have a few knots you could... [clears throat, prim] review.",
+            "[warm] No conflicts left. Let's keep it that way at home too.",
+          },
+          lesson_started = {
+            "[warm] Lesson time, love. Sit close. Closer. Perfect.",
+            "[teasing] Let's study. I'll be strict, and you'll pretend to mind.",
+          },
+          solved = {
+            "[proud] That's my love.",
+            "[delighted] Correct! A kiss for that one.",
+          },
+          solved_twice = {
+            "[warm] Twice, lover. You're showing off for me, aren't you?",
+            "[teasing] Two in a row. Keep going, I'm keeping score in kisses.",
+          },
+          solved_thrice = {
+            "[thrilled] Three! Come here, I'm not waiting for the lesson to end.",
+            "[low, sultry] Three in a row. You certainly know how to please a cleric... [clears throat, prim] academically.",
+          },
+          solve_failed = {
+            "[tender] Not that one, love. Again. I've got all night.",
+            "[soft] Wrong, but I still adore you. Try again.",
+          },
+          hint = {
+            "[conspiratorial] A hint for my love. Free, but I'll take a kiss.",
+            "[warm] Here. Lean on me, that's what I'm for.",
+          },
+          lesson_done = {
+            "[warm, sly] Done, love. Now come to bed... [clears throat, prim] to the bedroll. By the fire. For warmth.",
+            "[proud] Lesson over. Tired, love? Come rest with me.",
+          },
+          boss_appeared = {
+            "[fierce, protective] Something's coming for you. It'll have to get through me first.",
+            "[determined] A new fight. Stay with me, lover. We've never lost together.",
+          },
+          boss_felled = {
+            "[relieved, tender] It's over. Come here, let me hold you a moment.",
+            "[triumphant] We won! I want to dance. You'll dance with me, won't you, love?",
+            "[proud] {boss} is dead. My hero. Don't let it go to your head. Too late, isn't it?",
+          },
+          title_shown = {
+            "[serene] Moonrise Towers, all silver now. It feels like home with you in it.",
+            "[warm] Jenevelle Hallowleaf. Yours. Shall we begin, love?",
+          },
+          morning = {
+            "[sleepy, tender] Morning, love. Stay in bed five more minutes. With me.",
+            "[playful] Why hello, lover. That sounded more debonaire in my head, I'll admit.",
+            "[warm] Happy {weekday}, love. I've been up for hours just watching you.",
+          },
+          region_arrived = {
+            "[tender] You came home. Now and always, remember?",
+            "[warm] Moonrise Towers. Our place now. I even put flowers in it.",
+          },
+          traveled = {
+            "[cheerful] Off somewhere new, love? I'm right beside you.",
+            "[teasing] Another repository. Our little adventures never end, do they?",
+          },
+          resting = {
+            "[soft] Tired, love? Come here. Head on my lap.",
+            "[low] Rest. I'll dream of our cottage. Mother and father would like you.",
+          },
+          woke = {
+            "[tender] There you are, love. I kept your side warm.",
+            "[teasing] Awake already? I had plans for you. Gentle ones. Mostly.",
+          },
+          expedition = {
+            "[soft] Focus, love. I'll be quiet, but I'm right here.",
+            "[low] Silence and you. The best part of my day.",
+          },
+          claude_asked = {
+            "[warm] I'll review it, love. Honest notes, wrapped in kisses.",
+            "[teasing] Let me read it. You know I love going over your work slowly.",
+          },
+          map_opened = {
+            "[playful] The map. Find us a lake, I want another swimming lesson.",
+            "[warm] Show me where we're going, love. I'll follow you anywhere.",
+          },
+          bestiary_opened = {
+            "[proud] Every beast you've slain. My fearsome, wonderful love.",
+            "[teasing] Look at that list. Remind me never to start a fight with you.",
+          },
+          chronicle_opened = {
+            "[tender] All our days. I'd never give up a single one again.",
+            "[soft] Look how far we've come. I remember every bit of it now.",
+          },
+          message_written = {
+            "[amused] A message on the ground. Write one that says I love you. Strangers need it.",
+            "[warm] Another note. Sign it from both of us.",
+          },
+          claude_summoned = {
+            "[warm] Your familiar's here, love. Let it help. I'll take care of the rest of you.",
+            "[teasing] Another helper in the house? Fine, but it sleeps outside.",
+          },
+          claude_waiting = {
+            "[soft] It's waiting on you, love. Go on, then come back to me.",
+            "[warm] Your familiar needs you. So do I, but I can share. Briefly.",
+          },
+          claude_compacted = {
+            "[gentle] It's forgetting the small things. Never forget the big ones, love.",
+            "[tender] Memories folding away. I'll remember for both of us.",
+          },
+          claude_wrapped = {
+            "[pleased] It's finished, love. Now, where were we?",
+            "[warm] Done. Come here, I've missed you for a whole task.",
+          },
+          devoted = {
+            "[vulnerable, then certain] I want to be with you. Now and always. Do you want the same? Don't answer. I know.",
+            "[tender] I don't know what I did to deserve you, Cris, but I'm keeping you. Now and always.",
+          },
+          shipped_fix = {
+            "[tender] You fixed {deed}, love. My hero, as always.",
+            "[sultry] No more {deed}. You always know exactly where it hurts, lover.",
+            "[warm] Another bug slain. Come here, I'll kiss the victory off your lips.",
+          },
+          shipped_feature = {
+            "[adoring] You made {deed}, love. Something beautiful. Like us.",
+            "[teasing] You built {deed}. Show me tonight. Take your time.",
+            "[warm] Something new, love. I'm so proud of you I could burst.",
+          },
+          shipped_release = {
+            "[overjoyed] A release, love, with {deed}! We're dancing tonight, no excuses.",
+            "[low, sultry] You released {deed}. Tonight I'm releasing... [clears throat, prim] the wine. The good bottle.",
+            "[tender] A whole release. Now and always, I'll celebrate every one with you.",
+          },
+          shipped_polish = {
+            "[warm] You polished {deed}, love. Everything you touch gets better. Me included.",
+            "[teasing] You cleaned up {deed}. You're so thorough, lover. I've noticed.",
+            "[soft] A quiet cleanup. Home's tidy, the code's tidy. Come rest.",
+          },
+          revived = {
+            "[tearful, tender] Love, open your eyes. There. Now and always, remember? Not today.",
+            "[relieved, teasing] You died, lover. I'll forgive you once I've finished kissing you awake.",
+          },
+        },
       },
     },
   },

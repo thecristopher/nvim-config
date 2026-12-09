@@ -166,7 +166,7 @@ M.ENTRIES = {
   {
     icon = "󰏘 ",
     name = "Region",
-    desc = "Choose today's region",
+    desc = "Choose this week's region",
     key = "<leader>jr",
     cmd = "Region",
   },
@@ -185,9 +185,21 @@ M.ENTRIES = {
     cmd = "Daylight",
   },
   {
+    icon = "󰋑 ",
+    name = "Approval",
+    desc = "How the week's character feels about you",
+    cmd = "Approval",
+  },
+  {
+    icon = "󰓥 ",
+    name = "Ladder",
+    desc = "The week's bosses, your health and today's deaths",
+    cmd = "Ladder",
+  },
+  {
     icon = "󰯉 ",
     name = "Franchise",
-    desc = "Choose today's world",
+    desc = "Choose this week's world",
     key = "<leader>jf",
     cmd = "Franchise",
   },

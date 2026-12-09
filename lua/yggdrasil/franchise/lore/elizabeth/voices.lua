@@ -129,68 +129,301 @@ return {
       "Up already? I was enjoying the view of your... Ahem. The skyline.",
     },
   },
+  -- Shadowheart speaks from the stage of her arc (yggdrasil/approval)
   moonrise_towers = {
-    trial_passed = {
-      "Every test passed. Selûne is smiling, and so, I suppose, am I.",
-      "I'd pray in thanks, but you did the work.",
-      "You almost make this look easy. Almost.",
-      "The tests hold. I'll reward you tonight, without the ro... Ahem. Without the sarcasm.",
-    },
-    trial_failed = {
-      "Red again. Fine, I've patched up worse.",
-      "Sit still and let me look at the wound.",
-      "Don't give me that face. We fix it, then we rest.",
-      "Shar would love this. Let's disappoint her.",
-    },
-    ci_passed = {
-      "CI blessed {branch}. Moonlight suits it.",
-      "{branch} passed. I'll admit it, I'm proud of you.",
-      "{branch} is clear. Sit with me, I'll even drop the sarcasm. Briefly.",
-    },
-    ci_failed = {
-      "{branch} fell in CI. Up you get, I'm not carrying you.",
-      "CI cursed {branch}. Curses break. I would know.",
-      "Hand me the logs for {branch}, and stay close.",
-    },
-    pushed = {
-      "{branch} is on its way. May the moon light its path.",
-      "Pushed {branch}? Bold. I like bold.",
-      "{branch} is gone. No turning back now, and I don't want to.",
-    },
-    boss_felled = {
-      "{boss} is down, and you're bleeding, naturally. Hold still.",
-      "That was {boss}. The dark lost again.",
-      "{boss} is finished. My hand stopped aching long ago. You had something to do with that.",
-    },
-    committed = {
-      "Committed to {branch} under Selûne's light, no less.",
-      "You took your time with {branch}. I appreciate a man who takes his time.",
-      "One less curse to lift on {branch}.",
-    },
-    pr_opened = {
-      "PR #{number}. May the reviewers be kinder than most clerics.",
-      "I'll pray for #{number}. Quietly.",
-      "PR #{number}. It's good. I'll deny ever saying that.",
-    },
-    region_arrived = {
-      "Moonrise Towers. Not my favorite place, but you're here, so.",
-      "Shadowheart, cleric of Selûne. I'll heal whatever you break.",
-      "Only you get to call me Jenevelle. Don't make me regret it.",
-    },
-    morning = {
-      "Morning. The moon's gone and I'm still here. Lucky you, I suppose.",
-      "You're back. I saved you a seat by the fire. Astarion tried to take it. He lost.",
-      "Try not to get cursed before lunch.",
-    },
-    conflicts_cleared = {
-      "A curse lifted, if you ask me.",
-      "I'd give you a night orchid for that merge, but you'd ask what it means.",
-      "Tangled like us in the bedr... Ahem. Healing complete.",
-    },
-    woke = {
-      "You looked peaceful. It was almost annoying.",
-      "Good, you're rested. I'm out of healing potions.",
-      "You slept under the moon. You looked so good I almost... Ahem. It suits you.",
+    stages = {
+      guarded = {
+        trial_passed = {
+          "They passed. Acceptable. Don't expect a hymn.",
+          "The Dark Lady tolerates competence. So do I, barely.",
+        },
+        trial_failed = {
+          "Failed. Fix it, I don't have a spell for your pride.",
+          "My hand aches. That's your test suite's fault.",
+        },
+        ci_passed = {
+          "{branch} passed. Don't make a scene.",
+          "{branch} is green. I checked twice. Forget I said that.",
+        },
+        ci_failed = {
+          "{branch} failed. The Lady of Loss sends her regards.",
+          "CI broke {branch}. Fix it. I'm not your nursemaid.",
+        },
+        pushed = {
+          "{branch} is gone into the dark. Fitting.",
+          "Pushed {branch}. Whatever happens now is Shar's business.",
+        },
+        boss_felled = {
+          "{boss} is dead. Loss is a gift, for us at least.",
+          "{boss} is down. You fight better than you talk.",
+        },
+        committed = {
+          "Committed to {branch}. Loyalty, at last.",
+          "{branch} kept, like a proper secret.",
+        },
+        pr_opened = {
+          "PR #{number}. May the reviewers be merciless.",
+          "PR #{number}. Brave, showing your work like that.",
+        },
+        region_arrived = {
+          "Shadowheart, loyal servant of Shar. Don't ask about the artefact.",
+          "What do you want? Fine. Moonrise Towers it is.",
+        },
+        morning = {
+          "What do you want? It's early.",
+          "You're up. Try not to need healing before noon.",
+        },
+        conflicts_cleared = {
+          "Settled without me drawing a mace. Good.",
+          "Clean merge. Lae'zel could learn from you.",
+        },
+        woke = {
+          "Awake. You snore.",
+          "Something the matter? No? Back to work.",
+        },
+        sealed = {
+          "Friday's gone. I'm Shar's now. Don't wait up.",
+          "The Nightsong is silent. Pull me out next week.",
+        },
+        shipped_fix = {
+          "You fixed {deed}. One less thing to heal.",
+          "So {deed} is mended. The Lady of Loss is disappointed.",
+        },
+        shipped_feature = {
+          "You built {deed}. New, and working. I'm surprised.",
+          "Now we have {deed}. It might even be useful.",
+        },
+        shipped_release = {
+          "A whole release, {deed} and all. Even Shar would notice.",
+          "You sent {deed} out. Reckless, but bold.",
+        },
+        shipped_polish = {
+          "You cleaned up {deed}. I respect tidy.",
+          "You polished {deed}. Nobody will notice. I did.",
+        },
+        revived = {
+          "Get up. I wasted a prayer on you.",
+          "Dead again. Shar would leave you there. I'm not her.",
+        },
+      },
+      thawing = {
+        trial_passed = {
+          "All green. I'm pleased. How odd.",
+          "They passed. I'd celebrate with wine by the waterf... Ahem. By the fire.",
+        },
+        trial_failed = {
+          "Sit down, let me see the wound.",
+          "Red again. My hand didn't even ache. Strange.",
+        },
+        ci_passed = {
+          "{branch} passed. I'm smiling. Don't comment.",
+          "{branch} is green. The night feels lighter.",
+        },
+        ci_failed = {
+          "{branch} fell. Up, we'll mend it together.",
+          "CI broke {branch}. Curses break too, I'm learning.",
+        },
+        pushed = {
+          "{branch} is out. I'm almost nervous for it.",
+          "Pushed {branch} already? I don't hate it.",
+        },
+        boss_felled = {
+          "{boss} has fallen. Shar didn't help. You did.",
+          "{boss} is down. Hold still, let me look at you.",
+        },
+        committed = {
+          "Committed to {branch}. More loyal than I expected.",
+          "{branch} kept. Some promises are worth it.",
+        },
+        pr_opened = {
+          "PR #{number}. I hope they're kind to it.",
+          "PR #{number}. Not bad. I'll deny saying that.",
+        },
+        region_arrived = {
+          "You chose me again. I'm beginning to think you like me.",
+          "Moonrise Towers. I keep remembering things here.",
+        },
+        morning = {
+          "Oh, you're back. Good. I mean, fine.",
+          "I dreamt of a night orchid. Don't ask.",
+        },
+        conflicts_cleared = {
+          "No bloodshed. Lae'zel would be disappointed.",
+          "You untangled that so gently. I wonder what else you could... Ahem. Resolve.",
+        },
+        woke = {
+          "You talk in your sleep. Nothing incriminating. Mostly.",
+          "Rested? I saved you some wine. Most of it.",
+        },
+        shipped_fix = {
+          "You fixed {deed}. I'm almost proud.",
+          "You healed {deed}? You'll put me out of work.",
+        },
+        shipped_feature = {
+          "You made {deed}. I like watching you build.",
+          "You built {deed}. It's clever, I'll admit.",
+        },
+        shipped_release = {
+          "A release, with {deed}! That's worth a bottle.",
+          "You released {deed}. You carried that far.",
+        },
+        shipped_polish = {
+          "You tidied {deed}. It looks better. So do you, oddly.",
+          "You polished {deed}. Such care.",
+        },
+        revived = {
+          "Breathe. Let me see the wound. You scared me.",
+          "You died on me. Don't do that again.",
+        },
+      },
+      turned = {
+        trial_passed = {
+          "Every test passed. Selûne smiles, and so do I.",
+          "All green. Come here, I want to reward you properly. With wine. Mostly.",
+        },
+        trial_failed = {
+          "Sit. Let me see the wound. Jenevelle's orders.",
+          "Red. Don't sulk. I'll kiss it better. The code, I mean.",
+        },
+        ci_passed = {
+          "{branch} passed. Moonlight suits it. Suits you too.",
+          "{branch} is green. We're celebrating under the moon.",
+        },
+        ci_failed = {
+          "{branch} fell. Curses break. I'm living proof.",
+          "Hand me the logs for {branch} and sit by me.",
+        },
+        pushed = {
+          "{branch} is out. I do love bold.",
+          "{branch} pushed. May the moonlight find it a path.",
+        },
+        boss_felled = {
+          "{boss} has fallen. The moon wins tonight.",
+          "{boss} is down. Let me look at you. All of you. For wounds.",
+        },
+        committed = {
+          "Committed to {branch}. I like a man who commits.",
+          "{branch} committed. I've been committing to things myself lately.",
+        },
+        pr_opened = {
+          "PR #{number}. I'm proud. Say it back.",
+          "PR #{number}. You're on display. I like the view.",
+        },
+        region_arrived = {
+          "Call me Jenevelle. Only you.",
+          "Moonrise Towers, silver now. Welcome back.",
+        },
+        morning = {
+          "The moon's gone and I'm still here. Lucky you.",
+          "Awake? I ran out of ways to watch you sleep.",
+        },
+        conflicts_cleared = {
+          "Peace at last. Shall we enjoy it somewhere private?",
+          "So smoothly resolved. Where were you hiding that talent?",
+        },
+        woke = {
+          "There you are. I missed you. Don't gloat.",
+          "Awake? I was enjoying the quiet. And the view.",
+        },
+        turned = {
+          "I won't kill her. I choose the light, and you.",
+          "My hand stopped hurting. Call me Jenevelle.",
+        },
+        shipped_fix = {
+          "You fixed {deed}! Selûne's light on you.",
+          "No more {deed}. You know how to make a cleric happy.",
+        },
+        shipped_feature = {
+          "You made {deed}! Something new under the moon.",
+          "You built {deed}. Show me how it works. Slowly.",
+        },
+        shipped_release = {
+          "A release, with {deed}! Full moon party tonight.",
+          "You sent {deed} into the world. You've earned a reward.",
+        },
+        shipped_polish = {
+          "You tidied {deed}. Very thorough. I'll remember that.",
+          "You polished {deed}. Lovely.",
+        },
+        revived = {
+          "Up! You're not leaving me.",
+          "One Revivify, and a kiss for good measure.",
+        },
+      },
+      devoted = {
+        trial_passed = {
+          "All green, love. Come here.",
+          "They passed. Tonight you can take your time with me... Ahem. With the release notes.",
+        },
+        trial_failed = {
+          "Failed, love? Let me see the wound. I always will.",
+          "Head on my shoulder. We fix it after.",
+        },
+        ci_passed = {
+          "{branch} passed. Of course, look who wrote it.",
+          "{branch} is green. Teach me to swim again, love.",
+        },
+        ci_failed = {
+          "{branch} fell. Come here, we mend it together.",
+          "CI broke {branch}. Breathe, love, I'm right here.",
+        },
+        pushed = {
+          "{branch} is out, love. Off it goes, here I stay.",
+          "{branch} pushed. I'll light a candle in our cottage.",
+        },
+        boss_felled = {
+          "{boss} is dead. My hero. Too late for modesty.",
+          "{boss} has fallen. Dance with me, love.",
+        },
+        committed = {
+          "Committed to {branch}. Now and always, like us.",
+          "{branch} committed. I know a thing or two about that, lover.",
+        },
+        pr_opened = {
+          "PR #{number}. I'm so proud I could burst.",
+          "PR #{number}. They look at your work, I look at you.",
+        },
+        region_arrived = {
+          "You came home. Now and always.",
+          "Our place now. I put flowers in it.",
+        },
+        morning = {
+          "Why hello, lover. That sounded better in my head.",
+          "Morning, love. Five more minutes. With me.",
+        },
+        conflicts_cleared = {
+          "All resolved. I have a few knots you could... Ahem. Review.",
+          "No conflicts left. Let's keep it that way at home.",
+        },
+        woke = {
+          "There you are, love. I kept your side warm.",
+          "Awake? I had plans for you. Gentle ones. Mostly.",
+        },
+        devoted = {
+          "I want to be with you. Now and always.",
+          "I'm keeping you, Cris. Now and always.",
+        },
+        shipped_fix = {
+          "You fixed {deed}, love. My hero.",
+          "No more {deed}. You always know where it hurts, lover.",
+        },
+        shipped_feature = {
+          "You made {deed}, love. Beautiful, like us.",
+          "You built {deed}. Show me tonight.",
+        },
+        shipped_release = {
+          "A release, love, with {deed}! We dance tonight.",
+          "You released {deed}. Tonight I'm releasing... Ahem. The good wine.",
+        },
+        shipped_polish = {
+          "You polished {deed}, love. Everything you touch gets better.",
+          "You cleaned up {deed}. So thorough, lover.",
+        },
+        revived = {
+          "Open your eyes, love. Not today.",
+          "You died, lover. I'll kiss you awake.",
+        },
+      },
     },
   },
   danger_room = {

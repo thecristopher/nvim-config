@@ -1,4 +1,4 @@
--- Prints the banner words of today's franchise as JSON for the yggdrasil-banners Claude Code mod,
+-- Prints the banner words of this week's franchise as JSON for the yggdrasil-banners Claude Code mod,
 -- so the mod never keeps its own copy of franchise text.
 local spaced = require("yggdrasil.banner.actions").spaced
 

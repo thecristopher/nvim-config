@@ -9,7 +9,7 @@ copies `template/voices.lua` too. A region without lines stays quiet, `vim.g.ygg
 false` silences all. `MOMENTS` also has `committed` ({branch}), `pr_opened` ({number}),
 `region_arrived` (a region picked with an announce), `morning`, `conflicts_cleared` and `woke`
 (waking from rest). `M.setup()` greets on the first nvim of the day (`yggdrasil_morning` in state).
-A region's `spoken` in `voices.lua` maps moments to clips in `sounds/<franchise>/voices/<region>/`
+A boss cast in the lore's `foes` speaks under its own name with `say(moment, vars, { as = name })`, and `next` chains a moment right after another ([ladder](ladder.md)). A new PR is celebrated with `shipped_<kind>` and `{deed}` by the characters who have words for it ([deed](deed.md)). A character with an arc speaks from the stage her approval reached ([approval](approval.md)): her entries in `voices.lua` and `script.lua` keep a table per stage under `stages`, and each stage is its own role in the studio. A region's `spoken` in `voices.lua` maps moments to clips in `sounds/<franchise>/voices/<region>/`
 (file name without extension to the words it says, brought in with `scripts/sounds.py --voice`), and
 `say` plays one out loud on the voice channel of `yggdrasil/sound` (`speak`, over the moments and the
 HUD) with its words in the dialogue box, falling back to the written line when sound is off, nvim

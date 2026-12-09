@@ -50,6 +50,18 @@ M.CONTEXT = {
   claude_waiting = "Claude, his coding partner, stopped and needs his answer before going on",
   claude_compacted = "Claude, his coding partner, ran out of room and is summarizing the conversation",
   claude_wrapped = "Claude, his coding partner, finished a long piece of work for him",
+  shipped_fix = "his pull request fixes {deed}, a bug is gone",
+  shipped_feature = "his pull request delivers {deed}, something new",
+  shipped_release = "his pull request releases {deed}, a whole release ships",
+  shipped_polish = "his pull request polishes {deed}, a cleanup that makes the code better",
+  boss_entered = "you are the boss of the day and you have just arrived to fight him",
+  boss_struck = "you just hit him, one of his tests or his CI failed",
+  boss_won = "you just killed him, his health ran out",
+  boss_fell = "he just defeated you",
+  revived = "the boss of the day just killed him and you bring him back to life",
+  turned = "she has just turned from her old allegiance for him, a once in a week scene",
+  devoted = "she has just given herself to him for good, a once in a week scene",
+  sealed = "the week ended before she turned, she stays in the dark until Monday, a once in a week scene",
 }
 
 ---The section of a voice sheet about one character, from its heading to the next one.

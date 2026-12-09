@@ -339,36 +339,36 @@ describe("guicursor", function()
   end)
 end)
 
-describe("of_the_day", function()
+describe("of_the_week", function()
   local names = { "haligtree", "raya_lucaria", "farum_azula" }
 
-  it("keeps Malenia in the same region all day", function()
+  it("keeps Malenia in the same region all week", function()
     assert.equal(
-      actions.of_the_day("2026-10-26", "elden_ring", names),
-      actions.of_the_day("2026-10-26", "elden_ring", names)
+      actions.of_the_week("2026-10-26", "elden_ring", names),
+      actions.of_the_week("2026-10-26", "elden_ring", names)
     )
   end)
 
   it("always lands on a real region", function()
-    assert.is_true(vim.tbl_contains(names, actions.of_the_day("2026-02-14", "elden_ring", names)))
+    assert.is_true(vim.tbl_contains(names, actions.of_the_week("2026-02-09", "elden_ring", names)))
   end)
 
-  it("moves through more than one region over Claire and Inde's week", function()
+  it("moves through more than one region over Claire and Inde's autumn", function()
     local seen = {}
-    for day = 20, 26 do
-      seen[actions.of_the_day("2026-10-" .. day, "resident_evil", names)] = true
+    for _, monday in ipairs({ "2026-09-07", "2026-09-14", "2026-09-21", "2026-09-28", "2026-10-05" }) do
+      seen[actions.of_the_week(monday, "resident_evil", names)] = true
     end
     assert.is_true(vim.tbl_count(seen) > 1)
   end)
 end)
 
 describe("choice_for", function()
-  it("keeps the region Malenia picked this morning", function()
+  it("keeps the region Malenia picked this week", function()
     assert.equal("haligtree", actions.choice_for("2026-10-26 haligtree", "2026-10-26"))
   end)
 
-  it("lets yesterday's pick go at midnight", function()
-    assert.is_nil(actions.choice_for("2026-10-25 haligtree", "2026-10-26"))
+  it("lets last week's pick go on Monday", function()
+    assert.is_nil(actions.choice_for("2026-10-19 haligtree", "2026-10-26"))
   end)
 
   it("ignores a region Wesker made up", function()

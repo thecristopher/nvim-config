@@ -18,7 +18,7 @@ local function plugin()
   return ok and btb or nil
 end
 
----The coach of today's franchise: a character btb summons by name, or one played by a partner.
+---The coach of this week's franchise: a character btb summons by name, or one played by a partner.
 ---@return string|{ id: string, character: string, franchise: string, bond?: string }|nil
 function M.persona()
   local lore = require("yggdrasil.franchise").current()

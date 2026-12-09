@@ -124,7 +124,7 @@ M.BINDINGS = {
   { key = "jw", desc = "The year card", call = "yggdrasil.wrapped:open" },
   { key = "je", desc = "Expedition (focus block)", call = "yggdrasil.expedition:start" },
   { key = "jd", desc = "Open the desk", call = "yggdrasil.desk:open" },
-  { key = "jf", desc = "Choose today's franchise", call = "yggdrasil.franchise:pick" },
+  { key = "jf", desc = "Choose this week's franchise", call = "yggdrasil.franchise:pick" },
   { key = "jr", desc = "Choose region theme", call = "yggdrasil.themes:pick" },
   { key = "jR", desc = "Next region theme", call = "yggdrasil.themes:cycle" },
   { key = "ji", desc = "Choose the region's photo", call = "yggdrasil.hud.photos:pick" },

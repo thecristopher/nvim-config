@@ -1,0 +1,170 @@
+local actions = require("yggdrasil.approval.actions")
+
+local arc = { doubt_at = 15, turn_at = 45, devoted_at = 100 }
+local week = "2026-12-07"
+local role = "elizabeth/moonrise_towers"
+
+-- a state with this many points, and anything else it needs
+local function at(points, extra)
+  return vim.tbl_extend("force", actions.fresh(week, role), { points = points }, extra or {})
+end
+
+describe("current", function()
+  it("keeps the approval Claire earned this week", function()
+    local saved = at(30)
+    assert.same(saved, actions.current(saved, week, role))
+  end)
+
+  it("starts over on Monday", function()
+    assert.equal(0, actions.current(at(30, { week = "2026-11-30" }), week, role).points)
+  end)
+
+  it("starts over when another character takes the week", function()
+    assert.equal(0, actions.current(at(30), week, "elizabeth/haligtree").points)
+  end)
+
+  it("starts over from an empty state file", function()
+    assert.equal(0, actions.current(nil, week, role).points)
+  end)
+end)
+
+describe("witness", function()
+  it("warms her up when Inde's tests pass", function()
+    local state = actions.witness(at(0), "trial_passed", arc)
+    assert.equal(2, state.points)
+  end)
+
+  it("cools her down when CI breaks", function()
+    local state = actions.witness(at(10), "ci_failed", arc)
+    assert.equal(7, state.points)
+  end)
+
+  it("ignores moments worth nothing, like opening the map", function()
+    local state, scene = actions.witness(at(10), "map_opened", arc)
+    assert.equal(10, state.points)
+    assert.is_nil(scene)
+  end)
+
+  it("never sinks below the floor, so Wesker's worst week can be climbed back from", function()
+    local state = actions.witness(at(actions.FLOOR), "ci_failed", arc)
+    assert.equal(actions.FLOOR, state.points)
+  end)
+
+  it("plays the turning scene when Malenia's PR crosses the line", function()
+    local state, scene = actions.witness(at(42), "pr_opened", arc)
+    assert.equal("turned", scene)
+    assert.equal("turned", state.fate)
+  end)
+
+  it("plays the turning scene only once", function()
+    local _, scene = actions.witness(at(60, { fate = "turned" }), "pr_opened", arc)
+    assert.is_nil(scene)
+  end)
+
+  it("plays the devoted scene once she turned and approval reaches it", function()
+    local state, scene = actions.witness(at(98, { fate = "turned" }), "ci_passed", arc)
+    assert.equal("devoted", scene)
+    assert.is_true(state.devoted)
+  end)
+
+  it("never turns her in a sealed week", function()
+    local state, scene = actions.witness(at(44, { fate = "sealed" }), "pr_opened", arc)
+    assert.is_nil(scene)
+    assert.equal("sealed", state.fate)
+  end)
+
+  it("leaves the state it was given untouched", function()
+    local before = at(10)
+    actions.witness(before, "pr_opened", arc)
+    assert.equal(10, before.points)
+  end)
+end)
+
+describe("seal", function()
+  it("seals a week that reached Saturday before she turned", function()
+    local state, scene = actions.seal(at(30), 6)
+    assert.equal("sealed", scene)
+    assert.equal("sealed", state.fate)
+  end)
+
+  it("leaves Friday's date night alone", function()
+    local _, scene = actions.seal(at(30), 5)
+    assert.is_nil(scene)
+  end)
+
+  it("never seals a week where she already turned", function()
+    local _, scene = actions.seal(at(60, { fate = "turned" }), 0)
+    assert.is_nil(scene)
+  end)
+end)
+
+describe("stage", function()
+  it("keeps her guarded on Monday morning", function()
+    assert.equal("guarded", actions.stage(at(0), arc))
+  end)
+
+  it("lets her thaw once she starts to doubt", function()
+    assert.equal("thawing", actions.stage(at(20), arc))
+  end)
+
+  it("turns her only through the scene, never by points alone", function()
+    assert.equal("thawing", actions.stage(at(60), arc))
+  end)
+
+  it("makes her devoted at the end of the road", function()
+    assert.equal("devoted", actions.stage(at(120, { fate = "turned", devoted = true }), arc))
+  end)
+
+  it("keeps a sealed week guarded whatever the points", function()
+    assert.equal("guarded", actions.stage(at(40, { fate = "sealed" }), arc))
+  end)
+end)
+
+describe("next_line", function()
+  it("points Claire at the doubt line first", function()
+    assert.equal(15, actions.next_line(at(0), arc))
+  end)
+
+  it("points at nothing once she is devoted", function()
+    assert.is_nil(actions.next_line(at(120, { fate = "turned", devoted = true }), arc))
+  end)
+end)
+
+describe("staged", function()
+  local entry = {
+    voice = "moonlit",
+    stages = {
+      guarded = { takes = { morning = { "What do you want?" } } },
+      devoted = { takes = { morning = { "Morning, love." } } },
+    },
+  }
+
+  it("speaks from the stage she is in, keeping the shared voice", function()
+    local flat = assert(actions.staged(entry, "devoted"))
+    assert.same({ "Morning, love." }, flat.takes.morning)
+    assert.equal("moonlit", flat.voice)
+  end)
+
+  it("falls back to the first stage when hers has no table", function()
+    assert.same({ "What do you want?" }, assert(actions.staged(entry, "thawing")).takes.morning)
+  end)
+
+  it("returns an entry without stages as it is", function()
+    local plain = { takes = { morning = { "Morning, Inde." } } }
+    assert.equal(plain, actions.staged(plain, "devoted"))
+  end)
+end)
+
+describe("every_stage", function()
+  it("lists each stage that has a table, in the arc's order", function()
+    local entry = { stages = { devoted = {}, guarded = {} } }
+    local names = vim.tbl_map(function(stage)
+      return stage.stage
+    end, actions.every_stage(entry))
+    assert.same({ "guarded", "devoted" }, names)
+  end)
+
+  it("lists an entry without stages once", function()
+    assert.equal(1, #actions.every_stage({ takes = {} }))
+  end)
+end)

@@ -409,10 +409,12 @@ function M.moment(buf, moment)
   end, actions.ENTRANCE_MS)
 end
 
---- Returns the boss guarding today's region, carrying the cycle past the first year like a second journey.
+--- Returns the boss guarding this week's region, carrying the cycle past the first year like a second journey.
 ---@return string
 function M.region_boss()
-  local name = actions.boss_for(require("yggdrasil.themes").current().name)
+  -- a region with a week's ladder sends today's rung, the others their one boss
+  local name = require("yggdrasil.ladder").boss()
+    or actions.boss_for(require("yggdrasil.themes").current().name)
   local ok, label = pcall(function()
     return require("yggdrasil.feats").cycle_label()
   end)

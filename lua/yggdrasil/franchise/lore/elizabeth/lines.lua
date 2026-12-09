@@ -26,7 +26,7 @@ return {
   ["hud.back_desc"] = "Close the dressing room and start a blank page.",
   ["hud.leave"] = "Leave {world}",
   ["hud.leave_desc"] = "Lights out, see you tomorrow.",
-  ["hud.switch_desc"] = "Spend the rest of the day in {target}.",
+  ["hud.switch_desc"] = "Spend the rest of the week in {target}.",
 
   ["commit.title"] = "Script",
   ["commit.drafting"] = {
@@ -106,4 +106,6 @@ return {
   ["summon.no_claude"] = "Nobody on set, <leader>ac calls your scene partner",
 
   ["pickup.obtained"] = "In the can: {item}",
+
+  ["ladder.died"] = "{boss} stole the scene",
 }
