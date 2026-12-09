@@ -40,6 +40,12 @@ describe("progress task", function()
     assert.are.equal(count, #shown)
   end)
 
+  it("keeps the final word until dismissed when asked, like a PR's url", function()
+    local task = progress.start({ id = "inde_test", title = "Test", message = "Inde opens it" })
+    task:done("https://github.com/thecristopher/love-notes/pull/7", { keep = true })
+    assert.is_false(shown[#shown].opts.timeout)
+  end)
+
   it("fails in red", function()
     local task = progress.start({ id = "wesker_test", title = "Test", message = "Wesker pushes" })
     task:fail("rejected")

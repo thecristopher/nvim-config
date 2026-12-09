@@ -63,11 +63,16 @@ describe("progress wrapping", function()
     assert.are.equal("Claude está forjando un ejercicio para Claire e Inde", text:gsub("\n", " "))
   end)
 
-  it("splits a word too long for any line, like a PR url", function()
-    local url = "https://github.com/thecristopher/back-to-basics/pull/12345"
-    for _, line in ipairs(vim.split(actions.wrap(url, 20), "\n")) do
+  it("splits a word too long for any line", function()
+    local word = "ClaireAndIndeAnniversaryPlaylist"
+    for _, line in ipairs(vim.split(actions.wrap(word, 20), "\n")) do
       assert.is_true(vim.fn.strdisplaywidth(line) <= 20)
     end
+  end)
+
+  it("keeps a PR url whole on its own line so it still opens", function()
+    local url = "https://github.com/thecristopher/back-to-basics/pull/12345"
+    assert.are.equal("Claire opened\n" .. url, actions.wrap("Claire opened " .. url, 20))
   end)
 
   it("keeps the message's own line breaks, like a failing test tail", function()

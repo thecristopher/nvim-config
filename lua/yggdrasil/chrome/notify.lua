@@ -4,6 +4,8 @@ local actions = require("yggdrasil.chrome.actions")
 
 local M = {}
 
+local url_ns = vim.api.nvim_create_namespace("yggdrasil_notify_urls")
+
 local function skin_icons()
   return require("yggdrasil.skin").current().icons
 end
@@ -21,7 +23,28 @@ function M.style(buf, notif, ctx)
   ctx.opts.title_pos = "center"
   ctx.opts.footer = { { " " .. os.date("%H:%M", notif.added) .. " ", ctx.hl.footer } }
   ctx.opts.footer_pos = "right"
-  vim.api.nvim_buf_set_lines(buf, 0, -1, false, vim.split(notif.msg, "\n"))
+  local lines = vim.split(notif.msg, "\n")
+  vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
+  -- yggdrasil/links hides the notification whose link was clicked
+  vim.b[buf].yggdrasil_notif_id = notif.id
+  M.link_urls(buf, lines)
+end
+
+---Underlines every url in a notification and makes it a link the terminal opens on Cmd+click
+---(OSC 8). Ctrl+click opens it through yggdrasil/links.
+---@param buf integer notification buffer
+---@param lines string[] the lines it shows
+function M.link_urls(buf, lines)
+  vim.api.nvim_buf_clear_namespace(buf, url_ns, 0, -1)
+  for _, mark in ipairs(actions.url_marks(lines)) do
+    vim.api.nvim_buf_set_extmark(buf, url_ns, mark.row, mark.first, {
+      end_col = mark.last,
+      hl_group = "YggLink",
+      url = mark.url,
+      -- a url is never a word, so it never wears the misspelled undercurl
+      spell = false,
+    })
+  end
 end
 
 --- Opens the notification history titled in the franchise's words between the skin's ornaments,
