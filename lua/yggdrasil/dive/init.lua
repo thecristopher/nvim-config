@@ -95,6 +95,10 @@ local handlers = {
 
   -- move the cursor to the click first, then jump from there
   definition_at_mouse = function()
+    -- a link in a notification over the code opens instead, like a new PR's url
+    if require("yggdrasil.links").open_if_under_mouse() then
+      return
+    end
     local mouse = vim.fn.getmousepos()
     if mouse.winid == 0 then
       return

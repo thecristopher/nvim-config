@@ -28,36 +28,19 @@ function M.style(buf, notif, ctx)
   M.link_urls(buf, lines)
 end
 
--- the url under the mouse in a notification, nil when the click missed every url
-local function url_under_mouse(buf)
-  local mouse = vim.fn.getmousepos()
-  local line = vim.api.nvim_buf_get_lines(buf, mouse.line - 1, mouse.line, false)[1]
-  return line and require("yggdrasil.links.actions").url_at(line, mouse.column)
-end
-
----Underlines every url in a notification and makes it a link: Cmd+click through the terminal's
----own hyperlinks (OSC 8), Ctrl+click inside nvim, the way terminal links open.
+---Underlines every url in a notification and makes it a link the terminal opens on Cmd+click
+---(OSC 8). Ctrl+click opens it through yggdrasil/links.
 ---@param buf integer notification buffer
 ---@param lines string[] the lines it shows
 function M.link_urls(buf, lines)
   vim.api.nvim_buf_clear_namespace(buf, url_ns, 0, -1)
-  local marks = actions.url_marks(lines)
-  for _, mark in ipairs(marks) do
+  for _, mark in ipairs(actions.url_marks(lines)) do
     vim.api.nvim_buf_set_extmark(buf, url_ns, mark.row, mark.first, {
       end_col = mark.last,
       hl_group = "YggLink",
       url = mark.url,
     })
   end
-  if #marks == 0 then
-    return
-  end
-  vim.keymap.set("n", "<C-LeftMouse>", function()
-    local url = url_under_mouse(buf)
-    if url then
-      vim.ui.open(url)
-    end
-  end, { buffer = buf, desc = "Open link under the mouse" })
 end
 
 --- Opens the notification history titled in the franchise's words between the skin's ornaments,

@@ -9,8 +9,8 @@ return {
       -- the start screen is the inventory HUD (yggdrasil/hud), this stays off so the two never fight
       dashboard = { enabled = false },
 
-      -- long messages wrap inside the notification instead of running off its edge
-      styles = { notification = { wo = { wrap = true } } },
+      -- long messages wrap in the notification, spell off even when opened from a PR draft
+      styles = { notification = { wo = { wrap = true, spell = false } } },
 
       -- ── Notifications ──────────────────────────────────────────────
       notifier = {

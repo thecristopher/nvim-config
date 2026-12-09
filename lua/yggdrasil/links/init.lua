@@ -60,14 +60,19 @@ local function on_disk(link)
   return nil
 end
 
--- the link the mouse rests on, only inside terminal buffers
+-- terminals print links, and notifications carry them, like a new PR's url
+local function holds_links(buf)
+  return vim.bo[buf].buftype == "terminal" or vim.bo[buf].filetype == "snacks_notif"
+end
+
+-- the link the mouse rests on, only inside terminal buffers and notifications
 local function link_under_mouse()
   local mouse = vim.fn.getmousepos()
   if mouse.winid == 0 or mouse.line == 0 then
     return nil
   end
   local buf = vim.api.nvim_win_get_buf(mouse.winid)
-  if vim.bo[buf].buftype ~= "terminal" then
+  if not holds_links(buf) then
     return nil
   end
   local line = vim.api.nvim_buf_get_lines(buf, mouse.line - 1, mouse.line, false)[1]
@@ -90,6 +95,17 @@ function M.open_under_mouse()
     return open_file(target.link)
   end
   open(target and target.link.url)
+end
+
+--- Opens the link under the mouse when there is one, for a Ctrl+click that does something else
+--- everywhere else, like going to a definition.
+---@return boolean opened
+function M.open_if_under_mouse()
+  if not link_under_mouse() then
+    return false
+  end
+  M.open_under_mouse()
+  return true
 end
 
 local function same_link(a, b)
@@ -169,6 +185,16 @@ end
 
 function M.setup()
   define_highlights()
+  -- notifications never get focus first, so their links answer the editor's own Ctrl+click,
+  -- which still jumps to the tag anywhere else
+  vim.keymap.set("n", "<C-LeftMouse>", function()
+    if not link_under_mouse() then
+      return "<C-LeftMouse>"
+    end
+    -- nothing may open while an expr mapping runs
+    vim.schedule(M.open_under_mouse)
+    return ""
+  end, { expr = true, desc = "Open the link under the mouse" })
   vim.api.nvim_create_autocmd("ColorScheme", {
     group = vim.api.nvim_create_augroup("yggdrasil_links", { clear = true }),
     callback = define_highlights,
