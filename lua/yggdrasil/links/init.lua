@@ -88,13 +88,25 @@ local function link_under_mouse()
   return link and { buf = buf, row = mouse.line - 1, link = link }
 end
 
---- Opens the link under the mouse.
+-- a notification whose link was opened has done its job
+local function hide_notification(buf)
+  local id = vim.b[buf].yggdrasil_notif_id
+  if id then
+    Snacks.notifier.hide(id)
+  end
+end
+
+--- Opens the link under the mouse, and hides the notification it came from.
 function M.open_under_mouse()
   local target = link_under_mouse()
   if target and target.link.file then
-    return open_file(target.link)
+    open_file(target.link)
+  else
+    open(target and target.link.url)
   end
-  open(target and target.link.url)
+  if target then
+    hide_notification(target.buf)
+  end
 end
 
 --- Opens the link under the mouse when there is one, for a Ctrl+click that does something else

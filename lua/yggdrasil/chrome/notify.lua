@@ -25,6 +25,8 @@ function M.style(buf, notif, ctx)
   ctx.opts.footer_pos = "right"
   local lines = vim.split(notif.msg, "\n")
   vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
+  -- yggdrasil/links hides the notification whose link was clicked
+  vim.b[buf].yggdrasil_notif_id = notif.id
   M.link_urls(buf, lines)
 end
 
@@ -39,6 +41,8 @@ function M.link_urls(buf, lines)
       end_col = mark.last,
       hl_group = "YggLink",
       url = mark.url,
+      -- a url is never a word, so it never wears the misspelled undercurl
+      spell = false,
     })
   end
 end
