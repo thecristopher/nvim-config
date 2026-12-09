@@ -1,8 +1,8 @@
 # Back to basics
 
 `lua/yggdrasil/btb/` and `lua/plugins/btb.lua`: back-to-basics (the clone in
-`~/Documents/GitHub/back-to-basics`, or `vim.g.yggdrasil_btb_dir`). The coach of the day is the
-`character` of the day's region (`coach_of` in `yggdrasil/btb/actions`): Claire, Malenia and Ada
+`~/Documents/GitHub/back-to-basics`, or `vim.g.yggdrasil_btb_dir`). The coach of the week is the
+`character` of the week's region (`coach_of` in `yggdrasil/btb/actions`): Claire, Malenia and Ada
 (`PARTNERS`) by their own btb persona, anyone else handed to btb as `{ id, character, franchise }`
 so it summons them once, without romance, and the stage draws the region's portrait for them. A lore
 whose `coach` names `played_by` and a `bond` (Elizabeth's) makes the coach that person in the role

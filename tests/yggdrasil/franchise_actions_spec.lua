@@ -62,8 +62,10 @@ local WORDS = {
 }
 
 -- Claire and Inde's first date, and the day after
-local first_date = { year = 2026, month = 2, day = 14 }
-local day_after = { year = 2026, month = 2, day = 15 }
+-- Valentine's Day 2026 is a Saturday, the Sunday after closes its week and the Monday opens the next
+local valentines = { year = 2026, month = 2, day = 14 }
+local sunday_after = { year = 2026, month = 2, day = 15 }
+local monday_after = { year = 2026, month = 2, day = 16 }
 
 describe("resolve", function()
   it("keeps a franchise that exists", function()
@@ -79,16 +81,13 @@ describe("resolve", function()
   end)
 end)
 
-describe("of_the_day", function()
-  it("gives the same franchise all day long", function()
-    assert.equal(
-      actions.of_the_day(first_date),
-      actions.of_the_day({ year = 2026, month = 2, day = 14 })
-    )
+describe("of_the_week", function()
+  it("keeps Claire and Inde in the same world all Valentine's weekend", function()
+    assert.equal(actions.of_the_week(valentines), actions.of_the_week(sunday_after))
   end)
 
-  it("moves to the next franchise the day after the date", function()
-    assert.are_not.equal(actions.of_the_day(first_date), actions.of_the_day(day_after))
+  it("moves to the next franchise on Monday", function()
+    assert.are_not.equal(actions.of_the_week(sunday_after), actions.of_the_week(monday_after))
   end)
 
   it("rolls over the new year without skipping a day", function()
@@ -97,24 +96,48 @@ describe("of_the_day", function()
   end)
 end)
 
+describe("week_number", function()
+  it("starts a new week on Monday", function()
+    assert.equal(actions.week_number(sunday_after) + 1, actions.week_number(monday_after))
+  end)
+
+  it("keeps Saturday and Sunday in one week", function()
+    assert.equal(actions.week_number(valentines), actions.week_number(sunday_after))
+  end)
+end)
+
+describe("week_of", function()
+  it("names the Monday before Malenia's Valentine's date", function()
+    assert.equal("2026-02-09", actions.week_of(valentines))
+  end)
+
+  it("names Monday itself on a Monday", function()
+    assert.equal("2026-02-16", actions.week_of(monday_after))
+  end)
+
+  it("reaches back across the new year", function()
+    assert.equal("2026-12-28", actions.week_of({ year = 2027, month = 1, day = 1 }))
+  end)
+end)
+
 describe("choice_for", function()
-  it("keeps what Malenia chose for today", function()
+  it("keeps what Malenia chose for this week", function()
     assert.equal(
       "resident_evil",
-      actions.choice_for(actions.encode_choice("2026-10-23", "resident_evil"), "2026-10-23")
+      actions.choice_for(actions.encode_choice("2026-10-19", "resident_evil"), "2026-10-19")
     )
   end)
 
-  it("forgets yesterday's choice", function()
-    assert.is_nil(actions.choice_for("2026-10-22 resident_evil", "2026-10-23"))
+  it("forgets last week's choice", function()
+    assert.is_nil(actions.choice_for("2026-10-12 resident_evil", "2026-10-19"))
   end)
 
   it("ignores a franchise it does not know", function()
-    assert.is_nil(actions.choice_for("2026-10-23 silent_hill", "2026-10-23"))
+    assert.is_nil(actions.choice_for("2026-10-19 silent_hill", "2026-10-19"))
   end)
 
   it("ignores an empty state file", function()
-    assert.is_nil(actions.choice_for(nil, "2026-10-23"))
+    assert.is_nil(actions.choice_for(nil, "2026-10-19"))
   end)
 end)
 
@@ -393,11 +416,11 @@ describe("names", function()
   end)
 end)
 
-describe("of_the_day with a third franchise", function()
-  it("rotates through every name it is given", function()
+describe("of_the_week with a third franchise", function()
+  it("rotates through every name it is given, one per week", function()
     local seen = {}
-    for day = 1, 3 do
-      seen[actions.of_the_day(
+    for _, day in ipairs({ 2, 9, 16 }) do
+      seen[actions.of_the_week(
         { year = 2026, month = 3, day = day },
         { "elden_ring", "resident_evil", "silent_hill" }
       )] =

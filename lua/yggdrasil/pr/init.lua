@@ -237,7 +237,7 @@ end
 
 -- ── Editable draft buffer ────────────────────────────────────────────────────
 
-local function open_editor(base, branch, pr, title, body)
+local function open_editor(base, branch, pr, title, body, deed)
   local buf = vim.api.nvim_create_buf(false, false)
   vim.bo[buf].buftype = "acwrite"
   vim.bo[buf].filetype = "markdown"
@@ -249,7 +249,7 @@ local function open_editor(base, branch, pr, title, body)
   vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
   vim.bo[buf].modified = false
 
-  drafts[buf] = { base = base, branch = branch, pr = pr }
+  drafts[buf] = { base = base, branch = branch, pr = pr, deed = deed }
 
   local width, height = math.floor(vim.o.columns * 0.7), math.floor(vim.o.lines * 0.7)
   local win = vim.api.nvim_open_win(buf, true, {
@@ -304,25 +304,36 @@ local function push_plan(branch)
   return actions.push_plan(branch, upstream, upstream and unpushed_count() or 0)
 end
 
+-- the character's word on a new PR: what it solved when the draft said so, else the branch's boss
+-- falling, else the PR itself. A boss with a voice says its last words first. Returns whether they
+-- spoke and the banner the PR earns
+local function celebrate(ctx, url)
+  local root = require("yggdrasil.repos").root()
+  local boss = root and require("yggdrasil.branch_fight").pr_opened(root, ctx.branch)
+  local plan, banner = require("yggdrasil.deed").plan(ctx.deed or {}, ctx.branch)
+  if not plan and boss then
+    plan = { moment = "boss_felled", vars = { boss = boss } }
+  end
+  plan = plan or { moment = "pr_opened", vars = { number = url:match("/pull/(%d+)") or "" } }
+  local voice = require("yggdrasil.voice")
+  local foe = boss and require("yggdrasil.ladder").boss()
+  if foe and voice.can_say("boss_fell", foe) then
+    return voice.say("boss_fell", nil, { as = foe, next = plan }), banner
+  end
+  return voice.say(plan.moment, plan.vars), banner
+end
+
 local function published(buf, ctx, title, url)
   vim.bo[buf].modified = false
-  -- only a new PR is worth a word from the character, and when it fells the branch's boss the
-  -- character speaks to the boss instead
-  local spoke = false
+  -- only a new PR is worth a word from the character, an update keeps the great banner
+  local spoke, banner = false, "great"
   if not ctx.pr then
-    local root = require("yggdrasil.repos").root()
-    local boss = root and require("yggdrasil.branch_fight").pr_opened(root, ctx.branch)
-    if boss then
-      spoke = require("yggdrasil.voice").say("boss_felled", { boss = boss })
-    else
-      spoke =
-        require("yggdrasil.voice").say("pr_opened", { number = url:match("/pull/(%d+)") or "" })
-    end
+    spoke, banner = celebrate(ctx, url)
   end
   -- when the character says it out loud the banner keeps quiet, so the two never talk over each
   -- other, and the merchant waits for another milestone instead of greeting over the PR
   require("yggdrasil.banner").show(
-    "great",
+    banner,
     { subtitle = title, sound = not spoke, merchant = false }
   )
   -- a new PR gives the branch threads to follow, GitHub needs a moment to list it
@@ -383,7 +394,7 @@ function M.submit(buf)
 end
 
 -- Builds the Claude prompt and fires the draft request.
-local function do_draft(branch, base, log, diff, pr, vibe)
+local function do_draft(branch, base, log, diff, pr, vibe, stat)
   local prompt = actions.prompt({
     branch = branch,
     base = base,
@@ -400,8 +411,9 @@ local function do_draft(branch, base, log, diff, pr, vibe)
       )
       return
     end
-    local title, body = actions.parse_draft(res.stdout)
-    open_editor(base, branch, pr, title, body)
+    local title, body, deed = actions.parse_draft(res.stdout)
+    deed.stat = stat
+    open_editor(base, branch, pr, title, body, deed)
   end)
 end
 
@@ -413,7 +425,10 @@ local function ask_vibe_and_draft(branch, base, base_r, log, diff, pr)
       if vibe == nil then
         return
       end
-      do_draft(branch, base, log, diff, pr, vim.trim(vibe))
+      -- how big the change is, for the banner it earns once published
+      output_of({ "git", "diff", "--shortstat", base_r .. "..." .. branch }, function(stat)
+        do_draft(branch, base, log, diff, pr, vim.trim(vibe), stat)
+      end)
     end)
   end)
 end

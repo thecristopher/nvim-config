@@ -26,7 +26,7 @@ return {
   ["hud.back_desc"] = "Close the inventory and face an empty page.",
   ["hud.leave"] = "Leave {world}",
   ["hud.leave_desc"] = "Depart until the next grace.",
-  ["hud.switch_desc"] = "Wake up in {target} for the rest of the day.",
+  ["hud.switch_desc"] = "Wake up in {target} for the rest of the week.",
 
   ["commit.title"] = "Inscription",
   ["commit.drafting"] = {
@@ -106,4 +106,6 @@ return {
   ["summon.no_claude"] = "No phantom answers, <leader>ac summons one",
 
   ["pickup.obtained"] = "Obtained {item}",
+
+  ["ladder.died"] = "Slain by {boss}",
 }

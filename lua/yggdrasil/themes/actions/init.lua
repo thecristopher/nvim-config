@@ -41,31 +41,32 @@ function M.next_name(name)
   return names[1]
 end
 
---- Returns the region of the day, the same all day long in every repo and every launch.
----@param day string date as YYYY-MM-DD
+--- Returns the region of the week, the same all week long in every repo and every launch, so its
+--- character keeps you company until Monday.
+---@param week string the week's Monday as YYYY-MM-DD
 ---@param franchise string franchise in use, so each world rolls its own region
 ---@param names string[] region names
 ---@return string region name
-function M.of_the_day(day, franchise, names)
-  -- the hash is stable across machines, so a day looks the same everywhere
-  return names[require("yggdrasil.utils").hash(day .. franchise) % #names + 1]
+function M.of_the_week(week, franchise, names)
+  -- the hash is stable across machines, so a week looks the same everywhere
+  return names[require("yggdrasil.utils").hash(week .. franchise) % #names + 1]
 end
 
---- Writes a pick so it only holds for the day it was made.
----@param day string date as YYYY-MM-DD
----@param name string region name
+--- Writes a pick with the date it holds for: a week's Monday for a region, a day for a phase.
+---@param date string date as YYYY-MM-DD
+---@param name string region or phase name
 ---@return string
-function M.encode_choice(day, name)
-  return day .. " " .. name
+function M.encode_choice(date, name)
+  return date .. " " .. name
 end
 
---- Reads a saved pick back, nil when it was made another day or names no region of this franchise.
+--- Reads a saved pick back, nil when it was made another week or names no region of this franchise.
 ---@param line string|nil what the state file holds
----@param day string today as YYYY-MM-DD
+---@param week string this week's Monday as YYYY-MM-DD
 ---@return string|nil region name
-function M.choice_for(line, day)
-  local saved_day, name = (line or ""):match("^(%S+)%s+(%S+)$")
-  if saved_day ~= day or not M.find(name) then
+function M.choice_for(line, week)
+  local saved_week, name = (line or ""):match("^(%S+)%s+(%S+)$")
+  if saved_week ~= week or not M.find(name) then
     return nil
   end
   return name

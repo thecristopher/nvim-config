@@ -1,7 +1,9 @@
 # Franchise
 
-Franchise: `lua/yggdrasil/franchise/` picks the world the whole config speaks, rotating one per day
-(Elden Ring, Resident Evil, Elizabeth). `:Franchise` or `<leader>jf` switches until midnight,
+Franchise: `lua/yggdrasil/franchise/` picks the world the whole config speaks, rotating one per week
+(Elden Ring, Resident Evil, Elizabeth), so there is time to live in each world and polish it.
+The week starts on Monday (`week_of` and `of_the_week` in its actions, `M.week()` gives the key the
+franchise and the region are saved under). `:Franchise` or `<leader>jf` switches until the week ends,
 `vim.g.yggdrasil_franchise` pins one. A lore with `opt_in = true` (Elizabeth's) only plays where
 `vim.g.yggdrasil_opt_in` names it, set in `lua/yggdrasil/options_local.lua`, a git ignored file
 `yggdrasil/options` loads and the `claude/*.lua` entry points read too. `names()` in
@@ -14,7 +16,7 @@ banners, hub messages, message templates, landmarks, places, item categories and
 franchise text in a module. `mechanics` in each lore picks the version a module plays (`travel` fog,
 door or curtain, `boss` duel, stalker or scene, `status` grace, ecg or heartbeat, `rest` embers,
 typewriter or golden_hour, `ranking`, and for Claude's panel `summon` sign, radio or clapper, `context` estus, typewriter or reel, `aura` breath, ecg or stage_lights), read it with `require("yggdrasil.franchise").mechanic(name)`.
-`currency`, `merchant` and `banner_styles` (per kind overrides like the dripping death) live there
+`ladders` gives a region a week of bosses that rise in difficulty ([ladder](ladder.md)). `currency`, `merchant` and `banner_styles` (per kind overrides like the dripping death) live there
 too. What the HUD, the commit and PR helpers, `:Review` and `:Trial` say lives in each lore's
 `lines.lua`: every key and its plain line is in `lua/yggdrasil/franchise/lines.lua`, a line may be a list
 (one is picked each time) and may use `{character}` (the region's character), `{traveler}`,

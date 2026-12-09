@@ -1,4 +1,4 @@
--- Region switcher: one region per day, recolors catppuccin, and lets you
+-- Region switcher: one region per week, recolors catppuccin, and lets you
 -- browse regions live with <leader>jr. Everything else follows the ColorScheme event.
 local actions = require("yggdrasil.themes.actions")
 local motion = require("yggdrasil.motion")
@@ -12,18 +12,22 @@ local function today()
   return tostring(os.date("%Y-%m-%d"))
 end
 
--- the region picked today, nil when nothing was picked or the pick belongs to another day
+local function this_week()
+  return require("yggdrasil.franchise").week()
+end
+
+-- the region picked this week, nil when nothing was picked or the pick belongs to another week
 local function read_choice()
   local ok, lines = pcall(vim.fn.readfile, state_file, "", 1)
-  return actions.choice_for(ok and lines[1] or nil, today())
+  return actions.choice_for(ok and lines[1] or nil, this_week())
 end
 
 local function save(name)
-  require("yggdrasil.utils").write_state(state_file, { actions.encode_choice(today(), name) })
+  require("yggdrasil.utils").write_state(state_file, { actions.encode_choice(this_week(), name) })
 end
 
-local function of_the_day()
-  return actions.of_the_day(today(), require("yggdrasil.franchise").name(), actions.names())
+local function of_the_week()
+  return actions.of_the_week(this_week(), require("yggdrasil.franchise").name(), actions.names())
 end
 
 -- the lit copies of a region, one per phase, so palette() stays cheap on every frame
@@ -59,7 +63,7 @@ local function in_daylight(region)
 end
 
 function M.current()
-  return in_daylight(actions.resolve(vim.g.yggdrasil_region or read_choice() or of_the_day()))
+  return in_daylight(actions.resolve(vim.g.yggdrasil_region or read_choice() or of_the_week()))
 end
 
 function M.palette()
@@ -118,7 +122,7 @@ local function fade_into(region, duration)
   })
 end
 
--- opts.save = false previews without keeping it for the rest of the day, opts.announce shows the
+-- opts.save = false previews without keeping it for the rest of the week, opts.announce shows the
 -- region banner
 function M.apply(name, opts)
   opts = opts or {}
@@ -210,12 +214,12 @@ function M.pick()
   })
 end
 
--- one region all day: the one picked today, or the day's own, and vim.g.yggdrasil_region pins one
+-- one region all week: the one picked this week, or the week's own, and vim.g.yggdrasil_region pins one
 local function starting_region()
   if M.pinned then
     return vim.g.yggdrasil_region
   end
-  return read_choice() or of_the_day()
+  return read_choice() or of_the_week()
 end
 
 --- Moves into the new franchise's world after :Franchise, announcing where you landed.

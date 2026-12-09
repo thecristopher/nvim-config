@@ -180,6 +180,13 @@ return {
             },
           },
           lualine_y = {
+            -- your health against today's boss, only in a region with a week's ladder
+            {
+              cond = wide("runes"),
+              function()
+                return require("yggdrasil.ladder").statusline()
+              end,
+            },
             {
               cond = wide("runes"),
               function()

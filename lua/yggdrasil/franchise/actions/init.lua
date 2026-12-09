@@ -1,4 +1,4 @@
--- Which franchise the config speaks: a new one every day, or the one chosen for today.
+-- Which franchise the config speaks: a new one every week, or the one chosen for this week.
 -- Every folder in lua/yggdrasil/franchise/lore/ is a franchise, dropping one in is all it takes.
 local M = {}
 
@@ -8,7 +8,7 @@ M.DEFAULT = "elden_ring"
 local discovered, playable
 
 --- Lists every franchise found in the lore folder, the ones waiting for an opt in included,
---- sorted so the daily rotation is stable.
+--- sorted so the weekly rotation is stable.
 ---@return string[]
 function M.all_names()
   if discovered then
@@ -82,30 +82,48 @@ function M.day_number(date)
   )
 end
 
---- Returns the franchise for a date, rotating through all of them one day at a time.
+--- Counts weeks since the epoch, each one starting on a Monday.
+---@param date { year: integer, month: integer, day: integer }
+---@return integer
+function M.week_number(date)
+  -- the epoch fell on a Thursday, three days after its week's Monday
+  return math.floor((M.day_number(date) + 3) / 7)
+end
+
+--- Returns the Monday a date's week starts on, the key every weekly pick is saved under.
+---@param date { year: integer, month: integer, day: integer }
+---@return string date as YYYY-MM-DD
+function M.week_of(date)
+  local days_since_monday = (M.day_number(date) + 3) % 7
+  local noon = os.time({ year = date.year, month = date.month, day = date.day, hour = 12 })
+  return tostring(os.date("%Y-%m-%d", noon - days_since_monday * 86400))
+end
+
+--- Returns the franchise for a date's week, rotating through all of them one week at a time,
+--- so there is time to live in each world.
 ---@param date { year: integer, month: integer, day: integer }
 ---@param names string[]|nil franchises to rotate through, every discovered one by default
 ---@return string franchise name
-function M.of_the_day(date, names)
+function M.of_the_week(date, names)
   names = names or M.names()
-  return names[M.day_number(date) % #names + 1]
+  return names[M.week_number(date) % #names + 1]
 end
 
---- Writes a choice so it only holds for the day it was made.
----@param day string date as YYYY-MM-DD
+--- Writes a choice so it only holds for the week it was made.
+---@param week string the week's Monday as YYYY-MM-DD
 ---@param name string franchise name
 ---@return string
-function M.encode_choice(day, name)
-  return day .. " " .. name
+function M.encode_choice(week, name)
+  return week .. " " .. name
 end
 
---- Reads a saved choice back, nil when it was made another day or names nothing known.
+--- Reads a saved choice back, nil when it was made another week or names nothing known.
 ---@param line string|nil saved line
----@param day string today as YYYY-MM-DD
+---@param week string this week's Monday as YYYY-MM-DD
 ---@return string|nil franchise name
-function M.choice_for(line, day)
-  local saved_day, name = (line or ""):match("^(%S+)%s+(%S+)$")
-  if saved_day ~= day or not vim.tbl_contains(M.names(), name) then
+function M.choice_for(line, week)
+  local saved_week, name = (line or ""):match("^(%S+)%s+(%S+)$")
+  if saved_week ~= week or not vim.tbl_contains(M.names(), name) then
     return nil
   end
   return name

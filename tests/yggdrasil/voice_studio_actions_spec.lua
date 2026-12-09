@@ -112,6 +112,20 @@ describe("written", function()
   end)
 end)
 
+describe("bond", function()
+  it("tells the writer where Shadowheart stands with Cris this week", function()
+    local bond = actions.bond("Elizabeth plays {character}.", "She turned from Shar.")
+    assert.equal(
+      "Elizabeth plays {character}.\nWhere she stands with him this week: She turned from Shar.",
+      bond
+    )
+  end)
+
+  it("keeps Malenia's bond as it is when she has no arc", function()
+    assert.equal("Elizabeth plays Malenia.", actions.bond("Elizabeth plays Malenia.", nil))
+  end)
+end)
+
 describe("without", function()
   it("leaves out the takes Inde banned from Claire's role", function()
     local kept = actions.without({ morning = { "Coffee?", "Rise and shine." } }, { "Coffee?" })
@@ -546,9 +560,23 @@ for _, franchise in ipairs({ "elden_ring", "resident_evil", "elizabeth" }) do
     local moments = vim.list_extend(vim.deepcopy(voice.MOMENTS), voice.SPOKEN)
     local named =
       { pushed = "branch", pr_opened = "number", boss_felled = "boss", morning = "weekday" }
+    local approval = require("yggdrasil.approval.actions")
+
+    -- every role the script casts, one per stage of a character with an arc
+    local function every_role()
+      local roles = {}
+      for region, entry in pairs(lore.script) do
+        for _, stage in ipairs(approval.every_stage(entry)) do
+          local name = region .. (stage.stage and "/" .. stage.stage or "")
+          table.insert(roles, { region = name, role = stage.entry })
+        end
+      end
+      return roles
+    end
 
     it("gives every role at least two takes for every moment, without em dashes", function()
-      for region, role in pairs(lore.script) do
+      for _, cast in ipairs(every_role()) do
+        local region, role = cast.region, cast.role
         for _, moment in ipairs(moments) do
           local takes = role.takes[moment]
           assert.is_true((takes and #takes or 0) >= 2, region .. "." .. moment)
@@ -560,7 +588,8 @@ for _, franchise in ipairs({ "elden_ring", "resident_evil", "elizabeth" }) do
     end)
 
     it("subtitles every take of a role that speaks another language, and only those", function()
-      for region, role in pairs(lore.script) do
+      for _, cast in ipairs(every_role()) do
+        local region, role = cast.region, cast.role
         for moment, takes in pairs(role.takes) do
           for _, take in ipairs(takes) do
             local subtitle = actions.subtitle(take)
@@ -573,7 +602,8 @@ for _, franchise in ipairs({ "elden_ring", "resident_evil", "elizabeth" }) do
 
     it("lets the character do the writing and the review, never Claude", function()
       local check = require("yggdrasil.voice.studio.actions.check")
-      for region, role in pairs(lore.script) do
+      for _, cast in ipairs(every_role()) do
+        local region, role = cast.region, cast.role
         for moment, takes in pairs(role.takes) do
           for _, take in ipairs(takes) do
             assert.is_true(check.in_character(take), region .. "." .. moment .. ": " .. take)
@@ -584,7 +614,8 @@ for _, franchise in ipairs({ "elden_ring", "resident_evil", "elizabeth" }) do
 
     it("uses only holes each moment can fill, and markup the studio reads", function()
       local check = require("yggdrasil.voice.studio.actions.check")
-      for region, role in pairs(lore.script) do
+      for _, cast in ipairs(every_role()) do
+        local region, role = cast.region, cast.role
         for moment, takes in pairs(role.takes) do
           for _, take in ipairs(takes) do
             assert.is_true(check.holes_ok(take, moment), region .. "." .. moment .. ": " .. take)
@@ -596,7 +627,8 @@ for _, franchise in ipairs({ "elden_ring", "resident_evil", "elizabeth" }) do
     it(
       "names what happened in a third take at a push, a PR, a felled boss and the morning",
       function()
-        for region, role in pairs(lore.script) do
+        for _, cast in ipairs(every_role()) do
+          local region, role = cast.region, cast.role
           for moment, hole in pairs(named) do
             local takes = table.concat(role.takes[moment], "\n")
             assert.truthy(takes:find("{" .. hole .. "}", 1, true), region .. "." .. moment)
@@ -604,6 +636,70 @@ for _, franchise in ipairs({ "elden_ring", "resident_evil", "elizabeth" }) do
         end
       end
     )
+
+    it("gives every optional moment a role has two takes at least", function()
+      for _, cast in ipairs(every_role()) do
+        for _, moment in ipairs(voice.OPTIONAL) do
+          local takes = cast.role.takes[moment]
+          assert.is_true(takes == nil or #takes >= 2, cast.region .. "." .. moment)
+        end
+      end
+    end)
+
+    it("lets a celebration say what the PR solved in one take at least", function()
+      for _, cast in ipairs(every_role()) do
+        for _, moment in ipairs(voice.CELEBRATIONS) do
+          local takes = cast.role.takes[moment]
+          if takes then
+            local where = cast.region .. "." .. moment
+            assert.is_true(#takes >= 2, where)
+            assert.truthy(table.concat(takes, "\n"):find("{deed}", 1, true), where)
+          end
+        end
+      end
+    end)
+
+    it("gives every stage of an arc its own brief and every scene two takes", function()
+      for region, entry in pairs(lore.script) do
+        if entry.arc then
+          for _, stage in ipairs(approval.STAGES) do
+            assert.truthy(entry.stages[stage].brief, region .. "/" .. stage)
+          end
+          local scenes = { turned = "turned", devoted = "devoted", sealed = "guarded" }
+          for scene, stage in pairs(scenes) do
+            local takes = entry.stages[stage].takes[scene] or {}
+            assert.is_true(#takes >= 2, region .. "/" .. stage .. "." .. scene)
+          end
+        end
+      end
+    end)
+
+    it("gives every boss of a ladder with a voice two takes at every boss moment", function()
+      local check = require("yggdrasil.voice.studio.actions.check")
+      for name, foe in pairs(lore.foes or {}) do
+        assert.truthy(foe.voice, name)
+        for _, moment in ipairs(voice.FOE) do
+          local takes = foe.takes[moment] or {}
+          assert.is_true(#takes >= 2, name .. "." .. moment)
+          for _, take in ipairs(takes) do
+            assert.is_nil(take:find("—", 1, true), take)
+            assert.is_true(check.in_character(take), take)
+            assert.is_true(check.holes_ok(take, moment), take)
+          end
+        end
+      end
+    end)
+
+    it("casts a voice for every boss on a ladder when the franchise casts any", function()
+      if not lore.foes then
+        return
+      end
+      for region, ladder in pairs(lore.ladders or {}) do
+        for _, name in ipairs(ladder) do
+          assert.truthy(lore.foes[name], region .. ": " .. name)
+        end
+      end
+    end)
 
     it("casts only regions the franchise has", function()
       local regions = {}

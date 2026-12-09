@@ -1,4 +1,4 @@
--- The character of the day's region speaks up when something happens: tests, CI, a push, a boss,
+-- The character of the week's region speaks up when something happens: tests, CI, a push, a boss,
 -- a commit, a PR, a new region, the first nvim of the day, a merge cleared and waking from rest.
 -- Lines live in each lore's voices.lua, a region without lines stays quiet. A region whose `spoken`
 -- names clips says them out loud instead, and only then speaks at the moments in actions.SPOKEN.
@@ -26,24 +26,58 @@ local function with_context(vars)
   return vim.tbl_extend("force", actions.context(os.date("*t") --[[@as osdate]], repo), vars or {})
 end
 
+-- the region's written lines at the stage of its character's arc, the same at every stage without one
+local function staged_voices(voices, region)
+  local entry = (voices or {})[region.name]
+  return require("yggdrasil.approval.actions").staged(
+    entry,
+    require("yggdrasil.approval").stage(region)
+  )
+end
+
 -- the written lines of a moment: the region's own, and every take of the role's script and fresh
 -- ones as words, so new lines can be read when they cannot be heard. Moments only heard out loud
 -- stay quiet without audio
-local function written(region, moment, vars)
+local function written(region, moment, vars, as)
+  if as then
+    return require("yggdrasil.voice.studio").written(region, moment, vars, as) or {}
+  end
   local voices = require("yggdrasil.franchise").current().voices
-  local lines = vim.deepcopy(((voices or {})[region.name] or {})[moment] or {})
-  if vim.tbl_contains(actions.MOMENTS, moment) then
+  local own = staged_voices(voices, region)
+  local lines = vim.deepcopy((own or {})[moment] or {})
+  if actions.written_moment(moment) then
     vim.list_extend(lines, require("yggdrasil.voice.studio").written(region, moment, vars) or {})
   end
   return lines
 end
 
+---Whether the region's character has words for a moment, written or in their script, so a caller
+---can pick another moment when they have none.
+---@param moment string
+---@param as? string a boss cast in the lore's foes instead of the region's character
+---@return boolean
+function M.can_say(moment, as)
+  if vim.g.yggdrasil_voice == false then
+    return false
+  end
+  if as then
+    local foe = require("yggdrasil.voice.studio").foe(as)
+    return foe ~= nil and (foe.takes[moment] or {})[1] ~= nil
+  end
+  local region = require("yggdrasil.themes").current()
+  local voices = require("yggdrasil.franchise").current().voices
+  local own = (staged_voices(voices, region) or {})[moment]
+  local role = require("yggdrasil.voice.studio").role(region)
+  return (own ~= nil and #own > 0) or (role ~= nil and (role.takes[moment] or {})[1] ~= nil)
+end
+
 ---The region's character's line for a moment, filled in, or nil when they have nothing to say.
 ---@param moment string like trial_passed, ci_failed, pushed or boss_felled
 ---@param vars table<string, string>|nil values for the line's holes, like branch or boss
+---@param as? string a boss speaking instead of the region's character
 ---@return string|nil line
 ---@return string|nil character who says it
-function M.line(moment, vars)
+function M.line(moment, vars, as)
   if vim.g.yggdrasil_voice == false then
     return nil
   end
@@ -51,17 +85,17 @@ function M.line(moment, vars)
   vars = with_context(vars)
   local lines = vim.tbl_map(function(line)
     return actions.fill(line, vars)
-  end, written(region, moment, vars))
+  end, written(region, moment, vars, as))
   lines = vim.tbl_filter(function(line)
     return not line:find("{%w+}")
   end, lines)
-  local key = "written/" .. region.name .. "/" .. moment
+  local key = "written/" .. (as or region.name) .. "/" .. moment
   local line = actions.pick(lines, math.random(), require("yggdrasil.voice.recent").get(key))
   if not line then
     return nil
   end
   require("yggdrasil.voice.recent").note(key, line)
-  return line, region.character
+  return line, as or region.character
 end
 
 -- plays the region's clip for a moment and returns what it says, nil when it has none or no
@@ -70,7 +104,8 @@ local function speak(region, moment, on_done, on_start)
   local voices = require("yggdrasil.franchise").current().voices
   local key = "clip/" .. region.name .. "/" .. moment
   local recent = require("yggdrasil.voice.recent")
-  local clip, line = actions.clip(voices, region.name, moment, math.random(), recent.get(key))
+  local own = { [region.name] = staged_voices(voices, region) }
+  local clip, line = actions.clip(own, region.name, moment, math.random(), recent.get(key))
   if not clip then
     return nil
   end
@@ -96,10 +131,11 @@ end
 ---its words only show while it is heard
 ---@param current? fun(): boolean whether the moment still holds the voice, so a take still on its
 ---way from Fish Audio stays quiet once its moment no longer holds the voice
+---@param as? string a boss speaking instead of the region's character, cast in the lore's foes
 ---@return string|nil line what they said or would say, nil when they have nothing
 ---@return string|nil character who says it
 ---@return boolean spoke whether the character said it out loud
-function M.speak(moment, vars, on_done, on_start, current)
+function M.speak(moment, vars, on_done, on_start, current, as)
   on_start = on_start or function() end
   if vim.g.yggdrasil_voice == false then
     return nil, nil, false
@@ -108,9 +144,13 @@ function M.speak(moment, vars, on_done, on_start, current)
   vars = with_context(vars)
   -- a role cast with a Fish Audio voice speaks through the studio, the recorded clips stay behind it
   local performed =
-    require("yggdrasil.voice.studio").perform(region, moment, vars, on_done, on_start, current)
+    require("yggdrasil.voice.studio").perform(region, moment, vars, on_done, on_start, current, as)
   if performed then
-    return performed, region.character, true
+    return performed, as or region.character, true
+  end
+  if as then
+    local line, character = M.line(moment, vars, as)
+    return line, character, false
   end
   local spoken = speak(region, moment, on_done, on_start)
   if spoken then
@@ -130,14 +170,20 @@ local function hold(hide)
   end
 end
 
-local say_now
+local say_now, deliver
+
+-- what happened counts toward the week's approval and your health on the ladder, said or not
+local function witness(moment)
+  require("yggdrasil.approval").witness(moment)
+  require("yggdrasil.ladder").witness(moment)
+end
 
 -- says the held moments one by one: each that speaks out loud holds the rest until its voice is
 -- over
 local function next_held()
   while #backlog > 0 do
     local entry = table.remove(backlog, 1)
-    if M.say(entry.moment, entry.vars, entry.opts) then
+    if deliver(entry.moment, entry.vars, entry.opts) then
       return
     end
   end
@@ -154,7 +200,7 @@ local function voice_over(id)
   waiting = nil
   vim.schedule(function()
     if next_moment and actions.still_fresh(next_moment.at, vim.uv.now()) then
-      M.say(next_moment.moment, next_moment.vars, next_moment.opts)
+      deliver(next_moment.moment, next_moment.vars, next_moment.opts)
     end
     if not speaking then
       next_held()
@@ -165,7 +211,7 @@ end
 -- speaks a moment and hands back keep(hide), which holds the words until the voice is over (the
 -- voice can end before speak returns, a clip that fails to decode, so keep releases at once then),
 -- and when_heard(show), which shows them once the voice starts, never before it
-local function speaking_line(moment, vars)
+local function speaking_line(moment, vars, as)
   voices_started = voices_started + 1
   local id, before = voices_started, speaking
   speaking = { priority = actions.priority(moment), id = id }
@@ -188,7 +234,7 @@ local function speaking_line(moment, vars)
     end
   end, function()
     return speaking ~= nil and speaking.id == id
-  end)
+  end, as)
   if not spoke and speaking and speaking.id == id then
     speaking = before
   end
@@ -215,10 +261,28 @@ local function speaking_line(moment, vars)
   return line, character, spoke, keep, when_heard
 end
 
+-- the moment chained after another (opts.next): it waits for the voice before it, never losing its
+-- place to another moment, or speaks at once when the one before stayed written or quiet
+local function follow(next_moment, spoke)
+  if not next_moment then
+    return
+  end
+  witness(next_moment.moment)
+  if spoke then
+    waiting = vim.tbl_extend("force", next_moment, { at = vim.uv.now() })
+    return
+  end
+  vim.schedule(function()
+    deliver(next_moment.moment, next_moment.vars, next_moment.opts)
+  end)
+end
+
 -- says a moment now: out loud with its words held until the voice ends, or written
 function say_now(moment, vars, opts)
   local quiet = opts and opts.quiet
-  local line, character, spoke, keep, when_heard = speaking_line(moment, vars)
+  local line, character, spoke, keep, when_heard =
+    speaking_line(moment, vars, opts and opts.as or nil)
+  follow(opts and opts.next or nil, spoke)
   if line then
     said = { character = character, moment = moment, line = line, spoke = spoke }
   end
@@ -249,10 +313,18 @@ end
 ---and anything else waits its turn (the newest, unless a louder one already waits).
 ---@param moment string like trial_passed, ci_failed, pushed or boss_felled
 ---@param vars table<string, string>|nil values for the line's holes, like branch or boss
----@param opts? { quiet?: boolean } quiet leaves the spoken words off screen, for moments that
----already show something of their own (the rest, the title screen)
+---@param opts? { quiet?: boolean, as?: string, next?: { moment: string, vars?: table, opts?: table } }
+---quiet leaves the spoken words off screen, for moments that already show something of their own
+---(the rest, the title screen). as has a boss cast in the lore's foes speak instead of the region's
+---character, next is said right after this one, whatever else comes in between
 ---@return boolean spoke whether the character said it out loud, or will once the voice ends
 function M.say(moment, vars, opts)
+  witness(moment)
+  return deliver(moment, vars, opts)
+end
+
+-- says a moment now, later or never, by the title's music and the voice already speaking
+function deliver(moment, vars, opts)
   -- the title's music announces the franchise, nobody talks over it. Only a title already loaded
   -- can be playing, so the voice never loads it
   local title = package.loaded["yggdrasil.title"]

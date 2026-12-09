@@ -41,6 +41,7 @@ end
 -- every moment in the order the script reads, the ones a role has takes for
 local function order(takes)
   local all = vim.list_extend(vim.deepcopy(voice_actions.MOMENTS), voice_actions.SPOKEN)
+  vim.list_extend(all, voice_actions.OPTIONAL)
   return vim.tbl_filter(function(moment)
     return takes[moment] ~= nil
   end, all)
@@ -62,18 +63,21 @@ end
 function M.role(region)
   local franchise = require("yggdrasil.franchise")
   local lore = franchise.current()
-  local script = (lore.script or {})[region.name]
+  -- a character with an arc speaks from the stage her approval reached, each stage its own role
+  local stage = require("yggdrasil.approval").stage(region)
+  local script =
+    require("yggdrasil.approval.actions").staged((lore.script or {})[region.name], stage)
   if not script then
     return nil
   end
-  local key = franchise.name() .. "/" .. region.name
+  local key = franchise.name() .. "/" .. region.name .. (stage and "/" .. stage or "")
   local banned = store.banned()[key] or {}
   return {
     key = key,
     franchise = franchise.name(),
     character = region.character,
     world = region.title or lore.title,
-    bond = lore.coach and lore.coach.bond or nil,
+    bond = actions.bond(lore.coach and lore.coach.bond or nil, script.brief),
     voice = script.voice,
     -- the language the role speaks in when it is not the one it is read in, its takes carry subtitles
     language = script.language,
@@ -83,6 +87,39 @@ function M.role(region)
     -- found from the whole script, a clip's name is its take's place there
     recorded = recorded(region, script.takes or {}),
   }
+end
+
+---The role a boss plays in the studio, cast in the lore's `foes` by name, nil when it has no voice.
+---@param name string the boss's name, like Ketheric Thorm
+---@return table|nil role
+function M.foe(name)
+  local franchise = require("yggdrasil.franchise")
+  local lore = franchise.current()
+  local cast = (lore.foes or {})[name]
+  if not cast then
+    return nil
+  end
+  local key = franchise.name() .. "/foe/" .. name
+  local banned = store.banned()[key] or {}
+  return {
+    key = key,
+    franchise = franchise.name(),
+    character = name,
+    world = lore.title,
+    voice = cast.voice,
+    takes = actions.without(cast.takes, banned),
+    banned = banned,
+    order = order(cast.takes or {}),
+    recorded = {},
+  }
+end
+
+-- the role that speaks: the boss named by `as`, else the region's character
+local function speaker(region, as)
+  if as then
+    return M.foe(as)
+  end
+  return M.role(region)
 end
 
 -- the audio a take has: the clip recorded in the repo first, then the cache
@@ -213,14 +250,15 @@ end
 ---@param on_start? fun(heard: boolean) called once the take starts playing, false when it never will
 ---@param current? fun(): boolean whether the moment still holds the voice, a take voiced on the spot
 ---that arrives once its moment no longer holds the voice stays quiet
+---@param as? string a boss speaking instead of the region's character
 ---@return string|nil
-function M.perform(region, moment, vars, on_done, on_start, current)
+function M.perform(region, moment, vars, on_done, on_start, current, as)
   on_done = on_done or function() end
   on_start = on_start or function() end
   current = current or function()
     return true
   end
-  local role = enabled() and M.role(region)
+  local role = enabled() and speaker(region, as)
   if not (role and role.voice and require("yggdrasil.sound").audible()) then
     return nil
   end
@@ -254,9 +292,10 @@ end
 ---@param region table a region from yggdrasil.themes
 ---@param moment string
 ---@param vars table<string, string>|nil
+---@param as? string a boss speaking instead of the region's character
 ---@return string[]|nil
-function M.written(region, moment, vars)
-  local role = enabled() and M.role(region)
+function M.written(region, moment, vars, as)
+  local role = enabled() and speaker(region, as)
   if not role then
     return nil
   end
@@ -331,14 +370,37 @@ local function write_more(role)
   require("yggdrasil.voice.studio.writer").write(role, function() end)
 end
 
--- caches the role's next take with the paid model, or writes more when every take is cached
-local function bake_next(role)
+-- the role's next take still waiting for paid audio, nil when every one has it
+local function pending_take(role)
   local fresh = store.library()[role.key] or {}
-  local take = actions.next_to_bake(role.order, role.takes, fresh, function(text)
+  return actions.next_to_bake(role.order, role.takes, fresh, function(text)
     return role.recorded[text] ~= nil or store.has_paid(role.voice, text) or voicing(role, text)
   end)
+end
+
+-- the roles worth caching now: the region's character, then the week's bosses from today's on
+local function roles_to_bake()
+  local roles = { M.role(require("yggdrasil.themes").current()) }
+  for _, name in ipairs(require("yggdrasil.ladder").foes()) do
+    table.insert(roles, M.foe(name))
+  end
+  return vim.tbl_filter(function(role)
+    return role.voice ~= nil
+  end, roles)
+end
+
+-- caches the next take any role is missing with the paid model, or writes more for the region's
+-- character when every take is cached
+local function bake_next(roles)
+  local role, take
+  for _, candidate in ipairs(roles) do
+    role, take = candidate, pending_take(candidate)
+    if take then
+      break
+    end
+  end
   if not take then
-    return write_more(role)
+    return roles[1] and write_more(roles[1])
   end
   if not budget.paid_allowed(store.ledger(), #take, limits()) then
     return
@@ -354,10 +416,7 @@ local function bake_tick()
     return
   end
   refresh_balance(false)
-  local role = M.role(require("yggdrasil.themes").current())
-  if role and role.voice then
-    bake_next(role)
-  end
+  bake_next(roles_to_bake())
 end
 
 ---Starts the baker that caches takes in the background.

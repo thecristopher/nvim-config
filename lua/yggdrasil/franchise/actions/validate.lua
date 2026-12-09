@@ -475,6 +475,19 @@ local function check_night(lore, region, problems)
   end
 end
 
+-- every stage of a region's written lines answers every moment, and a stage of an arc its scenes
+local function check_voices(lore, region, problems)
+  local entry = (lore.voices or {})[region.name] or {}
+  for _, stage in ipairs(require("yggdrasil.approval.actions").every_stage(entry)) do
+    local where = region.name .. (stage.stage and " (" .. stage.stage .. ")" or "")
+    for _, moment in ipairs(voice.MOMENTS) do
+      if not voice.line({ [region.name] = stage.entry }, region.name, moment, 0, nil) then
+        table.insert(problems, ("%s has no voice for %s"):format(where, moment))
+      end
+    end
+  end
+end
+
 local function check_region(lore, region, portrait_exists, problems)
   missing_keys(
     region,
@@ -491,11 +504,7 @@ local function check_region(lore, region, portrait_exists, problems)
   if not (lore.weather or {})[region.name] then
     table.insert(problems, region.name .. " has no weather")
   end
-  for _, moment in ipairs(voice.MOMENTS) do
-    if not voice.line(lore.voices, region.name, moment, 0, nil) then
-      table.insert(problems, ("%s has no voice for %s"):format(region.name, moment))
-    end
-  end
+  check_voices(lore, region, problems)
   if region.portrait and portrait_exists and not portrait_exists(region.portrait) then
     table.insert(
       problems,

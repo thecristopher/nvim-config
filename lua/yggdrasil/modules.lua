@@ -32,6 +32,8 @@ M.ORDER = {
   "zones",
   "snapshot",
   "hub",
+  "approval",
+  "ladder",
   "voice",
   "drift",
   "pixel",

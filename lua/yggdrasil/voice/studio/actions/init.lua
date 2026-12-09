@@ -12,6 +12,10 @@ M.HOLES = {
   ci_failed = { "branch" },
   pr_opened = { "number" },
   boss_felled = { "boss" },
+  shipped_fix = { "deed" },
+  shipped_feature = { "deed" },
+  shipped_release = { "deed" },
+  shipped_polish = { "deed" },
 }
 
 -- the holes every moment can fill, from the clock and the project (yggdrasil.voice.actions.context).
@@ -152,6 +156,19 @@ end
 function M.written(takes, fresh, vars)
   local lines = M.pool(takes, fresh, vars)
   return vim.tbl_map(M.plain, lines)
+end
+
+---What the writer is told about the relationship: the lore's bond, then where the character's arc
+---stands this week when she has one.
+---@param bond string|nil the lore's coach bond
+---@param brief string|nil the stage's own brief
+---@return string|nil
+function M.bond(bond, brief)
+  if not brief then
+    return bond
+  end
+  local stage = "Where she stands with him this week: " .. brief
+  return bond and (bond .. "\n" .. stage) or stage
 end
 
 ---A role's takes by moment without the ones banned.

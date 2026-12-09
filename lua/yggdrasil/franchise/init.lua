@@ -1,5 +1,5 @@
--- Picks the franchise the whole config speaks: a new one every day, pinned with
--- vim.g.yggdrasil_franchise, or switched with :Franchise until midnight.
+-- Picks the franchise the whole config speaks: a new one every week, pinned with
+-- vim.g.yggdrasil_franchise, or switched with :Franchise until the week ends.
 local actions = require("yggdrasil.franchise.actions")
 
 local M = {}
@@ -7,16 +7,18 @@ local M = {}
 local state_file = vim.fn.stdpath("state") .. "/yggdrasil_franchise"
 local active
 
-local function today()
-  return tostring(os.date("%Y-%m-%d"))
+--- Returns this week's Monday as YYYY-MM-DD, the key the franchise and the region are kept under.
+---@return string
+function M.week()
+  return actions.week_of(os.date("*t") --[[@as osdate]])
 end
 
 local function read_choice()
   local ok, lines = pcall(vim.fn.readfile, state_file, "", 1)
-  return ok and actions.choice_for(lines[1], today()) or nil
+  return ok and actions.choice_for(lines[1], M.week()) or nil
 end
 
--- a season's franchise only stands in for the one of the day, a choice made with :Franchise wins
+-- a season's franchise only stands in for the one of the week, a choice made with :Franchise wins
 local function season_pick()
   local ok, name = pcall(function()
     return require("yggdrasil.season").franchise()
@@ -33,7 +35,7 @@ function M.name()
   active = active
     or read_choice()
     or season_pick()
-    or actions.of_the_day(os.date("*t") --[[@as osdate]])
+    or actions.of_the_week(os.date("*t") --[[@as osdate]])
   return active
 end
 
@@ -91,7 +93,7 @@ function M.lines(prefix, vars)
   return found
 end
 
---- Switches franchise for the rest of the day and repaints the editor in it.
+--- Switches franchise for the rest of the week and repaints the editor in it.
 --- Everything that dresses up per franchise listens to the YggdrasilFranchise event.
 ---@param name string franchise name
 function M.switch(name)
@@ -103,14 +105,14 @@ function M.switch(name)
     )
   end
   active = actions.resolve(name)
-  pcall(vim.fn.writefile, { actions.encode_choice(today(), active) }, state_file)
+  pcall(vim.fn.writefile, { actions.encode_choice(M.week(), active) }, state_file)
   require("yggdrasil.themes").follow_franchise()
   vim.api.nvim_exec_autocmds("User", { pattern = "YggdrasilFranchise", modeline = false })
 end
 
 function M.pick()
   vim.ui.select(actions.names(), {
-    prompt = "Choose today's franchise",
+    prompt = "Choose this week's franchise",
     format_item = function(name)
       return actions.lore(name).title
     end,
@@ -179,7 +181,7 @@ function M.setup()
     complete = function()
       return vim.list_extend({ "new" }, vim.deepcopy(actions.names()))
     end,
-    desc = "Switch today's franchise, or :Franchise new <name> to create one",
+    desc = "Switch this week's franchise, or :Franchise new <name> to create one",
   })
 end
 

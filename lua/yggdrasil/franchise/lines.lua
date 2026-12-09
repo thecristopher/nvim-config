@@ -31,7 +31,7 @@ return {
   ["hud.back_desc"] = "Close the inventory and start an empty buffer.",
   ["hud.leave"] = "Leave {world}",
   ["hud.leave_desc"] = "Close nvim.",
-  ["hud.switch_desc"] = "Wake up in {target} for the rest of the day.",
+  ["hud.switch_desc"] = "Wake up in {target} for the rest of the week.",
 
   -- drafting a commit with Claude
   ["commit.title"] = "Commit",
@@ -110,4 +110,8 @@ return {
 
   -- the toast a push slides in at the bottom left, see lua/yggdrasil/combat
   ["pickup.obtained"] = "Pushed {item}",
+
+  -- the death banner when today's boss on the week's ladder takes your last health, see
+  -- lua/yggdrasil/ladder
+  ["ladder.died"] = "{boss} struck you down",
 }

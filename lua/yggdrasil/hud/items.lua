@@ -342,7 +342,7 @@ function M.messages()
   )
 end
 
---- The regions of today's franchise, then every franchise to switch to.
+--- The regions of this week's franchise, then every franchise to switch to.
 ---@return table[]
 function M.regions()
   local current = require("yggdrasil.themes").current().name

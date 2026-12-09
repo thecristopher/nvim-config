@@ -83,3 +83,44 @@ describe("prompt", function()
     assert.is_truthy(prompt:find("TITLE: [feature/rings]", 1, true))
   end)
 end)
+
+describe("parse_draft with a deed", function()
+  local answer = table.concat({
+    "TITLE: [bugfix/date-night] Fix the reservation time for Claire and Inde",
+    "KIND: fix",
+    "DEED: the dinner booked on the wrong night.",
+    "===",
+    "Dinner lands on the right night now.",
+  }, "\n")
+
+  it("keeps the title and the body as they were", function()
+    local title, body = actions.parse_draft(answer)
+    assert.equal("[bugfix/date-night] Fix the reservation time for Claire and Inde", title)
+    assert.equal("Dinner lands on the right night now.", body)
+  end)
+
+  it("reads what the work solved, without the trailing period", function()
+    local _, _, deed = actions.parse_draft(answer)
+    assert.same({ kind = "fix", deed = "the dinner booked on the wrong night" }, deed)
+  end)
+
+  it("reads no deed from Malenia's older answer without one", function()
+    local _, _, deed = actions.parse_draft("TITLE: [feature/haligtree] Add the letter\n===\nBody")
+    assert.same({}, deed)
+  end)
+end)
+
+describe("prompt with a deed", function()
+  it("asks what the work solved and what kind it is", function()
+    local prompt = actions.prompt({
+      branch = "feature/rings",
+      base = "main",
+      style = {},
+      vibe = "",
+      log = "",
+      diff = "",
+    })
+    assert.is_truthy(prompt:find("KIND:", 1, true))
+    assert.is_truthy(prompt:find("DEED:", 1, true))
+  end)
+end)

@@ -2,6 +2,7 @@
 -- anymore (dropped fresh ones, a branch's take) once they are a month old. Runs once a day on its
 -- own, :Voice prune runs it now and :Voice prune all empties the cache, recorded clips untouched.
 local actions = require("yggdrasil.voice.studio.actions")
+local approval = require("yggdrasil.approval.actions")
 local budget = require("yggdrasil.voice.studio.actions.budget")
 local store = require("yggdrasil.voice.studio.store")
 
@@ -9,6 +10,18 @@ local M = {}
 
 -- a take with holes is cached per branch or boss, and lives this long after nobody can name it
 local GRACE_S = 30 * 86400
+
+-- marks every take of the sources as a cache name still said, in both models
+local function mark_live(names, sources)
+  for _, source in ipairs(sources) do
+    for _, takes in pairs(source) do
+      for _, take in ipairs(takes) do
+        names[actions.cache_name(budget.PAID, take)] = true
+        names[actions.cache_name(budget.FREE, take)] = true
+      end
+    end
+  end
+end
 
 -- every cache name a cast role can still say, by voice, across every franchise with a script
 local function live_names()
@@ -19,16 +32,15 @@ local function live_names()
     for region, script in pairs(franchises.lore(name).script or {}) do
       if script.voice then
         live[script.voice] = live[script.voice] or {}
-        local fresh = library[name .. "/" .. region] or {}
-        for _, source in ipairs({ script.takes or {}, fresh }) do
-          for _, takes in pairs(source) do
-            for _, take in ipairs(takes) do
-              live[script.voice][actions.cache_name(budget.PAID, take)] = true
-              live[script.voice][actions.cache_name(budget.FREE, take)] = true
-            end
-          end
+        for _, stage in ipairs(approval.every_stage(script)) do
+          local key = name .. "/" .. region .. (stage.stage and "/" .. stage.stage or "")
+          mark_live(live[script.voice], { stage.entry.takes or {}, library[key] or {} })
         end
       end
+    end
+    for _, foe in pairs(franchises.lore(name).foes or {}) do
+      live[foe.voice] = live[foe.voice] or {}
+      mark_live(live[foe.voice], { foe.takes or {} })
     end
   end
   return live
