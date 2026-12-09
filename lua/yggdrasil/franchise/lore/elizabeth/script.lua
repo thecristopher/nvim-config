@@ -2227,9 +2227,9 @@ return {
       },
     },
   },
-  -- Morrigan, cast with Ada's voice: the succubus heir of Makai, bored by everyone but him
+  -- Morrigan: the succubus heir of Makai, bored by everyone but him
   makai = {
-    voice = "a211b99d46894b6ca652f6ff2cee84f1",
+    voice = "66bf2690fcdf4eb59f9f0642e2437d00",
     takes = {
       trial_started = {
         "[bored] Tests are running, darling. Entertain me.",
@@ -2381,9 +2381,9 @@ return {
       },
     },
   },
-  -- Malevola, cast with Raven's voice: the Z-Team's deadpan demon, with a sword and a soft spot
+  -- Malevola: the Z-Team's deadpan demon, with a sword and a soft spot
   dispatch = {
-    voice = "f9eb6364c86d428bb8b78dbdc44a176f",
+    voice = "109e27449de94aa5bcc1e44857d0563b",
     takes = {
       trial_started = {
         "[deadpan] Tests are running. I'll be over here. Brooding.",
