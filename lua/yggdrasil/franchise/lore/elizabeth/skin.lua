@@ -1,9 +1,24 @@
--- How Elizabeth dresses every component: a dressing room. Square frames like a stage set, tabs that
--- slope like a curtain's edge, a vanity mirror ringed with bulbs and her name on a marquee.
+-- How Elizabeth dresses every component: her photo studio. Square frames like a print, tabs that
+-- slope like a backdrop's sweep, a vanity mirror ringed with bulbs, her name on a marquee, the camera
+-- in the command line and her signature under every role.
 return {
   -- Nerd Font glyphs traded for the Yggdrasil Sigils font where it can be drawn (yggdrasil/sigils):
-  -- a drawn heart and the spotlight's sparkle
-  sigils = { ["󰋑"] = "heart", ["󰆥"] = "sparkle" },
+  -- a drawn heart, the flash's sparkle, her monogram and her kiss
+  sigils = {
+    ["󰋑"] = "heart",
+    ["󰆥"] = "sparkle",
+    ["\u{F0BF9}"] = "monogram",
+    ["\u{F0C72}"] = "kiss",
+  },
+  -- who plays every role, the same under every costume (yggdrasil/signature): her name signed under
+  -- the mirror and in the backdrop's corner, a lipstick color that never rotates with the region, the
+  -- monogram that leads every title and the kiss on every cleared room and every save
+  signature = {
+    name = "Elizabeth",
+    color = "#E0457B",
+    monogram = "\u{F0BF9}",
+    kiss = "\u{F0C72}",
+  },
   -- vim.o.winborder, so pickers, hovers and every Yggdrasil float wear it
   border = "single",
   -- wrapped around float titles
@@ -31,7 +46,8 @@ return {
     insert = "ver25-blinkwait700-blinkon500-blinkoff250",
     replace = "hor20",
   },
-  -- the small marks everywhere else: dotted guides like a hem, hearts for folds and the prompt, and the mirror's bulbs chasing while servers load
+  -- the small marks everywhere else: dotted guides like a hem, hearts for folds and the prompt, and the
+  -- lens's iris closing and opening while servers load
   glyphs = {
     indent = "┊",
     scope = "│",
@@ -41,7 +57,7 @@ return {
     prompt = "󰋑 ",
     keys = { breadcrumb = "󰋕", separator = "›", group = "󰋑 " },
     scrollbar = { "◉" },
-    spinner = { frames = { "◉○○", "○◉○", "○○◉", "○◉○" }, interval = 160 },
+    spinner = { frames = { "○", "◔", "◕", "●", "◕", "◔" }, interval = 140 },
     -- past the end of the buffer, and the lines between windows
     eob = " ",
     split = { vert = "┊", horiz = "┈" },
@@ -71,8 +87,8 @@ return {
   },
   -- the snacks picker layout, see lua/plugins/snacks.lua: the preview is the vanity mirror
   picker = "vanity",
-  -- the command line popup's glyphs: her staff, and the crown for searching
-  cmdline = { icon = "󱡄", search = "󰆥" },
+  -- the command line popup's glyphs: the camera, and the focus ring for searching
+  cmdline = { icon = "\u{F0100}", search = "\u{F02F1}" },
   -- which inventory the HUD draws, see yggdrasil/hud/views: her dressing room, the mirror between racks
   dashboard = "wardrobe",
   -- the title screen keeps the franchise's own colors whatever stage you stand on

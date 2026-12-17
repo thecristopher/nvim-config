@@ -59,6 +59,8 @@ M.SKIN = {
 }
 -- what yggdrasil/combat draws, see each lore's skin.combat
 M.COMBAT = { "lockon", "reticle", "parry", "rewind", "seal", "relic" }
+-- what an optional skin.signature needs, see yggdrasil/signature
+M.SIGNATURE = { "name", "color", "monogram", "kiss" }
 M.LOCKONS = { "reticle", "laser", "spotlight" }
 -- what yggdrasil/chrome reads: the mode names, the command line, the preview and the notification titles
 M.CHROME = { "modes", "cmdline", "search", "examine", "history", "notify", "tree" }
@@ -185,7 +187,7 @@ M.CHOICES = {
     table = "mechanics",
     key = "travel",
     label = "mechanics",
-    values = { "fog", "door", "curtain" },
+    values = { "fog", "door", "curtain", "shutter" },
   },
   {
     table = "mechanics",
@@ -197,7 +199,7 @@ M.CHOICES = {
     table = "mechanics",
     key = "status",
     label = "mechanics",
-    values = { "grace", "ecg", "heartbeat" },
+    values = { "grace", "ecg", "heartbeat", "lightmeter" },
   },
   {
     table = "mechanics",
@@ -332,6 +334,18 @@ local function check_combat(lore, problems)
   end
   if combat and #(combat.seal or {}) == 0 then
     table.insert(problems, "skin.combat.seal is empty")
+  end
+end
+
+-- the signature is optional, but one that is there needs every piece yggdrasil/signature reads
+local function check_signature(lore, problems)
+  local signature = (lore.skin or {}).signature
+  if not signature then
+    return
+  end
+  missing_keys(signature, M.SIGNATURE, "skin.signature", problems)
+  if signature.color and not tostring(signature.color):match("^#%x%x%x%x%x%x$") then
+    table.insert(problems, "skin.signature.color must be #RRGGBB")
   end
 end
 
@@ -599,6 +613,7 @@ function M.problems(lore, portrait_exists)
   check_chrome(lore, problems)
   check_claude(lore, problems)
   check_combat(lore, problems)
+  check_signature(lore, problems)
   check_hud(lore, problems)
   check_quests(lore, problems)
   check_regions(lore, portrait_exists, problems)

@@ -126,7 +126,7 @@ describe("EVENTS", function()
     function()
       local folder = vim.fn.getcwd() .. "/sounds/resident_evil"
       local present = vim.fn.readdir(folder)
-      local travels_elsewhere = { fog = true, curtain = true }
+      local travels_elsewhere = { fog = true, curtain = true, shutter = true }
       for _, event in ipairs(actions.EVENTS) do
         if not travels_elsewhere[event] then
           assert.is_true(#actions.candidates(present, event) > 0, event .. " has no file")

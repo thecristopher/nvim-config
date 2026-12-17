@@ -142,3 +142,31 @@ describe("for_region", function()
     assert.are_not.equal(franchise, dressed)
   end)
 end)
+
+describe("signed", function()
+  local signature = { name = "Inde Navarrete", color = "#E0457B", monogram = "I", kiss = "x" }
+
+  local function dressed()
+    return {
+      ornament = { "♛ ", " ♛" },
+      tree = { left = "○", cleared = "♛" },
+      signature = signature,
+    }
+  end
+
+  it("lets Inde's monogram lead every title Malenia's role wears", function()
+    assert.same({ "I ", " ♛" }, actions.signed(dressed()).ornament)
+  end)
+
+  it("marks every room Claire clears with Inde's kiss", function()
+    local tree = actions.signed(dressed()).tree
+    assert.equal("x", tree.cleared)
+    assert.equal("○", tree.left)
+  end)
+
+  it("leaves a skin without a signature as Leon's region wrote it", function()
+    local plain = { ornament = { "◈ ", " ◈" }, tree = { cleared = "◆" } }
+    assert.same({ "◈ ", " ◈" }, actions.signed(plain).ornament)
+    assert.equal("◆", plain.tree.cleared)
+  end)
+end)

@@ -7,6 +7,9 @@ return {
   border = "rounded",
   -- wrapped around float titles
   ornament = { "◈ ", " ◈" },
+  -- optional, the person under every region (yggdrasil/signature): a name, a color that never
+  -- rotates, a monogram that leads every title and a kiss on every cleared room, both glyphs
+  -- signature = { name = "__title__", color = "#E0457B", monogram = "\u{F0BF9}", kiss = "\u{F0C72}" },
   -- lualine separators, Powerline glyphs written as escapes so no edit strips them
   statusline = {
     section = { left = "\u{E0B0}", right = "\u{E0B2}" },

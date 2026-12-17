@@ -21,6 +21,14 @@ literal text: prefer `md-` glyphs and write a needed PUA glyph as a Lua escape (
 `tests/yggdrasil/glyphs_spec.lua` fails on any icon, glyph, sign or symbol key left `""` or `" "` outside
 its allow list.
 
+A skin may carry a `signature` (`name`, `color`, `monogram`, `kiss`): the person under every region,
+like Elizabeth under her roles. `signed` in the actions lays it over whatever the region chose, after
+`for_region`, so the monogram leads every title (`ornament[1]`, the region keeps the right side) and
+the kiss marks every cleared room (`tree.cleared`). `yggdrasil/signature` paints `YggSignature`
+(italic, the handwritten name) and `YggSignatureMark` from its color, which never rotates with the
+region and is only lifted until it reads on the page. The wardrobe HUD signs under the portrait, the
+backdrop in its corner and the light meter kisses every save. Map both glyphs in the skin's `sigils`.
+
 Every region can dress the skin its own way with a `skin` table in its lore's `regions.lua`, naming
 only the pieces it changes (its frame, the glyph on every title, the prompt and spinner, the command
 line, combat, the explorer's rooms, the music bar, the syntax signature and its own `sigils`).

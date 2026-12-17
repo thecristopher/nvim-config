@@ -1,7 +1,8 @@
 -- Elizabeth: everything the config says and shows while she plays her roles. Each region is a
 -- stage and a costume (the Scarlet Witch, Ada, Shadowheart, Psylocke, Magik, Triss, Jill,
--- Malenia, Raven, Mai, Morrigan and Malevola), and the world speaks like a set: curtains between
--- stages, a heart for a status and the afternoon sun to rest in.
+-- Malenia, Raven, Mai, Morrigan and Malevola), and the world is her photo shoot: the camera's shutter
+-- between sets, a light meter for a status and the afternoon sun to rest in. Under every costume she
+-- signs as herself (skin.signature): her monogram, her kiss and her name in lipstick.
 return {
   name = "elizabeth",
   title = "Elizabeth",
@@ -23,9 +24,9 @@ return {
 
   -- which version of each mechanic this world plays
   mechanics = {
-    travel = "curtain", -- velvet drapes close on one stage and part on the next
+    travel = "shutter", -- the iris closes on one set and opens on the next with the flash
     boss = "scene", -- the villain steals the scene, every hit mends one of her broken hearts
-    status = "heartbeat", -- a heart that beats calm and races with the errors
+    status = "lightmeter", -- the exposure needle, on zero when clean and blown by the errors
     rest = "golden_hour", -- the afternoon sun through the blinds, like in her photos
     ranking = true, -- every run is a take, and every take gets its review
     summon = "clapper", -- the clapperboard snaps and the spotlight finds Claude
@@ -63,12 +64,13 @@ return {
       modes = { default = "󰿎", plan = "󰯁", accept = "󰐊", bypass = "󰑊" },
     },
     verbs = {
-      "Rehearsing the scene",
+      "Metering the light",
       "Finding the light",
       "Fixing the wig",
       "Lacing the boots",
-      "Running lines",
+      "Changing the lens",
       "Hitting the mark",
+      "Focusing the shot",
     },
   },
 
@@ -271,9 +273,9 @@ return {
 
   -- a focus block: the set goes quiet and the block gets its own rank
   expedition = {
-    name = "Take",
-    started = "Rolling, %d minutes on the clock",
-    ended = "Cut, that's the take",
+    name = "Shoot",
+    started = "Shooting, %d minutes on the clock",
+    ended = "That's the shot",
   },
 
   -- the days you worked, as a grid
@@ -312,7 +314,7 @@ return {
     felled = "VILLAIN DEFEATED",
     great = "STANDING OVATION",
     died = "CUT!",
-    grace = "NEW STAGE FOUND",
+    grace = "NEW SET FOUND",
     cleansed = "HEX BROKEN",
   },
 
@@ -364,10 +366,10 @@ return {
     api = "The Sound Booth",
   },
 
-  -- her stage, shared by every role; each region in regions.lua brings the world of its own role
+  -- her studio, shared by every role; each region in regions.lua brings the world of its own role
   places = {
+    "The Studio",
     "The Dressing Room",
-    "Backstage",
     "Golden Hour Hallway",
   },
 
@@ -393,19 +395,19 @@ return {
   -- preview and the notification titles per level
   chrome = {
     modes = {
-      normal = "ROLE",
+      normal = "POSE",
       insert = "SCRIPT",
-      visual = "SPOTLIGHT",
-      replace = "RECAST",
+      visual = "FOCUS",
+      replace = "RETOUCH",
       command = "DIRECT",
-      terminal = "BACKSTAGE",
+      terminal = "DARKROOM",
     },
     cmdline = "Direction",
     search = "Search",
     examine = "Close up",
-    history = "Call Sheet",
+    history = "Contact Sheet",
     -- the explorer's title over the tree
-    tree = "Backstage",
+    tree = "Studio",
     notify = {
       info = "Cue",
       warn = "Careful",
@@ -418,10 +420,10 @@ return {
   words = {
     traveler = "Partner",
     hub = "Dressing Room",
-    sites = "Stages",
-    site = "Stage",
-    sites_found = "stages found",
-    no_sites = "No stages yet. Finding the light…",
+    sites = "Sets",
+    site = "Set",
+    sites_found = "sets found",
+    no_sites = "No sets yet. Finding the light…",
     rise = "press any key, she's ready",
     choose_region = "Choose Role",
     region_prompt = "Choose her role",
@@ -432,7 +434,7 @@ return {
     motion_off = "Freeze frame",
     map = "Map",
     arts = "Commands",
-    -- the card hung in front of the curtain while she rests
+    -- the card hung on the studio door while she rests in the afternoon sun
     intermission = "Intermission",
     back_soon = "Back in five, the show goes on",
     last_run = "Last take",

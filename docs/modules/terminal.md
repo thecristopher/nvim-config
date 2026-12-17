@@ -48,7 +48,9 @@ when it names none) as an SVG with the region's palette (`backdrop/actions` `SCE
 Ring's broken arcs in a faint golden haze, rain and a red emergency light, velvet curtains, and one
 per character, like the rot in bloom, Ranni's moon, the station's beams of light, Shar's dark moon,
 the Danger Room's grid, Limbo's stepping disc, Makai's full moon with its bats and castle or the city under Malevola's hellfire),
-every bright piece kept at the edges so the middle where the code sits stays plain, and renders it once
+every bright piece kept at the edges so the middle where the code sits stays plain, signed in the
+bottom right corner when the skin carries a signature (`signed`: the name in its color and the
+skin's handwritten italic font, like a print), and renders it once
 with `rsvg-convert` into `yggdrasil_backdrop/` in state, named after the franchise, the region and
 the SVG's hash. The first time it renders in the background and dresses Ghostty when it lands. The body
 keeps its background: Ghostty's opacity reaches every cell (`with_cell_opacity`), so the backdrop
