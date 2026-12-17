@@ -659,6 +659,26 @@ for _, franchise in ipairs({ "elden_ring", "resident_evil", "elizabeth" }) do
       end
     end)
 
+    it(
+      "tells every stage of a character who speaks as Claude where she stands, to her face",
+      function()
+        local personas = {}
+        for _, region in ipairs(lore.regions) do
+          personas[region.name] = region.claude and region.claude.persona
+        end
+        for region, entry in pairs(lore.script) do
+          if personas[region] and entry.stages then
+            for _, stage in ipairs(approval.STAGES) do
+              local text = entry.stages[stage].persona
+              assert.truthy(text, region .. "/" .. stage)
+              assert.truthy(text:find("^You "), region .. "/" .. stage)
+              assert.is_nil(text:find("—", 1, true), region .. "/" .. stage)
+            end
+          end
+        end
+      end
+    )
+
     it("gives every stage of an arc its own brief and every scene two takes", function()
       for region, entry in pairs(lore.script) do
         if entry.arc then

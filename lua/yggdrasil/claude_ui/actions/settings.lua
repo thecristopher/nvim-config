@@ -12,6 +12,7 @@ M.HOOK_EVENTS = {
   "PermissionRequest",
   "PreToolUse",
   "PostToolUse",
+  "PostToolUseFailure",
   "PreCompact",
   "SubagentStop",
   "SessionStart",
@@ -20,6 +21,8 @@ M.HOOK_EVENTS = {
 M.HOOK_MATCHERS = {
   PreToolUse = table.concat(require("yggdrasil.claude_ui.actions.bridge").TOOLS, "|"),
   PostToolUse = table.concat(require("yggdrasil.claude_ui.actions.bridge").TOOLS, "|"),
+  -- a failed command can be a red test, nothing else that fails is worth a word
+  PostToolUseFailure = "Bash",
 }
 -- the usage limits move on their own, so the statusline also refreshes on a timer
 M.REFRESH_SECONDS = 10
@@ -117,6 +120,9 @@ function M.merge(settings, plan)
     table.insert(changes, "spinner verbs")
   end
   set(settings, "theme", "custom:" .. plan.theme, "theme", changes)
+  if require("yggdrasil.claude_ui.actions.persona").choose(settings) then
+    table.insert(changes, "output style")
+  end
   return changes
 end
 

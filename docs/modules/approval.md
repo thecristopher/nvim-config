@@ -6,7 +6,10 @@ moment that goes through `require("yggdrasil.voice").say` is witnessed first (`w
 voice speaks or not, and moves her approval by `DELTAS` in its actions: green tests, CI, commits,
 pushes, PRs, felled bosses, cleared conflicts and finished skills (`ticket_analyzed`,
 `ticket_implemented`, `pr_reviewed`, see [summon](summon.md)) win her over, failed tests and broken CI
-cost you.
+cost you. Claude's own work counts too: a long turn that ends well (`claude_wrapped`), a failed one
+(`claude_failed`) and the suites it runs (`claude_tests_passed`, `claude_tests_failed`), in the
+editor through yggdrasil/summon and outside it through Claude's hooks (`tally`, which counts without
+opening a scene, so the editor's next check plays the scene it reached through `settle`).
 An arc may value moments its own way: `deltas` in the arc overrides `DELTAS` moment by moment and
 can add moments the shared table leaves out (`delta` in its actions). Shadowheart, a cleric, values
 what mends (green tests, cleared conflicts, shipped fixes) and judges a death softer, and Triss, a

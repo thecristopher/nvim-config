@@ -282,9 +282,28 @@ describe("ritual", function()
 
   it("offers every choice in the franchise's words", function()
     local plain = require("yggdrasil.franchise.lines")
-    for _, choice in ipairs(ritual.CHOICES) do
-      assert.is_string(plain[choice.key], choice.key)
+    for _, layout in ipairs(ritual.LAYOUTS) do
+      for _, choice in ipairs(ritual.menu(layout)) do
+        assert.is_string(plain[choice.key], choice.key)
+      end
     end
+  end)
+
+  it("opens beside Claire's code until she saves the agent layout", function()
+    assert.equal("copilot", ritual.layout(nil))
+    assert.equal("copilot", ritual.layout("full screen please"))
+    assert.equal("agent", ritual.layout("agent"))
+  end)
+
+  it("flips between copilot and agent", function()
+    assert.equal("agent", ritual.flip("copilot"))
+    assert.equal("copilot", ritual.flip("agent"))
+  end)
+
+  it("ends the menu with the row that switches the layout in use", function()
+    local rows = ritual.menu("agent")
+    assert.equal(#ritual.CHOICES + 1, #rows)
+    assert.same({ key = "summon.layout_agent", flip = true }, rows[#rows])
   end)
 end)
 

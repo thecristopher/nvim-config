@@ -50,10 +50,18 @@ end)
 
 describe("command", function()
   it("keeps the prompt out of argv so cmd.exe never sees it", function()
-    assert.same(
-      { "claude", "-p", "--disallowedTools", actions.DISALLOWED_TOOLS },
-      actions.command("claude")
-    )
+    assert.same({
+      "claude",
+      "-p",
+      "--disallowedTools",
+      actions.DISALLOWED_TOOLS,
+      "--settings",
+      actions.PLAIN_SETTINGS,
+    }, actions.command("claude"))
+  end)
+
+  it("drafts Claire's commit without the week's character in its voice", function()
+    assert.same({ outputStyle = "default" }, vim.json.decode(actions.PLAIN_SETTINGS))
   end)
 end)
 

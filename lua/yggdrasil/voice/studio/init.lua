@@ -287,6 +287,29 @@ function M.perform(region, moment, vars, on_done, on_start, current, as)
   return actions.plain(take)
 end
 
+---A take of the moment that already has audio, picked at random, for a player outside the editor
+---that can neither wait on Fish Audio nor queue behind another voice.
+---@param region table a region from yggdrasil.themes
+---@param moment string
+---@param vars table<string, string>|nil
+---@return string|nil path the take's audio, nil when none of its takes has any
+---@return string|nil words what it says, without its direction
+function M.cached_line(region, moment, vars)
+  local role = enabled() and M.role(region)
+  if not (role and role.voice) then
+    return nil, nil
+  end
+  local lines, _, _, cached = lines_for(role, moment, vars)
+  local heard = vim.tbl_filter(function(line)
+    return cached[line] ~= nil
+  end, lines)
+  if #heard == 0 then
+    return nil, nil
+  end
+  local line = heard[math.random(#heard)]
+  return cached[line], actions.plain(line)
+end
+
 ---The words a moment can show written in the region's role when no voice says it, nil when the
 ---franchise has no script for it.
 ---@param region table a region from yggdrasil.themes

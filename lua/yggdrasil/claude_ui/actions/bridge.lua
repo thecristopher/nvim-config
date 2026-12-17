@@ -68,6 +68,38 @@ local function todos(input)
   return found
 end
 
+-- what a Bash call did to git, read from Claude Code's gitOperation (seen in its transcripts,
+-- not documented, so every field is checked): a commit, the branch pushed, a PR and what was
+-- done to it
+local function git_of(response)
+  local operation = type(response) == "table" and response.gitOperation or nil
+  if type(operation) ~= "table" then
+    return nil
+  end
+  local git = {}
+  if type(operation.commit) == "table" then
+    git.commit = true
+  end
+  if type(operation.push) == "table" and type(operation.push.branch) == "string" then
+    git.push = clip(operation.push.branch, M.MAX_LABEL)
+  end
+  local pr = operation.pr
+  if type(pr) == "table" and tonumber(pr.number) then
+    git.pr = { number = tonumber(pr.number), action = tostring(pr.action or "") }
+  end
+  return next(git) and git or nil
+end
+
+--- The exit code a failed Bash call reports, read from the error's first line.
+---@param error string|nil like "Exit code 1\nError: ..."
+---@return integer|nil
+function M.exit_code(error)
+  if type(error) ~= "string" then
+    return nil
+  end
+  return tonumber(error:match("^Exit code (%d+)"))
+end
+
 -- what each tool tells about itself, a tool not listed only says its name
 local function tool_fields(event, tool, input, data)
   if M.EDITS[tool] then
@@ -78,6 +110,8 @@ local function tool_fields(event, tool, input, data)
     event.todos = todos(input)
   elseif tool == "Bash" then
     event.label = clip(input.description or input.command, M.MAX_LABEL)
+    event.command = clip(input.command, M.MAX_LABEL)
+    event.git = git_of(data.tool_response)
   elseif tool == "Task" then
     event.label = clip(input.description, M.MAX_LABEL)
     event.agent = input.subagent_type
@@ -123,6 +157,17 @@ function M.payload(hook, data)
     end
     event.tool = tool
     tool_fields(event, tool, type(data.tool_input) == "table" and data.tool_input or {}, data)
+    return event
+  end
+  if hook == "PostToolUseFailure" then
+    -- only a command that ran and failed says something, an interrupted one was you stopping it
+    if data.tool_name ~= "Bash" or data.is_interrupt then
+      return nil
+    end
+    local input = type(data.tool_input) == "table" and data.tool_input or {}
+    event.tool = "Bash"
+    event.command = clip(input.command, M.MAX_LABEL)
+    event.exit = M.exit_code(data.error)
     return event
   end
   if hook == "PermissionRequest" then

@@ -33,10 +33,12 @@ local function save(state)
   require("yggdrasil.utils").write_state(state_file, { vim.json.encode(state) })
 end
 
--- a scene speaks after whatever brought it, the voice queues it behind the line playing now
+-- a scene speaks after whatever brought it, the voice queues it behind the line playing now, and
+-- everything that follows her stage (Claude's output style) hears she moved
 local function play(scene)
   vim.schedule(function()
     require("yggdrasil.voice").say(scene)
+    vim.api.nvim_exec_autocmds("User", { pattern = "YggdrasilApprovalStage", modeline = false })
   end)
 end
 
@@ -79,15 +81,33 @@ function M.witness(moment)
   end
 end
 
--- the scenes the clock brings at startup, each once: last week remembered on a new week, the last
--- call on Friday afternoon and the seal once Saturday came without her turning
+---Counts a moment toward the character's approval with no scene and no repaint, for Claude's hooks
+---outside the editor: the scene it reached plays the next time the editor checks.
+---@param moment string like claude_wrapped
+function M.tally(moment)
+  local role = arc_of(require("yggdrasil.themes").current())
+  if not (role and actions.counts(moment, role.arc)) then
+    return
+  end
+  save(actions.tally(load(role.key), moment, role.arc, tostring(os.date("%Y-%m-%d"))))
+end
+
+-- the scenes due when the editor checks, each once: the line Claude's hooks reached outside it,
+-- last week remembered on a new week, the last call on Friday afternoon and the seal once Saturday
+-- came without her turning
 local function checkup()
   local role = arc_of(require("yggdrasil.themes").current())
   if not role then
     return
   end
   local weekday, hour = now()
-  local state, scenes = actions.clock_scenes(load(role.key), weekday, hour)
+  local state, reached = actions.settle(load(role.key), role.arc)
+  local clock
+  state, clock = actions.clock_scenes(state, weekday, hour)
+  local scenes = clock
+  if reached then
+    table.insert(scenes, 1, reached)
+  end
   if #scenes == 0 then
     return
   end

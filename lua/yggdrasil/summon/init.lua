@@ -32,22 +32,26 @@ local function voice(moment, vars)
   end)
 end
 
--- the moments the character speaks up at, when the region has a clip for them. A finished skill
--- speaks instead of the card's line, saying what came out of it
+-- when the character last spoke about Claude's work, the calm before the next small thing runs from it
+local spoke_at = nil
+
+-- the character speaks as the one doing Claude's work, at the moments that change something. One
+-- that falls inside the calm still counts toward her arc and your health, it just goes unsaid
 local function speak_for(before, after, event)
-  if after.skill_done then
-    voice(after.skill_done.moment, after.skill_done.vars)
-  elseif event.hook == "PermissionRequest" then
-    voice("claude_waiting")
-  elseif event.hook == "PreCompact" then
-    voice("claude_compacted")
-  elseif after.phase == "idle" and before.phase ~= "idle" and after.last_turn then
-    if
-      actions.worth_a_card(after.last_turn, require("yggdrasil.summon.actions.loot").LONG_TURN_MS)
-    then
-      voice("claude_wrapped")
-    end
+  local moments = require("yggdrasil.summon.actions.moments")
+  local found =
+    moments.detect(before, after, event, require("yggdrasil.summon.actions.loot").LONG_TURN_MS)
+  if not found then
+    return
   end
+  local now = vim.uv.now()
+  if not moments.speaks(found.moment, spoke_at, now) then
+    return pcall(function()
+      require("yggdrasil.voice").witness(found.moment)
+    end)
+  end
+  spoke_at = now
+  voice(found.moment, found.vars)
 end
 
 local function dispatch(before, event)
