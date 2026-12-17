@@ -180,6 +180,12 @@ return {
             },
           },
           lualine_y = {
+            -- the character's approval and the next line of her arc, always on screen
+            {
+              function()
+                return require("yggdrasil.approval").statusline()
+              end,
+            },
             -- your health against today's boss, only in a region with a week's ladder
             {
               cond = wide("runes"),

@@ -154,3 +154,47 @@ describe("status", function()
     assert.equal(0.3, event.context)
   end)
 end)
+
+describe("skills", function()
+  it("tells which skill Claude loaded for Claire's ticket", function()
+    local event = assert(bridge.payload("PreToolUse", {
+      tool_name = "Skill",
+      tool_input = { skill = "ticket-analyze", args = "SPLT-2621" },
+    }))
+    assert.equal("ticket-analyze", event.skill)
+    assert.equal("SPLT-2621", event.args)
+  end)
+
+  it("reads a skill typed as a slash command", function()
+    local event = assert(bridge.payload("UserPromptSubmit", { prompt = "/pr-review 88" }))
+    assert.equal("pr-review", event.skill)
+    assert.equal("88", event.args)
+  end)
+
+  it("finds no skill in a plain prompt about Malenia's date", function()
+    local event = assert(bridge.payload("UserPromptSubmit", { prompt = "plan a date for Malenia" }))
+    assert.is_nil(event.skill)
+  end)
+
+  it("carries Claude's last answer on Stop", function()
+    local event = assert(bridge.payload("Stop", { last_assistant_message = "Verdict: Approve" }))
+    assert.equal("Verdict: Approve", event.reply)
+  end)
+end)
+
+describe("reply_from_tail", function()
+  it("reads the last answer from the end of the transcript", function()
+    local tail = table.concat({
+      vim.json.encode({ type = "user", message = { content = "review Inde's PR" } }),
+      vim.json.encode({
+        type = "assistant",
+        message = { content = { { type = "text", text = "Verdict: Approve" } } },
+      }),
+    }, "\n")
+    assert.equal("Verdict: Approve", bridge.reply_from_tail(tail))
+  end)
+
+  it("finds nothing in a transcript Claude never answered", function()
+    assert.is_nil(bridge.reply_from_tail(vim.json.encode({ type = "user", message = {} })))
+  end)
+end)

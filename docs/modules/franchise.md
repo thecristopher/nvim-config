@@ -4,7 +4,10 @@ Franchise: `lua/yggdrasil/franchise/` picks the world the whole config speaks, r
 (Elden Ring, Resident Evil, Elizabeth), so there is time to live in each world and polish it.
 The week starts on Monday (`week_of` and `of_the_week` in its actions, `M.week()` gives the key the
 franchise and the region are saved under). `:Franchise` or `<leader>jf` switches until the week ends,
-`vim.g.yggdrasil_franchise` pins one. A lore with `opt_in = true` (Elizabeth's) only plays where
+`vim.g.yggdrasil_franchise` pins one. `vim.g.yggdrasil_rotation` (a list of `franchise/region`, like
+`{ "elizabeth/moonrise_towers", "elizabeth/limgrave" }`) hands each week to the next turn of the list
+(`rotation_of_the_week`), franchise and region together, so a few characters take turns for good. A
+pick with `:Franchise` or `:Region` still wins for its week. A lore with `opt_in = true` (Elizabeth's) only plays where
 `vim.g.yggdrasil_opt_in` names it, set in `lua/yggdrasil/options_local.lua`, a git ignored file
 `yggdrasil/options` loads and the `claude/*.lua` entry points read too. `names()` in
 `yggdrasil/franchise/actions` is what this machine plays, `all_names()` every folder, for checkhealth and

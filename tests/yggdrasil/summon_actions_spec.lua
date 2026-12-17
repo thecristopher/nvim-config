@@ -140,3 +140,44 @@ describe("mode_key", function()
     assert.equal("default", actions.mode_key("somethingNew"))
   end)
 end)
+
+describe("skills", function()
+  it("tells the analysis of Claire's ticket once the turn ends", function()
+    local state = run({
+      { hook = "UserPromptSubmit", skill = "ticket-analyze", args = "SPLT-2621" },
+      { hook = "Stop", reply = "## Priority\nRecommended High" },
+    })
+    assert.equal("ticket_analyzed", state.skill_done.moment)
+    assert.equal("SPLT-2621", state.skill_done.vars.ticket)
+  end)
+
+  it("tells it only once, on the turn that finished it", function()
+    local state = run({
+      { hook = "UserPromptSubmit", skill = "ticket-analyze" },
+      { hook = "Stop" },
+      { hook = "UserPromptSubmit" },
+      { hook = "Stop" },
+    })
+    assert.is_nil(state.skill_done)
+  end)
+
+  it("tells Inde's implementation on the turn that changed files", function()
+    local state = run({
+      { hook = "PreToolUse", tool = "Skill", skill = "ticket-implement", args = "SPLT-2621" },
+      { hook = "Stop" },
+      { hook = "UserPromptSubmit" },
+      { hook = "PostToolUse", tool = "Edit", file = "/haligtree/note.lua" },
+      { hook = "Stop" },
+    })
+    assert.equal("ticket_implemented", state.skill_done.moment)
+    assert.equal("one file", state.skill_done.vars.files)
+  end)
+
+  it("forgets the skill when a new session starts", function()
+    local state = run({
+      { hook = "UserPromptSubmit", skill = "pr-review" },
+      { hook = "SessionStart", source = "startup" },
+    })
+    assert.is_nil(state.skill)
+  end)
+end)

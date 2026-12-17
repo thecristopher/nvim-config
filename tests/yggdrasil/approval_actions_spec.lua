@@ -48,6 +48,25 @@ describe("current", function()
     assert.is_nil(actions.current(malenia, week, role).last)
   end)
 
+  it("remembers Claire's devoted week after Malenia took the week between", function()
+    local malenia = at(20, {
+      week = "2026-11-30",
+      role = "elizabeth/haligtree",
+      endings = { [role] = "devoted" },
+    })
+    assert.equal("devoted", actions.current(malenia, week, role).last)
+  end)
+
+  it("keeps how Malenia's week ended for her next turn", function()
+    local malenia = at(110, { week = "2026-11-30", role = "elizabeth/haligtree", fate = "turned" })
+    assert.equal("turned", actions.current(malenia, week, role).endings["elizabeth/haligtree"])
+  end)
+
+  it("keeps the endings while Claire's week goes on", function()
+    local saved = at(30, { endings = { ["elizabeth/haligtree"] = "sealed" } })
+    assert.equal("sealed", actions.current(saved, week, role).endings["elizabeth/haligtree"])
+  end)
+
   it("remembers nothing of a week that ended with no fate", function()
     assert.is_nil(actions.current(at(30, { week = "2026-11-30" }), week, role).last)
   end)
@@ -277,5 +296,19 @@ describe("every_stage", function()
 
   it("lists an entry without stages once", function()
     assert.equal(1, #actions.every_stage({ takes = {} }))
+  end)
+end)
+
+describe("meter", function()
+  it("counts Claire's approval toward the next line of her arc", function()
+    assert.equal("14/15", actions.meter(at(14), arc))
+  end)
+
+  it("counts toward devotion once she turned", function()
+    assert.equal("60/100", actions.meter(at(60, { fate = "turned", doubted = true }), arc))
+  end)
+
+  it("shows only the approval once Malenia is devoted", function()
+    assert.equal("120", actions.meter(at(120, { fate = "turned", devoted = true }), arc))
   end)
 end)

@@ -17,6 +17,9 @@ M.DELTAS = {
   shipped_feature = 6,
   shipped_release = 8,
   shipped_polish = 4,
+  ticket_analyzed = 4,
+  ticket_implemented = 6,
+  pr_reviewed = 4,
   revived = -6,
 }
 
@@ -60,6 +63,7 @@ M.FLOOR = -40
 ---@field warned? boolean the last call already played
 ---@field last? "devoted"|"turned"|"sealed" how last week ended with this character
 ---@field recalled? boolean the new week already remembered the last one
+---@field endings? table<string, string> how each character's last week ended, by role
 
 ---A clean start for a character's week.
 ---@param week string
@@ -79,8 +83,19 @@ function M.ending(state)
   return state.fate
 end
 
+-- how every character's last week with you ended, by role, the saved week's own ending included
+-- once that week is over, so characters taking turns each remember their own
+local function endings_after(saved, week)
+  local endings = vim.deepcopy(type(saved.endings) == "table" and saved.endings or {})
+  if saved.role and (saved.week or "") < week then
+    endings[saved.role] = M.ending(saved)
+  end
+  return endings
+end
+
 ---The saved state when it belongs to this week and this character, a clean start otherwise. A
----clean start after an earlier week with the same character remembers how that week ended.
+---clean start remembers how the character's last week with you ended, even when another
+---character took the weeks in between.
 ---@param saved table|nil what the state file held
 ---@param week string
 ---@param role string
@@ -90,8 +105,9 @@ function M.current(saved, week, role)
     return saved
   end
   local state = M.fresh(week, role)
-  if type(saved) == "table" and saved.role == role and (saved.week or "") < week then
-    state.last = M.ending(saved)
+  if type(saved) == "table" then
+    state.endings = endings_after(saved, week)
+    state.last = state.endings[role]
   end
   return state
 end
@@ -236,6 +252,19 @@ function M.next_line(state, arc)
     return arc.devoted_at
   end
   return nil
+end
+
+---What the statusline counts: her approval and the next line it has to reach, only the approval
+---once there is no line left.
+---@param state ApprovalState
+---@param arc ApprovalArc
+---@return string like "14/30"
+function M.meter(state, arc)
+  local next_line = M.next_line(state, arc)
+  if next_line then
+    return ("%d/%d"):format(state.points, next_line)
+  end
+  return tostring(state.points)
 end
 
 ---A script or voices entry as one stage of it: the stage's own tables over the entry's shared

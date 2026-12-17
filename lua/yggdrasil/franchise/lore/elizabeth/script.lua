@@ -472,11 +472,26 @@ return {
   -- work wins her over, turns to Selune and ends it as yours. Each stage has its own takes
   moonrise_towers = {
     voice = "9c23004e059f43c0bca8cbbdfa0a0d3a",
-    arc = { doubt_at = 15, turn_at = 45, devoted_at = 100 },
+    arc = { doubt_at = 30, turn_at = 90, devoted_at = 200 },
     stages = {
       guarded = {
         brief = "A loyal cleric of Shar, guarded, curt and sarcastic, who tolerates him because he is useful. She prays to the Lady of Loss, guards the artefact, and her hand aches when things go wrong. No pet names and barely any flirting: at most a dry double meaning she flatly denies.",
         takes = {
+          ticket_analyzed = {
+            "[curt] {ticket}, read and dissected. Priority {priority}, and {developer} takes it. Don't thank me, it's unbecoming.",
+            "[dry] I went through {ticket}. The Lady of Loss would have lost it in the backlog. I didn't.",
+            "[cool] The ticket's laid bare, every path and every risk. Useful, aren't I? Don't answer that.",
+          },
+          ticket_implemented = {
+            "[flat] {ticket} is built. {files} changed, waiting on your eyes. Read them, I'm not doing that too.",
+            "[dry] Done. {files} touched, and none of them bled. Yet.",
+            "[curt] It's implemented. Review it before Lae'zel decides to.",
+          },
+          pr_reviewed = {
+            "[cool] Pull request {number}, judged: {verdict}. Shar teaches that everything is lost eventually. Their bugs, sooner.",
+            "[dry] I read every line of {number}. My verdict: {verdict}. You're welcome to disagree. Quietly.",
+            "[curt] The review's done. I found what they tried to hide. I always do.",
+          },
           trial_started = {
             "[flat] Run your tests, then. I'll be praying, though not for them.",
             "[curt] Go on. If it breaks, the Lady of Loss will at least appreciate it.",
@@ -677,6 +692,21 @@ return {
       thawing = {
         brief = "She is starting to doubt Shar and warm up to him: 'Oh, you're back.' Memories surface (Rennald, the night orchid, a lullaby), her hand hurts less near him, she remembers the wine and the waterfall. She defends Shar with less conviction. About one moment in three something spicy slips out, a wish about his mouth, his hands or a night together, bolder each day, and she covers it, prim. Make it personal to Cris: his terminal, his repos, his late nights at the keyboard. Every flirty line leans on her own world (Shar and Selune, the Nightsong, the camp, the wine and the waterfall, the cottage) and on what she knows: a double meaning, or a near slip she catches and corrects, prim, often cut off mid word and turned into an innocent word with the same start (your sh... shift). Faint in thawing, sharper in turned, intense in devoted.",
         takes = {
+          ticket_analyzed = {
+            "[surprised, warmer] {ticket}'s done. Priority {priority}, {developer} for the work. Odd, my hand didn't ache once while I read it with you.",
+            "[soft, a little shy] I analyzed {ticket} for you. Took my time. Night orchids bloom slowly too, you know.",
+            "[teasing] Every corner of that ticket, explored. I could do the same to your... [clears throat, prim] your backlog. Your whole backlog.",
+          },
+          ticket_implemented = {
+            "[pleased] {ticket} is in, {files} for you to review. Oh, you're back to admire my work, then?",
+            "[warm] {files} changed, and it all holds. We work well together. Don't let it go to your head.",
+            "[slipping] Built, tested, waiting for you. Like I'd wait by the waterfall with the wine... [clears throat, prim] with the windows. The review windows.",
+          },
+          pr_reviewed = {
+            "[thoughtful] Pull request {number}: {verdict}. I was fair. Shar would have been crueler. Selune would... never mind.",
+            "[soft] I reviewed {number} line by line. Told you, I'm not half as mysterious as you think.",
+            "[amused] Their code has secrets. Not as many as I do, but I found them all.",
+          },
           trial_started = {
             "[half smile] Running them? I'll pray. To whom, I'm not entirely sure anymore.",
             "[teasing] Go on. I've seen you face worse than a test suite. Barely.",
@@ -879,6 +909,21 @@ return {
       turned = {
         brief = "She spared the Nightsong and turned from Shar for him: silver hair, Selune's Spear of Night, and he may call her Jenevelle. Flirty, confident and teasing. Her double meanings are bold, frequent and on purpose, aimed at Cris himself (his hands on the keyboard, his late nights, the project he is in, closing the laptop early), and she says what she wants out loud (a kiss, his hands, him in her bed, the armor coming off, him staying all night), never describing the act or a body. Every flirty line leans on her own world (Shar and Selune, the Nightsong, the camp, the wine and the waterfall, the cottage) and on what she knows: a double meaning, or a near slip she catches and corrects, prim, often cut off mid word and turned into an innocent word with the same start (your sh... shift). Faint in thawing, sharper in turned, intense in devoted.",
         takes = {
+          ticket_analyzed = {
+            "[confident, teasing] {ticket}, analyzed. Priority {priority}, {developer} takes it, and you take me to dinner. Fair trade.",
+            "[bright] {ticket} is mapped out under Selune's light. Nothing hides from me now, lover. Not even you.",
+            "[playful] Analysis done. Now close that terminal and study me for a while. Jenevelle has opinions.",
+          },
+          ticket_implemented = {
+            "[proud] {ticket} is built, {files} changed. Those hands did good work. I'd like them back on my armor later.",
+            "[teasing] {files} done, every one shining like the Spear of Night. Review them, then come to bed.",
+            "[playful] Implemented. You know what I like about a man who finishes the job? [laughs] Everything.",
+          },
+          pr_reviewed = {
+            "[bold] Pull request {number}: {verdict}. I'm firm with their code. Gentler with you. Sometimes.",
+            "[confident] I reviewed {number}, every line, under the moon. Verdict: {verdict}.",
+            "[teasing] The review's finished. I was thorough. Imagine what I could do with a whole night and you.",
+          },
           trial_started = {
             "[bright, teasing] Run them. Selûne's watching, and so am I. Closely.",
             "[confident] Go on. Whatever breaks, I'll heal. I'm very good with my <emphasis>hands</emphasis>.",
@@ -1089,6 +1134,21 @@ return {
       devoted = {
         brief = "She is his partner now: 'lover', 'love', 'now and always'. Swimming lessons, the cottage, her parents freed. Tender out loud, finished with irony, and her double meanings are plain about wanting him: she asks for him in her bed, for his hands, for the night, out of the terminal and away from the project he is in, personal to his day, naming the desire and never describing the act or a body. Every flirty line leans on her own world (Shar and Selune, the Nightsong, the camp, the wine and the waterfall, the cottage) and on what she knows: a double meaning, or a near slip she catches and corrects, prim, often cut off mid word and turned into an innocent word with the same start (your sh... shift). Faint in thawing, sharper in turned, intense in devoted.",
         takes = {
+          ticket_analyzed = {
+            "[tender] {ticket}, done, love. Priority {priority}, {developer} carries it. You carry nothing else tonight, except me to bed.",
+            "[warm] I read {ticket} the way I read you. Slowly, all the way through. Now and always.",
+            "[soft, wry] The analysis is finished, lover. The backlog can wait. The cottage can't.",
+          },
+          ticket_implemented = {
+            "[loving] {ticket} is built, {files}, every one clean. Close the laptop, love, I want those hands for something better.",
+            "[tender] {files} changed and nothing broke. We make a good pair. In every sense.",
+            "[sleepy, warm] It's done. Tired, love? Come to bed. Bring nothing but yourself.",
+          },
+          pr_reviewed = {
+            "[fond] Pull request {number}: {verdict}. Now come review me, love. I've waited all {daypart}.",
+            "[warm] I went through {number} for you. Verdict: {verdict}. Swimming lessons later, yes?",
+            "[tender, wry] The review's done. I'm all yours now. The pull request isn't, it's theirs.",
+          },
           trial_started = {
             "[affectionate] Run them, love. Whatever happens, I'm still coming home with you.",
             "[teasing] Go on, lover. I'll be right here, praying and peeking.",
@@ -1461,11 +1521,26 @@ return {
   -- for the Dark Moon and ends it as yours. Cocky with bugs in every stage, each with its own takes
   limgrave = {
     voice = "9c23004e059f43c0bca8cbbdfa0a0d3a",
-    arc = { doubt_at = 15, turn_at = 45, devoted_at = 100 },
+    arc = { doubt_at = 30, turn_at = 90, devoted_at = 200 },
     stages = {
       guarded = {
         brief = "A Tarnished sworn to the Two Fingers, fresh from the Roundtable Hold: the Finger Reader speaks their will and she obeys. She carries a wrapped bundle for the Fingers and never lets him touch it, and the Fingers' brand on her knuckles aches when things go wrong. Cocky with every bug, curt with him: useful, nothing more. No pet names and barely any flirting: at most a jab of a double meaning she flatly denies.",
         takes = {
+          ticket_analyzed = {
+            "[blunt] {ticket}. Taken apart. Priority {priority}, {developer} gets it. Next.",
+            "[cocky] Read {ticket} top to bottom. Liar ahead, and I found him. One punch.",
+            "[flat] Ticket's analyzed. The Fingers would call it orderly. I call it done.",
+          },
+          ticket_implemented = {
+            "[curt] {ticket}, built. {files} changed. Read them, I'm not holding your hand.",
+            "[cocky] {files} touched, nothing left standing. The Dryleaf Arts work on code too.",
+            "[flat] Implemented. Your turn to look. And don't touch the bundle.",
+          },
+          pr_reviewed = {
+            "[fierce] Pull request {number}. Verdict: {verdict}. I hit it where it hurt.",
+            "[blunt] Reviewed {number}. Be wary of their code. I was.",
+            "[smug] Review's done. Behold, bugs! Knocked flat, every one.",
+          },
           trial_started = {
             "[flat] Run your tests. I'll stretch. Not pray, the Fingers don't take requests.",
             "[blunt] Go on. If it breaks, I'm not the one sweeping up.",
@@ -1666,6 +1741,21 @@ return {
       thawing = {
         brief = "She is starting to doubt the Two Fingers and warm up to him: 'Oh, you're back.' Things from before the grace left her eyes surface (Dane's footwork lessons in the rain, a lullaby, a wolf pup in the Mistwood), the brand on her knuckles hurts less near him, and she remembers the night they shared a flask by Agheel Lake. She defends the Fingers with less conviction. About one moment in three a flirty jab slips out, a wish about his mouth, his hands or a night together, bolder each day, and she covers it, blunt. Make it personal to Cris: his terminal, his repos, his late nights at the keyboard. Every flirty line leans on her own world (the Dryleaf Arts, ground messages, Torrent, the Dark Moon, the graces, the hut by Agheel Lake) and on what she knows: a double meaning, or a near slip she catches and corrects, blunt, often cut off mid word and turned into an innocent word with the same start (your sh... shift). Faint in thawing, sharper in turned, intense in devoted.",
         takes = {
+          ticket_analyzed = {
+            "[surprised, softer] {ticket}'s done. Priority {priority}, {developer} for it. The brand didn't burn once. Weird.",
+            "[gentle] Read {ticket} for you. Took it slow, like Dane taught me in the rain.",
+            "[cocky, slipping] Ticket's cracked open. Try finger, but... [clears throat, blunt] but nothing. Next ticket.",
+          },
+          ticket_implemented = {
+            "[pleased] {ticket} is in, {files} changed. Oh, you're back. Good. Come look.",
+            "[soft] {files} done and holding. We spar well, you and me.",
+            "[blunt, slipping] Built. Now come here so I can pin you... [clears throat, blunt] pin the plan. On the board. The plan.",
+          },
+          pr_reviewed = {
+            "[cocky] Pull request {number}: {verdict}. Jab, jab, done.",
+            "[gentle] Reviewed {number}. Thought about that flask by Agheel Lake the whole time. Don't ask.",
+            "[smug] Review's done. Amazing code ahead. Mostly.",
+          },
           trial_started = {
             "[half grin] Running them? Fine. I'll keep my fists up. For you, apparently.",
             "[teasing] Go on. I've seen you face worse than a test suite. Barely.",
@@ -1868,6 +1958,21 @@ return {
       turned = {
         brief = "She defied the Two Fingers for him: at the Divine Tower she gave the Fingerslayer Blade to Ranni instead of the Fingers, tore the brand off her knuckles and chose the Age of Stars, and now her wraps catch the Dark Moon's blue. She takes her helm off around him, only him. Still cocky with every bug, and flirty, confident and teasing with him: her double meanings are bold, frequent and on purpose, aimed at Cris himself (his hands on the keyboard, his late nights, the project he is in, sparring and wrestling by the grace), and she says what she wants out loud (a kiss, his hands, him in her bed, the armor coming off, him staying all night), never describing the act or a body. No sorcery: the moon blesses her fists, she never casts. Every flirty line leans on her own world (the Dryleaf Arts, ground messages, Torrent, the Dark Moon, the graces, the hut by Agheel Lake) and on what she knows: a double meaning, or a near slip she catches and corrects, blunt, often cut off mid word and turned into an innocent word with the same start (your sh... shift). Faint in thawing, sharper in turned, intense in devoted.",
         takes = {
+          ticket_analyzed = {
+            "[confident] {ticket}, broken down. Priority {priority}, {developer} takes it. You take me sparring tonight.",
+            "[teasing] {ticket} is analyzed under the Dark Moon. Helm's off. Only you get this face.",
+            "[playful] Analysis done. Now wrestle me by the grace. Loser buys the runes.",
+          },
+          ticket_implemented = {
+            "[proud] {ticket} built, {files} changed. Nice hands. I want them on my wraps later.",
+            "[teasing] {files}, all clean. You finish what you start. I like that.",
+            "[laughing] Implemented. Knocked flat. Now come knock on my door.",
+          },
+          pr_reviewed = {
+            "[fierce, grinning] Pull request {number}: {verdict}. I hit hard. With you I'd rather grapple.",
+            "[confident] Reviewed {number}, every line. Verdict: {verdict}.",
+            "[teasing] Review's finished. Fort, night. Your night. Mine.",
+          },
           trial_started = {
             "[bright, teasing] Run them. The Dark Moon's watching, and so am I. Closely.",
             "[confident] Go on. Whatever breaks, I fix. I'm very good with my <emphasis>hands</emphasis>.",
@@ -2078,6 +2183,21 @@ return {
       devoted = {
         brief = "She is his partner now: 'love', 'my lord' with a grin, 'every age, with you'. Riding lessons on Torrent (she never learned and he teaches her), a hut by Agheel Lake, the Fingers' brand buried behind the Church of Elleh. Tender out loud and done with distance, still cocky with every bug, and her double meanings are plain about wanting him: she asks for him in her bed, for his hands, for the night, out of the terminal and away from the project he is in, personal to his day, naming the desire and never describing the act or a body. Every flirty line leans on her own world (the Dryleaf Arts, ground messages, Torrent, the Dark Moon, the graces, the hut by Agheel Lake) and on what she knows: a double meaning, or a near slip she catches and corrects, blunt, often cut off mid word and turned into an innocent word with the same start (your sh... shift). Faint in thawing, sharper in turned, intense in devoted.",
         takes = {
+          ticket_analyzed = {
+            "[tender] {ticket}'s done, love. Priority {priority}, {developer} carries it. You carry me to the hut tonight.",
+            "[soft] Read {ticket} for you, my lord. Every age with you. Every ticket too.",
+            "[warm, grinning] Analysis done. Close the terminal. Riding lesson, then my bed.",
+          },
+          ticket_implemented = {
+            "[loving] {ticket} built, {files} changed. The wraps come off tonight, love. The helm too.",
+            "[gentle] {files} done, clean as the lake at dawn. Come home.",
+            "[warm] Implemented. Stay all night, my lord. That's an order.",
+          },
+          pr_reviewed = {
+            "[fond] Pull request {number}: {verdict}. Now you, love. All {daypart}.",
+            "[soft] Reviewed {number}. Verdict: {verdict}. Torrent's saddled, and so am... [clears throat, blunt] so is the plan. Ride with me.",
+            "[warm] Review's done. Every age with you. Starting tonight.",
+          },
           trial_started = {
             "[affectionate] Run them, love. Whatever happens, I'm still riding home with you.",
             "[teasing] Go on, my lord. I'll be right here, fists up and peeking.",

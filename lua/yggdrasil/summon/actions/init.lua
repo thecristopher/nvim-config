@@ -1,6 +1,8 @@
 -- What Claude is doing, folded from the events its hooks send (yggdrasil/claude_ui/bridge): the phase
 -- the panel shows, the helpers alive, the tasks and what the turn has touched so far. Pure logic
 -- only, yggdrasil/summon feeds it and hands the state to the crown, the aura, the trail and the quest.
+local skills = require("yggdrasil.summon.actions.skills")
+
 local M = {}
 
 -- what Claude can be doing, in the order the crown words them
@@ -28,6 +30,8 @@ function M.initial()
     todos = nil,
     turn = nil,
     last_turn = nil,
+    skill = nil,
+    skill_done = nil,
     status = {},
   }
 end
@@ -90,7 +94,18 @@ function M.summary(turn, now, failed)
   }
 end
 
+-- the skill the session runs from now on, the one she talks about once its work is done
+local function start_skill(state, event)
+  local name = skills.name(event.skill)
+  if name then
+    state.skill = { name = name, args = event.args }
+  end
+end
+
 local function on_tool_before(state, event, now)
+  if event.tool == "Skill" then
+    start_skill(state, event)
+  end
   local turn = turn_of(state, now)
   count_tool(turn, event.tool)
   if EDITING[event.tool] then
@@ -116,7 +131,16 @@ local function on_tool_after(state, event, now)
   state.phase = "thinking"
 end
 
-local function on_stop(state, now, failed)
+local function on_stop(state, now, failed, reply)
+  local turn = state.turn
+  state.skill_done = skills.outcome(state.skill, turn and {
+    files = turn.order,
+    edits = turn.edits,
+    failed = failed,
+  }, reply)
+  if state.skill_done then
+    state.skill.done = true
+  end
   state.last_turn = M.summary(state.turn, now, failed)
   state.turn = nil
   state.crew = 0
@@ -130,13 +154,15 @@ local function on_session(state, event)
     return
   end
   state.phase, state.crew, state.todos, state.turn = "idle", 0, nil, nil
+  state.skill = nil
   if event.source ~= "resume" then
     state.compactions = 0
   end
 end
 
 local HANDLERS = {
-  UserPromptSubmit = function(state, _, now)
+  UserPromptSubmit = function(state, event, now)
+    start_skill(state, event)
     state.turn = new_turn(now)
     state.crew = 0
     state.phase = "thinking"
@@ -154,8 +180,8 @@ local HANDLERS = {
   SubagentStop = function(state)
     state.crew = math.max(0, state.crew - 1)
   end,
-  Stop = function(state, _, now)
-    on_stop(state, now, false)
+  Stop = function(state, event, now)
+    on_stop(state, now, false, event.reply)
   end,
   StopFailure = function(state, _, now)
     on_stop(state, now, true)
@@ -187,6 +213,7 @@ function M.reduce(state, event, now)
   if event.hook ~= "PermissionRequest" then
     next_state.waiting_for = nil
   end
+  next_state.skill_done = nil
   handler(next_state, event, now)
   return next_state
 end
