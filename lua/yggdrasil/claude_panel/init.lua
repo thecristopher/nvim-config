@@ -1,6 +1,7 @@
 -- The Claude Code side panel and its fullscreen: it can take the whole editor while you only work
 -- with Claude, and the same toggle puts the layout back to its defaults.
 local actions = require("yggdrasil.claude_panel.actions")
+local utils = require("yggdrasil.utils")
 
 local M = {}
 
@@ -57,7 +58,7 @@ end
 
 local function fill(win)
   if vim.api.nvim_win_is_valid(win) then
-    vim.api.nvim_win_set_width(win, vim.o.columns)
+    utils.set_width(win, vim.o.columns)
   end
 end
 

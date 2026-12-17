@@ -2,8 +2,9 @@
 
 `lua/yggdrasil/ladder/`: the week's boss ladder for a region whose lore lists one (`ladders` in the
 lore's `init.lua`, by region name, Shadowheart's walks Auntie Ethel, Dror Ragzlin, Balthazar,
-Ketheric Thorm and Viconia DeVir). Monday stands on the first rung and Friday on the fifth, the
-weekend stays on the last (`rung` in its actions). Today's boss is the region's boss everywhere
+Ketheric Thorm and Viconia DeVir, and Triss's walks Margit, Godrick the Grafted, Rennala, Morgott
+and Gideon Ofnir). Monday stands on the first rung and Friday on the fifth, the weekend stays on
+the last (`rung` in its actions). Today's boss is the region's boss everywhere
 (`boss.region_boss`), so branch fights and merge conflicts are fought against it.
 
 You start every day at `MAX` health (`yggdrasil_ladder.json` in state). Every moment that goes

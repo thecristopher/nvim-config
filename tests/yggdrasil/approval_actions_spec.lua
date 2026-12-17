@@ -26,6 +26,31 @@ describe("current", function()
   it("starts over from an empty state file", function()
     assert.equal(0, actions.current(nil, week, role).points)
   end)
+
+  it("remembers that last week ended with Claire devoted", function()
+    local last_week = at(110, { week = "2026-11-30", fate = "turned", devoted = true })
+    assert.equal("devoted", actions.current(last_week, week, role).last)
+  end)
+
+  it("remembers a week that only turned or only sealed", function()
+    assert.equal(
+      "turned",
+      actions.current(at(60, { week = "2026-11-30", fate = "turned" }), week, role).last
+    )
+    assert.equal(
+      "sealed",
+      actions.current(at(9, { week = "2026-11-30", fate = "sealed" }), week, role).last
+    )
+  end)
+
+  it("remembers nothing of a week another character took", function()
+    local malenia = at(110, { week = "2026-11-30", role = "elizabeth/haligtree", fate = "turned" })
+    assert.is_nil(actions.current(malenia, week, role).last)
+  end)
+
+  it("remembers nothing of a week that ended with no fate", function()
+    assert.is_nil(actions.current(at(30, { week = "2026-11-30" }), week, role).last)
+  end)
 end)
 
 describe("witness", function()
@@ -48,6 +73,27 @@ describe("witness", function()
   it("never sinks below the floor, so Wesker's worst week can be climbed back from", function()
     local state = actions.witness(at(actions.FLOOR), "ci_failed", arc)
     assert.equal(actions.FLOOR, state.points)
+  end)
+
+  it("plays the doubting scene when Inde's tests first cross the doubt line", function()
+    local state, scene = actions.witness(at(14), "trial_passed", arc)
+    assert.equal("doubting", scene)
+    assert.is_true(state.doubted)
+  end)
+
+  it("plays the doubting scene only once a week", function()
+    local _, scene = actions.witness(at(20, { doubted = true }), "trial_passed", arc)
+    assert.is_nil(scene)
+  end)
+
+  it("never plays the doubting scene in a sealed week", function()
+    local _, scene = actions.witness(at(14, { fate = "sealed" }), "trial_passed", arc)
+    assert.is_nil(scene)
+  end)
+
+  it("marks her doubted when she turns, so doubting never plays after it", function()
+    local state = actions.witness(at(42), "pr_opened", arc)
+    assert.is_true(state.doubted)
   end)
 
   it("plays the turning scene when Malenia's PR crosses the line", function()
@@ -95,6 +141,71 @@ describe("seal", function()
   it("never seals a week where she already turned", function()
     local _, scene = actions.seal(at(60, { fate = "turned" }), 0)
     assert.is_nil(scene)
+  end)
+end)
+
+describe("last_call", function()
+  it("calls Claire back on Friday afternoon before she is lost", function()
+    local state, scene = actions.last_call(at(30), 5, actions.LAST_CALL_HOUR)
+    assert.equal("last_call", scene)
+    assert.is_true(state.warned)
+  end)
+
+  it("waits for the afternoon on Friday morning", function()
+    local _, scene = actions.last_call(at(30), 5, actions.LAST_CALL_HOUR - 1)
+    assert.is_nil(scene)
+  end)
+
+  it("calls only once", function()
+    local _, scene = actions.last_call(at(30, { warned = true }), 5, 18)
+    assert.is_nil(scene)
+  end)
+
+  it("stays quiet on Friday's date night once she turned", function()
+    local _, scene = actions.last_call(at(60, { fate = "turned" }), 5, 20)
+    assert.is_nil(scene)
+  end)
+
+  it("stays quiet on any other day", function()
+    local _, scene = actions.last_call(at(30), 4, 20)
+    assert.is_nil(scene)
+  end)
+end)
+
+describe("recall", function()
+  it("remembers last week's devotion on Malenia's first Monday start", function()
+    local state, scene = actions.recall(at(0, { last = "devoted" }))
+    assert.equal("recalled_devoted", scene)
+    assert.is_true(state.recalled)
+  end)
+
+  it("remembers only once", function()
+    local _, scene = actions.recall(at(0, { last = "sealed", recalled = true }))
+    assert.is_nil(scene)
+  end)
+
+  it("has nothing to remember on a first week", function()
+    local _, scene = actions.recall(at(0))
+    assert.is_nil(scene)
+  end)
+end)
+
+describe("clock_scenes", function()
+  it("brings nothing on an ordinary Wednesday", function()
+    local _, scenes = actions.clock_scenes(at(20), 3, 12)
+    assert.same({}, scenes)
+  end)
+
+  it("remembers last week first, then gives Friday's last call", function()
+    local state, scenes = actions.clock_scenes(at(0, { last = "turned" }), 5, 16)
+    assert.same({ "recalled_turned", "last_call" }, scenes)
+    assert.is_true(state.recalled and state.warned)
+  end)
+
+  it("seals Inde's Saturday when she never turned", function()
+    local state, scenes = actions.clock_scenes(at(30, { warned = true }), 6, 10)
+    assert.same({ "sealed" }, scenes)
+    assert.equal("sealed", state.fate)
   end)
 end)
 

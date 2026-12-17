@@ -280,6 +280,7 @@ describe("verbs_for", function()
   local wardrobe = franchise.lore("elizabeth")
   local function role(name)
     return vim.iter(wardrobe.regions):find(function(region)
+      ---@cast region { name: string } vim.iter in 0.13 drops the element type
       return region.name == name
     end)
   end

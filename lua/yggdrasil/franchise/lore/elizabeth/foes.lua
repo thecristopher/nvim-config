@@ -123,4 +123,127 @@ return {
       },
     },
   },
+  -- Triss's week, from the Stormhill gate to the Roundtable. Margit and Morgott are one man under
+  -- two names, so they share Ketheric's grave voice: the Fell Omen sneers, the Omen King grieves.
+  -- Margit, the Fell Omen who guards Stormveil's gate, sneering and archaic, thee and thou
+  ["Margit"] = {
+    voice = "b9b8bdf3077141148f62c7d001c5017f",
+    takes = {
+      boss_entered = {
+        "[booming, contemptuous] Foul coder, in search of a green build. Monday shall send thee back to the grace.",
+        "[mocking] A brawler and her Tarnished. The Fingers send poorer help every year.",
+        "[cold] Put thy branch to rest, Tarnished. Stormveil's gate is closed to thee.",
+      },
+      boss_struck = {
+        "[cold laugh] Thy tests crumble. As I foresaw.",
+        "[booming] Feeble. Thy pipeline and thy fists alike.",
+        "[mocking] Red again. Stay down, Tarnished.",
+      },
+      boss_won = {
+        "[contemptuous] Thou art unworthy. Back to the grace with thee.",
+        "[grave] Know thy place, Tarnished. Beneath my staff.",
+      },
+      boss_fell = {
+        "[stunned, fading] Thou art... no ordinary Tarnished...",
+        "[grim] Go, then. But the Omen shall meet thee again.",
+      },
+    },
+  },
+  -- Godrick the Grafted, lord of Stormveil, pompous and loud, grafting what he takes to himself
+  ["Godrick the Grafted"] = {
+    voice = "9d8242659ff44daba086020bba1bc2a6",
+    takes = {
+      boss_entered = {
+        "[pompous, shouting] Kneel! I am the lord of all that is golden, and thy branch is mine!",
+        "[booming] Tuesday! Bring me thy tests, Tarnished. I'll graft the best ones on.",
+        "[sneering] A brawler? How quaint. My arms outnumber thy fists.",
+      },
+      boss_struck = {
+        "[gloating] Ha! Another failure for my collection!",
+        "[shouting] Kneel, I said! Thy CI already has.",
+        "[sneering] Weak. I'll keep that test as a trophy.",
+      },
+      boss_won = {
+        "[triumphant] Kneel before Godrick the Grafted! Thou art mine now.",
+        "[gloating] I shall graft thy commits to my body. A fine addition.",
+      },
+      boss_fell = {
+        "[panicked] No! I am of the golden lineage! This cannot be!",
+        "[wailing, fading] Mother... I fought like a lord... didn't I...",
+      },
+    },
+  },
+  -- Rennala, Queen of the Full Moon, dreamy and regal in her grand library, Ranni's mother
+  ["Rennala"] = {
+    voice = "d056e4cabd094165b66a1acd65e00cc0",
+    takes = {
+      boss_entered = {
+        "[distant, regal] Wednesday. The full moon rises over the academy. Be reborn, little Tarnished, or be gone.",
+        "[cold, dreamy] Ahh, a student without an amber egg. How tiresome.",
+        "[queenly] Thou wouldst pass through my grand library? Earn it.",
+      },
+      boss_struck = {
+        "[cold] Thy work unravels. Learn, or begone.",
+        "[dreamy, cruel] Failure. Be reborn, and fail anew.",
+        "[icy] The moon sees thy red, Tarnished.",
+      },
+      boss_won = {
+        "[serene, cold] Rest now. My children shall sing thee to sleep.",
+        "[regal] Be reborn, little one. In the egg, all is forgiven.",
+      },
+      boss_fell = {
+        "[softly, fading] Ahh... the full moon wanes... my daughter's stars shine brighter...",
+        "[quiet] Take the rune, then. Mine is but a memory now.",
+      },
+    },
+  },
+  -- Morgott, the Omen King on Leyndell's throne, grave and formal, guarding the Erdtree alone
+  ["Morgott"] = {
+    voice = "b9b8bdf3077141148f62c7d001c5017f",
+    takes = {
+      boss_entered = {
+        "[grave, formal] Thursday. I am Morgott, the Omen King. Lay thy foolish ambitions down.",
+        "[contemptuous] The Fingers' runaway and her Tarnished. Leyndell shall not open for thee.",
+        "[grave] The Erdtree is guarded still. By me.",
+      },
+      boss_struck = {
+        "[cold] Thy work falters, as traitors' work always does.",
+        "[grave] Graceless. Return whence thou came.",
+        "[contemptuous] Thou wouldst be Lord? With that pipeline?",
+      },
+      boss_won = {
+        "[solemn] Die, and be forgotten. The Golden Order stands.",
+        "[grave] Thou art nothing. Back to the dark beyond the grace.",
+      },
+      boss_fell = {
+        "[fading, bitter] Fools... the Erdtree... I stood alone... for it...",
+        "[weary] Go, then. Thine ambitions... are thine own now.",
+      },
+    },
+  },
+  -- Gideon Ofnir, the All-Knowing master of the Roundtable who kept Triss on the Fingers' leash,
+  -- smooth and condescending, he calls her a runaway
+  ["Gideon Ofnir"] = {
+    voice = "865ff17fa35b4fd5ba1933d65b6cd8ab",
+    takes = {
+      boss_entered = {
+        "[smooth, condescending] Friday, Triss. I know everything about you. The Fingers want their blade back, and their brawler.",
+        "[cold] The All-Knowing has come to settle accounts. Kneel to the Fingers, or kneel to me.",
+        "[knowing] Only the Fingers decide your fate, coder. Or I do, in their name.",
+      },
+      boss_struck = {
+        "[amused] Predictable. I saw that failure coming a week ago.",
+        "[condescending] Did the witch teach you that? She teaches nothing worth knowing.",
+        "[smug] Red. I've already written it in my notes.",
+      },
+      boss_won = {
+        "[triumphant] There. The Fingers reclaim what's theirs, and the runaway comes home to the Roundtable.",
+        "[cold] I know all, coder. Including exactly how you fall.",
+      },
+      boss_fell = {
+        "[disbelieving] Impossible... I knew everything... except that she would choose you...",
+        "[fading, bitter] The Fingers... abandon me... as they abandon all of us...",
+      },
+    },
+  },
 }

@@ -59,9 +59,14 @@ M.CONTEXT = {
   boss_won = "you just killed him, his health ran out",
   boss_fell = "he just defeated you",
   revived = "the boss of the day just killed him and you bring him back to life",
+  doubting = "she has just started to doubt her old allegiance because of him, a once in a week scene",
   turned = "she has just turned from her old allegiance for him, a once in a week scene",
   devoted = "she has just given herself to him for good, a once in a week scene",
   sealed = "the week ended before she turned, she stays in the dark until Monday, a once in a week scene",
+  last_call = "it is Friday afternoon and she has not turned yet, tomorrow her old allegiance keeps her, a once in a week scene",
+  recalled_devoted = "a new week starts her arc over, and she half remembers last week, when she was his for good, a once in a week scene",
+  recalled_turned = "a new week starts her arc over, and she half remembers last week, when she turned for him, a once in a week scene",
+  recalled_sealed = "a new week starts her arc over, and she half remembers last week, when she stayed in the dark, a once in a week scene",
 }
 
 ---The section of a voice sheet about one character, from its heading to the next one.

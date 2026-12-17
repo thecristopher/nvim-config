@@ -1,6 +1,7 @@
 -- The week's character keeps count of how you work: green tests, CI, pushes and PRs win her over,
 -- failures cost you. Her approval picks the stage of her arc her lines come from, and crossing a
--- line plays its scene once. Only a region whose script has an `arc` keeps count.
+-- line plays its scene once, and so do Friday's last call and Monday's memory of last week. Only a
+-- region whose script has an `arc` keeps count.
 -- `:Approval` shows where you stand.
 local actions = require("yggdrasil.approval.actions")
 
@@ -48,7 +49,14 @@ function M.stage(region)
   return actions.stage(load(role.key), role.arc)
 end
 
----Counts a moment toward the character's approval and plays the scene it opens, if any.
+-- the clock as the scenes read it
+local function now()
+  return tonumber(os.date("%w")), --[[@as integer]]
+    tonumber(os.date("%H")) --[[@as integer]]
+end
+
+---Counts a moment toward the character's approval and plays the scene it opens, if any, then her
+---last call when Friday afternoon came while she still has no fate.
 ---@param moment string like trial_passed or pr_opened
 function M.witness(moment)
   if not actions.DELTAS[moment] then
@@ -58,23 +66,32 @@ function M.witness(moment)
   if not role then
     return
   end
+  local weekday, hour = now()
   local state, scene = actions.witness(load(role.key), moment, role.arc)
-  save(state)
+  local warned_state, warning = actions.last_call(state, weekday, hour)
+  save(warned_state)
   if scene then
     play(scene)
   end
+  if warning then
+    play(warning)
+  end
 end
 
--- a week that reached Saturday without her turning stays in the dark, said once
-local function seal_if_late()
+-- the scenes the clock brings at startup, each once: last week remembered on a new week, the last
+-- call on Friday afternoon and the seal once Saturday came without her turning
+local function checkup()
   local role = arc_of(require("yggdrasil.themes").current())
   if not role then
     return
   end
-  local weekday = tonumber(os.date("%w")) --[[@as integer]]
-  local state, scene = actions.seal(load(role.key), weekday)
-  if scene then
-    save(state)
+  local weekday, hour = now()
+  local state, scenes = actions.clock_scenes(load(role.key), weekday, hour)
+  if #scenes == 0 then
+    return
+  end
+  save(state)
+  for _, scene in ipairs(scenes) do
     play(scene)
   end
 end
@@ -107,8 +124,8 @@ function M.setup()
     group = vim.api.nvim_create_augroup("yggdrasil_approval", { clear = true }),
     once = true,
     callback = function()
-      -- after the morning greeting, so the sealed scene never speaks over it
-      vim.defer_fn(seal_if_late, 8000)
+      -- after the morning greeting, so no scene of the clock speaks over it
+      vim.defer_fn(checkup, 8000)
     end,
   })
 end

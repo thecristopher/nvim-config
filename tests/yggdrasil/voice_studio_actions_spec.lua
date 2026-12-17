@@ -665,8 +665,20 @@ for _, franchise in ipairs({ "elden_ring", "resident_evil", "elizabeth" }) do
           for _, stage in ipairs(approval.STAGES) do
             assert.truthy(entry.stages[stage].brief, region .. "/" .. stage)
           end
-          local scenes = { turned = "turned", devoted = "devoted", sealed = "guarded" }
-          for scene, stage in pairs(scenes) do
+          -- each scene in every stage it can play in
+          local scenes = {
+            { "doubting", "thawing" },
+            { "turned", "turned" },
+            { "devoted", "devoted" },
+            { "sealed", "guarded" },
+            { "last_call", "guarded" },
+            { "last_call", "thawing" },
+            { "recalled_devoted", "guarded" },
+            { "recalled_turned", "guarded" },
+            { "recalled_sealed", "guarded" },
+          }
+          for _, pair in ipairs(scenes) do
+            local scene, stage = pair[1], pair[2]
             local takes = entry.stages[stage].takes[scene] or {}
             assert.is_true(#takes >= 2, region .. "/" .. stage .. "." .. scene)
           end

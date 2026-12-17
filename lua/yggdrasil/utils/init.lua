@@ -87,4 +87,53 @@ function M.refresh_statusline()
   end)
 end
 
+-- Neovim 0.13 deprecates the calls below for new ones that older versions lack, so each helper takes
+-- the new one when it is there and the old one otherwise, keeping 0.11 and 0.12 working
+
+--- Sets a window's width.
+---@param win integer
+---@param width integer
+function M.set_width(win, width)
+  if vim.api.nvim_win_resize then
+    vim.api.nvim_win_resize(win, width, -1)
+    return
+  end
+  ---@diagnostic disable-next-line: deprecated
+  vim.api.nvim_win_set_width(win, width)
+end
+
+--- Sets a window's height.
+---@param win integer
+---@param height integer
+function M.set_height(win, height)
+  if vim.api.nvim_win_resize then
+    vim.api.nvim_win_resize(win, -1, height)
+    return
+  end
+  ---@diagnostic disable-next-line: deprecated
+  vim.api.nvim_win_set_height(win, height)
+end
+
+--- The buffer for a uri, created unloaded when none has it yet.
+---@param uri string
+---@return integer
+function M.uri_to_buf(uri)
+  if vim.uri and vim.uri.to_buf then
+    return vim.uri.to_buf(uri)
+  end
+  ---@diagnostic disable-next-line: deprecated
+  return vim.uri_to_bufnr(uri)
+end
+
+--- Highlights the text a yank or put just touched. Call it from TextYankPost.
+---@param opts table vim.hl options (higroup, timeout)
+function M.highlight_operation(opts)
+  if vim.hl.hl_op then
+    vim.hl.hl_op(opts)
+    return
+  end
+  ---@diagnostic disable-next-line: deprecated
+  vim.hl.on_yank(opts)
+end
+
 return M

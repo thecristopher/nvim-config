@@ -38,7 +38,7 @@ au("BufReadPost", {
 au("FileType", {
   group = aug("formatoptions"),
   callback = function()
-    vim.opt_local.formatoptions:remove({ "o" })
+    vim.opt_local.formatoptions:remove("o")
   end,
 })
 

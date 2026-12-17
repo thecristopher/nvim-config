@@ -24,9 +24,23 @@ M.DELTAS = {
 -- plays, and devoted at the end of the road
 M.STAGES = { "guarded", "thawing", "turned", "devoted" }
 
--- the scenes an arc plays at most once a week, each a moment of the stage it opens. Sealed is the
--- week that ends before she turns
-M.SCENES = { "turned", "devoted", "sealed" }
+-- the scenes an arc plays at most once a week, each a moment of the stage it opens or plays in.
+-- Doubting opens thawing, sealed is the week that ends before she turns, last call warns on Friday
+-- afternoon that it is about to, and the recalled ones open a new week remembering how the last
+-- one ended with the same character
+M.SCENES = {
+  "doubting",
+  "turned",
+  "devoted",
+  "sealed",
+  "last_call",
+  "recalled_devoted",
+  "recalled_turned",
+  "recalled_sealed",
+}
+
+-- the hour of Friday from which a week she has not turned in gets its last call
+M.LAST_CALL_HOUR = 15
 
 -- approval never sinks below this, so one bad day can always be climbed back from
 M.FLOOR = -40
@@ -42,6 +56,10 @@ M.FLOOR = -40
 ---@field points integer
 ---@field fate? "turned"|"sealed"
 ---@field devoted? boolean
+---@field doubted? boolean the doubting scene already played
+---@field warned? boolean the last call already played
+---@field last? "devoted"|"turned"|"sealed" how last week ended with this character
+---@field recalled? boolean the new week already remembered the last one
 
 ---A clean start for a character's week.
 ---@param week string
@@ -51,22 +69,40 @@ function M.fresh(week, role)
   return { week = week, role = role, points = 0 }
 end
 
----The saved state when it belongs to this week and this character, a clean start otherwise.
+---How a week ended with her: devoted, turned or sealed, nil when it ended with no fate.
+---@param state ApprovalState
+---@return "devoted"|"turned"|"sealed"|nil
+function M.ending(state)
+  if state.devoted then
+    return "devoted"
+  end
+  return state.fate
+end
+
+---The saved state when it belongs to this week and this character, a clean start otherwise. A
+---clean start after an earlier week with the same character remembers how that week ended.
 ---@param saved table|nil what the state file held
 ---@param week string
 ---@param role string
 ---@return ApprovalState
 function M.current(saved, week, role)
-  if type(saved) ~= "table" or saved.week ~= week or saved.role ~= role then
-    return M.fresh(week, role)
+  if type(saved) == "table" and saved.week == week and saved.role == role then
+    return saved
   end
-  return saved
+  local state = M.fresh(week, role)
+  if type(saved) == "table" and saved.role == role and (saved.week or "") < week then
+    state.last = M.ending(saved)
+  end
+  return state
 end
 
 -- the scene approval just reached, nil when it opened none
 local function scene_reached(state, arc)
   if not state.fate and state.points >= arc.turn_at then
     return "turned"
+  end
+  if not state.fate and not state.doubted and state.points >= arc.doubt_at then
+    return "doubting"
   end
   if state.fate == "turned" and not state.devoted and state.points >= arc.devoted_at then
     return "devoted"
@@ -80,7 +116,7 @@ end
 ---@param moment string like trial_passed
 ---@param arc ApprovalArc
 ---@return ApprovalState state the new state
----@return string|nil scene turned or devoted when this moment crossed its line
+---@return string|nil scene doubting, turned or devoted when this moment crossed its line
 function M.witness(state, moment, arc)
   local delta = M.DELTAS[moment]
   if not delta then
@@ -89,8 +125,11 @@ function M.witness(state, moment, arc)
   local next_state = vim.deepcopy(state)
   next_state.points = math.max(M.FLOOR, next_state.points + delta)
   local scene = scene_reached(next_state, arc)
-  if scene == "turned" then
+  if scene == "doubting" then
+    next_state.doubted = true
+  elseif scene == "turned" then
     next_state.fate = "turned"
+    next_state.doubted = true
   elseif scene == "devoted" then
     next_state.devoted = true
   end
@@ -116,6 +155,55 @@ function M.seal(state, weekday)
   local next_state = vim.deepcopy(state)
   next_state.fate = "sealed"
   return next_state, "sealed"
+end
+
+---Gives her last call on Friday afternoon, once, while the week has no fate yet.
+---@param state ApprovalState
+---@param weekday integer from os.date("%w"), Sunday is 0 and Friday 5
+---@param hour integer from os.date("%H"), 0 to 23
+---@return ApprovalState state
+---@return string|nil scene last_call when it is due just now
+function M.last_call(state, weekday, hour)
+  if state.fate or state.warned or weekday ~= 5 or hour < M.LAST_CALL_HOUR then
+    return state, nil
+  end
+  local next_state = vim.deepcopy(state)
+  next_state.warned = true
+  return next_state, "last_call"
+end
+
+---Remembers how last week ended, once, at the start of a new week with the same character.
+---@param state ApprovalState
+---@return ApprovalState state
+---@return string|nil scene recalled_devoted, recalled_turned or recalled_sealed when due
+function M.recall(state)
+  if not state.last or state.recalled then
+    return state, nil
+  end
+  local next_state = vim.deepcopy(state)
+  next_state.recalled = true
+  return next_state, "recalled_" .. state.last
+end
+
+---The scenes the clock brings at startup, in the order they play: last week remembered, Friday's
+---last call and Saturday's seal, each only when due.
+---@param state ApprovalState
+---@param weekday integer from os.date("%w"), Sunday is 0
+---@param hour integer from os.date("%H"), 0 to 23
+---@return ApprovalState state with every scene played marked
+---@return string[] scenes empty when none is due
+function M.clock_scenes(state, weekday, hour)
+  local scenes = {}
+  local recalled, last_call, sealed
+  state, recalled = M.recall(state)
+  state, last_call = M.last_call(state, weekday, hour)
+  state, sealed = M.seal(state, weekday)
+  for _, scene in ipairs({ recalled or false, last_call or false, sealed or false }) do
+    if scene then
+      table.insert(scenes, scene)
+    end
+  end
+  return state, scenes
 end
 
 ---The stage of her arc a state puts her in.
