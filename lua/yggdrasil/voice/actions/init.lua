@@ -61,6 +61,19 @@ M.SKILLS = vim.tbl_map(function(skill)
 end, vim.tbl_values(require("yggdrasil.summon.actions.skills").SKILLS))
 table.sort(M.SKILLS)
 
+-- what the character says about the work she did as Claude (yggdrasil/summon), said by the
+-- characters who take Claude's voice and have words for it, the rest stay quiet
+M.CLAUDE_WORK = {
+  "claude_failed",
+  "claude_tests_passed",
+  "claude_tests_failed",
+  "claude_committed",
+  "claude_pushed",
+  "claude_pr_opened",
+  "claude_todos_done",
+  "claude_subagent",
+}
+
 -- the character bringing you back after today's boss on the ladder killed you (yggdrasil/ladder)
 M.REVIVED = "revived"
 
@@ -74,7 +87,7 @@ M.OPTIONAL = vim.list_extend(
     vim.list_extend(vim.list_extend(vim.deepcopy(M.SCENES), M.CELEBRATIONS), { M.REVIVED }),
     M.FOE
   ),
-  M.SKILLS
+  vim.list_extend(vim.deepcopy(M.SKILLS), M.CLAUDE_WORK)
 )
 
 ---Whether a moment can show written words when no voice says it: the ones in MOMENTS, the
@@ -118,6 +131,13 @@ M.PRIORITY = {
   revived = M.URGENT,
   boss_won = M.URGENT,
   boss_fell = M.URGENT,
+  claude_failed = M.URGENT,
+  claude_tests_failed = M.URGENT,
+  claude_pr_opened = M.URGENT,
+  claude_committed = M.ASIDE,
+  claude_pushed = M.ASIDE,
+  claude_todos_done = M.ASIDE,
+  claude_subagent = M.ASIDE,
   trial_started = M.ASIDE,
   committing = M.ASIDE,
   pr_drafting = M.ASIDE,

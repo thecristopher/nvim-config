@@ -240,6 +240,8 @@ return {
     },
     -- Claude Code's bars and spinner while she plays this role
     claude = {
+      -- she speaks as Claude Code itself, from the stage of her arc (yggdrasil/claude_ui)
+      persona = true,
       bars = { five_hour = "SPELL", seven_day = "MOON" },
       verbs = {
         "Praying to the moon",
@@ -587,6 +589,8 @@ return {
     },
     -- Claude Code's bars and spinner while she plays this role
     claude = {
+      -- she speaks as Claude Code itself, from the stage of her arc (yggdrasil/claude_ui)
+      persona = true,
       bars = { five_hour = "FP", seven_day = "VIGOR" },
       verbs = {
         "Resting at grace",

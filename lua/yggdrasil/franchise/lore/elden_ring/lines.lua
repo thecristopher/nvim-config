@@ -82,6 +82,8 @@ return {
   ["summon.continue"] = "Call back the last phantom",
   ["summon.resume"] = "Seek a past summoning",
   ["summon.plan"] = "Send the phantom to scout first",
+  ["summon.layout_copilot"] = "The phantom fights at your side, pick to give it the whole arena",
+  ["summon.layout_agent"] = "The phantom takes the whole arena, pick to keep it at your side",
   ["summon.arrived"] = "Phantom summoned",
   ["summon.idle"] = "At rest",
   ["summon.thinking"] = "Pondering",

@@ -187,6 +187,26 @@ describe("witness", function()
   end)
 end)
 
+describe("tally and settle", function()
+  it("counts a long turn outside the editor without opening a scene", function()
+    local state = actions.tally(at(14), "claude_wrapped", arc, day)
+    assert.equal(14 + actions.DELTAS.claude_wrapped, state.points)
+    assert.is_nil(state.doubted)
+  end)
+
+  it("opens the scene the count reached once the editor settles it", function()
+    local state, scene = actions.settle(at(arc.doubt_at), arc)
+    assert.equal("doubting", scene)
+    assert.is_true(state.doubted)
+  end)
+
+  it("settles nothing when no line was crossed", function()
+    local state, scene = actions.settle(at(1), arc)
+    assert.is_nil(scene)
+    assert.same(at(1), state)
+  end)
+end)
+
 describe("waiting_on", function()
   local proud = vim.tbl_extend("force", arc, { turn_needs = { "boss_felled", "boss_fell" } })
 

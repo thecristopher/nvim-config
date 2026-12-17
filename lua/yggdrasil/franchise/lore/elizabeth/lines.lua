@@ -82,6 +82,8 @@ return {
   ["summon.continue"] = "Pick up the last take",
   ["summon.resume"] = "Choose an old take",
   ["summon.plan"] = "Table read first",
+  ["summon.layout_copilot"] = "Your scene partner in a side shot, pick for the close up",
+  ["summon.layout_agent"] = "Your scene partner in the close up, pick for a side shot",
   ["summon.arrived"] = "Scene partner on set",
   ["summon.idle"] = "Between takes",
   ["summon.thinking"] = "Reading the script",

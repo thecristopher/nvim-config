@@ -60,6 +60,7 @@ function M.run(root, args)
     file
   )
   require("yggdrasil.claude_ui").write_theme()
+  require("yggdrasil.claude_ui").write_style()
   print("Done. The settings from before Yggdrasil are in " .. file .. ".yggdrasil.bak")
 end
 

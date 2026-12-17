@@ -1,6 +1,7 @@
 -- Keeps Claude Code dressed like the editor: rewrites its custom theme (~/.claude/themes/yggdrasil.json)
 -- and the spinner verbs in settings.json whenever the region or the franchise changes, so the
--- spinner speaks of the character in use. The statusline reads its bars from the region on its own.
+-- spinner speaks of the character in use, and the output style (~/.claude/output-styles/yggdrasil.md)
+-- that lets a character who takes Claude's voice speak as it, from the stage of her arc. The statusline reads its bars from the region on its own.
 -- The statusline and sound hooks live in claude/ at the repo root, claude/install.lua wires them
 -- into settings.json, and the verbs are only rewritten once it has.
 -- vim.g.yggdrasil_claude_ui = false leaves Claude Code alone.
@@ -62,9 +63,47 @@ function M.write_verbs()
   end
 end
 
+-- who speaks as Claude this week: a region whose `claude.persona` is on, with the `persona` of the
+-- stage her arc reached (where she stands with Cris, told to her in the second person, while the
+-- studio's `brief` tells the writer about her), nil when the character does not take Claude's voice
+local function persona_of(region)
+  if not (region.claude and region.claude.persona) then
+    return nil
+  end
+  local lore = require("yggdrasil.franchise").current()
+  local script = require("yggdrasil.approval.actions").staged(
+    (lore.script or {})[region.name],
+    require("yggdrasil.approval").stage(region)
+  )
+  return {
+    character = region.character,
+    world = region.title or lore.title,
+    stance = script and script.persona or nil,
+  }
+end
+
+--- Writes the output style for the character in use. Claude Code reads it when a session starts,
+--- so a session already open keeps the one it started with.
+function M.write_style()
+  if vim.g.yggdrasil_claude_ui == false or not vim.uv.fs_stat(claude_dir()) then
+    return
+  end
+  local persona = require("yggdrasil.claude_ui.actions.persona")
+  local dir = vim.fs.joinpath(claude_dir(), "output-styles")
+  vim.fn.mkdir(dir, "p")
+  local file = vim.fs.joinpath(dir, persona.STYLE .. ".md")
+  local lines = persona.document(persona_of(require("yggdrasil.themes").current()))
+  local ok, current = pcall(vim.fn.readfile, file)
+  if ok and vim.deep_equal(current, lines) then
+    return
+  end
+  require("yggdrasil.utils").write_state(file, lines)
+end
+
 local function dress()
   M.write_theme()
   M.write_verbs()
+  M.write_style()
 end
 
 function M.setup()
@@ -73,6 +112,14 @@ function M.setup()
     group = group,
     pattern = { "YggdrasilRegionSettled", "YggdrasilFranchise" },
     callback = dress,
+  })
+  -- a scene of her arc moves her to another stage, and the next session hears her from there
+  vim.api.nvim_create_autocmd("User", {
+    group = group,
+    pattern = "YggdrasilApprovalStage",
+    callback = function()
+      M.write_style()
+    end,
   })
   vim.api.nvim_create_autocmd("VimEnter", { group = group, once = true, callback = dress })
 end

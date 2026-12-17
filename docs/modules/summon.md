@@ -12,7 +12,11 @@ context used (`context_used`, or the last usage in the transcript's tail) as a `
 from `PHASES`, `mode`, `crew`, `todos`, the running `turn` and the `last_turn` summary), then the
 pieces follow, each loaded the first time it is needed:
 
-- `ritual`: with no Claude running, the menu from `CHOICES` (new, continue, resume, plan mode), then
+- `ritual`: with no Claude running, the menu from `CHOICES` (new, continue, resume, plan mode) and a
+  last row that switches the layout Claude opens with (`menu`, `flip`): a copilot beside the code or
+  an agent with the whole editor (`summon.layout_copilot` and `summon.layout_agent` in each lore),
+  saved in `yggdrasil_claude_layout` in state, so choosing it once is enough. As an agent the panel
+  goes fullscreen through [claude_panel](claude_panel.md) every time it shows up. As a copilot
   a cover in the panel's floor slides off it toward the edge (`covered_at`) while the `summon`
   mechanic's sprite (`sprites.lua`: `sign`, `radio`, `clapper`, played by `yggdrasil.pixel.play`) pops
   with no sound, so the character's `claude_summoned` line is the only voice. Sending it off slides
@@ -36,8 +40,19 @@ pieces follow, each loaded the first time it is needed:
 - `forge`: `:Forge` / `<leader>ai` (a range starts with its at mention), sent as one bracketed
   paste, `<C-s>` submits. The `typewriter` context strikes `typing` at the end of each word
 
-The character speaks the `claude_summoned`, `claude_waiting`, `claude_compacted` and
-`claude_wrapped` moments when the region has a clip for them.
+The character speaks as the one doing Claude's work. `moments.detect` (`summon/actions/moments.lua`)
+reads each event for the moment it is worth: `claude_waiting` on a permission prompt,
+`claude_compacted`, `claude_wrapped` when a long turn ends well and `claude_failed` when one fails,
+`claude_tests_passed` and `claude_tests_failed` when a command in `TEST_RUNNERS` passes or fails
+(`PostToolUseFailure`, an interrupted one says nothing), `claude_committed`, `claude_pushed`
+(`{branch}`) and `claude_pr_opened` (`{number}`) from the `gitOperation` Claude Code reports after a
+Bash call (seen in its transcripts, not documented, so the bridge checks every field),
+`claude_todos_done` when a list of two or more gets done, and `claude_subagent` for the first scout
+of a turn. Only what changes something speaks: after she says one, the small ones keep quiet for
+`CALM_MS`, while `PRESSING` ones (a call to answer, a failure, a new PR) and finished skills always
+speak. A moment kept quiet still counts toward her arc (`voice.witness`). The moments past the first
+three are optional in yggdrasil/voice (`CLAUDE_WORK`), so only the characters with takes for them
+speak them: Shadowheart and Triss, at every stage of their arcs.
 
 The skills she follows live in `SKILLS` (`summon/actions/skills.lua`): `ticket-analyze`,
 `ticket-implement` and `pr-review`. The bridge reports a skill loaded through the `Skill` tool or

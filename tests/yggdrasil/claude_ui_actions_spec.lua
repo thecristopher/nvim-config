@@ -276,6 +276,46 @@ describe("merge", function()
   end)
 end)
 
+describe("persona", function()
+  local persona = require("yggdrasil.claude_ui.actions.persona")
+
+  it("lets Malenia speak as Claude from where her arc stands", function()
+    local text = table.concat(
+      persona.document({
+        character = "Malenia",
+        world = "Haligtree",
+        stance = "You are warming up to Cris.",
+      }),
+      "\n"
+    )
+    assert.truthy(text:find("name: yggdrasil", 1, true))
+    assert.truthy(text:find("keep-coding-instructions: true", 1, true))
+    assert.truthy(text:find("This week you are Malenia from Haligtree", 1, true))
+    assert.truthy(text:find("\nYou are warming up to Cris.\n", 1, true))
+    assert.truthy(text:find("commit messages", 1, true))
+  end)
+
+  it("writes a style that changes nothing when nobody takes Claude's voice", function()
+    local text = table.concat(persona.document(nil), "\n")
+    assert.truthy(text:find("answer as Claude Code always does", 1, true))
+  end)
+
+  it("names its style only when Claire chose none", function()
+    local fresh = {}
+    assert.is_true(persona.choose(fresh))
+    assert.equal("yggdrasil", fresh.outputStyle)
+    local chosen = { outputStyle = "Explanatory" }
+    assert.is_false(persona.choose(chosen))
+    assert.equal("Explanatory", chosen.outputStyle)
+  end)
+
+  it("keeps every rule free of em dashes", function()
+    for _, rule in ipairs(persona.RULES) do
+      assert.is_nil(rule:find("—", 1, true), rule)
+    end
+  end)
+end)
+
 describe("verbs_for", function()
   local wardrobe = franchise.lore("elizabeth")
   local function role(name)

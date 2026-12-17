@@ -85,6 +85,8 @@ return {
   ["summon.continue"] = "Continue the last conversation",
   ["summon.resume"] = "Pick a past conversation",
   ["summon.plan"] = "Start in plan mode",
+  ["summon.layout_copilot"] = "Opens as a copilot beside your code, pick to open it full screen as an agent",
+  ["summon.layout_agent"] = "Opens as an agent in full screen, pick to open it beside your code as a copilot",
   ["summon.arrived"] = "Claude is here",
   ["summon.idle"] = "Ready",
   ["summon.thinking"] = "Thinking",

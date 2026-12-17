@@ -53,9 +53,12 @@ function M.explain(result)
   }
 end
 
+-- the drafts are read by code and by other people, so they never wear the week's character
+M.PLAIN_SETTINGS = vim.json.encode({ outputStyle = "default" })
+
 -- the prompt rides on stdin because cmd.exe cuts arguments at the first newline and caps them at 8k
 function M.command(bin)
-  return { bin, "-p", "--disallowedTools", M.DISALLOWED_TOOLS }
+  return { bin, "-p", "--disallowedTools", M.DISALLOWED_TOOLS, "--settings", M.PLAIN_SETTINGS }
 end
 
 return M

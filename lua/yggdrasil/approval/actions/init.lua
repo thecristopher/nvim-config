@@ -21,6 +21,11 @@ M.DELTAS = {
   ticket_implemented = 6,
   pr_reviewed = 4,
   revived = -6,
+  -- what she did herself as Claude: a long turn that ends well, a turn that fails, the suites she ran
+  claude_wrapped = 2,
+  claude_failed = -2,
+  claude_tests_passed = 1,
+  claude_tests_failed = -1,
 }
 
 -- every arc walks these stages in order: guarded, thawing as she doubts, turned once her scene
@@ -188,6 +193,45 @@ local function scene_reached(state, arc)
   return nil
 end
 
+---Adds what a moment is worth and counts it on its day, opening no scene: what Claude's hooks count
+---outside the editor, whose scenes play once the editor settles them.
+---@param state ApprovalState
+---@param moment string like trial_passed
+---@param arc ApprovalArc
+---@param day string YYYY-MM-DD
+---@return ApprovalState state the new state, the same one when the moment does not count
+function M.tally(state, moment, arc, day)
+  if not M.counts(moment, arc) then
+    return state
+  end
+  local next_state = vim.deepcopy(state)
+  next_state.points = math.max(M.FLOOR, next_state.points + (M.delta(moment, arc) or 0))
+  record(next_state, moment, day)
+  return next_state
+end
+
+---Opens the scene her approval reached and marks it played, if any. A sealed week never turns.
+---@param state ApprovalState
+---@param arc ApprovalArc
+---@return ApprovalState state
+---@return string|nil scene doubting, turned or devoted when one is due
+function M.settle(state, arc)
+  local scene = scene_reached(state, arc)
+  if not scene then
+    return state, nil
+  end
+  local next_state = vim.deepcopy(state)
+  if scene == "doubting" then
+    next_state.doubted = true
+  elseif scene == "turned" then
+    next_state.fate = "turned"
+    next_state.doubted = true
+  elseif scene == "devoted" then
+    next_state.devoted = true
+  end
+  return next_state, scene
+end
+
 ---Adds what a moment is worth, counts it on its day and tells which scene it opened, if any. A
 ---sealed week still counts the points, but she never turns.
 ---@param state ApprovalState
@@ -200,19 +244,7 @@ function M.witness(state, moment, arc, day)
   if not M.counts(moment, arc) then
     return state, nil
   end
-  local next_state = vim.deepcopy(state)
-  next_state.points = math.max(M.FLOOR, next_state.points + (M.delta(moment, arc) or 0))
-  record(next_state, moment, day)
-  local scene = scene_reached(next_state, arc)
-  if scene == "doubting" then
-    next_state.doubted = true
-  elseif scene == "turned" then
-    next_state.fate = "turned"
-    next_state.doubted = true
-  elseif scene == "devoted" then
-    next_state.devoted = true
-  end
-  return next_state, scene
+  return M.settle(M.tally(state, moment, arc, day), arc)
 end
 
 ---Whether the week is past its Friday, when a character who has not turned stays in the dark.

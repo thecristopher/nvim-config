@@ -96,6 +96,52 @@ describe("payload", function()
   end)
 end)
 
+describe("Bash", function()
+  it("carries the command and what Claude's push and PR did for Claire", function()
+    local event = assert(bridge.payload("PostToolUse", {
+      tool_name = "Bash",
+      tool_input = { command = "gh pr create --fill", description = "Open the PR" },
+      tool_response = {
+        stdout = "",
+        gitOperation = {
+          push = { branch = "feature/anniversary" },
+          pr = { number = 893, url = "https://example.invalid/pull/893", action = "created" },
+        },
+      },
+    }))
+    assert.equal("gh pr create --fill", event.command)
+    assert.same(
+      { push = "feature/anniversary", pr = { number = 893, action = "created" } },
+      event.git
+    )
+  end)
+
+  it("marks a commit and ignores a git field it does not know", function()
+    local event = assert(bridge.payload("PostToolUse", {
+      tool_name = "Bash",
+      tool_input = { command = "git commit -m note" },
+      tool_response = { gitOperation = { commit = { sha = "abc" }, rebase = true } },
+    }))
+    assert.same({ commit = true }, event.git)
+  end)
+
+  it("reads the exit code of a red suite Malenia ran", function()
+    local event = assert(bridge.payload("PostToolUseFailure", {
+      tool_name = "Bash",
+      tool_input = { command = "npm test" },
+      error = "Exit code 1\nFAIL love-notes.spec.ts",
+    }))
+    assert.equal("PostToolUseFailure", event.hook)
+    assert.equal("npm test", event.command)
+    assert.equal(1, event.exit)
+  end)
+
+  it("lets an interrupted command or another tool's failure pass", function()
+    assert.is_nil(bridge.payload("PostToolUseFailure", { tool_name = "Bash", is_interrupt = true }))
+    assert.is_nil(bridge.payload("PostToolUseFailure", { tool_name = "Edit" }))
+  end)
+end)
+
 describe("context_used", function()
   it("reads the percent Claude Code reports", function()
     assert.equal(0.42, bridge.context_used({ context_window = { used_percentage = 42 } }))

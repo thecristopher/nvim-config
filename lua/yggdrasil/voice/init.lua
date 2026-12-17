@@ -172,10 +172,17 @@ end
 
 local say_now, deliver
 
--- what happened counts toward the week's approval and your health on the ladder, said or not
-local function witness(moment)
+---Counts a moment toward the week's approval and your health on the ladder without saying it,
+---for one that happened while the character keeps quiet.
+---@param moment string
+function M.witness(moment)
   require("yggdrasil.approval").witness(moment)
   require("yggdrasil.ladder").witness(moment)
+end
+
+-- what happened counts toward the week's approval and your health on the ladder, said or not
+local function witness(moment)
+  M.witness(moment)
 end
 
 -- says the held moments one by one: each that speaks out loud holds the rest until its voice is

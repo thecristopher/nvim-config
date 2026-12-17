@@ -15,6 +15,36 @@ M.CHOICES = {
   { key = "summon.plan", args = "--permission-mode plan" },
 }
 
+-- how the panel shows up: beside the code as a copilot, or with the whole editor as an agent
+M.LAYOUTS = { "copilot", "agent" }
+
+--- The layout saved in state, copilot when nothing valid was saved.
+---@param text string|nil the state file's first line
+---@return "copilot"|"agent"
+function M.layout(text)
+  if text == "agent" then
+    return "agent"
+  end
+  return "copilot"
+end
+
+--- The other layout, the one the menu's last row switches to.
+---@param layout "copilot"|"agent"
+---@return "copilot"|"agent"
+function M.flip(layout)
+  return layout == "agent" and "copilot" or "agent"
+end
+
+--- What the summoning menu offers: every way to start Claude, then a row that switches the layout
+--- it opens with, worded by the layout in use.
+---@param layout "copilot"|"agent"
+---@return { key: string, args?: string, flip?: boolean }[]
+function M.menu(layout)
+  local rows = vim.deepcopy(M.CHOICES)
+  table.insert(rows, { key = "summon.layout_" .. layout, flip = true })
+  return rows
+end
+
 --- The command a choice runs.
 ---@param args string
 ---@return string

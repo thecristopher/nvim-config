@@ -127,6 +127,15 @@ local function enter_arena(win)
   })
 end
 
+--- Lets the open panel take the whole editor, through the franchise's travel. Does nothing while it
+--- is hidden or already fullscreen.
+function M.fullscreen()
+  local win = M.window()
+  if win and not saved then
+    enter_arena(win)
+  end
+end
+
 --- Lets the panel take the whole editor, or puts every window back to its default size.
 function M.toggle_fullscreen()
   local win = M.window()
@@ -177,8 +186,10 @@ function M.setup()
   vim.api.nvim_create_autocmd("BufWinLeave", {
     group = group,
     callback = function(args)
-      if args.buf == panel_buf() then
+      if args.buf == panel_buf() and saved then
         end_fullscreen()
+        -- the windows fullscreen folded to their border get their room back once the panel is gone
+        vim.schedule(require("yggdrasil.resize").reset)
       end
     end,
   })

@@ -1,5 +1,6 @@
 -- How Claude's panel comes and goes (<leader>ac). With no Claude running it offers the summoning
--- menu first (new, continue, resume, plan). A cover in the panel's floor slides off it toward the
+-- menu first (new, continue, resume, plan), whose last row switches the layout it opens with: a
+-- copilot beside the code or an agent with the whole editor, kept in state. A cover in the panel's floor slides off it toward the
 -- edge while the summon mechanic's sprite pops (the sign, the radio, the clapperboard), the summon
 -- sound plays and the character may say a word. Sending it off slides the cover back over it. The
 -- panel itself never changes width on the way, so Claude's terminal is laid out once. Motion
@@ -7,6 +8,14 @@
 local actions = require("yggdrasil.summon.actions.ritual")
 
 local M = {}
+
+local layout_file = vim.fn.stdpath("state") .. "/yggdrasil_claude_layout"
+
+-- the layout the panel opens with, copilot until the menu saves another
+local function layout()
+  local ok, lines = pcall(vim.fn.readfile, layout_file, "", 1)
+  return actions.layout(ok and lines[1] or nil)
+end
 
 local function running()
   local ok, terminal = pcall(require, "claudecode.terminal")
@@ -109,15 +118,19 @@ local function flourish()
   require("yggdrasil.pixel").play(require("yggdrasil.summon.sprites")[mechanic])
 end
 
--- the panel just showed up: slide it in, crown it and let the world greet it
+-- the panel just showed up: slide it in as a copilot or let it take the editor as an agent, crown
+-- it and let the world greet it
 local function arrive(fresh)
   vim.schedule(function()
-    local win = require("yggdrasil.claude_panel").window()
+    local panel = require("yggdrasil.claude_panel")
+    local win = panel.window()
     if not win then
       return
     end
     require("yggdrasil.summon.crown").attach()
-    if animated() then
+    if layout() == "agent" then
+      panel.fullscreen()
+    elseif animated() then
       slide(win, true)
     end
     flourish()
@@ -134,18 +147,24 @@ local function summon(args)
   arrive(true)
 end
 
---- Offers the summoning menu, each choice starting Claude its own way.
+--- Offers the summoning menu, each choice starting Claude its own way, and the last one switching
+--- the layout it opens with before offering the menu again.
 function M.menu()
   local franchise = require("yggdrasil.franchise")
+  local current = layout()
   local choices = vim.tbl_map(function(choice)
     return vim.tbl_extend("force", choice, { label = franchise.line(choice.key) })
-  end, actions.CHOICES)
+  end, actions.menu(current))
   vim.ui.select(choices, {
     prompt = require("yggdrasil.skin").title(franchise.line("summon.menu")),
     format_item = function(choice)
       return choice.label
     end,
   }, function(choice)
+    if choice and choice.flip then
+      require("yggdrasil.utils").write_state(layout_file, { actions.flip(current) })
+      return vim.schedule(M.menu)
+    end
     if choice then
       summon(choice.args)
     end
