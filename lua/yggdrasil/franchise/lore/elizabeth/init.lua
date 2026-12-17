@@ -98,7 +98,8 @@ return {
   },
 
   -- the week's boss ladder of a stage (yggdrasil/ladder): Monday's boss first and Friday's last,
-  -- the weekend stays on the last. Shadowheart's walks her own story in Baldur's Gate 3
+  -- the weekend stays on the last. Shadowheart's walks her own story in Baldur's Gate 3, and
+  -- Triss's walks hers in the Lands Between, up to the Fingers' own man at the Roundtable
   ladders = {
     moonrise_towers = {
       "Auntie Ethel",
@@ -106,6 +107,13 @@ return {
       "Balthazar",
       "Ketheric Thorm",
       "Viconia DeVir",
+    },
+    limgrave = {
+      "Margit",
+      "Godrick the Grafted",
+      "Rennala",
+      "Morgott",
+      "Gideon Ofnir",
     },
   },
 
