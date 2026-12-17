@@ -1,4 +1,5 @@
-local opt = vim.opt
+-- vim.o takes plain values: since 0.13 lua_ls types every vim.opt field as an Option object
+local opt = vim.o
 
 -- UI
 opt.termguicolors = true
@@ -96,25 +97,17 @@ opt.foldenable = true
 
 -- List & fill characters, the plain ones Cursor and VS Code keep: yggdrasil/skin dresses them per franchise
 opt.list = true
-opt.listchars = { tab = "→ ", trail = "·", nbsp = "␣" }
-opt.fillchars = {
-  foldopen = "▾",
-  foldclose = "▸",
-  foldsep = " ",
-  fold = " ",
-  diff = "╱",
-  eob = " ",
-}
+opt.listchars = "tab:→ ,trail:·,nbsp:␣"
+opt.fillchars = "foldopen:▾,foldclose:▸,foldsep: ,fold: ,diff:╱,eob: "
 
 -- Spell
 -- notes and messages come in both languages, nvim downloads the Spanish file the first time
-opt.spelllang = { "en_us", "es" }
+opt.spelllang = "en_us,es"
 opt.spelloptions = "camel"
 
 -- Misc
-opt.sessionoptions =
-  { "buffers", "curdir", "tabpages", "winsize", "help", "globals", "skiprtp", "folds" }
-opt.shortmess:append({ W = true, I = true, c = true, C = true })
+opt.sessionoptions = "buffers,curdir,tabpages,winsize,help,globals,skiprtp,folds"
+vim.opt.shortmess:append("WIcC")
 
 -- Disable built-in file browser (neo-tree handles it)
 vim.g.loaded_netrw = 1

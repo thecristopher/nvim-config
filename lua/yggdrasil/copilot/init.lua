@@ -4,6 +4,7 @@
 -- In back-to-basics exercises Copilot stays quiet: the drill is writing every line by hand, so it
 -- offers no ghost text and no next edit there. Function names come from blink's LSP menu instead.
 local actions = require("yggdrasil.copilot.actions")
+local utils = require("yggdrasil.utils")
 
 local M = {}
 
@@ -45,7 +46,7 @@ end
 -- wraps a completion request so its answer reaches copilot.lua empty inside an exercise
 local function muted_request(request)
   return function(client, params, callback)
-    local buf = vim.uri_to_bufnr(params.textDocument.uri)
+    local buf = utils.uri_to_buf(params.textDocument.uri)
     return request(client, params, function(err, data, ...)
       if data and in_exercise(buf) then
         data.completions = {}

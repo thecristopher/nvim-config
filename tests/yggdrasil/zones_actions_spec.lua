@@ -114,6 +114,7 @@ describe("places_of", function()
   it("never names a Danger Room folder after Azarath", function()
     local lore = require("yggdrasil.franchise.actions").lore("elizabeth")
     local danger_room = vim.iter(lore.regions):find(function(region)
+      ---@cast region { name: string } vim.iter in 0.13 drops the element type
       return region.name == "danger_room"
     end)
     local places = actions.places_of(lore, danger_room)

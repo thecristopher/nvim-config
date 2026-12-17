@@ -7,7 +7,7 @@ local M = {}
 M.IMAGE_TERMINALS = { kitty = true, ghostty = true, wezterm = true }
 
 --- Names the terminal from its environment variables.
----@param env table<string, string> like vim.env
+---@param env table<string, string?> like vim.env
 ---@return string name one of kitty, ghostty, wezterm, iterm or unknown
 function M.detect(env)
   if env.KITTY_WINDOW_ID or env.TERM == "xterm-kitty" then

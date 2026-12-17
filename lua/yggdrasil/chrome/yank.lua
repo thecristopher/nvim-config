@@ -18,7 +18,7 @@ end
 
 --- Flashes the text just yanked. Call it from TextYankPost.
 function M.flash()
-  vim.hl.on_yank({ higroup = "YggYank", timeout = M.DURATION })
+  require("yggdrasil.utils").highlight_operation({ higroup = "YggYank", timeout = M.DURATION })
   glow("YggYank")
   -- a cut fires TextYankPost too, only a real yank sounds like one
   if vim.v.event.operator == "y" then

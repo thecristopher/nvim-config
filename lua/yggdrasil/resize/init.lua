@@ -1,6 +1,7 @@
 -- Resizing every window: borders light up with a handle that rides them while they move, a
 -- keyboard mode moves the current window's borders, and a reset puts the layout back.
 local actions = require("yggdrasil.resize.actions")
+local utils = require("yggdrasil.utils")
 
 local M = {}
 
@@ -165,7 +166,7 @@ local function fit_all()
     if vim.api.nvim_win_get_config(win).relative == "" then
       local width = actions.fitted(vim.api.nvim_win_get_width(win), width_range(win))
       if width then
-        vim.api.nvim_win_set_width(win, width)
+        utils.set_width(win, width)
       end
     end
   end
@@ -174,13 +175,10 @@ end
 local function step(win, move)
   if move.side == "width" then
     local least, most = width_range(win)
-    vim.api.nvim_win_set_width(
-      win,
-      actions.stepped(vim.api.nvim_win_get_width(win), move.steps, least, most)
-    )
+    utils.set_width(win, actions.stepped(vim.api.nvim_win_get_width(win), move.steps, least, most))
   else
     local height = actions.stepped(vim.api.nvim_win_get_height(win), move.steps, 1, vim.o.lines)
-    vim.api.nvim_win_set_height(win, height)
+    utils.set_height(win, height)
   end
   fit_all()
 end
@@ -198,9 +196,9 @@ function M.reset()
   for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
     local filetype = vim.bo[vim.api.nvim_win_get_buf(win)].filetype
     if filetype == "neo-tree" and tree then
-      vim.api.nvim_win_set_width(win, tree)
+      utils.set_width(win, tree)
     elseif win == panel.window() then
-      vim.api.nvim_win_set_width(win, panel.default_width())
+      utils.set_width(win, panel.default_width())
     end
   end
   vim.cmd("wincmd =")
@@ -291,8 +289,8 @@ local function restore(sizes)
     return
   end
   for win, size in pairs(sizes.wins) do
-    pcall(vim.api.nvim_win_set_width, win, size[1])
-    pcall(vim.api.nvim_win_set_height, win, size[2])
+    pcall(utils.set_width, win, size[1])
+    pcall(utils.set_height, win, size[2])
   end
 end
 
