@@ -488,6 +488,25 @@ local function check_voices(lore, region, problems)
   end
 end
 
+-- whether yggdrasil/voice can ever be asked to say a moment, so an arc never waits on a typo
+local function known_moment(moment)
+  return voice.written_moment(moment) or vim.tbl_contains(voice.SPOKEN, moment)
+end
+
+-- every moment an arc values or waits for is one the voice can witness
+local function check_arc(lore, region, problems)
+  local arc = ((lore.script or {})[region.name] or {}).arc
+  if not arc then
+    return
+  end
+  local moments = vim.list_extend(vim.tbl_keys(arc.deltas or {}), arc.turn_needs or {})
+  for _, moment in ipairs(moments) do
+    if not known_moment(moment) then
+      table.insert(problems, ("%s arc counts %s, which no voice says"):format(region.name, moment))
+    end
+  end
+end
+
 local function check_region(lore, region, portrait_exists, problems)
   missing_keys(
     region,
@@ -505,6 +524,7 @@ local function check_region(lore, region, portrait_exists, problems)
     table.insert(problems, region.name .. " has no weather")
   end
   check_voices(lore, region, problems)
+  check_arc(lore, region, problems)
   if region.portrait and portrait_exists and not portrait_exists(region.portrait) then
     table.insert(
       problems,

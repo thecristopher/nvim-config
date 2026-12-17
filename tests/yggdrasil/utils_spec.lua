@@ -63,6 +63,49 @@ describe("write_state", function()
   it("reports a write it could not make", function()
     assert.is_false(utils.write_state("/nonexistent/haligtree/note", { "lost" }))
   end)
+
+  it("replaces Claire's note whole and leaves no temporary file behind", function()
+    utils.write_state(path, { "dinner at eight" })
+    utils.write_state(path, { "dinner at nine, sorry Inde" })
+    assert.same({ "dinner at nine, sorry Inde" }, vim.fn.readfile(path))
+    assert.equal(0, #vim.fn.glob(path .. ".*.tmp", false, true))
+  end)
+end)
+
+describe("read_json_state", function()
+  local path
+
+  before_each(function()
+    path = vim.fn.tempname()
+  end)
+
+  after_each(function()
+    os.remove(path)
+  end)
+
+  it("decodes Malenia's saved anniversary", function()
+    utils.write_state(path, { vim.json.encode({ anniversary = "03-14" }) })
+    assert.same({ anniversary = "03-14" }, utils.read_json_state(path))
+  end)
+
+  it("sees a new write from another nvim", function()
+    utils.write_state(path, { vim.json.encode({ dates = 1 }) })
+    utils.read_json_state(path)
+    utils.write_state(path, { vim.json.encode({ dates = 12 }) })
+    assert.same({ dates = 12 }, utils.read_json_state(path))
+  end)
+
+  it("gives every caller a table of its own", function()
+    utils.write_state(path, { vim.json.encode({ playlist = "Claire and Inde" }) })
+    utils.read_json_state(path).playlist = "Wesker's"
+    assert.equal("Claire and Inde", utils.read_json_state(path).playlist)
+  end)
+
+  it("gives nil for a missing file or broken JSON", function()
+    assert.is_nil(utils.read_json_state(path))
+    utils.write_state(path, { "{ love notes" })
+    assert.is_nil(utils.read_json_state(path))
+  end)
 end)
 
 describe("list_dir", function()

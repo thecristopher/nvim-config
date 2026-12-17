@@ -10,6 +10,8 @@ local M = {}
 local state_file = vim.fn.stdpath("state") .. "/yggdrasil_approval.json"
 -- nf-fa-heart, the counter's mark in the statusline
 local HEART = "\u{f004}"
+-- nf-md-sword, she reached the turn and waits for what her arc still needs
+local WAITING = "\u{f04e5}"
 
 -- the role key and arc of a region, nil when its character has no arc
 ---@return { key: string, arc: ApprovalArc }|nil
@@ -23,10 +25,8 @@ local function arc_of(region)
 end
 
 local function load(role)
-  local ok, lines = pcall(vim.fn.readfile, state_file)
-  local decoded_ok, saved = pcall(vim.json.decode, ok and table.concat(lines, "\n") or "")
-  local week = require("yggdrasil.franchise").week()
-  return actions.current(decoded_ok and saved or nil, week, role)
+  local saved = require("yggdrasil.utils").read_json_state(state_file)
+  return actions.current(saved, require("yggdrasil.franchise").week(), role)
 end
 
 local function save(state)
@@ -61,15 +61,13 @@ end
 ---last call when Friday afternoon came while she still has no fate.
 ---@param moment string like trial_passed or pr_opened
 function M.witness(moment)
-  if not actions.DELTAS[moment] then
-    return
-  end
   local role = arc_of(require("yggdrasil.themes").current())
-  if not role then
+  if not (role and actions.counts(moment, role.arc)) then
     return
   end
   local weekday, hour = now()
-  local state, scene = actions.witness(load(role.key), moment, role.arc)
+  local day = tostring(os.date("%Y-%m-%d"))
+  local state, scene = actions.witness(load(role.key), moment, role.arc, day)
   local warned_state, warning = actions.last_call(state, weekday, hour)
   save(warned_state)
   require("yggdrasil.utils").refresh_statusline()
@@ -108,15 +106,21 @@ function M.show()
   end
   local state = load(role.key)
   local next_line = actions.next_line(state, role.arc)
-  local text = ("%s: %s, approval %d"):format(
-    region.character,
-    actions.stage(state, role.arc),
-    state.points
-  )
+  local lines = {
+    ("%s: %s, approval %d"):format(region.character, actions.stage(state, role.arc), state.points),
+  }
   if next_line then
-    text = text .. (", next stage at %d"):format(next_line)
+    lines[1] = lines[1] .. (", next stage at %d"):format(next_line)
   end
-  vim.notify(text, vim.log.levels.INFO, { title = "Approval" })
+  local waiting = actions.waiting_on(state, role.arc)
+  if waiting then
+    local needs = table.concat(waiting, " or ")
+    table.insert(lines, ("She will not turn until this week sees %s"):format(needs))
+  end
+  for _, day in ipairs(actions.by_day(state, role.arc)) do
+    table.insert(lines, ("  %s  %+d"):format(day.day, day.points))
+  end
+  vim.notify(table.concat(lines, "\n"), vim.log.levels.INFO, { title = "Approval" })
 end
 
 ---The character's approval in the statusline, colored by her stage, empty when she has no arc.
@@ -127,11 +131,15 @@ function M.statusline()
     return ""
   end
   local state = load(role.key)
-  return ("%%#YggApproval%s#%s %s"):format(
+  local text = ("%%#YggApproval%s#%s %s"):format(
     actions.stage(state, role.arc),
     HEART,
     actions.meter(state, role.arc)
   )
+  if actions.waiting_on(state, role.arc) then
+    text = text .. " " .. WAITING
+  end
+  return text
 end
 
 -- colder while she keeps her distance, warmer as she comes closer
@@ -152,13 +160,20 @@ function M.setup()
   vim.api.nvim_create_user_command("Approval", M.show, {
     desc = "Show the week's character approval and the stage of her arc",
   })
+  local group = vim.api.nvim_create_augroup("yggdrasil_approval", { clear = true })
   vim.api.nvim_create_autocmd("UIEnter", {
-    group = vim.api.nvim_create_augroup("yggdrasil_approval", { clear = true }),
+    group = group,
     once = true,
     callback = function()
       -- after the morning greeting, so no scene of the clock speaks over it
       vim.defer_fn(checkup, 8000)
     end,
+  })
+  -- a session left open for days still hears Friday's last call and Saturday's seal when you come
+  -- back to it, each scene marks itself played so it never repeats
+  vim.api.nvim_create_autocmd("FocusGained", {
+    group = group,
+    callback = checkup,
   })
 end
 

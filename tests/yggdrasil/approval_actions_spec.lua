@@ -2,6 +2,7 @@ local actions = require("yggdrasil.approval.actions")
 
 local arc = { doubt_at = 15, turn_at = 45, devoted_at = 100 }
 local week = "2026-12-07"
+local day = "2026-12-08"
 local role = "elizabeth/moonrise_towers"
 
 -- a state with this many points, and anything else it needs
@@ -67,81 +68,158 @@ describe("current", function()
     assert.equal("sealed", actions.current(saved, week, role).endings["elizabeth/haligtree"])
   end)
 
-  it("remembers nothing of a week that ended with no fate", function()
-    assert.is_nil(actions.current(at(30, { week = "2026-11-30" }), week, role).last)
+  it("remembers a week that ended unturned as sealed, even with no weekend start", function()
+    assert.equal("sealed", actions.current(at(30, { week = "2026-11-30" }), week, role).last)
   end)
 end)
 
 describe("witness", function()
   it("warms her up when Inde's tests pass", function()
-    local state = actions.witness(at(0), "trial_passed", arc)
+    local state = actions.witness(at(0), "trial_passed", arc, day)
     assert.equal(2, state.points)
   end)
 
   it("cools her down when CI breaks", function()
-    local state = actions.witness(at(10), "ci_failed", arc)
+    local state = actions.witness(at(10), "ci_failed", arc, day)
     assert.equal(7, state.points)
   end)
 
   it("ignores moments worth nothing, like opening the map", function()
-    local state, scene = actions.witness(at(10), "map_opened", arc)
+    local state, scene = actions.witness(at(10), "map_opened", arc, day)
     assert.equal(10, state.points)
     assert.is_nil(scene)
   end)
 
   it("never sinks below the floor, so Wesker's worst week can be climbed back from", function()
-    local state = actions.witness(at(actions.FLOOR), "ci_failed", arc)
+    local state = actions.witness(at(actions.FLOOR), "ci_failed", arc, day)
     assert.equal(actions.FLOOR, state.points)
   end)
 
   it("plays the doubting scene when Inde's tests first cross the doubt line", function()
-    local state, scene = actions.witness(at(14), "trial_passed", arc)
+    local state, scene = actions.witness(at(14), "trial_passed", arc, day)
     assert.equal("doubting", scene)
     assert.is_true(state.doubted)
   end)
 
   it("plays the doubting scene only once a week", function()
-    local _, scene = actions.witness(at(20, { doubted = true }), "trial_passed", arc)
+    local _, scene = actions.witness(at(20, { doubted = true }), "trial_passed", arc, day)
     assert.is_nil(scene)
   end)
 
   it("never plays the doubting scene in a sealed week", function()
-    local _, scene = actions.witness(at(14, { fate = "sealed" }), "trial_passed", arc)
+    local _, scene = actions.witness(at(14, { fate = "sealed" }), "trial_passed", arc, day)
     assert.is_nil(scene)
   end)
 
   it("marks her doubted when she turns, so doubting never plays after it", function()
-    local state = actions.witness(at(42), "pr_opened", arc)
+    local state = actions.witness(at(42), "pr_opened", arc, day)
     assert.is_true(state.doubted)
   end)
 
   it("plays the turning scene when Malenia's PR crosses the line", function()
-    local state, scene = actions.witness(at(42), "pr_opened", arc)
+    local state, scene = actions.witness(at(42), "pr_opened", arc, day)
     assert.equal("turned", scene)
     assert.equal("turned", state.fate)
   end)
 
   it("plays the turning scene only once", function()
-    local _, scene = actions.witness(at(60, { fate = "turned" }), "pr_opened", arc)
+    local _, scene = actions.witness(at(60, { fate = "turned" }), "pr_opened", arc, day)
     assert.is_nil(scene)
   end)
 
   it("plays the devoted scene once she turned and approval reaches it", function()
-    local state, scene = actions.witness(at(98, { fate = "turned" }), "ci_passed", arc)
+    local state, scene = actions.witness(at(98, { fate = "turned" }), "ci_passed", arc, day)
     assert.equal("devoted", scene)
     assert.is_true(state.devoted)
   end)
 
   it("never turns her in a sealed week", function()
-    local state, scene = actions.witness(at(44, { fate = "sealed" }), "pr_opened", arc)
+    local state, scene = actions.witness(at(44, { fate = "sealed" }), "pr_opened", arc, day)
     assert.is_nil(scene)
     assert.equal("sealed", state.fate)
   end)
 
   it("leaves the state it was given untouched", function()
     local before = at(10)
-    actions.witness(before, "pr_opened", arc)
+    actions.witness(before, "pr_opened", arc, day)
     assert.equal(10, before.points)
+  end)
+
+  it("counts each moment on its day", function()
+    local state = actions.witness(at(0), "trial_passed", arc, day)
+    state = actions.witness(state, "trial_passed", arc, day)
+    assert.same({ [day] = { trial_passed = 2 } }, state.history)
+  end)
+
+  it("leaves no trace of a moment that moves her not", function()
+    assert.is_nil(actions.witness(at(0), "map_opened", arc, day).history)
+  end)
+
+  it("values a moment the way her own arc says", function()
+    local tender = vim.tbl_extend("force", arc, { deltas = { trial_passed = 5, woke = 1 } })
+    assert.equal(5, actions.witness(at(0), "trial_passed", tender, day).points)
+    assert.equal(1, actions.witness(at(0), "woke", tender, day).points)
+  end)
+
+  it("keeps the shared value for a moment her arc does not mention", function()
+    local tender = vim.tbl_extend("force", arc, { deltas = { trial_passed = 5 } })
+    assert.equal(actions.DELTAS.ci_passed, actions.witness(at(0), "ci_passed", tender, day).points)
+  end)
+
+  it("holds the turn until the week sees what her arc needs", function()
+    local proud = vim.tbl_extend("force", arc, { turn_needs = { "boss_felled", "boss_fell" } })
+    local state, scene = actions.witness(at(42, { doubted = true }), "pr_opened", proud, day)
+    assert.is_nil(scene)
+    assert.is_nil(state.fate)
+  end)
+
+  it("turns her when Margit says his last words, a moment worth no points", function()
+    local proud = vim.tbl_extend("force", arc, { turn_needs = { "boss_felled", "boss_fell" } })
+    local state, scene = actions.witness(at(50, { doubted = true }), "boss_fell", proud, day)
+    assert.equal("turned", scene)
+    assert.equal(50, state.points)
+  end)
+
+  it("turns her the moment Malenia falls once approval is there", function()
+    local proud = vim.tbl_extend("force", arc, { turn_needs = { "boss_felled", "boss_fell" } })
+    local _, scene = actions.witness(at(50, { doubted = true }), "boss_felled", proud, day)
+    assert.equal("turned", scene)
+  end)
+end)
+
+describe("waiting_on", function()
+  local proud = vim.tbl_extend("force", arc, { turn_needs = { "boss_felled", "boss_fell" } })
+
+  it("names what she waits for once approval reached the turn", function()
+    assert.same(
+      { "boss_felled", "boss_fell" },
+      actions.waiting_on(at(50, { doubted = true }), proud)
+    )
+  end)
+
+  it("waits on nothing below the turn or once the boss fell", function()
+    assert.is_nil(actions.waiting_on(at(20), proud))
+    local felled = at(50, { history = { [day] = { boss_felled = 1 } } })
+    assert.is_nil(actions.waiting_on(felled, proud))
+  end)
+
+  it("waits on nothing for an arc that needs nothing", function()
+    assert.is_nil(actions.waiting_on(at(50), arc))
+  end)
+end)
+
+describe("by_day", function()
+  it("adds up each day of Inde's week in order", function()
+    local state = at(0, {
+      history = {
+        ["2026-12-09"] = { ci_failed = 1 },
+        ["2026-12-08"] = { pr_opened = 1, trial_passed = 2 },
+      },
+    })
+    assert.same({
+      { day = "2026-12-08", points = actions.DELTAS.pr_opened + 2 * actions.DELTAS.trial_passed },
+      { day = "2026-12-09", points = actions.DELTAS.ci_failed },
+    }, actions.by_day(state, arc))
   end)
 end)
 
