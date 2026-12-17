@@ -4,7 +4,7 @@
 local M = {}
 
 -- the tools whose hooks reach the editor, the installer matches them so nothing else runs a hook
-M.TOOLS = { "Edit", "MultiEdit", "Write", "NotebookEdit", "TodoWrite", "Bash", "Task" }
+M.TOOLS = { "Edit", "MultiEdit", "Write", "NotebookEdit", "TodoWrite", "Bash", "Task", "Skill" }
 -- tools that change a file on disk
 M.EDITS = { Edit = true, MultiEdit = true, Write = true, NotebookEdit = true }
 
@@ -12,6 +12,8 @@ M.EDITS = { Edit = true, MultiEdit = true, Write = true, NotebookEdit = true }
 M.MAX_TEXT = 2000
 -- what a task or a command is called on screen
 M.MAX_LABEL = 120
+-- enough of Claude's last answer to read what a skill came up with, from its heading to its end
+M.MAX_REPLY = 20000
 -- the context window a model has when nothing says otherwise
 M.DEFAULT_WINDOW = 200000
 M.LONG_WINDOW = 1000000
@@ -79,8 +81,33 @@ local function tool_fields(event, tool, input, data)
   elseif tool == "Task" then
     event.label = clip(input.description, M.MAX_LABEL)
     event.agent = input.subagent_type
+  elseif tool == "Skill" then
+    event.skill = input.skill
+    event.args = clip(input.args, M.MAX_LABEL)
   end
 end
+
+--- The skill a prompt typed as a slash command runs, and its arguments.
+---@param prompt string|nil like "/ticket-analyze SPLT-2621"
+---@return string|nil skill
+---@return string|nil args
+function M.slash_skill(prompt)
+  if type(prompt) ~= "string" then
+    return nil, nil
+  end
+  local skill, args = prompt:match("^%s*/([%w:_%-]+)%s*(.-)%s*$")
+  if not skill then
+    return nil, nil
+  end
+  return skill, clip(args ~= "" and args or nil, M.MAX_LABEL)
+end
+
+-- the hooks the editor follows with nothing more than their name
+local PLAIN = {
+  StopFailure = true,
+  SubagentStop = true,
+  SessionEnd = true,
+}
 
 --- Trims a hook's JSON to the event the editor reacts to.
 ---@param hook string the hook event, like "PostToolUse"
@@ -110,14 +137,50 @@ function M.payload(hook, data)
     event.source = data.source
     return event
   end
-  local plain = {
-    UserPromptSubmit = true,
-    Stop = true,
-    StopFailure = true,
-    SubagentStop = true,
-    SessionEnd = true,
-  }
-  return plain[hook] and event or nil
+  if hook == "UserPromptSubmit" then
+    event.skill, event.args = M.slash_skill(data.prompt)
+    return event
+  end
+  if hook == "Stop" then
+    event.reply = clip(data.last_assistant_message, M.MAX_REPLY)
+    return event
+  end
+  return PLAIN[hook] and event or nil
+end
+
+-- the text of an assistant entry in a transcript, nil for any other entry
+local function assistant_text(entry)
+  local message = type(entry) == "table" and entry.type == "assistant" and entry.message or nil
+  local content = type(message) == "table" and message.content or nil
+  if type(content) ~= "table" then
+    return nil
+  end
+  local parts = {}
+  for _, block in ipairs(content) do
+    if type(block) == "table" and block.type == "text" and type(block.text) == "string" then
+      table.insert(parts, block.text)
+    end
+  end
+  return #parts > 0 and table.concat(parts, "\n") or nil
+end
+
+--- What Claude answered last, read from the end of a transcript, for a Stop hook that does not
+--- carry it.
+---@param tail string the last bytes of the transcript, one JSON object per line
+---@return string|nil
+function M.reply_from_tail(tail)
+  local lines = vim.split(tail or "", "\n", { plain = true })
+  for index = #lines, 1, -1 do
+    local line = lines[index]
+    if line:find('"assistant"', 1, true) then
+      local ok, entry = pcall(vim.json.decode, line)
+      local text = ok and assistant_text(entry) or nil
+      if text then
+        return clip(text, M.MAX_REPLY)
+      end
+    end
+  end
+  return nil
 end
 
 --- The window a model works in, larger for the long context models.

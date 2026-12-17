@@ -109,6 +109,23 @@ function M.of_the_week(date, names)
   return names[M.week_number(date) % #names + 1]
 end
 
+--- Returns the franchise and region a rotation hands a date's week, taking turns one week at a
+--- time, so the same characters come back every other week.
+---@param date { year: integer, month: integer, day: integer }
+---@param rotation any like { "elizabeth/moonrise_towers", "elizabeth/limgrave" }
+---@return { franchise: string, region: string }|nil nil without a rotation or with a malformed turn
+function M.rotation_of_the_week(date, rotation)
+  if type(rotation) ~= "table" or #rotation == 0 then
+    return nil
+  end
+  local turn = rotation[M.week_number(date) % #rotation + 1]
+  local franchise, region = tostring(turn):match("^([%w_]+)/([%w_]+)$")
+  if not franchise then
+    return nil
+  end
+  return { franchise = franchise, region = region }
+end
+
 --- Writes a choice so it only holds for the week it was made.
 ---@param week string the week's Monday as YYYY-MM-DD
 ---@param name string franchise name

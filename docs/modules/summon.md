@@ -37,7 +37,18 @@ pieces follow, each loaded the first time it is needed:
   paste, `<C-s>` submits. The `typewriter` context strikes `typing` at the end of each word
 
 The character speaks the `claude_summoned`, `claude_waiting`, `claude_compacted` and
-`claude_wrapped` moments when the region has a clip for them. Words live under `summon.*` in
+`claude_wrapped` moments when the region has a clip for them.
+
+The skills she follows live in `SKILLS` (`summon/actions/skills.lua`): `ticket-analyze`,
+`ticket-implement` and `pr-review`. The bridge reports a skill loaded through the `Skill` tool or
+typed as a slash command (`slash_skill`), and Claude's last answer on `Stop` (`last_assistant_message`,
+or `reply_from_tail` from the transcript). The session keeps the skill it ran last, and the first turn
+that finishes its work (`outcome`, an implementation needs files changed) says its moment once
+(`ticket_analyzed`, `ticket_implemented`, `pr_reviewed`) in place of `claude_wrapped`, with what came
+out of it as holes: `{ticket}`, `{priority}` and `{developer}` read from the analysis, `{files}` from
+the turn, `{number}` and `{verdict}` from the review. Those moments are optional in yggdrasil/voice
+(`SKILLS`): only roles with takes for them speak, and each counts toward the character's approval.
+The hooks follow the `Skill` tool once `nvim -l claude/install.lua` runs again. Words live under `summon.*` in
 `lua/yggdrasil/franchise/lines.lua`, glyphs in each lore's `claude.glyphs` (`crew`, `trail`, `context`,
 `meter`, `modes`), both checked by `:checkhealth yggdrasil`. `User YggdrasilClaude` fires after every
 event with `{ event, state }`. `vim.g.yggdrasil_summon = false` leaves the panel plain.

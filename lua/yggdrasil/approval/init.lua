@@ -8,6 +8,8 @@ local actions = require("yggdrasil.approval.actions")
 local M = {}
 
 local state_file = vim.fn.stdpath("state") .. "/yggdrasil_approval.json"
+-- nf-fa-heart, the counter's mark in the statusline
+local HEART = "\u{f004}"
 
 -- the role key and arc of a region, nil when its character has no arc
 ---@return { key: string, arc: ApprovalArc }|nil
@@ -70,6 +72,7 @@ function M.witness(moment)
   local state, scene = actions.witness(load(role.key), moment, role.arc)
   local warned_state, warning = actions.last_call(state, weekday, hour)
   save(warned_state)
+  require("yggdrasil.utils").refresh_statusline()
   if scene then
     play(scene)
   end
@@ -116,7 +119,36 @@ function M.show()
   vim.notify(text, vim.log.levels.INFO, { title = "Approval" })
 end
 
+---The character's approval in the statusline, colored by her stage, empty when she has no arc.
+---@return string
+function M.statusline()
+  local role = arc_of(require("yggdrasil.themes").current())
+  if not role then
+    return ""
+  end
+  local state = load(role.key)
+  return ("%%#YggApproval%s#%s %s"):format(
+    actions.stage(state, role.arc),
+    HEART,
+    actions.meter(state, role.arc)
+  )
+end
+
+-- colder while she keeps her distance, warmer as she comes closer
+local function define_highlights()
+  local p = require("yggdrasil.themes").palette()
+  local colors = { guarded = p.overlay1, thawing = p.peach, turned = p.pink, devoted = p.red }
+  for stage, color in pairs(colors) do
+    vim.api.nvim_set_hl(0, "YggApproval" .. stage, { fg = color, bg = p.surface0, bold = true })
+  end
+end
+
 function M.setup()
+  define_highlights()
+  vim.api.nvim_create_autocmd("ColorScheme", {
+    group = vim.api.nvim_create_augroup("yggdrasil_approval_colors", { clear = true }),
+    callback = define_highlights,
+  })
   vim.api.nvim_create_user_command("Approval", M.show, {
     desc = "Show the week's character approval and the stage of her arc",
   })

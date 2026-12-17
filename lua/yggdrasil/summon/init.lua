@@ -26,15 +26,18 @@ function M.state()
   return state
 end
 
-local function voice(moment)
+local function voice(moment, vars)
   pcall(function()
-    require("yggdrasil.voice").say(moment)
+    require("yggdrasil.voice").say(moment, vars)
   end)
 end
 
--- the moments the character speaks up at, when the region has a clip for them
+-- the moments the character speaks up at, when the region has a clip for them. A finished skill
+-- speaks instead of the card's line, saying what came out of it
 local function speak_for(before, after, event)
-  if event.hook == "PermissionRequest" then
+  if after.skill_done then
+    voice(after.skill_done.moment, after.skill_done.vars)
+  elseif event.hook == "PermissionRequest" then
     voice("claude_waiting")
   elseif event.hook == "PreCompact" then
     voice("claude_compacted")

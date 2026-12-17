@@ -54,6 +54,13 @@ M.SCENES = require("yggdrasil.approval.actions").SCENES
 -- characters who have words for them, the rest say pr_opened or boss_felled as always
 M.CELEBRATIONS = require("yggdrasil.deed.actions").moments()
 
+-- a skill's work is done (yggdrasil/summon/actions/skills), said by the characters who have words
+-- for it, the rest stay quiet
+M.SKILLS = vim.tbl_map(function(skill)
+  return skill.moment
+end, vim.tbl_values(require("yggdrasil.summon.actions.skills").SKILLS))
+table.sort(M.SKILLS)
+
 -- the character bringing you back after today's boss on the ladder killed you (yggdrasil/ladder)
 M.REVIVED = "revived"
 
@@ -63,8 +70,11 @@ M.FOE = { "boss_entered", "boss_struck", "boss_won", "boss_fell" }
 
 -- every moment a character may have words for without being asked by :checkhealth or the specs
 M.OPTIONAL = vim.list_extend(
-  vim.list_extend(vim.list_extend(vim.deepcopy(M.SCENES), M.CELEBRATIONS), { M.REVIVED }),
-  M.FOE
+  vim.list_extend(
+    vim.list_extend(vim.list_extend(vim.deepcopy(M.SCENES), M.CELEBRATIONS), { M.REVIVED }),
+    M.FOE
+  ),
+  M.SKILLS
 )
 
 ---Whether a moment can show written words when no voice says it: the ones in MOMENTS, the

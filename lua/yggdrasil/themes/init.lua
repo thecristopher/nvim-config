@@ -26,6 +26,16 @@ local function save(name)
   require("yggdrasil.utils").write_state(state_file, { actions.encode_choice(this_week(), name) })
 end
 
+-- the region vim.g.yggdrasil_rotation hands this week, when its turn is in the franchise in use
+local function rotation_pick()
+  local franchise = require("yggdrasil.franchise")
+  local turn = franchise.rotation()
+  if not (turn and turn.franchise == franchise.name() and actions.find(turn.region)) then
+    return nil
+  end
+  return turn.region
+end
+
 local function of_the_week()
   return actions.of_the_week(this_week(), require("yggdrasil.franchise").name(), actions.names())
 end
@@ -63,7 +73,9 @@ local function in_daylight(region)
 end
 
 function M.current()
-  return in_daylight(actions.resolve(vim.g.yggdrasil_region or read_choice() or of_the_week()))
+  return in_daylight(
+    actions.resolve(vim.g.yggdrasil_region or read_choice() or rotation_pick() or of_the_week())
+  )
 end
 
 function M.palette()
@@ -214,12 +226,13 @@ function M.pick()
   })
 end
 
--- one region all week: the one picked this week, or the week's own, and vim.g.yggdrasil_region pins one
+-- one region all week: the one picked this week, the rotation's turn or the week's own, and
+-- vim.g.yggdrasil_region pins one
 local function starting_region()
   if M.pinned then
     return vim.g.yggdrasil_region
   end
-  return read_choice() or of_the_week()
+  return read_choice() or rotation_pick() or of_the_week()
 end
 
 --- Moves into the new franchise's world after :Franchise, announcing where you landed.

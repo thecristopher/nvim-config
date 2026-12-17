@@ -4,7 +4,9 @@
 `script.lua` entry has an `arc` does (Shadowheart, `moonrise_towers`, and Triss, `limgrave`). Every
 moment that goes through `require("yggdrasil.voice").say` is witnessed first (`witness`), whether a
 voice speaks or not, and moves her approval by `DELTAS` in its actions: green tests, CI, commits,
-pushes, PRs, felled bosses and cleared conflicts win her over, failed tests and broken CI cost you.
+pushes, PRs, felled bosses, cleared conflicts and finished skills (`ticket_analyzed`,
+`ticket_implemented`, `pr_reviewed`, see [summon](summon.md)) win her over, failed tests and broken CI
+cost you.
 Approval never sinks below `FLOOR`, and it lives in `yggdrasil_approval.json` in state with the
 week's Monday and the role, so it starts over every Monday and whenever another character takes
 the week.
@@ -23,8 +25,9 @@ stage they open (`SCENES`, urgent in yggdrasil/voice), so they queue behind the 
 Two more scenes follow the clock. On Friday from `LAST_CALL_HOUR` on, a week that has not turned
 yet plays `last_call` once (`last_call`, also checked after every witnessed moment): she warns
 you that tomorrow seals it. On the first start of a new week she half remembers how the last one
-ended (`ending`: devoted, turned or sealed, kept in `last` when `current` starts the week over for
-the same role) and plays `recalled_devoted`, `recalled_turned` or `recalled_sealed` once
+ended (`ending`: devoted, turned or sealed, kept per role in `endings` when `current` starts a week
+over, so characters taking turns from `vim.g.yggdrasil_rotation` each remember their own, and read
+back into `last`) and plays `recalled_devoted`, `recalled_turned` or `recalled_sealed` once
 (`recall`). `clock_scenes` runs recall, last call and seal in that order a moment after startup
 and returns every scene that is due, so the startup check saves and plays them together.
 
@@ -35,3 +38,7 @@ has its own written lines. `staged(entry, stage)` flattens an entry to one stage
 studio, the prune, `:checkhealth` and the specs read a stage like any other role, and
 `every_stage` lists them all. Each stage is its own role in the studio (`franchise/region/stage`),
 with its own fresh takes and bans. `:Approval` shows her stage, her approval and the next line.
+
+The statusline always shows her approval and the next line to reach (`statusline`, `meter` in its
+actions, like `14/30`), colored by her stage (`YggApproval<stage>`), and repaints on every witnessed
+moment.

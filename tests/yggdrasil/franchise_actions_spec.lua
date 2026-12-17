@@ -515,3 +515,30 @@ describe("every franchise's lines", function()
     end)
   end
 end)
+
+describe("rotation_of_the_week", function()
+  local rotation = { "elizabeth/moonrise_towers", "elizabeth/limgrave" }
+  local claire_week = { year = 2026, month = 12, day = 17 }
+  local next_week = { year = 2026, month = 12, day = 21 }
+
+  it("hands Shadowheart and Triss alternate weeks", function()
+    local this_turn = assert(actions.rotation_of_the_week(claire_week, rotation))
+    local next_turn = assert(actions.rotation_of_the_week(next_week, rotation))
+    assert.equal("elizabeth", this_turn.franchise)
+    assert.are_not.equal(this_turn.region, next_turn.region)
+  end)
+
+  it("comes back to the same character two weeks later", function()
+    local two_weeks = { year = 2026, month = 12, day = 28 }
+    assert.same(
+      actions.rotation_of_the_week(claire_week, rotation),
+      actions.rotation_of_the_week(two_weeks, rotation)
+    )
+  end)
+
+  it("hands nothing without a rotation or with a malformed turn", function()
+    assert.is_nil(actions.rotation_of_the_week(claire_week, nil))
+    assert.is_nil(actions.rotation_of_the_week(claire_week, {}))
+    assert.is_nil(actions.rotation_of_the_week(claire_week, { "malenia" }))
+  end)
+end)

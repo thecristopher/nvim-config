@@ -20,7 +20,8 @@ as a cap for a voice that never says it ended. `SPOKEN` lists the moments only h
 failed submit from `solve_moment`, hint, boss appearing, rest, expedition, the first travel to a
 repo, commit and PR drafting, `:Trial` starting, `:Review` asking Claude, the map, bestiary and
 chronicle opening, a ground message written, the title screen), quiet without a clip, and
-`say(moment, vars, { quiet = true })` leaves the words off screen where the moment already shows its
+`SKILLS` lists the moments a finished Claude skill says (yggdrasil/summon), optional like the
+celebrations. `say(moment, vars, { quiet = true })` leaves the words off screen where the moment already shows its
 own.
 
 Only one character speaks at a time, and nobody is ever cut. Each moment has a priority

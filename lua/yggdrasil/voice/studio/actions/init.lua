@@ -16,6 +16,9 @@ M.HOLES = {
   shipped_feature = { "deed" },
   shipped_release = { "deed" },
   shipped_polish = { "deed" },
+  ticket_analyzed = { "ticket", "priority", "developer" },
+  ticket_implemented = { "ticket", "files" },
+  pr_reviewed = { "number", "verdict" },
 }
 
 -- the holes every moment can fill, from the clock and the project (yggdrasil.voice.actions.context).

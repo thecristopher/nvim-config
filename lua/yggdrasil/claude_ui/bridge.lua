@@ -29,13 +29,6 @@ function M.send(event)
   pcall(vim.fn.chanclose, chan)
 end
 
---- Sends what a hook says, trimmed by bridge.payload.
----@param hook string
----@param data table the hook's JSON
-function M.hook(hook, data)
-  M.send(bridge.payload(hook, data))
-end
-
 local function transcript_tail(path)
   local file = type(path) == "string" and io.open(path, "rb")
   if not file then
@@ -46,6 +39,18 @@ local function transcript_tail(path)
   local tail = file:read("*a")
   file:close()
   return tail
+end
+
+--- Sends what a hook says, trimmed by bridge.payload. A Stop that does not carry Claude's last
+--- answer reads it from the transcript, so a finished skill can be talked about.
+---@param hook string
+---@param data table the hook's JSON
+function M.hook(hook, data)
+  local event = bridge.payload(hook, data)
+  if event and hook == "Stop" and not event.reply and vim.env.NVIM and vim.env.NVIM ~= "" then
+    event.reply = bridge.reply_from_tail(transcript_tail(data.transcript_path) or "")
+  end
+  M.send(event)
 end
 
 --- Sends what the statusline knows: the model, the cost and how full the context is.

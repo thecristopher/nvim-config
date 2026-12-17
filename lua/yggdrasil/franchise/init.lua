@@ -1,5 +1,6 @@
 -- Picks the franchise the whole config speaks: a new one every week, pinned with
--- vim.g.yggdrasil_franchise, or switched with :Franchise until the week ends.
+-- vim.g.yggdrasil_franchise, taking turns from vim.g.yggdrasil_rotation, or switched with
+-- :Franchise until the week ends.
 local actions = require("yggdrasil.franchise.actions")
 
 local M = {}
@@ -26,6 +27,23 @@ local function season_pick()
   return ok and name or nil
 end
 
+--- Returns this week's turn of vim.g.yggdrasil_rotation, nil without one or when its franchise
+--- does not play on this machine.
+---@return { franchise: string, region: string }|nil
+function M.rotation()
+  local turn =
+    actions.rotation_of_the_week(os.date("*t") --[[@as osdate]], vim.g.yggdrasil_rotation)
+  if not (turn and vim.tbl_contains(actions.names(), turn.franchise)) then
+    return nil
+  end
+  return turn
+end
+
+local function rotation_pick()
+  local turn = M.rotation()
+  return turn and turn.franchise or nil
+end
+
 --- Returns the name of the franchise in use right now.
 ---@return string
 function M.name()
@@ -34,6 +52,7 @@ function M.name()
   end
   active = active
     or read_choice()
+    or rotation_pick()
     or season_pick()
     or actions.of_the_week(os.date("*t") --[[@as osdate]])
   return active
