@@ -25,9 +25,7 @@ local function ladder_of()
 end
 
 local function load()
-  local ok, lines = pcall(vim.fn.readfile, state_file)
-  local decoded_ok, saved = pcall(vim.json.decode, ok and table.concat(lines, "\n") or "")
-  return actions.current(decoded_ok and saved or nil, today())
+  return actions.current(require("yggdrasil.utils").read_json_state(state_file), today())
 end
 
 local function save(state)

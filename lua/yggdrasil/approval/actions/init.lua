@@ -52,6 +52,8 @@ M.FLOOR = -40
 ---@field doubt_at integer approval where she starts to doubt
 ---@field turn_at integer approval that plays her turning scene
 ---@field devoted_at integer approval, once turned, where she gives herself to you
+---@field deltas? table<string, integer> what she values over M.DELTAS, by moment
+---@field turn_needs? string[] moments, any of them, she must witness this week before she turns
 
 ---@class ApprovalState
 ---@field week string the week's Monday as YYYY-MM-DD
@@ -64,6 +66,7 @@ M.FLOOR = -40
 ---@field last? "devoted"|"turned"|"sealed" how last week ended with this character
 ---@field recalled? boolean the new week already remembered the last one
 ---@field endings? table<string, string> how each character's last week ended, by role
+---@field history? table<string, table<string, integer>> moments witnessed, by day and moment
 
 ---A clean start for a character's week.
 ---@param week string
@@ -84,13 +87,72 @@ function M.ending(state)
 end
 
 -- how every character's last week with you ended, by role, the saved week's own ending included
--- once that week is over, so characters taking turns each remember their own
+-- once that week is over, so characters taking turns each remember their own. A week that ended
+-- before she turned is sealed even when nvim never opened on the weekend to seal it
 local function endings_after(saved, week)
   local endings = vim.deepcopy(type(saved.endings) == "table" and saved.endings or {})
   if saved.role and (saved.week or "") < week then
-    endings[saved.role] = M.ending(saved)
+    endings[saved.role] = M.ending(saved) or "sealed"
   end
   return endings
+end
+
+---What a moment is worth to the character of an arc: her own value when she has one, the shared
+---one otherwise.
+---@param moment string like trial_passed
+---@param arc ApprovalArc
+---@return integer|nil delta nil when the moment leaves her unmoved
+function M.delta(moment, arc)
+  local own = (arc.deltas or {})[moment]
+  if own ~= nil then
+    return own
+  end
+  return M.DELTAS[moment]
+end
+
+---How many times a moment was witnessed this week.
+---@param state ApprovalState
+---@param moment string
+---@return integer
+function M.times(state, moment)
+  local count = 0
+  for _, moments in pairs(state.history or {}) do
+    count = count + (moments[moment] or 0)
+  end
+  return count
+end
+
+---Whether the week gave her what she needs before she turns, always true for an arc that needs
+---nothing.
+---@param state ApprovalState
+---@param arc ApprovalArc
+---@return boolean
+function M.ready_to_turn(state, arc)
+  if not arc.turn_needs then
+    return true
+  end
+  for _, moment in ipairs(arc.turn_needs) do
+    if M.times(state, moment) > 0 then
+      return true
+    end
+  end
+  return false
+end
+
+---Whether a moment counts for her at all: it moves her approval or her arc waits for it.
+---@param moment string
+---@param arc ApprovalArc
+---@return boolean
+function M.counts(moment, arc)
+  return M.delta(moment, arc) ~= nil or vim.tbl_contains(arc.turn_needs or {}, moment)
+end
+
+-- counts a moment on its day, so the week shows where her approval came from
+local function record(state, moment, day)
+  state.history = state.history or {}
+  local moments = state.history[day] or {}
+  moments[moment] = (moments[moment] or 0) + 1
+  state.history[day] = moments
 end
 
 ---The saved state when it belongs to this week and this character, a clean start otherwise. A
@@ -114,7 +176,7 @@ end
 
 -- the scene approval just reached, nil when it opened none
 local function scene_reached(state, arc)
-  if not state.fate and state.points >= arc.turn_at then
+  if not state.fate and state.points >= arc.turn_at and M.ready_to_turn(state, arc) then
     return "turned"
   end
   if not state.fate and not state.doubted and state.points >= arc.doubt_at then
@@ -126,20 +188,21 @@ local function scene_reached(state, arc)
   return nil
 end
 
----Adds what a moment is worth and tells which scene it opened, if any. A sealed week still counts
----the points, but she never turns.
+---Adds what a moment is worth, counts it on its day and tells which scene it opened, if any. A
+---sealed week still counts the points, but she never turns.
 ---@param state ApprovalState
 ---@param moment string like trial_passed
 ---@param arc ApprovalArc
+---@param day string YYYY-MM-DD
 ---@return ApprovalState state the new state
 ---@return string|nil scene doubting, turned or devoted when this moment crossed its line
-function M.witness(state, moment, arc)
-  local delta = M.DELTAS[moment]
-  if not delta then
+function M.witness(state, moment, arc, day)
+  if not M.counts(moment, arc) then
     return state, nil
   end
   local next_state = vim.deepcopy(state)
-  next_state.points = math.max(M.FLOOR, next_state.points + delta)
+  next_state.points = math.max(M.FLOOR, next_state.points + (M.delta(moment, arc) or 0))
+  record(next_state, moment, day)
   local scene = scene_reached(next_state, arc)
   if scene == "doubting" then
     next_state.doubted = true
@@ -265,6 +328,37 @@ function M.meter(state, arc)
     return ("%d/%d"):format(state.points, next_line)
   end
   return tostring(state.points)
+end
+
+---The moment she still waits for once her approval reached the turn, nil when nothing holds her
+---back.
+---@param state ApprovalState
+---@param arc ApprovalArc
+---@return string[]|nil moments any of which would turn her, like boss_felled
+function M.waiting_on(state, arc)
+  if state.fate or state.points < arc.turn_at or M.ready_to_turn(state, arc) then
+    return nil
+  end
+  return arc.turn_needs
+end
+
+---What each day of the week was worth to her, oldest first, as she values the moments today.
+---@param state ApprovalState
+---@param arc ApprovalArc
+---@return { day: string, points: integer }[]
+function M.by_day(state, arc)
+  local days = {}
+  for day, moments in pairs(state.history or {}) do
+    local points = 0
+    for moment, count in pairs(moments) do
+      points = points + (M.delta(moment, arc) or 0) * count
+    end
+    table.insert(days, { day = day, points = points })
+  end
+  table.sort(days, function(a, b)
+    return a.day < b.day
+  end)
+  return days
 end
 
 ---A script or voices entry as one stage of it: the stage's own tables over the entry's shared

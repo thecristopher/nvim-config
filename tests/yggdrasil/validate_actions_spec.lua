@@ -228,6 +228,30 @@ describe("problems", function()
     assert.is_true(mentions(validate.problems(broken), 'lines["commit.drafting"] is missing'))
   end)
 
+  it("notices an arc that waits for a moment no voice ever says", function()
+    local broken = lore()
+    broken.script = vim.deepcopy(broken.script or {})
+    broken.script.raccoon_city = {
+      arc = { doubt_at = 10, turn_at = 20, devoted_at = 40, turn_needs = { "boss_feled" } },
+    }
+    assert.is_true(mentions(validate.problems(broken), "raccoon_city arc counts boss_feled"))
+  end)
+
+  it("accepts an arc that values Claire's green tests and Nemesis falling", function()
+    local fine = lore()
+    fine.script = vim.deepcopy(fine.script or {})
+    fine.script.raccoon_city = {
+      arc = {
+        doubt_at = 10,
+        turn_at = 20,
+        devoted_at = 40,
+        deltas = { trial_passed = 3 },
+        turn_needs = { "boss_fell" },
+      },
+    }
+    assert.is_false(mentions(validate.problems(fine), "arc counts"))
+  end)
+
   it("notices a missing skin piece", function()
     local broken = lore()
     broken.skin = vim.deepcopy(broken.skin)
