@@ -27,7 +27,7 @@ local lyric_width = MAX_TEXT
 local warned_token = false
 local focused = true
 -- the song playing now and the last one heard, nil before any song was
-local song = { key = nil, last = nil }
+local song = { key = nil, last = nil, remarked_at = nil }
 local started_at = vim.uv.now()
 
 local function enabled()
@@ -112,6 +112,14 @@ local function follow_song(source, track)
   tint.follow(track, source)
   if actions.announces(song.last, key, focused, song_on_screen()) then
     announce(track)
+  end
+  if
+    track
+    and track.playing
+    and actions.remarks(song.remarked_at, vim.uv.now(), song.last, key, focused)
+  then
+    song.remarked_at = vim.uv.now()
+    require("yggdrasil.voice").say("song_noticed", { song = track.title })
   end
   song.last = key or song.last
   vim.api.nvim_exec_autocmds("User", { pattern = "YggdrasilMusicChanged", modeline = false })

@@ -319,4 +319,23 @@ function M.notice(track, gem)
   return ("%s %s · %s"):format(gem, track.title, track.artist)
 end
 
+-- a passing remark on the music at most this often, so the character comments on a song now and
+-- then instead of narrating the playlist
+M.REMARK_GAP_MS = 45 * 60 * 1000
+
+--- Whether the character remarks on the song that just started: a real change of song while the
+--- editor has the focus, never the one playing at startup, and not again within REMARK_GAP_MS.
+---@param remarked_at integer|nil uv.now() of the last remark
+---@param now integer uv.now()
+---@param last string|nil the previous song's key
+---@param key string|nil the new song's key
+---@param focused boolean
+---@return boolean
+function M.remarks(remarked_at, now, last, key, focused)
+  if not focused or last == nil or key == nil or key == last then
+    return false
+  end
+  return remarked_at == nil or now - remarked_at >= M.REMARK_GAP_MS
+end
+
 return M

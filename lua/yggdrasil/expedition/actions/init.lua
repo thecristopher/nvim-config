@@ -81,4 +81,11 @@ function M.lets_through(level)
   return (level or vim.log.levels.INFO) >= vim.log.levels.WARN
 end
 
+--- The block's rank, S to D, by the same math as a run's.
+---@param segment { seconds: integer, saves: integer, fixes: integer }
+---@return string
+function M.rank(segment)
+  return results.rank(segment)
+end
+
 return M

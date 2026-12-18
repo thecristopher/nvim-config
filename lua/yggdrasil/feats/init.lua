@@ -70,6 +70,8 @@ function M.check()
   for _, feat in ipairs(fresh) do
     toast.push({ header = said.unlocked, name = said.feats[feat.id] or feat.id, desc = feat.desc })
   end
+  -- several feats can fall on one save, the character speaks for the first one only
+  require("yggdrasil.voice").say("feat_unlocked", { feat = said.feats[fresh[1].id] or fresh[1].id })
 end
 
 local function check_soon()

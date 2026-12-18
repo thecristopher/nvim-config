@@ -64,3 +64,14 @@ describe("started", function()
     )
   end)
 end)
+
+describe("rank", function()
+  it("ranks Claire's block by the same math as a run", function()
+    local segment = { seconds = 3600, saves = 40, fixes = 12 }
+    assert.equal(require("yggdrasil.results.actions").rank(segment), actions.rank(segment))
+  end)
+
+  it("gives Inde's empty block a rank too", function()
+    assert.truthy(actions.rank({ seconds = 0, saves = 0, fixes = 0 }):match("^[SABCD]$"))
+  end)
+end)

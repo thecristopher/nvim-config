@@ -5,7 +5,8 @@
 moment that goes through `require("yggdrasil.voice").say` is witnessed first (`witness`), whether a
 voice speaks or not, and moves her approval by `DELTAS` in its actions: green tests, CI, commits,
 pushes, PRs, felled bosses, cleared conflicts and finished skills (`ticket_analyzed`,
-`ticket_implemented`, `pr_reviewed`, see [summon](summon.md)) win her over, failed tests and broken CI
+`ticket_implemented`, `pr_reviewed`, see [summon](summon.md)), a feat unlocked and a focus block
+seen through (`feat_unlocked`, `expedition_done`) win her over, failed tests and broken CI
 cost you. Claude's own work counts too: a long turn that ends well (`claude_wrapped`), a failed one
 (`claude_failed`) and the suites it runs (`claude_tests_passed`, `claude_tests_failed`), in the
 editor through yggdrasil/summon and outside it through Claude's hooks (`tally`, which counts without

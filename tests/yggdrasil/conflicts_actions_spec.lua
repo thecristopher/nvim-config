@@ -38,3 +38,17 @@ describe("boss_name", function()
     assert.equal("Godrick the Grafted", actions.boss_name(words, 1))
   end)
 end)
+
+describe("found", function()
+  it("finds the markers a merge just left in Claire's file", function()
+    assert.is_true(actions.found(nil, 3))
+  end)
+
+  it("stays quiet while Malenia's fight is already staged", function()
+    assert.is_false(actions.found(true, 2))
+  end)
+
+  it("stays quiet on a file Inde never had conflicts in", function()
+    assert.is_false(actions.found(nil, 0))
+  end)
+end)

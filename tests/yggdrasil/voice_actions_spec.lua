@@ -378,3 +378,21 @@ describe("dialogue_place", function()
     assert.equal(#name + 4, place.width)
   end)
 end)
+
+describe("companion moments", function()
+  it("lets Claire's character have words for the rest of the day without being asked", function()
+    for _, moment in ipairs(actions.COMPANION) do
+      assert.is_true(vim.tbl_contains(actions.OPTIONAL, moment), moment)
+      assert.is_true(actions.written_moment(moment), moment)
+    end
+  end)
+
+  it("keeps the passing remark on Inde's song an aside", function()
+    assert.equal(actions.ASIDE, actions.priority("song_noticed"))
+  end)
+
+  it("lets conflicts and the end of Malenia's focus block cut in line", function()
+    assert.equal(actions.URGENT, actions.priority("conflicts_found"))
+    assert.equal(actions.URGENT, actions.priority("expedition_done"))
+  end)
+end)

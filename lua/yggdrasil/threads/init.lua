@@ -141,8 +141,12 @@ function M.fetch(root, on_done)
     end
     query_threads(root, number, function(threads, err)
       if threads then
+        local fresh = actions.arrived(cache[root], threads)
         cache[root], fetched_at[root] = threads, vim.uv.now()
         render_repo(root)
+        if fresh > 0 then
+          require("yggdrasil.voice").say("review_arrived", { count = tostring(fresh) })
+        end
       end
       answer(threads, err)
     end)

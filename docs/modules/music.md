@@ -18,7 +18,9 @@ statusline's `YggMusicLine` with its cover's dominant vivid color (`yggdrasil/mu
 `actions/tint.lua`, ImageMagick's colors kept per album as `cover_<hash>.tint.json`) and fires `User
 YggdrasilMusicChanged` (`require("yggdrasil.music").now_playing()` returns `track, source`). Its notice
 (titled `music.now_playing`) replaces itself in place and stays quiet for 10 s after startup and
-while the panel or the HUD names the song. While the panel is closed and lyrics are shown the
+while the panel or the HUD names the song. Now and then the week's character remarks on the new
+song (`song_noticed`, an aside): never on the one playing at startup, only while nvim has the
+focus and at most once per `REMARK_GAP_MS` (`remarks` in its actions). While the panel is closed and lyrics are shown the
 statusline sings the synced line (`yggdrasil/music/ticker.lua`, its timer runs only while a song plays),
 and music notes (`NOTES`) instead of the song's name while nobody sings or the song is instrumental,
 which asks LRCLIB for every song while lyrics are shown. The sung line takes all the room the rest

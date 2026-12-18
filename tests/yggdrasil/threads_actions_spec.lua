@@ -143,3 +143,29 @@ describe("neighbor", function()
     assert.is_nil(actions.neighbor(threads, "love.lua", 20, 1))
   end)
 end)
+
+describe("arrived", function()
+  local claire = { id = "T_claire" }
+  local malenia = { id = "T_malenia" }
+  local inde = { id = "T_inde" }
+
+  it("counts the threads Malenia and Inde left since the last answer", function()
+    assert.equal(2, actions.arrived({ claire }, { claire, malenia, inde }))
+  end)
+
+  it("brings no news on the first answer of the session", function()
+    assert.equal(0, actions.arrived(nil, { claire, malenia }))
+  end)
+
+  it("brings no news when the branch had no PR before", function()
+    assert.equal(0, actions.arrived(false, { claire }))
+  end)
+
+  it("counts nothing when Claire only resolved a thread", function()
+    assert.equal(0, actions.arrived({ claire, malenia }, { malenia }))
+  end)
+
+  it("counts nothing when the new answer failed", function()
+    assert.equal(0, actions.arrived({ claire }, nil))
+  end)
+end)

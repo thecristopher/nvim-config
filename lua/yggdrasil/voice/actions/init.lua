@@ -74,6 +74,17 @@ M.CLAUDE_WORK = {
   "claude_subagent",
 }
 
+-- what she says about the rest of your day in the editor, said by the characters who have words
+-- for it, the rest stay quiet. Holes: {feat} for feat_unlocked, {rank} for expedition_done,
+-- {count} for review_arrived and conflicts_found, {song} for song_noticed
+M.COMPANION = {
+  "feat_unlocked",
+  "expedition_done",
+  "review_arrived",
+  "conflicts_found",
+  "song_noticed",
+}
+
 -- the character bringing you back after today's boss on the ladder killed you (yggdrasil/ladder)
 M.REVIVED = "revived"
 
@@ -87,7 +98,7 @@ M.OPTIONAL = vim.list_extend(
     vim.list_extend(vim.list_extend(vim.deepcopy(M.SCENES), M.CELEBRATIONS), { M.REVIVED }),
     M.FOE
   ),
-  vim.list_extend(vim.deepcopy(M.SKILLS), M.CLAUDE_WORK)
+  vim.list_extend(vim.list_extend(vim.deepcopy(M.SKILLS), M.CLAUDE_WORK), M.COMPANION)
 )
 
 ---Whether a moment can show written words when no voice says it: the ones in MOMENTS, the
@@ -134,6 +145,9 @@ M.PRIORITY = {
   claude_failed = M.URGENT,
   claude_tests_failed = M.URGENT,
   claude_pr_opened = M.URGENT,
+  expedition_done = M.URGENT,
+  conflicts_found = M.URGENT,
+  song_noticed = M.ASIDE,
   claude_committed = M.ASIDE,
   claude_pushed = M.ASIDE,
   claude_todos_done = M.ASIDE,
