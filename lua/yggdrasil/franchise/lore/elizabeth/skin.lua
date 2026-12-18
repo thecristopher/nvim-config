@@ -11,8 +11,8 @@ return {
     ["\u{F0C72}"] = "kiss",
   },
   -- who plays every role, the same under every costume (yggdrasil/signature): her name signed under
-  -- the mirror and in the backdrop's corner, a lipstick color that never rotates with the region, the
-  -- monogram that leads every title and the kiss on every cleared room and every save
+  -- the mirror, a lipstick color that never rotates with the region, the monogram that leads every
+  -- title and the kiss on every cleared room and every save
   signature = {
     name = "Elizabeth",
     color = "#E0457B",
