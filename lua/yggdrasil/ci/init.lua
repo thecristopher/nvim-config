@@ -42,8 +42,12 @@ end
 
 local function settle(next_run)
   local verdict = actions.finished(run, next_run)
+  local changed = not vim.deep_equal(run, next_run)
   run = next_run
   require("yggdrasil.utils").refresh_statusline()
+  if changed then
+    vim.api.nvim_exec_autocmds("User", { pattern = "YggdrasilTodayChanged", modeline = false })
+  end
   if verdict then
     announce(verdict)
   end
@@ -104,6 +108,33 @@ function M.statusline()
     return ""
   end
   return ("%%#%s#%s%%*"):format(GROUPS[run.state], actions.label(run, words()))
+end
+
+--- The HUD's Today item: the branch's latest run, nil until gh answered with one.
+---@return table|nil
+function M.hub_item()
+  if not run then
+    return nil
+  end
+  local label = actions.label(run, words())
+  return {
+    icon = actions.GLYPHS[run.state],
+    icon_hl = GROUPS[run.state],
+    name = words()[run.state],
+    slot = "CI",
+    desc = ("%s on %s, %s."):format(label, branch or "this branch", run.workflow),
+    use = M.open,
+    check = function()
+      return {
+        label,
+        "",
+        "Branch    " .. (branch or "?"),
+        "Workflow  " .. run.workflow,
+        "",
+        run.url,
+      }
+    end,
+  }
 end
 
 local function show_log(excerpt, url)

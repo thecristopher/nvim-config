@@ -12,7 +12,8 @@ bars speak of the character in use: every Elizabeth role has one. nvim rewrites 
 in settings.json on the same events as the theme (`write_verbs`, once install.lua has wired it),
 taking back every verb any lore or region brings (`known_verbs`) and keeping the rest.
 `UserPromptSubmit` stamps when a turn began, so `Stop` plays `grace` only for turns of 20 s or more,
-permission sounds ring once per 30 s, and nothing plays during an expedition. The Claude statusline
+permission sounds ring once per 30 s, and nothing plays during an expedition. Its `Status` event carries the session id, so yggdrasil/summon adds up what
+every session cost today. The Claude statusline
 shows the model, the franchise's ornament with the region's character, the branch (outside nvim
 only, from `.git/HEAD`), the bars, the cost and the duration.
 Every hook first hands its event to `yggdrasil/claude_ui/bridge`, which sends it to the editor Claude

@@ -221,6 +221,33 @@ function M.control(control)
   end)
 end
 
+--- Plays a playlist from the library in Apple Music, only on macOS where AppleScript reaches it.
+---@param name string
+---@return boolean started false where Apple Music cannot be asked
+function M.play_playlist(name)
+  if not enabled() or require("yggdrasil.utils").platform() ~= "mac" then
+    return false
+  end
+  run(require("yggdrasil.music.actions.playlist").play_command(name), function()
+    vim.defer_fn(M.poll, 400)
+  end)
+  return true
+end
+
+--- Pauses whichever player answered last, Apple Music when none did.
+function M.pause()
+  local playlist = require("yggdrasil.music.actions.playlist")
+  local function poll_soon()
+    vim.defer_fn(M.poll, 400)
+  end
+  if now.source == "cider" then
+    return run(actions.cider_command("pause", "POST", vim.g.yggdrasil_cider_token), poll_soon)
+  end
+  if require("yggdrasil.utils").platform() == "mac" then
+    run(playlist.music_pause_command(), poll_soon)
+  end
+end
+
 --- Opens the now playing panel with the cover and the controls.
 function M.open()
   if not require("yggdrasil.music.actions.panel").fits(vim.o.columns) then
@@ -256,6 +283,21 @@ end
 ---@return string|nil source "cider" or "music"
 function M.now_playing()
   return now.track, now.source
+end
+
+--- The song playing now as one HUD item, read from what the players answered last, so it never
+--- waits on them. Using it opens the now playing panel.
+---@return table|nil item nil when nothing plays
+function M.hub_item()
+  local track = now.track
+  if not track then
+    return nil
+  end
+  local line = ticker.line()
+  local item =
+    actions.hub_item(track, line ~= require("yggdrasil.music.actions.lyrics").NOTES and line or nil)
+  item.use = M.open
+  return item
 end
 
 --- The statusline piece: the line being sung while lyrics show and the panel is closed, otherwise

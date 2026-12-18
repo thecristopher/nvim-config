@@ -56,6 +56,10 @@ M.LAST_CALL_HOUR = 15
 -- approval never sinks below this, so one bad day can always be climbed back from
 M.FLOOR = -40
 
+-- what she keeps of how last week ended, as a share of the line where she starts to doubt: half
+-- the way there after a devoted week, a quarter after a turned one, nothing after a sealed one
+M.HEAD_START = { devoted = 0.5, turned = 0.25 }
+
 ---@class ApprovalArc
 ---@field doubt_at integer approval where she starts to doubt
 ---@field turn_at integer approval that plays her turning scene
@@ -75,6 +79,18 @@ M.FLOOR = -40
 ---@field recalled? boolean the new week already remembered the last one
 ---@field endings? table<string, string> how each character's last week ended, by role
 ---@field history? table<string, table<string, integer>> moments witnessed, by day and moment
+---@field head_start? integer the approval the week started with, from how the last one ended
+---@field chose? table<string, ApprovalChosen> the answer given to a scene this week, by scene
+
+---@class ApprovalChoice
+---@field answer string what Cris says
+---@field delta integer what the answer moves her approval by
+---@field reply string what she says back
+
+---@class ApprovalChosen
+---@field index integer which answer, in the scene's list
+---@field answer string
+---@field delta integer
 
 ---A clean start for a character's week.
 ---@param week string
@@ -163,14 +179,28 @@ local function record(state, moment, day)
   state.history[day] = moments
 end
 
+---The approval a week starts with after the last one ended a certain way with her, zero after a
+---sealed week or none at all.
+---@param last "devoted"|"turned"|"sealed"|nil how last week ended with this character
+---@param arc ApprovalArc|nil
+---@return integer
+function M.head_start(last, arc)
+  local share = M.HEAD_START[last or ""]
+  if not (share and arc) then
+    return 0
+  end
+  return math.floor(arc.doubt_at * share)
+end
+
 ---The saved state when it belongs to this week and this character, a clean start otherwise. A
 ---clean start remembers how the character's last week with you ended, even when another
----character took the weeks in between.
+---character took the weeks in between, and starts with the head start that ending earned.
 ---@param saved table|nil what the state file held
 ---@param week string
 ---@param role string
+---@param arc? ApprovalArc the character's arc, for the head start
 ---@return ApprovalState
-function M.current(saved, week, role)
+function M.current(saved, week, role, arc)
   if type(saved) == "table" and saved.week == week and saved.role == role then
     return saved
   end
@@ -179,7 +209,51 @@ function M.current(saved, week, role)
     state.endings = endings_after(saved, week)
     state.last = state.endings[role]
   end
+  local head_start = M.head_start(state.last, arc)
+  if head_start > 0 then
+    state.points = head_start
+    state.head_start = head_start
+  end
   return state
+end
+
+---The answers Cris may give to a scene at a stage of her arc, nil when the scene asks nothing.
+---@param choices table|nil the lore's choices, by region, stage and scene
+---@param region string
+---@param stage string
+---@param scene string like last_call
+---@return ApprovalChoice[]|nil
+function M.choices_for(choices, region, stage, scene)
+  local list = (((choices or {})[region] or {})[stage] or {})[scene]
+  if not list or #list == 0 then
+    return nil
+  end
+  return list
+end
+
+---Whether a scene still waits for an answer this week.
+---@param state ApprovalState
+---@param scene string
+---@return boolean
+function M.can_choose(state, scene)
+  return (state.chose or {})[scene] == nil
+end
+
+---Gives an answer to a scene: moves her approval by what it is worth and keeps it, once a week.
+---@param state ApprovalState
+---@param scene string like last_call
+---@param choice ApprovalChoice
+---@param index integer which answer, in the scene's list
+---@return ApprovalState state the same one when the scene was already answered
+function M.choose(state, scene, choice, index)
+  if not M.can_choose(state, scene) then
+    return state
+  end
+  local next_state = vim.deepcopy(state)
+  next_state.points = math.max(M.FLOOR, next_state.points + choice.delta)
+  next_state.chose = next_state.chose or {}
+  next_state.chose[scene] = { index = index, answer = choice.answer, delta = choice.delta }
+  return next_state
 end
 
 -- the scene approval just reached, nil when it opened none

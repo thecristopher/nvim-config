@@ -44,3 +44,23 @@ Every new synced line the ticker sings flashes the statusline's song toward the 
 fades it back to the album's tint over 700 ms (`yggdrasil/music/pulse.lua`), so the bar moves with the
 song's own timing. It reads the resting colors only between pulses, skips while motion is stilled,
 and `vim.g.yggdrasil_music_pulse = false` turns it off.
+
+`vim.g.yggdrasil_expedition_playlist` makes every `:Expedition` block play a playlist from the
+library in Apple Music (osascript, macOS only) when it starts and pause the player that answered last
+(Cider through its `pause` route, Apple Music otherwise) when it ends or is stopped. It names one
+playlist for every world, or a table keyed by `franchise/region`, region or franchise with `default`
+for the rest (`pick` in `actions/playlist.lua`). Unset, the block leaves the music alone. Cider's API
+cannot start a playlist by name, so the playlist always plays in Apple Music.
+
+The panel shows the sung line's translation on the row under it (`YggMusicLyricTranslation`). Claude
+headless (`yggdrasil/claude`, quiet, with the subscription) translates a song's synced lyrics once in
+the background, each repeated line sent once (`unique_lines`), and answers `SAME` when the song is
+already in the language, which is remembered too (`yggdrasil/music/translation.lua`, prompt and
+parsing in `actions/translation.lua`). Answers live in `yggdrasil/translations` in state, one file per
+song and language, and nothing shows until one lands. An answer that fails is asked again only in a
+later session. `vim.g.yggdrasil_lyrics_language` picks the language (`es` by default),
+`vim.g.yggdrasil_lyrics_translation = false` turns it off.
+
+`require("yggdrasil.music").hub_item()` is the song playing now as a HUD item (title, artist and
+album, the sung line in its details, using it opens the panel), nil when nothing plays, read from
+the players' last answer so it never waits on them.

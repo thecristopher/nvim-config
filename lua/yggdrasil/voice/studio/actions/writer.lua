@@ -50,6 +50,7 @@ M.CONTEXT = {
   claude_waiting = "Claude, his coding partner, stopped and needs his answer before going on",
   claude_compacted = "Claude, his coding partner, ran out of room and is summarizing the conversation",
   claude_wrapped = "Claude, his coding partner, finished a long piece of work for him",
+  claude_while_away = "he came back from a break, and while he was away you finished {turns} of his work, {files} changed",
   shipped_fix = "his pull request fixes {deed}, a bug is gone",
   shipped_feature = "his pull request delivers {deed}, something new",
   shipped_release = "his pull request releases {deed}, a whole release ships",
@@ -73,6 +74,7 @@ M.CONTEXT = {
   feat_unlocked = "he just unlocked a feat, a trophy kept forever, named {feat}",
   expedition_done = "his focus block just ended, ranked {rank} from S to D",
   review_arrived = "{count} new review comments just landed on his pull request",
+  review_requested = "a teammate just asked him to review {count} more pull requests",
   conflicts_found = "a merge left conflict markers in {count} of his files",
   song_noticed = "the song {song} just started playing while he works, a passing remark",
 }
@@ -182,8 +184,43 @@ local function banned_brief(banned)
   return table.concat(lines, "\n")
 end
 
+-- every fact the context brief may name, in the order it reads
+local function context_facts(context)
+  local facts = {}
+  if context.repo then
+    table.insert(facts, "he works in the " .. context.repo .. " repository")
+  end
+  if context.branch then
+    table.insert(facts, "on the branch " .. context.branch)
+  end
+  if context.weekday and context.daypart then
+    table.insert(facts, ("it is %s %s"):format(context.weekday, context.daypart))
+  end
+  if context.song and context.song.title then
+    local by = context.song.artist and context.song.artist ~= "" and (" by " .. context.song.artist)
+      or ""
+    table.insert(facts, ('he is listening to "%s"%s'):format(context.song.title, by))
+  end
+  return facts
+end
+
+---What the writer is told about where Cris is right now, so the lines fit his night. Only names,
+---the hour and the song, never what a file says.
+---@param context { repo?: string, branch?: string, weekday?: string, daypart?: string, song?: { title: string, artist?: string } }|nil
+---@return string|nil brief, nil when nothing is known
+function M.context_brief(context)
+  local facts = context and context_facts(context) or {}
+  if #facts == 0 then
+    return nil
+  end
+  return table.concat({
+    "Where he is right now: " .. table.concat(facts, ", ") .. ".",
+    "Let it set the mood of these lines. They are kept and said again on other days, so never name the branch or the song outright, write {repo} or {branch} where the moment allows those holes.",
+  }, "\n")
+end
+
 ---The prompt that asks Claude for one fresh take per moment in a character's voice.
----@param brief { character: string, world: string, sheet: string|nil, bond: string|nil, moments: string[], takes: table<string, string[]>, fresh: table<string, string[]>, banned?: string[], language?: string }
+---@param brief { character: string, world: string, sheet: string|nil, bond: string|nil, moments: string[], takes: table<string, string[]>, fresh: table<string, string[]>, banned?: string[], language?: string, context?: table }
 ---@return string
 function M.prompt(brief)
   local parts = {
@@ -197,6 +234,10 @@ function M.prompt(brief)
   end
   if brief.bond then
     table.insert(parts, "The relationship:\n" .. brief.bond:gsub("{character}", brief.character))
+  end
+  local now = M.context_brief(brief.context)
+  if now then
+    table.insert(parts, now)
   end
   table.insert(
     parts,

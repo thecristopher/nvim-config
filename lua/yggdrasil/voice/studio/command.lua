@@ -1,8 +1,19 @@
--- :Voice, the studio's controls: status, live or local, write fresh takes now, what was said last,
+-- :Voice, the studio's controls: status, the week's stats, live or local, write fresh takes now, what was said last,
 -- ban it, prune, export and import.
 local M = {}
 
-M.SUBCOMMANDS = { "status", "live", "local", "write", "last", "ban", "prune", "export", "import" }
+M.SUBCOMMANDS = {
+  "status",
+  "stats",
+  "live",
+  "local",
+  "write",
+  "last",
+  "ban",
+  "prune",
+  "export",
+  "import",
+}
 
 local function notify(message, level)
   vim.notify(message, level or vim.log.levels.INFO, { title = "Voice studio" })
@@ -48,6 +59,9 @@ end
 local HANDLERS = {
   status = function()
     notify(table.concat(require("yggdrasil.voice.studio").status(), "\n"))
+  end,
+  stats = function()
+    notify(table.concat(require("yggdrasil.voice.studio").stats(), "\n"))
   end,
   live = function()
     require("yggdrasil.voice.studio").set_mode("live")
@@ -95,7 +109,7 @@ function M.setup()
       end
       return M.SUBCOMMANDS
     end,
-    desc = "The voice studio: status, live, local, write, last, ban, prune, export, import",
+    desc = "The voice studio: status, stats, live, local, write, last, ban, prune, export, import",
   })
 end
 

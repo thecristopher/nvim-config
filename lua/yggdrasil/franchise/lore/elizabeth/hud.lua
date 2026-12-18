@@ -118,6 +118,7 @@ return {
   -- the tags hanging from the rail and their icons, the lessons tag takes coach.lessons and the
   -- last one trophies.title
   tabs = {
+    today = "Tonight",
     tools = "Vanity",
     recent = "Recent Takes",
     keys = "Props",
@@ -125,6 +126,7 @@ return {
     regions = "Roles",
   },
   tab_icons = {
+    today = "󰃭",
     tools = "󱎵",
     recent = "󰋚",
     keys = "󰌆",
@@ -134,8 +136,16 @@ return {
     trophies = "󰆥",
   },
 
+  -- the one item Today shows when nothing waits on you
+  today_empty = {
+    name = "Nothing scheduled",
+    slot = "Tonight",
+    desc = "No calls tonight, darling. The stage is yours.",
+  },
+
   -- every kind of piece: its category on the close up and a line in her voice
   kinds = {
+    today = { name = "Call", flavor = "Tonight's call, pinned beside the mirror." },
     action = { name = "Vanity", flavor = "Within reach of the mirror, always." },
     recent = { name = "Take", flavor = "A take she just did." },
     branch = { name = "Prop", flavor = "A prop that changes the whole scene." },

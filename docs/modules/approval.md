@@ -46,6 +46,24 @@ back into `last`) and plays `recalled_devoted`, `recalled_turned` or `recalled_s
 (`recall`). `clock_scenes` runs recall, last call and seal in that order a moment after startup
 and on `FocusGained`, and returns every scene that is due, so the startup check saves and plays them together.
 
+How the last week ended also gives the new one a head start (`head_start`, `HEAD_START` in its
+actions, a share of the arc's `doubt_at`): after a devoted week she starts halfway to doubting (15
+of 30 for Shadowheart and Triss), after a turned one a quarter of the way (7), after a sealed one
+at zero. `current` adds it once when it starts the week over and keeps it in `head_start`, so
+`:Approval` can say where the week began. The rest of the week still has to be earned.
+
+Some scenes ask for an answer (`choices` in the lore, by region, stage and scene, Elizabeth's in
+`lore/elizabeth/choices.lua`): Shadowheart and Triss ask it on `last_call` (guarded and thawing)
+and on `doubting`. Once her line starts (`voice.last()` names the scene, or after
+`ANSWER_WAIT_MS` when it never does) a `vim.ui.select` titled by `yggdrasil.skin.title` offers
+two or three answers. The one picked moves her approval by its `delta` (`choose`, never below
+`FLOOR`), is kept in `chose` so each scene is answered once a week (`can_choose`), and she says
+her `reply` as a written line in the dialogue box. An answer that crosses a line plays that scene
+(`settle`). Closing the menu answers nothing and changes nothing.
+
+`hub_item()` gives the HUD her stage, meter and what she waits for as one item, read from the
+saved state only, `use` opens `:Approval` and `check` lists the same report.
+
 A staged entry keeps its shared fields (`voice`, `arc`) and puts the rest under `stages`, one table
 per stage: in `script.lua` each stage has a `brief` (what the studio's writer is told about where
 she stands, through `bond` in the studio's actions) and its own `takes`, in `voices.lua` each stage

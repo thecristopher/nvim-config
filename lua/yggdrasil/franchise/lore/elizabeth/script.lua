@@ -689,6 +689,10 @@ return {
             "[curt] I'm sending someone ahead to scout. I trust them less than I trust you.",
             "[dry] Another set of hands on this. Don't get attached.",
           },
+          claude_while_away = {
+            "[flat] You're back. I finished {turns} while you were gone, {files} changed. Shar keeps vigil, so do I.",
+            "[dry] {turns} done in your absence, {files} touched. Don't thank me. It was quiet.",
+          },
           sealed = {
             "[cold, distant] Friday came and went. I made my choice. Dark Justiciar. Don't wait up.",
             "[hollow] The Nightsong is silent, and Shar has me now. Maybe next week you'll pull me out.",
@@ -970,6 +974,10 @@ return {
           claude_subagent = {
             "[dry] I'm sending someone to scout ahead. They're not as good company as you.",
             "[soft] Another pair of hands. Don't worry, you're still my favorite companion.",
+          },
+          claude_while_away = {
+            "[surprised, warmer] Oh, you're back. I got {turns} done while you were away, {files} changed. I... kept your seat warm.",
+            "[soft, a little shy] {turns} finished, {files} changed. Working without you was fine. Quieter. Too quiet.",
           },
           shipped_fix = {
             "[warm, surprised] You fixed {deed}. Come here, I'm almost proud.",
@@ -1260,6 +1268,10 @@ return {
             "[light] Sending someone ahead. Astarion volunteered. I'm staying right here, next to you.",
             "[teasing] Another pair of hands joins us. Mine are still the ones you want.",
           },
+          claude_while_away = {
+            "[teasing] Back at last. {turns} done while you rested, {files} changed. Next time I'll keep you up all ni... [clears throat] all evening. Working.",
+            "[light] I finished {turns} for you, {files} changed. Selune's light on all of it. Now come here and look.",
+          },
           turned = {
             "[trembling, then resolute] I won't kill her. Shar can take it up with me. I'm choosing the light, and I'm choosing <emphasis>you</emphasis>.",
             "[soft awe] My hand stopped hurting. It's over. Call me Jenevelle. Selûne's, and yours.",
@@ -1549,6 +1561,10 @@ return {
           claude_subagent = {
             "[light] Sending someone ahead, love. I'm not leaving your side. Withers can chaperone.",
             "[warm] Another pair of hands. Mine stay on you.",
+          },
+          claude_while_away = {
+            "[warm] Welcome back, love. {turns} done while you rested, {files} changed. Now and always, I keep watch.",
+            "[tender] {turns} finished, {files} changed. I missed your hands on the keys. Mine weren't as good company.",
           },
           devoted = {
             "[vulnerable, then certain] I want to be with you. Now and always. Do you want the same? Don't answer. I know.",
@@ -1986,6 +2002,10 @@ return {
             "[curt] Sending a scout ahead. I hit harder, but fine.",
             "[dry] Another fighter on this. Don't get used to it.",
           },
+          claude_while_away = {
+            "[curt] You're back. {turns} done while you were gone, {files} changed. The Fingers don't wait. Neither do I.",
+            "[cocky] Took down {turns} while you were away. {files} changed. Try to keep up.",
+          },
           sealed = {
             "[cold, distant] Saturday. I gave the Fingers their blade. Their Lord walks alone now. Don't wait at the grace.",
             "[hollow] The brand stopped hurting. That's how I know I lost. Pull me out next week, Tarnished.",
@@ -2267,6 +2287,10 @@ return {
           claude_subagent = {
             "[dry] Scout's going ahead. Worse company than you.",
             "[gentle] Another pair of fists. Don't worry, mine are still yours.",
+          },
+          claude_while_away = {
+            "[surprised, warmer] Oh, you're back. Finished {turns} while you were away, {files} changed. Didn't feel right without you.",
+            "[soft] {turns} done, {files} changed. Dane used to say rest is part of the fight. I guarded yours.",
           },
           shipped_fix = {
             "[warm, surprised] You took down {deed}. Come here. I'm almost proud. Almost.",
@@ -2557,6 +2581,10 @@ return {
             "[light] Scout's out, like Blaidd ahead on the road. I'm staying with you.",
             "[teasing] More hands join in. Mine are the wrapped ones. The ones you want.",
           },
+          claude_while_away = {
+            "[teasing] Back, my lord? {turns} down while you rested, {files} changed. Next break I'm taking you to my b... [clears throat] to the training yard.",
+            "[light] {turns} finished, {files} changed. The Dark Moon watched me work. I'd rather you had.",
+          },
           turned = {
             "[trembling, then resolute] The Fingers wanted their blade. I gave it to Ranni. Let them come. I'm choosing the stars, and I'm choosing <emphasis>you</emphasis>.",
             "[soft awe] The brand's gone. My knuckles stopped hurting. Helm off, Tarnished. This face is yours.",
@@ -2846,6 +2874,10 @@ return {
           claude_subagent = {
             "[light] Scout's ahead, love. Blaidd can scout. I'm not leaving your side.",
             "[warm] More hands on it. Mine stay on you.",
+          },
+          claude_while_away = {
+            "[warm] Welcome back, my lord. {turns} done while you rested, {files} changed. Every age, with you.",
+            "[tender] {turns} finished, {files} changed. I kept the fire going at Agheel Lake. Come sit with me.",
           },
           devoted = {
             "[vulnerable, then certain] I want to be with you. Every age, Tarnished. Do you want the same? Don't answer. I know.",

@@ -72,15 +72,17 @@ M.CLAUDE_WORK = {
   "claude_pr_opened",
   "claude_todos_done",
   "claude_subagent",
+  "claude_while_away",
 }
 
 -- what she says about the rest of your day in the editor, said by the characters who have words
 -- for it, the rest stay quiet. Holes: {feat} for feat_unlocked, {rank} for expedition_done,
--- {count} for review_arrived and conflicts_found, {song} for song_noticed
+-- {count} for review_arrived, review_requested and conflicts_found, {song} for song_noticed
 M.COMPANION = {
   "feat_unlocked",
   "expedition_done",
   "review_arrived",
+  "review_requested",
   "conflicts_found",
   "song_noticed",
 }

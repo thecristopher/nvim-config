@@ -410,3 +410,97 @@ describe("meter", function()
     assert.equal("120", actions.meter(at(120, { fate = "turned", devoted = true }), arc))
   end)
 end)
+
+describe("head_start", function()
+  local last_week = at(120, { week = "2026-11-30", fate = "turned", devoted = true })
+
+  it("starts Claire's week halfway to doubt after a devoted one", function()
+    local state = actions.current(last_week, week, role, arc)
+    assert.equal(7, state.points)
+    assert.equal(7, state.head_start)
+  end)
+
+  it("gives a smaller head start after a week that only turned", function()
+    assert.equal(3, actions.head_start("turned", arc))
+  end)
+
+  it("starts from zero after a sealed week", function()
+    local state = actions.current(at(9, { week = "2026-11-30", fate = "sealed" }), week, role, arc)
+    assert.equal(0, state.points)
+    assert.is_nil(state.head_start)
+  end)
+
+  it("gives no head start without an arc to measure it by", function()
+    assert.equal(0, actions.current(last_week, week, role).points)
+  end)
+
+  it("never adds the head start again once the week is saved", function()
+    local saved = at(30, { head_start = 7 })
+    assert.equal(30, actions.current(saved, week, role, arc).points)
+  end)
+end)
+
+describe("choices", function()
+  local promise = { answer = "One more green build for Inde.", delta = 6, reply = "Go on, then." }
+  local pry = { answer = "What does Wesker give you?", delta = -3, reply = "Not yours to ask." }
+  local lore = { moonrise_towers = { guarded = { last_call = { promise, pry } } } }
+
+  it("finds the answers Claire may give to the last call while she is guarded", function()
+    assert.same(
+      { promise, pry },
+      actions.choices_for(lore, "moonrise_towers", "guarded", "last_call")
+    )
+  end)
+
+  it("finds no answers for a scene, stage or region that asks nothing", function()
+    assert.is_nil(actions.choices_for(lore, "moonrise_towers", "thawing", "last_call"))
+    assert.is_nil(actions.choices_for(lore, "moonrise_towers", "guarded", "doubting"))
+    assert.is_nil(actions.choices_for(lore, "haligtree", "guarded", "last_call"))
+    assert.is_nil(actions.choices_for(nil, "moonrise_towers", "guarded", "last_call"))
+  end)
+
+  it("moves her approval by the answer and keeps it", function()
+    local state = actions.choose(at(10), "last_call", promise, 1)
+    assert.equal(16, state.points)
+    assert.same({ index = 1, answer = promise.answer, delta = 6 }, state.chose.last_call)
+  end)
+
+  it("takes only one answer to a scene each week", function()
+    local state = actions.choose(at(10), "last_call", promise, 1)
+    assert.is_false(actions.can_choose(state, "last_call"))
+    assert.equal(16, actions.choose(state, "last_call", pry, 2).points)
+  end)
+
+  it("never sinks below the floor when Malenia pries", function()
+    local state = actions.choose(at(actions.FLOOR), "last_call", pry, 2)
+    assert.equal(actions.FLOOR, state.points)
+  end)
+
+  it("leaves the state it was given untouched", function()
+    local state = at(10)
+    actions.choose(state, "last_call", promise, 1)
+    assert.equal(10, state.points)
+    assert.is_true(actions.can_choose(state, "last_call"))
+  end)
+end)
+
+describe("the lore's choices", function()
+  local lore = require("yggdrasil.franchise.actions").lore("elizabeth")
+
+  it("answer only scenes of an arc, with a reply and no em dash", function()
+    for region, stages in pairs(lore.choices) do
+      assert.truthy((lore.script[region] or {}).arc, region)
+      for stage, scenes in pairs(stages) do
+        assert.truthy(vim.tbl_contains(actions.STAGES, stage), region .. "." .. stage)
+        for scene, choices in pairs(scenes) do
+          assert.truthy(vim.tbl_contains(actions.SCENES, scene), scene)
+          for _, choice in ipairs(choices) do
+            assert.equal("number", type(choice.delta))
+            assert.truthy(#choice.answer > 0 and #choice.reply > 0)
+            assert.is_nil((choice.answer .. choice.reply):find("—", 1, true))
+          end
+        end
+      end
+    end
+  end)
+end)

@@ -23,6 +23,21 @@ local function known(role, fresh)
   return all
 end
 
+-- where Cris is right now, by name only: the repo, the branch, the hour and the song playing
+local function context()
+  local root = require("yggdrasil.git").repo()
+  local repo = root and vim.fn.fnamemodify(root, ":t") or nil
+  local now = require("yggdrasil.voice.actions").context(os.date("*t") --[[@as osdate]], repo) --[[@as table]]
+  local project = require("yggdrasil.repos").root()
+  now.branch = project and require("yggdrasil.repos").branch(project) or nil
+  local ok, music = pcall(require, "yggdrasil.music")
+  local track = ok and music.now_playing() or nil
+  if track and track.playing then
+    now.song = { title = track.title, artist = track.artist }
+  end
+  return now
+end
+
 ---Whether a run is on its way, so two never ask for the same moments.
 ---@return boolean
 function M.busy()
@@ -50,6 +65,7 @@ function M.write(role, cb)
     fresh = fresh,
     banned = role.banned,
     language = role.language,
+    context = context(),
   })
   require("yggdrasil.claude").run(prompt, function(res)
     writing = false

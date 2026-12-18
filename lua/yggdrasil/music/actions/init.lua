@@ -338,4 +338,32 @@ function M.remarks(remarked_at, now, last, key, focused)
   return remarked_at == nil or now - remarked_at >= M.REMARK_GAP_MS
 end
 
+--- Builds the HUD item for the song playing now, without its use, which the caller adds.
+---@param track { title: string, artist: string, album: string|nil, playing: boolean }
+---@param line string|nil the synced line being sung, nil when nobody sings
+---@return table item with icon, name, slot, desc and check
+function M.hub_item(track, line)
+  local album = track.album ~= "" and track.album or nil
+  local desc = track.artist .. (album and (", " .. album) or "")
+  if not track.playing then
+    desc = desc .. ", paused"
+  end
+  return {
+    icon = track.playing and "󰝚" or "󰏤",
+    name = track.title,
+    slot = "Music",
+    desc = desc .. ".",
+    check = function()
+      local lines = { track.title, "", "Artist  " .. track.artist }
+      if album then
+        table.insert(lines, "Album   " .. album)
+      end
+      if line then
+        vim.list_extend(lines, { "", line })
+      end
+      return lines
+    end,
+  }
+end
+
 return M

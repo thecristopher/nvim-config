@@ -54,6 +54,8 @@ M.ORDER = {
   "season",
   "expedition",
   "ci",
+  "reviews",
+  "standup",
   "threads",
   "tree",
   "rest",

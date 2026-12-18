@@ -211,19 +211,30 @@ end
 
 -- the items ---------------------------------------------------------------------------------
 
--- the plates with round ends, the open one in the accent
-local function tab_plates(model)
-  local row = {}
-  for index, tab in ipairs(model.tabs) do
+-- a plate's cells: its title padded, the round ends and the gap after it
+local function plate_width(tab)
+  return vim.api.nvim_strwidth(tab.title) + 5
+end
+
+-- the plates with round ends, the open one in the accent. When they outgrow the column only the
+-- ones around the open plate show, an arrow on each side that hides some
+local function tab_plates(model, width)
+  local first, last = hud.visible_tabs(vim.tbl_map(plate_width, model.tabs), model.tab, width - 4)
+  local row = first > 1 and { { "‹ ", "YggHudDim" } } or {}
+  for index = first, last do
+    local tab = model.tabs[index]
     local open = index == model.tab
     local plate = surface.pill(
       " " .. tab.title .. " ",
       open and "YggHudTabSel" or "YggHudTab",
       open and "YggHudTabSelEdge" or "YggHudTabEdge"
     )
-    plate[1].spot = index == 1 and "fallback" or nil
+    plate[1].spot = index == first and "fallback" or nil
     vim.list_extend(row, plate)
     table.insert(row, { " " })
+  end
+  if last < #model.tabs then
+    table.insert(row, { "›", "YggHudDim" })
   end
   return row
 end
@@ -502,7 +513,7 @@ local function items_column(model, plan, stretch)
   local case = hud.pack(items, plan.columns)
   local offset = hud.case_scroll(case.places[cursor], plan.grid_rows, model.offset.items or 0)
   local slots = case_rows(items, case, cursor, offset, plan.grid_rows)
-  local rows = { tab_plates(model), {} }
+  local rows = { tab_plates(model, items_width(plan.columns)), {} }
   local grid_area = hud.beside(slots, plan.columns * M.SLOT_WIDTH + 1, command_menu(model.menu), 0)
   -- the case keeps its height whatever the tab holds, so nothing below it moves
   while #grid_area < plan.grid_rows * M.SLOT_HEIGHT + 1 do

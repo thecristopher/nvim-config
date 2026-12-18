@@ -707,3 +707,21 @@ describe("image_for", function()
     assert.same({ "elizabeth_mai_figure.jpg", true }, { hud.image_for(mai, true, 1, 1) })
   end)
 end)
+
+describe("visible_tabs", function()
+  local widths = { 10, 9, 9, 8, 9, 8, 9 }
+
+  it("shows every tab when Claire's row has room for all of them", function()
+    assert.same({ 1, 7 }, { hud.visible_tabs(widths, 3, 100) })
+  end)
+
+  it("keeps the open tab in view and grows around it", function()
+    local first, last = hud.visible_tabs(widths, 5, 30)
+    assert.is_true(first <= 5 and last >= 5)
+    assert.is_true(first > 1 or last < 7)
+  end)
+
+  it("still shows the open tab when Inde's row fits nothing else", function()
+    assert.same({ 4, 4 }, { hud.visible_tabs(widths, 4, 5) })
+  end)
+end)

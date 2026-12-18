@@ -118,6 +118,7 @@ return {
   -- the tabs over the inventory and their icons, the lessons tab takes coach.lessons and the last
   -- one trophies.title
   tabs = {
+    today = "Guidance",
     tools = "Tools",
     recent = "Memories",
     keys = "Key Items",
@@ -125,6 +126,7 @@ return {
     regions = "Regions",
   },
   tab_icons = {
+    today = "󰃭",
     tools = "󱌣",
     recent = "󰋚",
     keys = "󰌆",
@@ -134,8 +136,16 @@ return {
     trophies = "󰔸",
   },
 
+  -- the one item Today shows when nothing waits on you
+  today_empty = {
+    name = "Grace is quiet",
+    slot = "Today",
+    desc = "Nothing calls you yet, Tarnished. Rest a while.",
+  },
+
   -- every kind of item: its category in the detail pane and the line of lore under its effect
   kinds = {
+    today = { name = "Guidance", flavor = "Grace points the way, if you would only look." },
     action = { name = "Tool", flavor = "A tool of the Roundtable, worn smooth by many hands." },
     recent = { name = "Memory", flavor = "A memory of the Lands Between, still warm." },
     branch = { name = "Key Item", flavor = "A path that splits from the main road." },

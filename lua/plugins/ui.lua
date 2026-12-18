@@ -125,6 +125,16 @@ return {
                 require("yggdrasil.threads").pick()
               end,
             },
+            -- the PRs waiting on your review, a click lists them
+            {
+              cond = wide("ci"),
+              function()
+                return require("yggdrasil.reviews").statusline()
+              end,
+              on_click = function()
+                require("yggdrasil.reviews").pick()
+              end,
+            },
             -- the next back-to-basics exercise getting ready, small enough to not cover the statement
             {
               cond = wide("btb"),

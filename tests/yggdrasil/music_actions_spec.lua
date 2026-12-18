@@ -348,3 +348,29 @@ describe("remarks", function()
     assert.is_true(actions.remarks(0, gap, "claire:song", "inde:song", true))
   end)
 end)
+
+describe("hub_item", function()
+  local anniversary = {
+    title = "Anniversary Waltz",
+    artist = "Inde Navarrete",
+    album = "Songs for Claire",
+    playing = true,
+  }
+
+  it("names the song Inde plays for Claire with its artist and album", function()
+    local item = actions.hub_item(anniversary, nil)
+    assert.equal("Anniversary Waltz", item.name)
+    assert.equal("Music", item.slot)
+    assert.equal("Inde Navarrete, Songs for Claire.", item.desc)
+  end)
+
+  it("says when the song is paused", function()
+    local item = actions.hub_item(vim.tbl_extend("force", anniversary, { playing = false }), nil)
+    assert.equal("Inde Navarrete, Songs for Claire, paused.", item.desc)
+  end)
+
+  it("shows the line being sung when its details are checked", function()
+    local lines = actions.hub_item(anniversary, "Dance with me, Malenia").check()
+    assert.equal("Dance with me, Malenia", lines[#lines])
+  end)
+end)

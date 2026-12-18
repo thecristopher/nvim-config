@@ -139,6 +139,18 @@ local function behaves_on_any_screen(render)
     end
   end)
 
+  it("fits every tab Claire's HUD hangs, Today included, on a laptop split", function()
+    local titles = { "RADIO", "ITEM", "KEYS", "BOX", "FILE", "MAP", "EXIT", "Trophies" }
+    local tabs = vim.tbl_map(function(title)
+      return { title = title, icon = "◈", items = { item("Inde's playlist") } }
+    end, titles)
+    for _, size in ipairs({ { 80, 24 }, { 100, 35 } }) do
+      local view =
+        render(model({ width = size[1], height = size[2], portrait = true, tabs = tabs }))
+      assert.is_true(widest(view) <= size[1], ("too wide at %dx%d"):format(size[1], size[2]))
+    end
+  end)
+
   it("keeps the portrait on half of a laptop screen, like Inde snapping it aside", function()
     assert.is_truthy(render(model({ width = 79, height = 43, portrait = true })).anchors.portrait)
   end)

@@ -44,6 +44,19 @@ local function wake(saved, wrapper)
   end
 end
 
+-- the block's playlist, nil when none is set for this world or the player cannot be asked
+local function start_playlist()
+  local playlist = require("yggdrasil.music.actions.playlist").pick(
+    vim.g.yggdrasil_expedition_playlist,
+    require("yggdrasil.franchise").name(),
+    require("yggdrasil.themes").current().name
+  )
+  if playlist and require("yggdrasil.music").play_playlist(playlist) then
+    return playlist
+  end
+  return nil
+end
+
 local function stop_timer()
   if block and block.timer and not block.timer:is_closing() then
     block.timer:stop()
@@ -61,6 +74,9 @@ function M.stop()
   block = nil
   os.remove(M.STATE_FILE)
   wake(ending.saved, ending.wrapper)
+  if ending.playlist then
+    require("yggdrasil.music").pause()
+  end
   require("yggdrasil.utils").refresh_statusline()
   local segment = actions.segment(ending.run, require("yggdrasil.results").current())
   require("yggdrasil.banner").show(
@@ -106,6 +122,7 @@ function M.start(arg)
     saved = saved,
     wrapper = vim.notify,
     timer = assert(vim.uv.new_timer()),
+    playlist = start_playlist(),
   }
   -- the countdown moves by the minute, a tick every 15 seconds keeps it honest
   block.timer:start(
@@ -131,6 +148,25 @@ function M.statusline()
     words().name,
     actions.countdown(actions.remaining(block.ends_at, os.time()))
   )
+end
+
+--- The HUD's Today item: the focus block running and the time it has left, nil while none runs.
+---@return table|nil
+function M.hub_item()
+  if not block then
+    return nil
+  end
+  local left = actions.countdown(actions.remaining(block.ends_at, os.time()))
+  local ends = tostring(os.date("%H:%M", block.ends_at))
+  return {
+    icon = "󱎫",
+    name = words().name,
+    slot = "Focus",
+    desc = ("%s left, it ends at %s."):format(left, ends),
+    check = function()
+      return { words().name, "", "Left    " .. left, "Ends    " .. ends }
+    end,
+  }
 end
 
 function M.setup()

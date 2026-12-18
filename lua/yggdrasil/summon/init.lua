@@ -11,6 +11,7 @@
 -- `User YggdrasilClaude` fires after every event with { event, state } for anyone else.
 -- vim.g.yggdrasil_summon = false leaves the panel plain.
 local actions = require("yggdrasil.summon.actions")
+local day = require("yggdrasil.summon.actions.day")
 
 local M = {}
 
@@ -54,6 +55,56 @@ local function speak_for(before, after, event)
   voice(found.moment, found.vars)
 end
 
+local DAY_FILE = vim.fn.stdpath("state") .. "/yggdrasil_claude_day.json"
+
+-- the cost the statusline reported last per session, kept on disk when a turn ends and on exit
+local seen_costs = {}
+local costs_unsaved = false
+
+---@return string
+local function today()
+  return tostring(os.date("%Y-%m-%d"))
+end
+
+local function read_day()
+  return require("yggdrasil.utils").read_json_state(DAY_FILE)
+end
+
+local function write_day(next_day)
+  require("yggdrasil.utils").write_state(DAY_FILE, { vim.json.encode(next_day) })
+end
+
+-- every session's latest cost folded into the stored day
+local function with_costs(stored)
+  local next_day = stored
+  for session, cost in pairs(seen_costs) do
+    next_day = day.add_cost(next_day, today(), session, cost)
+  end
+  costs_unsaved = false
+  return next_day
+end
+
+local function note_cost(event)
+  if event.session and type(event.cost) == "number" and seen_costs[event.session] ~= event.cost then
+    seen_costs[event.session] = event.cost
+    costs_unsaved = true
+  end
+end
+
+-- a turn that ended counts toward Claude's day, with what it changed and what it has cost
+local function record_turn()
+  local ended = state.last_turn
+  if not ended then
+    return
+  end
+  local next_day = day.add_turn(read_day(), today(), {
+    at = os.time(),
+    failed = ended.failed == true,
+    files = #(ended.files or {}),
+  })
+  write_day(with_costs(next_day))
+end
+
 local function dispatch(before, event)
   require("yggdrasil.summon.trail").on_event(event, state)
   require("yggdrasil.summon.quest").on_event(event, before, state)
@@ -65,7 +116,11 @@ local function dispatch(before, event)
   if event.hook == "PreCompact" then
     require("yggdrasil.summon.crown").compact()
   end
+  if event.hook == "Status" then
+    note_cost(event)
+  end
   if event.hook == "Stop" or event.hook == "StopFailure" then
+    record_turn()
     require("yggdrasil.summon.loot").on_stop(state, before)
   end
   speak_for(before, state, event)
@@ -93,6 +148,66 @@ function M.receive(event)
       data = { event = event, state = state },
     })
   end)
+end
+
+--- Has the week's character tell what Claude finished since a moment, if anything did: the
+--- editor calls it when it wakes from a rest.
+---@param since integer epoch seconds, when the rest began
+function M.recap_since(since)
+  if not enabled() then
+    return
+  end
+  local said = day.recap(day.away(read_day(), since))
+  if said then
+    voice(said.moment, said.vars)
+  end
+end
+
+-- what the HUD says about Claude's day, from the day already on disk
+local function hub_desc(summary)
+  local parts = { ("%d turns today"):format(summary.turns) }
+  if summary.failed > 0 then
+    table.insert(parts, ("%d failed"):format(summary.failed))
+  end
+  if summary.cost > 0 then
+    table.insert(parts, day.dollars(summary.cost))
+  end
+  if summary.last_at then
+    local ago = require("yggdrasil.hud.actions").ago(os.time() - summary.last_at)
+    table.insert(parts, "last " .. ago)
+  end
+  return table.concat(parts, ", ") .. "."
+end
+
+--- One HUD item about Claude's day (turns, failures, cost and the last turn), nil before the
+--- first turn of the day. Reads only the day already on disk.
+---@return table|nil item { icon, name, slot, count?, desc, use, check }
+function M.hub_item()
+  local summary = day.today(read_day(), today())
+  if not summary then
+    return nil
+  end
+  local desc = hub_desc(summary)
+  local live = state.status or {}
+  return {
+    icon = "󰚩",
+    name = "Claude",
+    slot = "Claude",
+    count = summary.turns,
+    desc = desc,
+    use = M.toggle,
+    check = function()
+      local lines = { "Claude", "", "Turns     " .. summary.turns, "Failed    " .. summary.failed }
+      table.insert(lines, "Cost      " .. day.dollars(summary.cost) .. " today")
+      if type(live.cost) == "number" then
+        table.insert(lines, "Session   " .. day.dollars(live.cost))
+      end
+      if type(live.context) == "number" then
+        table.insert(lines, ("Context   %d%% used"):format(math.floor(live.context * 100 + 0.5)))
+      end
+      return vim.list_extend(lines, { "", desc })
+    end,
+  }
 end
 
 --- Opens Claude's panel the franchise's way, offering a menu when Claude is not running yet, or
@@ -126,6 +241,15 @@ function M.setup()
       if package.loaded["yggdrasil.summon.crown"] then
         require("yggdrasil.summon.crown").define_highlights()
         require("yggdrasil.summon.aura").update(state, state)
+      end
+    end,
+  })
+  -- the cost of a session's last turn is reported after it ended, so it is kept on the way out
+  vim.api.nvim_create_autocmd("VimLeavePre", {
+    group = group,
+    callback = function()
+      if costs_unsaved then
+        write_day(with_costs(read_day()))
       end
     end,
   })
