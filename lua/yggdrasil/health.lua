@@ -67,6 +67,24 @@ local function check_tools()
   end
 end
 
+-- macOS can turn terminal-notifier off, and then every note fails without a word
+local function check_desktop()
+  vim.health.start("Desktop notifications")
+  local desktop = require("yggdrasil.desktop")
+  if vim.fn.has("mac") == 0 or vim.fn.executable("terminal-notifier") == 0 then
+    return vim.health.info("only on macOS with terminal-notifier, Tools says how to install it")
+  end
+  if not desktop.available() then
+    return vim.health.info("the desktop switch is off, :Yggdrasil turns it on")
+  end
+  local diagnosis = desktop.diagnose()
+  if not diagnosis then
+    return vim.health.warn("terminal-notifier -diagnose did not answer, run it to see why")
+  end
+  local level, message, advice = require("yggdrasil.desktop.actions").verdict(diagnosis)
+  vim.health[level](message, advice)
+end
+
 -- reports one visual layer: ok when it shows, info with the reason when it does not
 local function layer(name, shows, why_not)
   if shows then
@@ -115,6 +133,7 @@ function M.check()
   check_tools()
   check_franchises()
   check_terminal()
+  check_desktop()
   check_effects()
 end
 

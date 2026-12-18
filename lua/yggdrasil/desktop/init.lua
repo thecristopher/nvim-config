@@ -6,6 +6,7 @@ local actions = require("yggdrasil.desktop.actions")
 local M = {}
 
 local PROBE_TIMEOUT_MS = 500
+local DIAGNOSE_TIMEOUT_MS = 3000
 
 local function switched_off()
   if vim.g.yggdrasil_desktop == false then
@@ -33,6 +34,22 @@ function M.front_app()
       :wait(PROBE_TIMEOUT_MS)
   end)
   return ok and actions.bundle_of(result.stdout) or nil
+end
+
+--- What macOS allows terminal-notifier to show, asked without posting, nil when it did not answer.
+---@return YggDesktopDiagnosis|nil
+function M.diagnose()
+  local ok, result = pcall(function()
+    return vim
+      .system({ "terminal-notifier", "-diagnose" }, { text = true })
+      :wait(DIAGNOSE_TIMEOUT_MS)
+  end)
+  -- it may exit with an error when it finds a problem, the report on stdout still says which
+  local diagnosis = ok and actions.diagnosis(result.stdout) or nil
+  if not (diagnosis and diagnosis.authorization) then
+    return nil
+  end
+  return diagnosis
 end
 
 --- Posts a note without waiting for it.
@@ -66,12 +83,25 @@ end
 ---@field session_id? string
 ---@field quiet? boolean an expedition keeps everything quiet
 
+--- Opens a page in the browser without waiting for it.
+---@param url string
+function M.open(url)
+  pcall(vim.ui.open, url)
+end
+
 --- Calls you back for one of Claude's moments, unless it is not worth it, a terminal is already in
---- front or an expedition runs.
+--- front or an expedition runs. A PR Claude opened shows up in the browser instead, wherever you look.
 ---@param found { moment: string, vars?: table<string, string> }|nil from summon's moments.outside
 ---@param info YggDesktopMoment
 function M.moment(found, info)
-  if not found or not actions.WORTH[found.moment] or info.quiet or not M.available() then
+  if not found or not actions.WORTH[found.moment] or info.quiet or switched_off() then
+    return
+  end
+  local page = actions.page_for(found)
+  if page then
+    return M.open(page)
+  end
+  if not M.available() then
     return
   end
   if actions.watching(M.front_app()) then

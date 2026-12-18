@@ -12,6 +12,18 @@ M.WORTH = {
   claude_pr_opened = "PR opened",
 }
 
+--- The page a moment opens in the browser instead of a note: the PR Claude just opened, nil for
+--- any other moment or a PR without its address.
+---@param found { moment: string, vars?: table<string, string> }
+---@return string|nil url
+function M.page_for(found)
+  if found.moment ~= "claude_pr_opened" then
+    return nil
+  end
+  local url = (found.vars or {}).url
+  return type(url) == "string" and url:match("^https://") and url or nil
+end
+
 -- with one of these in front you are already looking at Claude, so nothing is posted
 M.TERMINALS = {
   ["com.mitchellh.ghostty"] = true,
@@ -111,6 +123,44 @@ function M.command(note)
     vim.list_extend(cmd, { "-contentImage", note.image })
   end
   return cmd
+end
+
+---@class YggDesktopDiagnosis
+---@field authorization? string denied, authorized, provisional or unknown
+---@field alerts? string enabled or disabled
+
+--- What `terminal-notifier -diagnose` says macOS allows, without posting anything.
+---@param stdout string|nil
+---@return YggDesktopDiagnosis
+function M.diagnosis(stdout)
+  local text = stdout or ""
+  return {
+    authorization = text:match("authorization%s+(%S+)"),
+    alerts = text:match("alerts%s+(%S+)"),
+  }
+end
+
+local ALLOWED = { authorized = true, provisional = true }
+local SETTINGS = "System Settings > Notifications > terminal-notifier, Allow notifications"
+
+--- How :checkhealth reports macOS's permission: the level, what it means and what to do about it.
+---@param diagnosis YggDesktopDiagnosis
+---@return "ok"|"warn"|"info" level
+---@return string message
+---@return string|nil advice
+function M.verdict(diagnosis)
+  if diagnosis.authorization == "denied" then
+    return "warn",
+      "macOS has notifications turned off for terminal-notifier, so none show",
+      SETTINGS
+  end
+  if not ALLOWED[diagnosis.authorization] then
+    return "info", "macOS has not been asked yet, the first note asks for permission", nil
+  end
+  if diagnosis.alerts == "disabled" then
+    return "warn", "terminal-notifier may post, but its alerts are hidden", SETTINGS
+  end
+  return "ok", "macOS lets terminal-notifier post", nil
 end
 
 return M

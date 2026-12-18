@@ -11,6 +11,11 @@ opened. Before posting it asks macOS which app is in front (`lsappinfo`, under 1
 moment is worth it) and stays quiet while a terminal is (`TERMINALS`), during an expedition and with
 the switch off.
 
+A PR Claude opened skips the note: the hook reads its address from Claude Code's `gitOperation`
+(`yggdrasil/claude_ui/actions/bridge`) and opens it in the browser (`page_for`), even with a
+terminal in front, since you will want to read it anyway. Only an `https` address opens, the switch
+and an expedition still keep it quiet, and a PR whose address never came gets the note as before.
+
 The note goes out through `terminal-notifier` (Homebrew, macOS only):
 
 - title: the region's character
@@ -24,3 +29,5 @@ The note goes out through `terminal-notifier` (Homebrew, macOS only):
 The note itself is silent, the hook already plays her voice or the franchise's sound.
 `vim.g.yggdrasil_desktop = false`, or the switch in `:Yggdrasil`, turns it off. macOS asks once to
 allow terminal-notifier's notifications, and while they stay off in System Settings nothing shows.
+`:checkhealth yggdrasil` asks `terminal-notifier -diagnose` without posting and warns when macOS
+turned them off or hides their alerts (`diagnosis`, `verdict` in its actions).

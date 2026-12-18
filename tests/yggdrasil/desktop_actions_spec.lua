@@ -91,3 +91,63 @@ describe("command", function()
     assert.equals("\\[sighs] Done.", cmd[5])
   end)
 end)
+
+describe("diagnosis", function()
+  local report = table.concat({
+    "terminal-notifier 3.1.0",
+    "  authorization       denied",
+    "  alerts              disabled",
+    "  alert style         banners",
+  }, "\n")
+
+  it("reads the authorization and the alerts from the report", function()
+    assert.same({ authorization = "denied", alerts = "disabled" }, actions.diagnosis(report))
+  end)
+
+  it("reads nothing from an empty answer", function()
+    assert.same({}, actions.diagnosis(nil))
+  end)
+end)
+
+describe("verdict", function()
+  it("warns when macOS turned Malenia's notes off", function()
+    local level, _, advice = actions.verdict({ authorization = "denied", alerts = "enabled" })
+    assert.equal("warn", level)
+    assert.truthy((advice or ""):find("System Settings", 1, true))
+  end)
+
+  it("warns when Claire may post but her alerts stay hidden", function()
+    assert.equal("warn", (actions.verdict({ authorization = "authorized", alerts = "disabled" })))
+  end)
+
+  it("says the first note asks when macOS was never asked", function()
+    assert.equal("info", (actions.verdict({ authorization = "unknown" })))
+  end)
+
+  it("is ok when Inde's anniversary note can show", function()
+    assert.equal("ok", (actions.verdict({ authorization = "authorized", alerts = "enabled" })))
+  end)
+end)
+
+describe("page_for", function()
+  it("opens the PR Claude made for Inde's anniversary playlist", function()
+    local found = {
+      moment = "claude_pr_opened",
+      vars = { number = "14", url = "https://example.invalid/pull/14" },
+    }
+    assert.equal("https://example.invalid/pull/14", actions.page_for(found))
+  end)
+
+  it("posts a note for a PR whose address never came", function()
+    assert.is_nil(actions.page_for({ moment = "claude_pr_opened", vars = { number = "14" } }))
+  end)
+
+  it("never opens a page that is not https", function()
+    local found = { moment = "claude_pr_opened", vars = { url = "file:///etc/hosts" } }
+    assert.is_nil(actions.page_for(found))
+  end)
+
+  it("posts a note when Claire's turn only finished", function()
+    assert.is_nil(actions.page_for({ moment = "claude_wrapped" }))
+  end)
+end)

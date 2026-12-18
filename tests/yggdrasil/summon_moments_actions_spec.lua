@@ -49,10 +49,16 @@ describe("detect", function()
     local event = {
       hook = "PostToolUse",
       tool = "Bash",
-      git = { push = "feature/playlist", pr = { number = 42, action = "created" } },
+      git = {
+        push = "feature/playlist",
+        pr = { number = 42, action = "created", url = "https://example.invalid/pull/42" },
+      },
     }
     local found = moments.detect(busy, busy, event, LONG)
-    assert.same({ moment = "claude_pr_opened", vars = { number = "42" } }, found)
+    assert.same({
+      moment = "claude_pr_opened",
+      vars = { number = "42", url = "https://example.invalid/pull/42" },
+    }, found)
   end)
 
   it("says the push when no PR was opened", function()
