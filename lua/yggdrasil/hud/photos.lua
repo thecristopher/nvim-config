@@ -46,6 +46,15 @@ local function file_of(look)
   return require("yggdrasil.utils").root() .. "/images/portraits/" .. (look.portrait or "")
 end
 
+--- The region's portrait today, the picked look or the day's, nil when it has none on disk.
+---@param region table
+---@return string|nil
+function M.portrait_file(region)
+  local look = actions.look_of(region, M.day(), M.pick_of(region))
+  local file = look and look.portrait and file_of(look)
+  return file and vim.uv.fs_stat(file) and file or nil
+end
+
 --- Picks the region's photo in a picker that previews each one.
 function M.pick()
   local region = require("yggdrasil.themes").current()

@@ -60,6 +60,13 @@ M.ENTRIES = {
     cmd = "Desk",
   },
   {
+    icon = "󰌆 ",
+    name = "Login",
+    desc = "Run the day's logins (SSO, registries)",
+    key = "<leader>cL",
+    cmd = "Login",
+  },
+  {
     icon = "󰑮 ",
     name = "CI",
     desc = "Open the branch's CI run",

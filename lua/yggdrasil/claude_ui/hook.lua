@@ -36,9 +36,9 @@ local function inside_editor()
   return vim.env.NVIM ~= nil and vim.env.NVIM ~= ""
 end
 
--- she says a moment out loud with a take already voiced, true when it plays
+-- she says a moment out loud with a take already voiced, giving back the line when it plays
 local function speak(found)
-  local path = require("yggdrasil.voice.studio").cached_line(
+  local path, line = require("yggdrasil.voice.studio").cached_line(
     require("yggdrasil.themes").current(),
     found.moment,
     found.vars
@@ -47,38 +47,60 @@ local function speak(found)
     and sound.command(path, function(name)
       return vim.fn.executable(name) == 1
     end)
-  if not command then
-    return false
+  if not command or not pcall(vim.system, command, { detach = true }) then
+    return nil
   end
-  return (pcall(vim.system, command, { detach = true }))
+  return line or ""
+end
+
+-- the moment of Claude's work this hook carries, nil when it carries none
+local function moment_of(hook, data, ctx)
+  local long_turn = ctx.turn_started ~= nil and ctx.now - ctx.turn_started >= actions.LONG_TURN_S
+  local event = require("yggdrasil.claude_ui.actions.bridge").payload(hook, data)
+  return require("yggdrasil.summon.actions.moments").outside(event, long_turn)
+end
+
+local function expedition_on(ctx)
+  return ctx.expedition_until ~= nil and ctx.now < ctx.expedition_until
 end
 
 -- the week's character takes Claude's work outside the editor: what it did counts toward her arc,
 -- and she says it unless the calm, an expedition or the sound's own rules keep her quiet. True when
--- she spoke, so the franchise's sound stays quiet
-local function as_character(hook, data, ctx, dir)
-  local moments = require("yggdrasil.summon.actions.moments")
-  local long_turn = ctx.turn_started ~= nil and ctx.now - ctx.turn_started >= actions.LONG_TURN_S
-  local found =
-    moments.outside(require("yggdrasil.claude_ui.actions.bridge").payload(hook, data), long_turn)
+-- she spoke, with the line she said, so the franchise's sound stays quiet
+local function as_character(hook, found, ctx, dir)
   if not found then
-    return false
+    return nil
   end
+  local moments = require("yggdrasil.summon.actions.moments")
   pcall(require("yggdrasil.approval").tally, found.moment)
   local spoke_file = dir .. "/spoke"
   local spoke_at = read_stamp(spoke_file)
   local quiet = vim.env.YGGDRASIL_CLAUDE_SOUND == "0"
-    or (ctx.expedition_until and ctx.now < ctx.expedition_until)
+    or expedition_on(ctx)
     or (actions.SOUND_HOOKS[hook] and not actions.should_play(hook, ctx))
     or not moments.speaks(found.moment, spoke_at and spoke_at * 1000, ctx.now * 1000)
-  if quiet or not speak(found) then
-    return false
+  local said = not quiet and speak(found) or nil
+  if not said then
+    return nil
   end
   write_stamp(spoke_file, ctx.now)
   if hook == "PermissionRequest" then
     write_stamp(dir .. "/permission", ctx.now)
   end
-  return true
+  return said
+end
+
+-- calls you back on the desktop when you look at another app, in her words when she just spoke
+local function call_back(found, data, ctx, said)
+  if not found then
+    return
+  end
+  pcall(require("yggdrasil.desktop").moment, found, {
+    said = said ~= "" and said or nil,
+    cwd = data.cwd,
+    session_id = data.session_id,
+    quiet = expedition_on(ctx),
+  })
 end
 
 local function play(root, event)
@@ -109,10 +131,6 @@ function M.run(root, args)
     return
   end
   require("yggdrasil.claude_ui.bridge").hook(hook, data)
-  -- in the editor tool hooks only feed it, so they leave before the franchise is ever loaded
-  if not actions.SOUND_HOOKS[hook] and inside_editor() then
-    return
-  end
   local now = os.time()
   local dir = state_dir()
   local turn_file = ("%s/turn_%s"):format(dir, actions.session_file(id))
@@ -129,7 +147,11 @@ function M.run(root, args)
   if hook == "Stop" or hook == "StopFailure" then
     pcall(vim.fn.delete, turn_file)
   end
-  if not inside_editor() and as_character(hook, data, ctx, dir) then
+  local found = moment_of(hook, data, ctx)
+  local said = not inside_editor() and as_character(hook, found, ctx, dir) or nil
+  call_back(found, data, ctx, said)
+  -- in the editor tool hooks only feed it and call back, the editor speaks for them
+  if said or (not actions.SOUND_HOOKS[hook] and inside_editor()) then
     return
   end
   if vim.env.YGGDRASIL_CLAUDE_SOUND == "0" or not actions.SOUND_HOOKS[hook] then

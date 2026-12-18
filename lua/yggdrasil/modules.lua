@@ -56,6 +56,7 @@ M.ORDER = {
   "ci",
   "reviews",
   "standup",
+  "logins",
   "threads",
   "tree",
   "rest",

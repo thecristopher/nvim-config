@@ -32,6 +32,12 @@ M.TOOLS = {
   },
   { bin = "rsvg-convert", gives = ":Snapshot", brew = "librsvg" },
   {
+    bin = "terminal-notifier",
+    gives = "desktop notifications when Claude finishes or needs you",
+    brew = "terminal-notifier",
+    os = "mac",
+  },
+  {
     bin = "ffmpeg",
     gives = "rebuilding sounds with scripts/sounds.py and leveling new studio takes",
     brew = "ffmpeg",
