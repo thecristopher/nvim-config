@@ -56,6 +56,7 @@ M.SWITCHES = {
   { name = "threads", desc = "PR review threads as virtual text", group = "Work" },
   { name = "reviews", desc = "PRs waiting on your review", group = "Work" },
   { name = "logins", desc = "Run the day's logins when nvim opens", group = "Work" },
+  { name = "desktop", desc = "Desktop notifications for Claude's work", group = "Work" },
   { name = "summon", desc = "Claude's panel follows what Claude does", group = "Work" },
   { name = "project_sessions", desc = "A session per project and branch", group = "Work" },
   { name = "autoroot", desc = "Change to the project root", group = "Work" },
