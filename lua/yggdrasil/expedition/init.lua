@@ -68,6 +68,7 @@ function M.stop()
     { reward = false, subtitle = actions.subtitle(segment) }
   )
   vim.notify(words().ended, vim.log.levels.INFO, { title = words().name })
+  require("yggdrasil.voice").say("expedition_done", { rank = actions.rank(segment) })
 end
 
 --- Starts a block of some minutes, or ends the one running.

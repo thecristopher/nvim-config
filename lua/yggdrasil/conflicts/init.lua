@@ -75,6 +75,8 @@ function M.refresh(buf)
   })
   if was_staged and count == 0 then
     require("yggdrasil.voice").say("conflicts_cleared")
+  elseif actions.found(was_staged, count) then
+    require("yggdrasil.voice").say("conflicts_found", { count = tostring(files) })
   end
 end
 

@@ -21,7 +21,11 @@ failed submit from `solve_moment`, hint, boss appearing, rest, expedition, the f
 repo, commit and PR drafting, `:Trial` starting, `:Review` asking Claude, the map, bestiary and
 chronicle opening, a ground message written, the title screen), quiet without a clip, and
 `SKILLS` lists the moments a finished Claude skill says (yggdrasil/summon), optional like the
-celebrations. `say(moment, vars, { quiet = true })` leaves the words off screen where the moment already shows its
+celebrations. `COMPANION` lists what she says about the rest of the day, optional too: a feat
+unlocked (`{feat}`, yggdrasil/feats, the first of a save), a focus block ending (`{rank}`,
+yggdrasil/expedition), new review threads on the PR (`{count}`, yggdrasil/threads), conflict
+markers a merge just left (`{count}` files, yggdrasil/conflicts) and a passing remark on a new
+song (`{song}`, yggdrasil/music). `say(moment, vars, { quiet = true })` leaves the words off screen where the moment already shows its
 own.
 
 Only one character speaks at a time, and nobody is ever cut. Each moment has a priority

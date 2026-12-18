@@ -70,6 +70,11 @@ M.CONTEXT = {
   recalled_devoted = "a new week starts her arc over, and she half remembers last week, when she was his for good, a once in a week scene",
   recalled_turned = "a new week starts her arc over, and she half remembers last week, when she turned for him, a once in a week scene",
   recalled_sealed = "a new week starts her arc over, and she half remembers last week, when she stayed in the dark, a once in a week scene",
+  feat_unlocked = "he just unlocked a feat, a trophy kept forever, named {feat}",
+  expedition_done = "his focus block just ended, ranked {rank} from S to D",
+  review_arrived = "{count} new review comments just landed on his pull request",
+  conflicts_found = "a merge left conflict markers in {count} of his files",
+  song_noticed = "the song {song} just started playing while he works, a passing remark",
 }
 
 ---The section of a voice sheet about one character, from its heading to the next one.

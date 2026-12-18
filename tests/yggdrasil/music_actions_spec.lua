@@ -322,3 +322,29 @@ describe("lyric_room", function()
     assert.equal("󰎈 " .. line, actions.lyric_label(line, room))
   end)
 end)
+
+describe("remarks", function()
+  local gap = actions.REMARK_GAP_MS
+
+  it("lets Inde remark on the song Claire just put on", function()
+    assert.is_true(actions.remarks(nil, 1000, "claire:song", "inde:song", true))
+  end)
+
+  it("never remarks on the song already playing at startup", function()
+    assert.is_false(actions.remarks(nil, 1000, nil, "malenia:song", true))
+  end)
+
+  it("stays quiet on the same song or on the silence after it", function()
+    assert.is_false(actions.remarks(nil, 1000, "claire:song", "claire:song", true))
+    assert.is_false(actions.remarks(nil, 1000, "claire:song", nil, true))
+  end)
+
+  it("stays quiet while Malenia works in another window", function()
+    assert.is_false(actions.remarks(nil, 1000, "claire:song", "inde:song", false))
+  end)
+
+  it("waits the whole gap before the next remark", function()
+    assert.is_false(actions.remarks(0, gap - 1, "claire:song", "inde:song", true))
+    assert.is_true(actions.remarks(0, gap, "claire:song", "inde:song", true))
+  end)
+end)

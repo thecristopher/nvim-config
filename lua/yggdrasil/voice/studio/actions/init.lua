@@ -21,6 +21,11 @@ M.HOLES = {
   ticket_analyzed = { "ticket", "priority", "developer" },
   ticket_implemented = { "ticket", "files" },
   pr_reviewed = { "number", "verdict" },
+  feat_unlocked = { "feat" },
+  expedition_done = { "rank" },
+  review_arrived = { "count" },
+  conflicts_found = { "count" },
+  song_noticed = { "song" },
 }
 
 -- the holes every moment can fill, from the clock and the project (yggdrasil.voice.actions.context).

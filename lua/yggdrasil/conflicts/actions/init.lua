@@ -36,4 +36,12 @@ end
 -- the files git leaves in its directory while a merge, rebase or cherry pick waits on conflicts
 M.IN_PROGRESS = { "MERGE_HEAD", "REBASE_HEAD", "CHERRY_PICK_HEAD" }
 
+--- Whether a buffer's conflict markers just showed up: markers now and no fight staged before.
+---@param was_staged boolean|nil
+---@param count integer markers left in the buffer
+---@return boolean
+function M.found(was_staged, count)
+  return not was_staged and count > 0
+end
+
 return M

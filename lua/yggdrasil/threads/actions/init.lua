@@ -174,4 +174,26 @@ function M.split_repo(name_with_owner)
   return owner, name
 end
 
+--- How many threads arrived since the last answer: the ones whose id it did not have. The first
+--- answer of a session has nothing to compare with, so it brings no news.
+---@param before table[]|false|nil the threads known so far
+---@param after table[]|nil the new answer
+---@return integer
+function M.arrived(before, after)
+  if type(before) ~= "table" or type(after) ~= "table" then
+    return 0
+  end
+  local known = {}
+  for _, thread in ipairs(before) do
+    known[thread.id] = true
+  end
+  local count = 0
+  for _, thread in ipairs(after) do
+    if not known[thread.id] then
+      count = count + 1
+    end
+  end
+  return count
+end
+
 return M

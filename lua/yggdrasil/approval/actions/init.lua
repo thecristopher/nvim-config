@@ -21,6 +21,9 @@ M.DELTAS = {
   ticket_implemented = 6,
   pr_reviewed = 4,
   revived = -6,
+  -- the rest of the day in the editor: a feat kept forever and a focus block seen through
+  feat_unlocked = 3,
+  expedition_done = 4,
   -- what she did herself as Claude: a long turn that ends well, a turn that fails, the suites she ran
   claude_wrapped = 2,
   claude_failed = -2,
