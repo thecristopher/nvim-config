@@ -4,7 +4,7 @@ return {
   ["hud.inventory"] = "Rack",
   ["hud.quest"] = "Tonight's Scene",
   ["hud.empty"] = "Nothing on the rack yet",
-  ["hud.no_sites"] = "No stage found yet",
+  ["hud.no_sites"] = "No set found yet",
   ["hud.no_quest"] = "No scene here, p takes you to one of your {sites}",
   ["hud.greeting_night"] = "Late rehearsal, {traveler}?",
   ["hud.greeting_morning"] = "Morning, {traveler}, coffee is on me",

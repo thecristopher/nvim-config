@@ -1,5 +1,6 @@
 -- Elizabeth's dressing room, with her as the star: her whole figure in a vanity mirror ringed
--- with hearts on the left, as tall as the screen allows, over a dressing table with her name. Beside
+-- with hearts on the left, as tall as the screen allows, over a dressing table with the role's name
+-- and her signature under it. Beside
 -- her the marquee sign, the clothes rail the tabs hang from as tags, the rack of the tab's pieces
 -- with a close up of the selected one under a soft spotlight, and the stages with the call sheet of
 -- the quest you left open (scene, cast, location and call time). Everything sits centered on screen
@@ -25,8 +26,9 @@ M.LEFT_SHARE = 0.85
 -- the hearts ring the portrait: a heart and a space on each side, a row of hearts above and below
 M.MIRROR_COLS = 4
 M.MIRROR_ROWS = 2
--- under the mirror: the dressing table, the character's name and the stage
-M.NAME_ROWS = 3
+-- under the mirror: the dressing table, the character's name, the signature of who plays her and
+-- the stage
+M.NAME_ROWS = 4
 M.QUEST_CHANGE_ROWS = 3
 -- above the columns the sign, a gap, the rail and its tags and a gap; under them a gap and the hints
 M.TOP_ROWS = 7
@@ -503,6 +505,8 @@ local function mirror(model, plan)
     rows,
     hud.center({ { parts.champion_name(model.character or "", width), "YggHudTitle" } }, width)
   )
+  -- signed under the photo by the one wearing the costume, in her handwriting
+  table.insert(rows, parts.whole_line(model.signature, "YggSignature", width))
   table.insert(rows, parts.whole_line(model.area, "YggHudSection", width))
   return rows
 end

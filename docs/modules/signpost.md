@@ -1,6 +1,6 @@
 # Signpost
 
-`lua/yggdrasil/signpost/`: the sign every travel shows, the same for fog, door and curtain: the project
+`lua/yggdrasil/signpost/`: the sign every travel shows, the same for fog, door, curtain and shutter: the project
 or branch you arrive at in spaced capitals between two gold rules on a dark plate that fades at its
 edges, solid behind the letters so it reads over anything. Every travel lasts `DURATION` from
 `yggdrasil/signpost/actions`, names when the screen is `COVERED` and its `SIGN` window, and takes `{

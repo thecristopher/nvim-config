@@ -105,4 +105,20 @@ function M.for_region(base, overrides)
   return dressed
 end
 
+--- A skin wearing its signature (`skin.signature`) over whatever its region chose: the monogram
+--- leads every title and the kiss marks every cleared room, so the person under the costume shows
+--- on every stage. A skin without one comes back as it was.
+---@param skin table a dressed skin, changed in place
+---@return table skin
+function M.signed(skin)
+  local signature = skin.signature
+  if not signature then
+    return skin
+  end
+  local ornament = skin.ornament or { "", "" }
+  skin.ornament = { signature.monogram .. " ", ornament[2] }
+  skin.tree = vim.tbl_extend("force", skin.tree or {}, { cleared = signature.kiss })
+  return skin
+end
+
 return M

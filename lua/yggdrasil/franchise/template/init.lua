@@ -15,9 +15,9 @@ return {
 
   -- which version of each mechanic this world plays
   mechanics = {
-    travel = "fog", -- "fog", "door" or "curtain"
+    travel = "fog", -- "fog", "door", "curtain" or "shutter"
     boss = "duel", -- "duel" (health bar), "stalker" (walks toward you) or "scene" (hearts to mend)
-    status = "grace", -- "grace" (breathing glyph), "ecg" (Fine, Caution, Danger) or "heartbeat"
+    status = "grace", -- "grace" (breathing glyph), "ecg" (Fine, Caution, Danger), "heartbeat" or "lightmeter"
     rest = "embers", -- "embers", "typewriter" or "golden_hour"
     ranking = false, -- true shows the last run's rank on the hub
     summon = "sign", -- "sign", "radio" or "clapper": how Claude's panel opens

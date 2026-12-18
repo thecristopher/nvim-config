@@ -1,7 +1,7 @@
 # Sound
 
 `lua/yggdrasil/sound/`: plays `sounds/<franchise>/<event>.{wav,mp3,aiff,m4a,ogg}` (variants as
-`event_2.wav`) for title, door, fog, curtain, rest, boss, merchant, phantom, continue (opening a
+`event_2.wav`) for title, door, fog, curtain, shutter, rest, boss, merchant, phantom, continue (opening a
 repo visited before), summon, comfort, bought, welcome, weapon, expedition, the HUD's `hud_open`,
 `hud_close`, `hud_move`, `hud_select`, `hud_back`, `hud_tab`, `hud_page`, `hud_menu`, `hud_use`,
 `hud_check`, `hud_combine` (each new HUD one falls back to the older one it refines through
@@ -14,7 +14,8 @@ ffmpeg), a recipe per event in its `RECIPES` table. A recipe may return a third 
 its own way (`FINISH`: the echo tail, the loudness, a gain and trimming the silence at the end):
 sounds that follow every keypress are built dry, short and quieter (`UI`), and every Elizabeth sound
 is trimmed so none rings past its moment (`FRANCHISE_FINISH`). All of hers are synthesized, timed to
-what they play under: the curtain to its 2.6 s animation, the title to the title screen, the rest
+what they play under: the curtain and the shutter to their 2.6 s animation (the iris ratchets shut,
+the music box announces the set and the shutter fires with the flash at 1.66 s), the title to the title screen, the rest
 lullaby long enough to nap to. The game clips are listed in `CLIPS` and finished by `--clips`
 (silence trimmed at both ends, a fade where one runs past its moment's `max`, evened out to the
 loudness the built sounds share, HUD clips left quieter), and `--import SOURCE FRANCHISE EVENT`

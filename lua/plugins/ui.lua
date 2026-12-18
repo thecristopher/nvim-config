@@ -147,7 +147,7 @@ return {
                 require("yggdrasil.music").open()
               end,
             },
-            -- the breathing grace, the health ECG or the heartbeat, each with its own highlight group
+            -- the breathing grace, the health ECG, the heartbeat or the light meter, each with its own groups
             {
               cond = wide("status"),
               function()
@@ -157,6 +157,9 @@ return {
                 end
                 if status == "heartbeat" then
                   return require("yggdrasil.heartbeat").statusline()
+                end
+                if status == "lightmeter" then
+                  return require("yggdrasil.lightmeter").statusline()
                 end
                 return require("yggdrasil.runes").grace()
               end,

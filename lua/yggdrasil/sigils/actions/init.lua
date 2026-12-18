@@ -31,6 +31,8 @@ M.NAMES = {
   "marigold",
   "stars",
   "raven",
+  "monogram",
+  "kiss",
 }
 
 M.FAMILY = "Yggdrasil Sigils"

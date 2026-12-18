@@ -177,6 +177,32 @@ describe("problems", function()
     assert.same({}, validate.problems(dressed))
   end)
 
+  it("accepts the photo studio's shutter and light meter", function()
+    local dressed = lore()
+    dressed.mechanics.travel = "shutter"
+    dressed.mechanics.status = "lightmeter"
+    assert.same({}, validate.problems(dressed))
+  end)
+
+  it("accepts Inde's whole signature under every role", function()
+    local signed = lore()
+    signed.skin.signature =
+      { name = "Inde Navarrete", color = "#E0457B", monogram = "I", kiss = "x" }
+    assert.same({}, validate.problems(signed))
+  end)
+
+  it("notices a signature without its kiss", function()
+    local broken = lore()
+    broken.skin.signature = { name = "Inde Navarrete", color = "#E0457B", monogram = "I" }
+    assert.is_true(mentions(validate.problems(broken), "skin.signature.kiss is missing"))
+  end)
+
+  it("notices a signature color that is not a hex color", function()
+    local broken = lore()
+    broken.skin.signature = { name = "Claire", color = "lipstick", monogram = "C", kiss = "x" }
+    assert.is_true(mentions(validate.problems(broken), "skin.signature.color must be #RRGGBB"))
+  end)
+
   it("asks a golden hour rest for its intermission card", function()
     local broken = lore()
     broken.mechanics.rest = "golden_hour"

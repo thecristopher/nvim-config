@@ -16,14 +16,22 @@ function M.wanted()
   return vim.g.yggdrasil_backdrop ~= false and vim.fn.executable("rsvg-convert") == 1
 end
 
--- the character's own scene when its skin names one, the franchise's otherwise
+-- the character's own scene when its skin names one, the franchise's otherwise, signed in the corner
+-- when the skin carries a signature
 local function scene()
   local lore = require("yggdrasil.franchise").current()
   local franchise = lore.name
   local named = (lore.skin.terminal or {}).backdrop
-  local svg = actions.svg(named or franchise, require("yggdrasil.themes").palette())
+  local palette = require("yggdrasil.themes").palette()
+  local svg = actions.svg(named or franchise, palette)
   if not svg then
     return nil
+  end
+  local signature = lore.skin.signature
+  if signature then
+    local color = require("yggdrasil.signature.actions").color(signature, palette.base)
+    local fonts = (lore.skin.terminal or {}).fonts or {}
+    svg = actions.signed(svg, signature, color, fonts.italic)
   end
   local region = vim.g.yggdrasil_region or "default"
   return { svg = svg, path = vim.fs.joinpath(FOLDER, actions.file_name(franchise, region, svg)) }

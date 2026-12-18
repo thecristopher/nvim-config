@@ -14,7 +14,7 @@ under them), `inventory` (Resident Evil: STATUS and DATA as filled panels in thi
 plate tabs with round ends ITEM KEYS BOX FILE MAP EXIT, the COMMAND menu EQUIP CHECK COMBN, the
 item banner between fading rules) and
 `wardrobe` (Elizabeth: her whole figure in a vanity mirror ringed with hearts on the left, over a
-dressing table, standing every row the mirror leaves up to `PORTRAIT.max` (60), and beside her a
+dressing table with the role's name and her signature under it in `YggSignature`, standing every row the mirror leaves up to `PORTRAIT.max` (60), and beside her a
 marquee sign framed by bulbs, the tabs hanging as tags from a clothes rail and two framed columns, the rack with a
 close up of the selected piece and the stages with the call sheet of the quest, capped at
 `SIDE_MAX`. The mirror stays on the left while its portrait stands at least `LEFT_SHARE` of the

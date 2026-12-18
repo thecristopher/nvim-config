@@ -221,6 +221,8 @@ function M.build(state, selected)
     message = '"' .. require("yggdrasil.hub").message() .. '"',
     character = region.character,
     area = region.title,
+    -- the handwritten name under the portrait, when the skin carries a signature
+    signature = (require("yggdrasil.skin").current().signature or {}).name,
     hub = words.hub,
     sites = words.sites,
     greeting = greeting(),

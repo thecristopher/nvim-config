@@ -17,7 +17,8 @@ look, `lines.lua` with what the helpers and the HUD say, and `init.lua` with bos
 banners, hub messages, message templates, landmarks, places, item categories and words. Modules read
 `require("yggdrasil.franchise").current()` instead of keeping their own copies, so never hard code
 franchise text in a module. `mechanics` in each lore picks the version a module plays (`travel` fog,
-door or curtain, `boss` duel, stalker or scene, `status` grace, ecg or heartbeat, `rest` embers,
+door, curtain or shutter, `boss` duel, stalker or scene, `status` grace, ecg, heartbeat or
+lightmeter, `rest` embers,
 typewriter or golden_hour, `ranking`, and for Claude's panel `summon` sign, radio or clapper, `context` estus, typewriter or reel, `aura` breath, ecg or stage_lights), read it with `require("yggdrasil.franchise").mechanic(name)`.
 `ladders` gives a region a week of bosses that rise in difficulty ([ladder](ladder.md)). `currency`, `merchant` and `banner_styles` (per kind overrides like the dripping death) live there
 too. What the HUD, the commit and PR helpers, `:Review` and `:Trial` say lives in each lore's

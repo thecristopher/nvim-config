@@ -464,6 +464,44 @@ SIGILS = [
             filled([(CX - 45, CY - 150), (CX - 90, CY - 310), (CX, CY - 260), (CX + 90, CY - 310), (CX + 45, CY - 150)]),
         ],
     ),
+    # monogram: Elizabeth's signature on every role, a script E like a reversed 3, two bowls open to
+    # the right ending in round drops of ink and a short middle stroke, inside a thin ring
+    (
+        "monogram",
+        [
+            filled(circle(CX, CY, 298)),
+            hole(circle(CX, CY, 266)),
+            filled(arc(CX + 30, CY + 100, 135, 80, 35, 272)),
+            filled(arc(CX + 30, CY - 110, 145, 92, 88, 325)),
+            filled(circle(*polar(CX + 30, CY + 100, 107, 35), 34)),
+            filled(circle(*polar(CX + 30, CY - 110, 118, 325), 36)),
+            filled(bar(CX + 10, CY - 8, CX + 110, CY - 8, 44)),
+            filled(circle(CX + 112, CY - 8, 26)),
+        ],
+    ),
+    # kiss: her lipstick kiss, a full upper lip with its cupid's bow over a fuller lower lip, the
+    # mouth line between them and a shine on the lower one
+    (
+        "kiss",
+        [
+            filled(
+                mirrored(
+                    [(CX, CY + 70)]
+                    + bezier((CX, CY + 70), (CX + 40, CY + 145), (CX + 110, CY + 165), (CX + 150, CY + 130))
+                    + bezier((CX + 150, CY + 130), (CX + 210, CY + 90), (CX + 260, CY + 40), (CX + 290, CY + 10))
+                    + bezier((CX + 290, CY + 10), (CX + 200, CY + 30), (CX + 100, CY + 20), (CX, CY + 22))
+                )
+            ),
+            filled(
+                mirrored(
+                    [(CX, CY - 8)]
+                    + bezier((CX, CY - 8), (CX + 100, CY - 18), (CX + 200, CY - 8), (CX + 290, CY))
+                    + bezier((CX + 290, CY), (CX + 245, CY - 125), (CX + 125, CY - 180), (CX, CY - 180))
+                )
+            ),
+            hole(tilted_ellipse(CX + 105, CY - 95, 52, 18, 12)),
+        ],
+    ),
 ]
 
 

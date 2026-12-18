@@ -84,7 +84,7 @@ local dressed_for
 local set_up = false
 
 --- Dresses the franchise's skin for a region, laying the region's own pieces (its `skin` table) over
---- the franchise's. The lore's skin table is filled in place, so every module that holds it reads the
+--- the franchise's and its signature over both. The lore's skin table is filled in place, so every module that holds it reads the
 --- region's pieces, and the sigils are worn again on the result.
 ---@param region table the region in use
 function M.follow_region(region)
@@ -95,7 +95,7 @@ function M.follow_region(region)
   end
   dressed_for = key
   pristine[lore.name] = pristine[lore.name] or vim.deepcopy(lore.skin)
-  local dressed = actions.for_region(pristine[lore.name], region.skin)
+  local dressed = actions.signed(actions.for_region(pristine[lore.name], region.skin))
   for name in pairs(lore.skin) do
     lore.skin[name] = nil
   end

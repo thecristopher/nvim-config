@@ -198,8 +198,8 @@ def er_region():
     return mix((gong, 0.6, 0.0), (pad, 0.6, 0.15)), HALL
 
 
-# Elizabeth: a dressing room and a stage. Music box notes, velvet curtains, applause and the
-# clapperboard, with a heartbeat for the villain.
+# Elizabeth: a dressing room, a stage and a photo studio. Music box notes, velvet curtains, the
+# camera's shutter, applause and the clapperboard, with a heartbeat for the villain.
 STAGE = "aecho=0.8:0.7:60|160|340:0.4|0.25|0.12"
 
 # notes by name, so the melodies read like a score
@@ -288,6 +288,29 @@ def el_curtain():
     opening = mix((velvet(1.0, 13, rising=False), 0.8, 0.0), (velvet(1.0, 14, rising=False), 0.6, 0.04))
     layers = [(closing, 1.0, 0.0), (meet, 0.5, 0.86), (announce, 0.6, 1.1), (opening, 1.0, 1.6)]
     return mix(*layers), ROOM, MOMENT
+
+
+def shutter_click(seed, brightness=2400):
+    """One click of the camera's mechanism: a tick of bright noise over a tiny metal body."""
+    tick = decay(highpass(noise(0.03, seed=seed), brightness), 0.004)
+    body = decay(tone(1400, 0.03, glide_to=900), 0.006)
+    return mix((tick, 1.0, 0.0), (body, 0.3, 0.0))
+
+
+def el_shutter():
+    # timed to the iris: its ring ratchets shut by 0.78 s, the blades clack closed, the music box
+    # announces the set while the flash charges, and at 1.66 s the shutter fires with the flash
+    ratchet = [(shutter_click(200 + index, 2000 + 120 * index), 0.35, index * 0.075) for index in range(10)]
+    closed = mix((decay(highpass(noise(0.06, seed=31), 1200), 0.01), 1.0, 0.0), (thump(110, 0.12), 0.5, 0.0))
+    announce = mix((tine(NOTE["C6"], 0.9), 0.5, 0.0), (tine(NOTE["E6"], 0.9), 0.4, 0.0))
+    charge = envelope(tone(2200, 0.55, glide_to=5200), attack=0.3, release=0.05)
+    fired = mix((shutter_click(41, 1800), 1.0, 0.0), (shutter_click(42, 2600), 0.8, 0.045))
+    flash = decay(lowpass(noise(0.25, seed=43), 6000), 0.05)
+    layers = [
+        *ratchet, (closed, 0.7, 0.78), (announce, 0.6, 1.0), (charge, 0.06, 1.1),
+        (fired, 0.9, 1.66), (flash, 0.35, 1.67),
+    ]
+    return mix(*layers), LITTLE_ROOM, MOMENT
 
 
 def el_rest():
@@ -503,7 +526,7 @@ RECIPES = {
     },
     # every one of hers is built here, nothing is a clip
     "elizabeth": {
-        "title": el_title, "curtain": el_curtain, "rest": el_rest, "boss": el_boss,
+        "title": el_title, "curtain": el_curtain, "shutter": el_shutter, "rest": el_rest, "boss": el_boss,
         "felled": el_felled, "great": el_great, "died": el_died, "grace": el_grace,
         "cleansed": el_cleansed, "region": el_region, "zone": el_zone, "phantom": el_phantom,
         "continue": el_continue, "summon": el_summon, "comfort": el_comfort, "bought": el_bought,
