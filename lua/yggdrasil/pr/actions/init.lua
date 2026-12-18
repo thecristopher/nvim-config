@@ -126,4 +126,12 @@ function M.gh_command(ctx, title, body_file)
   }
 end
 
+--- The address of the PR `gh pr create` printed, nil when it printed none: gh may print a warning
+--- before it, so the first pull request address wins.
+---@param output string|nil
+---@return string|nil
+function M.pr_url(output)
+  return (output or ""):match("https://%S+/pull/%d+")
+end
+
 return M

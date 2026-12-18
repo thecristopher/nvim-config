@@ -2,7 +2,7 @@
 -- keeps you company on top, then both usage limits drawn as the game's own bars (FP and stamina in
 -- the Lands Between, AMMO and HERBS in Raccoon City) with what the session has cost and how long
 -- it has run. The branch shows only when Claude runs outside nvim: inside it, the editor's
--- statusline right under it already says it, and the song, the region and the runes stay there.
+-- statusline right under it already says it, and the song and the region's status stay there.
 -- Pure logic only.
 
 local M = {}

@@ -110,10 +110,10 @@ describe("Bash", function()
       },
     }))
     assert.equal("gh pr create --fill", event.command)
-    assert.same(
-      { push = "feature/anniversary", pr = { number = 893, action = "created" } },
-      event.git
-    )
+    assert.same({
+      push = "feature/anniversary",
+      pr = { number = 893, action = "created", url = "https://example.invalid/pull/893" },
+    }, event.git)
   end)
 
   it("marks a commit and ignores a git field it does not know", function()

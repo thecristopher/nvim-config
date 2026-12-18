@@ -69,8 +69,8 @@ local function todos(input)
 end
 
 -- what a Bash call did to git, read from Claude Code's gitOperation (seen in its transcripts,
--- not documented, so every field is checked): a commit, the branch pushed, a PR and what was
--- done to it
+-- not documented, so every field is checked): a commit, the branch pushed, a PR, its address and
+-- what was done to it
 local function git_of(response)
   local operation = type(response) == "table" and response.gitOperation or nil
   if type(operation) ~= "table" then
@@ -86,6 +86,9 @@ local function git_of(response)
   local pr = operation.pr
   if type(pr) == "table" and tonumber(pr.number) then
     git.pr = { number = tonumber(pr.number), action = tostring(pr.action or "") }
+    if type(pr.url) == "string" and pr.url:match("^https://") then
+      git.pr.url = pr.url
+    end
   end
   return next(git) and git or nil
 end

@@ -1,4 +1,5 @@
--- Keeps the rune tally, persists it between sessions, and feeds the statusline components.
+-- Keeps the rune tally, persists it between sessions for the HUD's purse, and breathes the grace
+-- glyph in the statusline.
 local actions = require("yggdrasil.runes.actions")
 local motion = require("yggdrasil.motion")
 local color = require("yggdrasil.motion.actions")
@@ -8,7 +9,6 @@ local M = {}
 local state_file = vim.fn.stdpath("state") .. "/yggdrasil_runes"
 local state = { held = 0, bloodstain = 0 }
 local shown = 0
-local gain = { amount = 0, until_ms = 0 }
 local edits = {}
 local roll
 
@@ -36,14 +36,11 @@ local function visit_merchant(before, after, merchant)
   vim.notify(lines[math.random(#lines)], vim.log.levels.INFO, { title = "Merchant" })
 end
 
-local function settle(next_state, gained, merchant)
+local function settle(next_state, merchant)
   local from = shown
   visit_merchant(state.held, next_state.held, merchant)
   state = next_state
   save()
-  if gained and gained > 0 then
-    gain = { amount = gained, until_ms = vim.uv.now() + 2600 }
-  end
   if roll then
     roll:stop()
   end
@@ -63,7 +60,7 @@ end
 ---@param opts? { merchant?: boolean } merchant = false pays without the merchant's visit
 function M.award(amount, opts)
   if amount > 0 then
-    settle(actions.award(state, amount), amount, (opts or {}).merchant)
+    settle(actions.award(state, amount), (opts or {}).merchant)
   end
 end
 
@@ -71,7 +68,7 @@ end
 ---@param amount integer
 function M.spend(amount)
   if amount > 0 then
-    settle(actions.spend(state, amount), 0)
+    settle(actions.spend(state, amount))
   end
 end
 
@@ -79,13 +76,11 @@ end
 ---@param kind string the banner's name, like felled or died
 ---@param opts? { merchant?: boolean } merchant = false pays without the merchant's visit
 function M.after_banner(kind, opts)
-  local before = state.held
-  local next_state = actions.after_banner(state, kind)
-  settle(next_state, next_state.held - before, (opts or {}).merchant)
+  settle(actions.after_banner(state, kind), (opts or {}).merchant)
 end
 
--- statusline pieces -------------------------------------------------------------------
-
+--- The purse as the HUD shows it: the tally rolling to its new value, and the bloodstain if any.
+---@return string
 function M.held()
   local currency = require("yggdrasil.franchise").current().currency
   local text = currency.glyph .. " " .. actions.format(shown)
@@ -95,20 +90,12 @@ function M.held()
   return text
 end
 
-function M.gain()
-  if vim.uv.now() > gain.until_ms then
-    return ""
-  end
-  return "+" .. actions.format(gain.amount)
-end
-
 local glow_level = 1
 
-function M.grace()
-  return ("%%#YggGraceGlow%d#󰫢 %s"):format(
-    glow_level,
-    require("yggdrasil.themes").current().title
-  )
+--- The statusline piece for the grace status: the glyph breathing, the region already shows elsewhere.
+---@return string
+function M.statusline()
+  return ("%%#YggGraceGlow%d#󰫢"):format(glow_level)
 end
 
 -- every step of the breath gets its own group once, so breathing never redefines a highlight

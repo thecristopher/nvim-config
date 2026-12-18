@@ -354,8 +354,13 @@ local function publish(buf, ctx, title, body, task)
   vim.fn.writefile(vim.split(body, "\n", { plain = true }), tmp)
   step(actions.gh_command(ctx, title, tmp), function(out)
     vim.fn.delete(tmp)
-    -- the url stays on screen until dismissed, so it can still be clicked after the banner
-    task:done(published(buf, ctx, title, ctx.pr and ctx.pr.url or out), { keep = true })
+    local message = published(buf, ctx, title, ctx.pr and ctx.pr.url or out)
+    -- a new PR opens in the browser, an update's url stays in the notification history
+    local page = not ctx.pr and actions.pr_url(out)
+    if page then
+      pcall(vim.ui.open, page)
+    end
+    task:done(message)
   end, function(err)
     vim.fn.delete(tmp)
     task:fail(("gh pr %s failed:\n%s"):format(ctx.pr and "edit" or "create", err))

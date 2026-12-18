@@ -114,7 +114,10 @@ end
 local function after_command(event)
   local git = event.git or {}
   if git.pr and git.pr.action == "created" then
-    return { moment = "claude_pr_opened", vars = { number = tostring(git.pr.number) } }
+    return {
+      moment = "claude_pr_opened",
+      vars = { number = tostring(git.pr.number), url = git.pr.url },
+    }
   end
   if git.push then
     return { moment = "claude_pushed", vars = { branch = git.push } }

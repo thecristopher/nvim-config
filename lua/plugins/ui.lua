@@ -72,6 +72,26 @@ return {
                 removed = "GitSignsDelete",
               },
             },
+            -- the branch's CI run, each state carries its own highlight group
+            {
+              cond = wide("ci"),
+              function()
+                return require("yggdrasil.ci").statusline()
+              end,
+              on_click = function()
+                require("yggdrasil.ci").open()
+              end,
+            },
+            -- the open review threads of the branch's PR, a click lists them
+            {
+              cond = wide("threads"),
+              function()
+                return require("yggdrasil.threads").statusline()
+              end,
+              on_click = function()
+                require("yggdrasil.threads").pick()
+              end,
+            },
           },
           lualine_c = {
             {
@@ -94,6 +114,17 @@ return {
                 return chrome.fit_path(name, chrome.path_budget(vim.o.columns))
               end,
             },
+            -- the buffer's own diagnostics, right beside the file they belong to
+            {
+              "diagnostics",
+              sources = { "nvim_diagnostic" },
+              symbols = {
+                error = skin.icon("error") .. " ",
+                warn = skin.icon("warn") .. " ",
+                hint = skin.icon("hint") .. " ",
+                info = skin.icon("info") .. " ",
+              },
+            },
           },
           lualine_x = {
             -- the focus block counting down while the world stays quiet
@@ -105,29 +136,9 @@ return {
                 return { fg = palette().lavender }
               end,
             },
-            -- the branch's CI run, each state carries its own highlight group
+            -- the PRs waiting on your review wherever you are, a click lists them
             {
-              cond = wide("ci"),
-              function()
-                return require("yggdrasil.ci").statusline()
-              end,
-              on_click = function()
-                require("yggdrasil.ci").open()
-              end,
-            },
-            -- the open review threads of the branch's PR, a click lists them
-            {
-              cond = wide("ci"),
-              function()
-                return require("yggdrasil.threads").statusline()
-              end,
-              on_click = function()
-                require("yggdrasil.threads").pick()
-              end,
-            },
-            -- the PRs waiting on your review, a click lists them
-            {
-              cond = wide("ci"),
+              cond = wide("reviews"),
               function()
                 return require("yggdrasil.reviews").statusline()
               end,
@@ -139,8 +150,7 @@ return {
             {
               cond = wide("btb"),
               function()
-                local ok, btb = pcall(require, "yggdrasil.btb")
-                return ok and btb.statusline() or ""
+                return require("yggdrasil.btb").statusline()
               end,
               color = function()
                 return { fg = palette().peach }
@@ -161,28 +171,8 @@ return {
             {
               cond = wide("status"),
               function()
-                local status = require("yggdrasil.franchise").mechanic("status")
-                if status == "ecg" then
-                  return require("yggdrasil.ecg").statusline()
-                end
-                if status == "heartbeat" then
-                  return require("yggdrasil.heartbeat").statusline()
-                end
-                if status == "lightmeter" then
-                  return require("yggdrasil.lightmeter").statusline()
-                end
-                return require("yggdrasil.runes").grace()
+                return require("yggdrasil.chrome").status()
               end,
-            },
-            {
-              "diagnostics",
-              sources = { "nvim_diagnostic" },
-              symbols = {
-                error = skin.icon("error") .. " ",
-                warn = skin.icon("warn") .. " ",
-                hint = skin.icon("hint") .. " ",
-                info = skin.icon("info") .. " ",
-              },
             },
             {
               cond = wide("language"),
@@ -193,32 +183,18 @@ return {
             },
           },
           lualine_y = {
-            -- the character's approval and the next line of her arc, always on screen
+            -- the character's approval and the next line of her arc, leaving with the branch
             {
+              cond = wide("approval"),
               function()
                 return require("yggdrasil.approval").statusline()
               end,
             },
             -- your health against today's boss, only in a region with a week's ladder
             {
-              cond = wide("runes"),
+              cond = wide("ladder"),
               function()
                 return require("yggdrasil.ladder").statusline()
-              end,
-            },
-            {
-              cond = wide("runes"),
-              function()
-                return require("yggdrasil.runes").gain()
-              end,
-              color = function()
-                return { fg = palette().yellow, gui = "bold" }
-              end,
-            },
-            {
-              cond = wide("runes"),
-              function()
-                return require("yggdrasil.runes").held()
               end,
             },
           },
@@ -230,14 +206,6 @@ return {
               end,
             },
           },
-        },
-        inactive_sections = {
-          lualine_a = {},
-          lualine_b = {},
-          lualine_c = { { "filename", path = 1 } },
-          lualine_x = { "location" },
-          lualine_y = {},
-          lualine_z = {},
         },
         -- no toggleterm extension: with one global statusline it replaced the whole bar with the
         -- terminal's name, and the mode badge already says the franchise's word for terminal mode
