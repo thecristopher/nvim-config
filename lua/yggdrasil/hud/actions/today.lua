@@ -2,9 +2,10 @@
 -- `hub_item`. Pure gathering only, the modules decide what their item says.
 local M = {}
 
--- the modules asked for a Today item, in the order they show: what waits on you first, then how
--- the week goes, then what keeps you company
+-- the modules asked for a Today item, in the order they show: the logins first, then what waits
+-- on you, then how the week goes, then what keeps you company
 M.SOURCES = {
+  "yggdrasil.logins",
   "yggdrasil.reviews",
   "yggdrasil.ci",
   "yggdrasil.standup",

@@ -88,6 +88,7 @@ M.BINDINGS = {
 
   -- code
   { key = "cx", desc = "Make this file executable", handler = "make_executable" },
+  { key = "cL", desc = "Run the day's logins", cmd = "Login" },
   { key = "cp", desc = "Snapshot the buffer as a PNG", cmd = "Snapshot" },
   {
     key = "cp",
