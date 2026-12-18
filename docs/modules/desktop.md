@@ -16,6 +16,17 @@ A PR Claude opened skips the note: the hook reads its address from Claude Code's
 terminal in front, since you will want to read it anyway. Only an `https` address opens, the switch
 and an expedition still keep it quiet, and a PR whose address never came gets the note as before.
 
+When Claude Code's hooks do not run (an organization's `allowManagedHooksOnly` keeps every user
+hook out), Claude inside nvim's terminal still asks the terminal for a notification (OSC 777, about
+a minute after a turn ends or when a permission waits). `yggdrasil/desktop/terminal.lua` catches it
+on `TermRequest` and hands it to `desktop.moment` (`terminal_note`, `claude_moment` in its actions),
+so it gets the same character, portrait and rules. She says it out loud too, with a take that
+already has audio (`cached_line`, never a fresh one), through `sound.speak` with `force` since nvim
+is out of focus by then, keeping the hook's calm between words (`moments.speaks`), and the note
+shows the words she said. Only notes titled `Claude Code` count, and while
+a hook event reached the editor in the last `HOOK_FRESH_S` the hooks call you back instead, so
+nothing posts twice.
+
 The note goes out through `terminal-notifier` (Homebrew, macOS only):
 
 - title: the region's character

@@ -36,8 +36,8 @@ local function silenced(opts)
 end
 
 -- a spoken line also needs this nvim to be the one in use, so two nvims never talk at once
-local function voice_silenced()
-  return silenced({}) or not holder.holds()
+local function voice_silenced(opts)
+  return silenced(opts or {}) or not holder.holds()
 end
 
 local function stop(entry)
@@ -130,10 +130,12 @@ end
 ---@param path string absolute path of the clip
 ---@param on_done? fun() called once the line is over, ended on its own or cut, never when it did
 ---not start
+---@param opts? { force?: boolean } force speaks out of focus too, for a call back meant to reach
+---you in another app
 ---@return { kill: fun() }|nil playing nil when sound is off, out of focus, another nvim holds
 ---the voice or nothing can play it
-function M.speak(path, on_done)
-  if voice_silenced() then
+function M.speak(path, on_done, opts)
+  if voice_silenced(opts) then
     return nil
   end
   local command = actions.command(path, executable)

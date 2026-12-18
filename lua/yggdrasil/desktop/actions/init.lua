@@ -125,6 +125,47 @@ function M.command(note)
   return cmd
 end
 
+-- how long after Claude's last hook event the hooks still count as running, so the terminal's
+-- own notification is left to them
+M.HOOK_FRESH_S = 15 * 60
+
+local CLAUDE_TITLE = "Claude Code"
+
+--- The desktop notification a terminal program asked for (OSC 777 notify), nil for any other
+--- sequence. The title and the body come apart at the first semicolon, the body keeps the rest.
+---@param sequence string|nil like "\27]777;notify;Claude Code · repo;Done"
+---@return { title: string, body: string }|nil
+function M.terminal_note(sequence)
+  local title, body = (sequence or ""):match("^\27%]777;notify;([^;]*);(.*)$")
+  if not title then
+    return nil
+  end
+  body = body:gsub("\27\\$", ""):gsub("\7$", "")
+  return { title = title, body = body }
+end
+
+--- The moment of Claude's work a terminal notification carries: a permission waiting, else a
+--- finished turn. Nil when the note does not come from Claude Code.
+---@param note { title: string, body: string }|nil
+---@return { moment: string }|nil
+function M.claude_moment(note)
+  if not note or not vim.startswith(note.title, CLAUDE_TITLE) then
+    return nil
+  end
+  if note.body:lower():find("permission", 1, true) then
+    return { moment = "claude_waiting" }
+  end
+  return { moment = "claude_wrapped" }
+end
+
+--- Whether Claude's hooks reach the editor, so they call you back and the terminal stays quiet.
+---@param last_hook_at integer|nil epoch seconds of the last hook event the editor got
+---@param now integer epoch seconds
+---@return boolean
+function M.hooks_alive(last_hook_at, now)
+  return last_hook_at ~= nil and now - last_hook_at < M.HOOK_FRESH_S
+end
+
 ---@class YggDesktopDiagnosis
 ---@field authorization? string denied, authorized, provisional or unknown
 ---@field alerts? string enabled or disabled

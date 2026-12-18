@@ -183,6 +183,13 @@ return {
             },
           },
           lualine_y = {
+            -- the character's approval and the next line of her arc, leaving with the branch
+            {
+              cond = wide("approval"),
+              function()
+                return require("yggdrasil.approval").statusline()
+              end,
+            },
             -- your health against today's boss, only in a region with a week's ladder
             {
               cond = wide("ladder"),
@@ -191,13 +198,11 @@ return {
               end,
             },
           },
-          -- the gutter already numbers the cursor line, so the right cap holds the character's
-          -- approval and the next line of her arc, in the mode's colors, leaving with the branch
           lualine_z = {
             {
-              cond = wide("approval"),
-              function()
-                return require("yggdrasil.approval").statusline()
+              "location",
+              fmt = function(s)
+                return "󰍎 " .. s
               end,
             },
           },

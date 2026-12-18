@@ -43,11 +43,11 @@ local function beat(elapsed)
   require("yggdrasil.utils").refresh_statusline()
 end
 
---- Returns the statusline piece: the heart at its current brightness and the stage's title.
+--- Returns the statusline piece: the heart at its current brightness, the stage already shows
+--- everywhere else.
 ---@return string
 function M.statusline()
-  local glyph = actions.PACES[condition].glyph
-  return ("%%#YggHeart%d#%s %s"):format(level, glyph, require("yggdrasil.themes").current().title)
+  return ("%%#YggHeart%d#%s"):format(level, actions.PACES[condition].glyph)
 end
 
 function M.setup()

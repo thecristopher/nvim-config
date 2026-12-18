@@ -292,9 +292,9 @@ function M.terminal_title(bufname)
 end
 
 -- the narrowest editor each statusline piece still shows in, in three tiers: everything from 170
--- columns, a working bar from 120 (mode, branch, path, diagnostics, language and approval, plus
--- CI, threads, reviews and the diff as room allows) and a minimal one below 120 (mode, path,
--- diagnostics). Pieces leave in order instead of lualine cutting the whole bar short with "<"
+-- columns, a working bar from 120 (mode, branch, path, diagnostics, language, approval, position,
+-- plus CI, threads, reviews and the diff as room allows) and a minimal one below 120 (mode, path,
+-- diagnostics, position). Pieces leave in order instead of lualine cutting the whole bar short with "<"
 M.STATUSLINE_MIN = {
   music = 170,
   btb = 170,

@@ -1,6 +1,7 @@
 -- macOS notifications in the week's voice when Claude finishes, fails or needs you while you look
 -- at another app: her name, her line, her portrait, and a click brings the terminal back.
--- Runs inside Claude Code's hook (yggdrasil/claude_ui/hook), so it works with or without nvim open.
+-- Runs inside Claude Code's hook (yggdrasil/claude_ui/hook), so it works with or without nvim open,
+-- and from the terminal's own notification inside nvim when the hooks do not run.
 local actions = require("yggdrasil.desktop.actions")
 
 local M = {}
@@ -89,6 +90,12 @@ function M.open(url)
   pcall(vim.ui.open, url)
 end
 
+--- Whether a note would reach you: this machine can post and you look at another app, not a terminal.
+---@return boolean
+function M.away()
+  return M.available() and not actions.watching(M.front_app())
+end
+
 --- Calls you back for one of Claude's moments, unless it is not worth it, a terminal is already in
 --- front or an expedition runs. A PR Claude opened shows up in the browser instead, wherever you look.
 ---@param found { moment: string, vars?: table<string, string> }|nil from summon's moments.outside
@@ -101,12 +108,15 @@ function M.moment(found, info)
   if page then
     return M.open(page)
   end
-  if not M.available() then
-    return
+  if M.away() then
+    M.post_moment(found, info)
   end
-  if actions.watching(M.front_app()) then
-    return
-  end
+end
+
+--- Posts the note for a moment already judged worth it, in her words when she just said it.
+---@param found { moment: string, vars?: table<string, string> }
+---@param info YggDesktopMoment
+function M.post_moment(found, info)
   local region = require("yggdrasil.themes").current()
   local label = actions.WORTH[found.moment]
   local ok, image = pcall(require("yggdrasil.hud.photos").portrait_file, region)
@@ -118,6 +128,11 @@ function M.moment(found, info)
     activate = actions.app_for(vim.env.TERM_PROGRAM),
     image = ok and image or nil,
   })
+end
+
+function M.setup()
+  local group = vim.api.nvim_create_augroup("yggdrasil_desktop", { clear = true })
+  require("yggdrasil.desktop.terminal").setup(group)
 end
 
 return M

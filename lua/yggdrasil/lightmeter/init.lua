@@ -24,7 +24,6 @@ local function define_highlights()
   local bg = p.surface0
   vim.api.nvim_set_hl(0, "YggMeterTick", { fg = p.overlay1, bg = bg })
   vim.api.nvim_set_hl(0, "YggMeterZero", { fg = p.subtext1, bg = bg, bold = true })
-  vim.api.nvim_set_hl(0, "YggMeterLabel", { fg = p.subtext0, bg = bg })
   vim.api.nvim_set_hl(0, "YggMeterFine", { fg = p.green, bg = bg, bold = true })
   vim.api.nvim_set_hl(0, "YggMeterCaution", { fg = p.peach, bg = bg, bold = true })
   vim.api.nvim_set_hl(0, "YggMeterDanger", { fg = p.red, bg = bg, bold = true })
@@ -67,7 +66,8 @@ local GROUPS = {
 -- the needle takes the color of the exposure it reads
 local NEEDLES = { fine = "YggMeterFine", caution = "YggMeterCaution", danger = "YggMeterDanger" }
 
---- Returns the statusline piece: the kiss of a fresh save, the scale and the set's title.
+--- Returns the statusline piece: the kiss of a fresh save and the scale, the set already shows
+--- everywhere else.
 ---@return string
 function M.statusline()
   local reading = shown.condition and shown or read(0)
@@ -80,8 +80,6 @@ function M.statusline()
   for _, piece in ipairs(actions.scale(reading.needle, reading.lit)) do
     table.insert(parts, ("%%#%s#%s"):format(GROUPS[piece[2]] or needle, piece[1]))
   end
-  local title = require("yggdrasil.themes").current().title
-  table.insert(parts, "%#YggMeterLabel# " .. title)
   return table.concat(parts)
 end
 

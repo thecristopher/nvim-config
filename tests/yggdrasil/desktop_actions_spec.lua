@@ -151,3 +151,54 @@ describe("page_for", function()
     assert.is_nil(actions.page_for({ moment = "claude_wrapped" }))
   end)
 end)
+
+describe("terminal_note", function()
+  it("reads the title and the body of Claude's note to the terminal", function()
+    local note =
+      actions.terminal_note("\27]777;notify;Claude Code · love-notes;Inde's playlist is ready")
+    assert.same({ title = "Claude Code · love-notes", body = "Inde's playlist is ready" }, note)
+  end)
+
+  it("keeps every semicolon of the body", function()
+    local note = actions.terminal_note("\27]777;notify;Claude Code;Malenia; then Claire; then Inde")
+    assert.equal("Malenia; then Claire; then Inde", (note or {}).body)
+  end)
+
+  it("drops the terminator when the terminal leaves it on", function()
+    local note = actions.terminal_note("\27]777;notify;Claude Code;Done\27\\")
+    assert.equal("Done", (note or {}).body)
+  end)
+
+  it("ignores the progress bar and the window title", function()
+    assert.is_nil(actions.terminal_note("\27]9;4;3;"))
+    assert.is_nil(actions.terminal_note("\27]0;✳ Anniversary dinner"))
+  end)
+end)
+
+describe("claude_moment", function()
+  it("calls a finished turn when Claude waits for Claire's input", function()
+    local note = { title = "Claude Code · dates", body = "Claude is waiting for your input" }
+    assert.same({ moment = "claude_wrapped" }, actions.claude_moment(note))
+  end)
+
+  it("calls a permission waiting when Claude asks Malenia for one", function()
+    local note = { title = "Claude Code", body = "Claude needs your permission to use Bash" }
+    assert.same({ moment = "claude_waiting" }, actions.claude_moment(note))
+  end)
+
+  it("leaves another program's note alone", function()
+    assert.is_nil(actions.claude_moment({ title = "Wesker's build", body = "done" }))
+    assert.is_nil(actions.claude_moment(nil))
+  end)
+end)
+
+describe("hooks_alive", function()
+  it("trusts the hooks that reached the editor a minute ago", function()
+    assert.is_true(actions.hooks_alive(1000, 1060))
+  end)
+
+  it("takes over when the hooks went quiet long ago or never came", function()
+    assert.is_false(actions.hooks_alive(1000, 1000 + actions.HOOK_FRESH_S))
+    assert.is_false(actions.hooks_alive(nil, 1000))
+  end)
+end)

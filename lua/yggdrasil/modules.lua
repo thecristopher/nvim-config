@@ -64,6 +64,7 @@ M.ORDER = {
   "music",
   "links",
   "claude_ui",
+  "desktop",
   "claude_panel",
   "summon",
   "combat",
