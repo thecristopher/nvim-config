@@ -72,8 +72,8 @@ studio, the prune, `:checkhealth` and the specs read a stage like any other role
 `every_stage` lists them all. Each stage is its own role in the studio (`franchise/region/stage`),
 with its own fresh takes and bans. `:Approval` shows her stage, her approval and the next line.
 
-The statusline shows her approval and the next line to reach from 120 columns, leaving with the branch (`statusline`, `meter` in its
-actions, like `14/30`), colored by her stage (`YggApproval<stage>`), and repaints on every witnessed
-moment. It reads the state through `read_json_state` in yggdrasil/utils, which only goes back to the
+The statusline shows her approval and the next line to reach (`statusline`, `meter` in its
+actions, like `14/30`) in the right cap of the bar, in the mode's colors, from 120 columns, leaving
+with the branch, and repaints on every witnessed moment. It reads the state through `read_json_state` in yggdrasil/utils, which only goes back to the
 disk when the file changed, and `:checkhealth`'s franchise check refuses an arc that counts a moment
 no voice says.

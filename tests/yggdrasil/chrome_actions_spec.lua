@@ -243,7 +243,7 @@ describe("shows", function()
     assert.equal(min.branch, min.approval)
   end)
 
-  it("keeps only mode, path, diagnostics and position below 120 columns", function()
+  it("keeps only mode, path and diagnostics below 120 columns", function()
     for piece in pairs(actions.STATUSLINE_MIN) do
       assert.is_false(actions.shows(piece, 119))
     end
