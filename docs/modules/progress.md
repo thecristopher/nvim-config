@@ -6,7 +6,8 @@ elapsed time, redrawn until `task:done(message)` or `task:fail(message)`, and `t
 fraction)` changes the text or fills the bar. Anything slow (Claude, git over the network, gh, test
 runs, back-to-basics) uses it and runs async, so the bar never freezes and no status message expires
 halfway. `task:done(message, { keep = true })` leaves the final word on screen until dismissed
-(`<leader>un`), the way the PR draft keeps its url. A url never splits when the message wraps, and
+(`<leader>un`), for a word that carries something to click. The PR draft does not need it: a new
+PR opens in the browser (`pr_url` in its actions) and an update's url stays in the history. A url never splits when the message wraps, and
 every url in a notification is underlined and opens with Cmd+click (an OSC 8 link the terminal
 opens) or Ctrl+click (`yggdrasil/links`), even over a buffer whose LSP owns Ctrl+click,
 and the notification hides once its link opens.

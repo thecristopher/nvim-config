@@ -124,3 +124,20 @@ describe("prompt with a deed", function()
     assert.is_truthy(prompt:find("DEED:", 1, true))
   end)
 end)
+
+describe("pr_url", function()
+  it("finds the address of Claire's new PR", function()
+    local out = "https://github.com/terrasave/love-notes/pull/14"
+    assert.equal(out, actions.pr_url(out))
+  end)
+
+  it("skips the warning gh prints before the address", function()
+    local out = "Warning: 2 uncommitted changes\nhttps://github.com/haligtree/dates/pull/7"
+    assert.equal("https://github.com/haligtree/dates/pull/7", actions.pr_url(out))
+  end)
+
+  it("finds nothing when gh printed no PR for Inde", function()
+    assert.is_nil(actions.pr_url("a pull request already exists"))
+    assert.is_nil(actions.pr_url(nil))
+  end)
+end)
