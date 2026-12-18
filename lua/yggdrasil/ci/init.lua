@@ -23,9 +23,10 @@ end
 
 local function define_highlights()
   local p = require("yggdrasil.themes").palette()
-  vim.api.nvim_set_hl(0, "YggCiRunning", { fg = p.yellow })
-  vim.api.nvim_set_hl(0, "YggCiPassed", { fg = p.green })
-  vim.api.nvim_set_hl(0, "YggCiFailed", { fg = p.red, bold = true })
+  -- on the branch's section of the statusline, so they wear its background
+  vim.api.nvim_set_hl(0, "YggCiRunning", { fg = p.yellow, bg = p.surface1 })
+  vim.api.nvim_set_hl(0, "YggCiPassed", { fg = p.green, bg = p.surface1 })
+  vim.api.nvim_set_hl(0, "YggCiFailed", { fg = p.red, bg = p.surface1, bold = true })
 end
 
 local GROUPS = { running = "YggCiRunning", passed = "YggCiPassed", failed = "YggCiFailed" }

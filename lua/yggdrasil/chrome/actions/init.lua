@@ -292,18 +292,29 @@ function M.terminal_title(bufname)
 end
 
 -- the narrowest editor each statusline piece still shows in, in three tiers: everything from 170
--- columns, a working bar from 120 (mode, branch, path, diagnostics, language, position, plus CI
--- and the diff as room allows) and a minimal one below 120 (mode, path, diagnostics, position).
--- Pieces leave in order instead of lualine cutting the whole bar short with "<"
+-- columns, a working bar from 120 (mode, branch, path, diagnostics, language, approval, position,
+-- plus CI, threads, reviews and the diff as room allows) and a minimal one below 120 (mode, path,
+-- diagnostics, position). Pieces leave in order instead of lualine cutting the whole bar short with "<"
 M.STATUSLINE_MIN = {
   music = 170,
   btb = 170,
-  runes = 170,
+  ladder = 170,
   status = 150,
   diff = 140,
   ci = 130,
+  threads = 130,
+  reviews = 130,
   language = 120,
   branch = 120,
+  approval = 120,
+}
+
+-- the module drawing each franchise's status piece, every one with a statusline()
+M.STATUS_MODULES = {
+  grace = "yggdrasil.runes",
+  ecg = "yggdrasil.ecg",
+  heartbeat = "yggdrasil.heartbeat",
+  lightmeter = "yggdrasil.lightmeter",
 }
 
 -- the columns the other pieces of each tier take, so the path gets what is left. A wider tier
@@ -366,6 +377,13 @@ end
 ---@return string
 function M.short_branch(branch, max)
   return cut_end(branch, max or M.BRANCH_MAX)
+end
+
+---The module that draws a franchise's status piece, the grace when the mechanic has none of its own.
+---@param mechanic string|nil the franchise's status mechanic
+---@return string module name
+function M.status_module(mechanic)
+  return M.STATUS_MODULES[mechanic] or M.STATUS_MODULES.grace
 end
 
 ---Whether a statusline piece fits an editor this wide.

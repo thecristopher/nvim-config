@@ -8,6 +8,14 @@ function M.label()
   return require("yggdrasil.chrome.modes").label()
 end
 
+---The franchise's status piece for the statusline: the grace, the ECG, the heartbeat or the light
+---meter, each painted with its own groups.
+---@return string
+function M.status()
+  local mechanic = require("yggdrasil.franchise").mechanic("status")
+  return require(require("yggdrasil.chrome.actions").status_module(mechanic)).statusline()
+end
+
 function M.setup()
   local group = vim.api.nvim_create_augroup("yggdrasil_chrome", { clear = true })
   require("yggdrasil.chrome.modes").setup(group)

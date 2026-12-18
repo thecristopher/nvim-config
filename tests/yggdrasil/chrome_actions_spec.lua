@@ -234,8 +234,13 @@ describe("shows", function()
 
   it("drops pieces from the least needed to the most", function()
     local min = actions.STATUSLINE_MIN
-    assert.is_true(min.music >= min.runes and min.runes > min.status and min.status > min.diff)
+    assert.is_true(min.music >= min.ladder and min.ladder > min.status and min.status > min.diff)
     assert.is_true(min.diff > min.ci and min.ci > min.language)
+  end)
+
+  it("lets Malenia's approval leave with the branch, never before it", function()
+    local min = actions.STATUSLINE_MIN
+    assert.equal(min.branch, min.approval)
   end)
 
   it("keeps only mode, path, diagnostics and position below 120 columns", function()
@@ -243,6 +248,17 @@ describe("shows", function()
       assert.is_false(actions.shows(piece, 119))
     end
     assert.is_true(actions.shows("diagnostics", 80))
+  end)
+end)
+
+describe("status_module", function()
+  it("draws Claire's heartbeat with its own module", function()
+    assert.equal("yggdrasil.heartbeat", actions.status_module("heartbeat"))
+  end)
+
+  it("falls back to the breathing grace when the mechanic has no module", function()
+    assert.equal("yggdrasil.runes", actions.status_module(nil))
+    assert.equal("yggdrasil.runes", actions.status_module("anniversary"))
   end)
 end)
 

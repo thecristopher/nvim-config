@@ -24,6 +24,8 @@ end
 local function define_highlights()
   local p = require("yggdrasil.themes").palette()
   vim.api.nvim_set_hl(0, "YggThread", { fg = p.sapphire, italic = true })
+  -- the statusline piece sits on the branch's section, so it wears that background
+  vim.api.nvim_set_hl(0, "YggThreadLine", { fg = p.sapphire, bg = p.surface1, italic = true })
 end
 
 ---@return string|nil root
@@ -230,7 +232,7 @@ function M.statusline()
   if not open or open == 0 then
     return ""
   end
-  return ("%%#YggThread#%s %d%%*"):format(require("yggdrasil.skin").current().tree.thread, open)
+  return ("%%#YggThreadLine#%s %d%%*"):format(require("yggdrasil.skin").current().tree.thread, open)
 end
 
 --- Moves the cursor to the next or previous open thread in the buffer.
