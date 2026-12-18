@@ -792,3 +792,140 @@ describe("check", function()
     assert.is_false(check.usable(long, "morning", {}))
   end)
 end)
+
+describe("writer context", function()
+  local night_out = {
+    repo = "terrasave",
+    branch = "feature/anniversary-notes",
+    weekday = "Friday",
+    daypart = "night",
+    song = { title = "Moon Song", artist = "Inde Navarrete" },
+  }
+
+  it("tells Claude where Claire works, when and what plays", function()
+    local said = assert(writer.context_brief(night_out))
+    assert.truthy(said:find("terrasave repository", 1, true))
+    assert.truthy(said:find("feature/anniversary-notes", 1, true))
+    assert.truthy(said:find("Friday night", 1, true))
+    assert.truthy(said:find('"Moon Song" by Inde Navarrete', 1, true))
+  end)
+
+  it("warns that the lines are said again on other days", function()
+    assert.truthy(writer.context_brief(night_out):find("never name the branch", 1, true))
+  end)
+
+  it("says nothing when nothing is known", function()
+    assert.is_nil(writer.context_brief(nil))
+    assert.is_nil(writer.context_brief({}))
+  end)
+
+  it("puts Malenia's evening into the prompt", function()
+    local prompt = writer.prompt({
+      character = "Malenia",
+      world = "Elphael",
+      moments = { "morning" },
+      takes = {},
+      fresh = {},
+      context = { weekday = "Sunday", daypart = "evening" },
+    })
+    assert.truthy(prompt:find("it is Sunday evening", 1, true))
+  end)
+end)
+
+describe("night baking", function()
+  it("bakes at night while the editor rests at noon", function()
+    assert.is_true(actions.night(12, true))
+  end)
+
+  it("bakes at night late in the evening and before dawn", function()
+    assert.is_true(actions.night(23, false))
+    assert.is_true(actions.night(2, false))
+  end)
+
+  it("keeps the day pace in the afternoon", function()
+    assert.is_false(actions.night(15, false))
+  end)
+
+  it("bakes sooner at night than by day", function()
+    assert.is_true(actions.bake_due(actions.NIGHT_BAKE_EVERY_MS, true))
+    assert.is_false(actions.bake_due(actions.NIGHT_BAKE_EVERY_MS, false))
+  end)
+
+  local takes = {
+    morning = { "[soft] Morning, Inde." },
+    pushed = { "[proud] Pushed, Claire.", "[sly] {branch} is out." },
+  }
+  local heard = { ["[soft] Morning, Inde."] = true }
+
+  local function has(text)
+    return heard[text] == true
+  end
+
+  it("voices a moment nobody can hear yet before another take of a heard one", function()
+    takes.morning[2] = "[warm] Coffee for two, Inde."
+    local take = actions.next_to_bake_at_night({ "morning", "pushed" }, takes, {}, has, has)
+    assert.equal("[proud] Pushed, Claire.", take)
+    takes.morning[2] = nil
+  end)
+
+  it("never asks again for a take already on its way", function()
+    local function on_its_way(text)
+      return text == "[proud] Pushed, Claire." or has(text)
+    end
+    assert.is_nil(
+      actions.next_to_bake_at_night({ "morning", "pushed" }, takes, {}, has, on_its_way)
+    )
+  end)
+
+  it("finds the stage Shadowheart may reach tomorrow", function()
+    local stages = { "guarded", "thawing", "turned", "devoted" }
+    assert.equal("turned", actions.stage_after(stages, "thawing"))
+    assert.is_nil(actions.stage_after(stages, "devoted"))
+    assert.is_nil(actions.stage_after(stages, nil))
+  end)
+end)
+
+describe("week stats", function()
+  local thursday = { year = 2026, month = 12, day = 17, wday = 5 }
+
+  it("names the week by its Monday", function()
+    assert.equal("2026-12-14", budget.week_of(thursday))
+    assert.equal("2026-12-14", budget.week_of({ year = 2026, month = 12, day = 20, wday = 1 }))
+  end)
+
+  it("counts Inde's plays and starts over on a new week", function()
+    local ledger = budget.tally({}, "from_cache", "2026-12-14")
+    ledger = budget.tally(ledger, "from_cache", "2026-12-14")
+    assert.equal(2, budget.week_stats(ledger, "2026-12-14").from_cache)
+    ledger = budget.tally(ledger, "drama", "2026-12-21")
+    local fresh = budget.week_stats(ledger, "2026-12-21")
+    assert.equal(0, fresh.from_cache)
+    assert.equal(1, fresh.drama)
+  end)
+
+  it("gives the share played from the cache", function()
+    assert.equal(75, budget.hit_rate({ from_cache = 3, voiced_live = 1 }))
+    assert.is_nil(budget.hit_rate({ from_cache = 0, voiced_live = 0 }))
+  end)
+
+  it("never leaves less than nothing for the day", function()
+    assert.equal(0, budget.left_today({ spent = 0.7 }, { daily = 0.5 }))
+  end)
+
+  it("tells the HUD what is left for Claire's dates", function()
+    assert.equal(
+      "$0.20 of Drama 3 left today, 75% played from the cache this week.",
+      budget.hub_desc(0.2, 75)
+    )
+  end)
+end)
+
+describe("loudness", function()
+  it("levels Malenia's take into another file at the cache's bitrate", function()
+    local command = fish.loudnorm_command("vow.mp3", "vow.level.mp3")
+    assert.equal("ffmpeg", command[1])
+    assert.truthy(vim.tbl_contains(command, fish.LOUDNESS))
+    assert.truthy(vim.tbl_contains(command, fish.BITRATE .. "k"))
+    assert.equal("vow.level.mp3", command[#command])
+  end)
+end)

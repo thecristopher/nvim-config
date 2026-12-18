@@ -697,6 +697,32 @@ function M.trophies()
   }, "trophy")
 end
 
+-- only modules already set up are asked, so one left out by vim.g.yggdrasil_modules never shows
+local function loaded(name)
+  return package.loaded[name]
+end
+
+--- What the day holds, in one tab: reviews waiting, CI, the standup, the week's character, the
+--- ladder, the focus block, Claude, the voice studio and the song, each from its module's
+--- `hub_item`. A quiet day still shows one item saying so.
+---@return table[]
+function M.today()
+  local found = require("yggdrasil.hud.actions.today")
+  local items = found.gather(found.SOURCES, loaded)
+  if #items == 0 then
+    local said = hud_lore().today_empty or {}
+    items = {
+      {
+        icon = "󰃭",
+        name = said.name or "A quiet day",
+        slot = said.slot or "Today",
+        desc = said.desc or "Nothing waits on you right now.",
+      },
+    }
+  end
+  return as_kind(items, "today")
+end
+
 -- the attaché case gives the important items more room: the main tools and where you stand
 local CASE_SIZES = { f = { w = 2, h = 1 }, p = { w = 2, h = 1 } }
 
@@ -723,6 +749,7 @@ function M.tabs(style)
     local files = vim.list_extend(vim.list_extend(M.recent(18), M.messages()), M.lessons())
     vim.list_extend(files, M.trophies())
     return {
+      { title = names.today or "RADIO", items = sized(M.today()) },
       { title = names.item or "ITEM", items = sized(M.actions()) },
       { title = names.keys or "KEYS", items = sized(M.git()) },
       { title = names.box or "BOX", items = sized(M.projects()) },
@@ -734,6 +761,7 @@ function M.tabs(style)
   end
   local lore = require("yggdrasil.franchise").current()
   return {
+    { title = names.today or "Today", icon = icons.today or "󰃭", items = M.today() },
     { title = names.tools or "Tools", icon = icons.tools or "󱌣", items = M.actions() },
     { title = names.recent or "Recent", icon = icons.recent or "󰋚", items = M.recent() },
     { title = names.keys or "Key Items", icon = icons.keys or "󰌆", items = M.git() },

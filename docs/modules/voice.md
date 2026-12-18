@@ -98,13 +98,25 @@ role has one with it.
   `boss_felled` and `morning` with one, and a spec keeps each hole on a moment that can fill it.
   Takes with holes are voiced when they happen and cached per text.
 - A baker caches the role in use ahead of time with Drama 3, one take every 20 seconds while the
-  budget allows. Once every take has audio, a writer asks Claude (headless, quiet) for fresh takes
+  budget allows. While the editor rests (`resting` in yggdrasil/rest) or late at night
+  (`NIGHT_FROM` to `NIGHT_UNTIL`, `night` in its actions) it bakes every 5 seconds
+  (`NIGHT_BAKE_EVERY_MS`), so what is left of the day's paid budget goes to tomorrow instead of
+  being lost at midnight: a moment with no audio at all goes first (`next_to_bake_at_night`), and
+  the stage her arc may reach next is baked too (`stage_after`). The pace drops back on the tick
+  the rest ends, a take already on its way still lands. Once every take has audio, a writer asks Claude (headless, quiet) for fresh takes
   for the moments with the fewest, from the role's voice sheet in `docs/voices/` and the takes it
   already has, a few runs a day (`MAX_FRESH` kept per moment). Claude answers `CANDIDATES` lines
   per moment and the first that passes `actions/check.lua` joins: one leading direction, one known
   paired tag at most, closed, holes the moment can fill, `MAX_WORDS`, and no paraphrase of a take
   the role has or banned (`SIMILAR` word overlap). Past `MAX_FRESH`, the oldest take without audio
-  leaves first, so paid audio stays.
+  leaves first, so paid audio stays. The writer is also told where Cris is right now
+  (`context_brief` in its actions): the repo, the branch, the weekday and daypart and the song
+  playing, by name only and never a file's contents, to set the mood. Since takes are said again on
+  other days, it is told never to name the branch or song outright and to use the holes instead.
+- Every new take is leveled to the same loudness (`LOUDNESS`, `loudnorm_command` in its fish
+  actions) by ffmpeg in the background once it lands, and put over the take when done, so it plays
+  at once and later plays sound as loud as the rest. Takes already cached, imported or recorded by
+  hand are left as they are, and without ffmpeg nothing is leveled.
 - `:Voice ban` bans the take said last: it leaves the role and the library, its audio goes, and the
   writer is told to write nothing like it. Bans live in `banned.json` beside `lines.json`, travel
   with an export, survive `:Voice prune all` and stop an import from bringing the take back.
@@ -116,7 +128,12 @@ role has one with it.
   `<voice id>/<model>-<hash>-<length>.mp3` at 64 kbps, and `lines.json` for the fresh takes.
 - The key comes from `FISH_API_KEY` or `~/.config/fish-audio/key`
   (`vim.g.yggdrasil_fish_key_file`).
-- `:Voice status` shows the mode, the money and how much of the role is voiced. `:Voice local`
+- `:Voice status` shows the mode, the money and how much of the role is voiced. `:Voice stats`
+  shows the prepaid balance (Fish Audio's wallet, read again in the background), today's spend
+  and what is left for Drama 3, the month, and this week's tallies (`TALLIES` in its budget
+  actions, `stats` in the ledger, starting over every Monday): takes played from the cache against
+  the ones voiced on the spot (`hit_rate`), and takes voiced by Drama 3 against the free model.
+  `hub_item()` gives the HUD the same in one item from the ledger alone. `:Voice local`
   never calls Fish Audio again and plays only what is cached, `:Voice live` brings it back.
   `:Voice write` asks Claude for fresh takes now. `:Voice prune` deletes free takes that have a paid
   version and takes no role says anymore once they are a month old (it also runs once a day on its

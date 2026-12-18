@@ -85,4 +85,29 @@ function M.balance(text)
   return ok and type(data) == "table" and tonumber(data.credit) or nil
 end
 
+-- the loudness every new take is leveled to, the same for every voice so none sounds twice as loud
+M.LOUDNESS = "loudnorm=I=-16:TP=-1.5:LRA=11"
+
+---The ffmpeg call that levels a take's loudness into another file, at the cache's bitrate.
+---@param input string the take as Fish Audio sent it
+---@param output string where the leveled take lands
+---@return string[]
+function M.loudnorm_command(input, output)
+  return {
+    "ffmpeg",
+    "-y",
+    "-loglevel",
+    "error",
+    "-i",
+    input,
+    "-af",
+    M.LOUDNESS,
+    "-ar",
+    "44100",
+    "-b:a",
+    M.BITRATE .. "k",
+    output,
+  }
+end
+
 return M

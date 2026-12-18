@@ -6,6 +6,7 @@ local layout = require("yggdrasil.music.actions.panel")
 local lyric_actions = require("yggdrasil.music.actions.lyrics")
 local cover = require("yggdrasil.music.cover")
 local lyrics = require("yggdrasil.music.lyrics")
+local translation = require("yggdrasil.music.translation")
 
 local M = {}
 
@@ -55,6 +56,7 @@ local function define_highlights()
     YggMusicLyricFar = { fg = p.surface2 },
     YggMusicLyricPlain = { fg = p.subtext1 },
     YggMusicLyricDim = { fg = p.overlay1 },
+    YggMusicLyricTranslation = { fg = p.subtext0, italic = true },
   }
   for name, attrs in pairs(groups) do
     vim.api.nvim_set_hl(0, name, attrs)
@@ -103,6 +105,7 @@ end
 local function view()
   return {
     lyrics = current.lyrics,
+    translation = current.translation,
     focus = current.focus,
     sweep = current.sweep,
     elapsed = current.elapsed,
@@ -215,7 +218,24 @@ local function reset_lyrics(track)
     return false
   end
   current.lyrics_for, current.lyrics, current.focus, current.sweep = name, nil, 0, 0
+  current.translation = nil
   return true
+end
+
+-- the translation lands under the sung line whenever Claude answers, never before
+local function translate(track, found)
+  local shown, name = current, current.lyrics_for
+  local key = require("yggdrasil.music.actions").track_key(track)
+  if not key then
+    return
+  end
+  translation.fetch(key, found, function(lines)
+    if current ~= shown or shown.lyrics_for ~= name then
+      return
+    end
+    shown.translation = lines
+    draw_lyrics()
+  end)
 end
 
 local function load_lyrics(track)
@@ -231,6 +251,7 @@ local function load_lyrics(track)
     shown.focus = type(found) == "table" and found.kind == "plain" and 1 or 0
     draw_lyrics()
     follow()
+    translate(track, found)
   end)
 end
 

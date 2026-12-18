@@ -16,6 +16,8 @@ return {
   script = require("yggdrasil.franchise.lore.elizabeth.script"),
   -- the ladder's bosses who speak in their own voice (yggdrasil/ladder)
   foes = require("yggdrasil.franchise.lore.elizabeth.foes"),
+  -- the answers Cris may give to an arc's scenes (yggdrasil/approval)
+  choices = require("yggdrasil.franchise.lore.elizabeth.choices"),
   -- the 8 bit sprites each role pops on a save or a win, see lua/yggdrasil/pixel
   pixels = require("yggdrasil.franchise.lore.elizabeth.pixels"),
   lines = require("yggdrasil.franchise.lore.elizabeth.lines"),

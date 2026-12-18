@@ -114,6 +114,8 @@ M.BINDINGS = {
     icon = { icon = "󰊠", color = "blue" },
   },
   { key = "gi", desc = "Open the CI run", call = "yggdrasil.ci:open" },
+  { key = "gr", desc = "PRs waiting on your review", call = "yggdrasil.reviews:pick" },
+  { key = "gy", desc = "Draft the daily standup", call = "yggdrasil.standup:open" },
 
   -- journey: the world's own screens and the look of the day
   { key = "jh", desc = "Inventory HUD", call = "yggdrasil.hud:open" },

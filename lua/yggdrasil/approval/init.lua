@@ -24,21 +24,97 @@ local function arc_of(region)
   return { key = franchise.name() .. "/" .. region.name, arc = script.arc }
 end
 
+---@param role { key: string, arc: ApprovalArc }
+---@return ApprovalState
 local function load(role)
   local saved = require("yggdrasil.utils").read_json_state(state_file)
-  return actions.current(saved, require("yggdrasil.franchise").week(), role)
+  return actions.current(saved, require("yggdrasil.franchise").week(), role.key, role.arc)
 end
 
 local function save(state)
   require("yggdrasil.utils").write_state(state_file, { vim.json.encode(state) })
 end
 
+local play
+
+-- how long the answers wait for her line to start before they are offered anyway, and how long
+-- after it starts they show, so her words come first
+local ANSWER_WAIT_MS = 90000
+local ANSWER_POLL_MS = 500
+local ANSWER_AFTER_MS = 1500
+
+-- her reply to the answer picked, then the scene the answer took her to, if any
+local function answer(region, role, scene, choice, index)
+  local state = load(role)
+  if not actions.can_choose(state, scene) then
+    return
+  end
+  local reached
+  state, reached = actions.settle(actions.choose(state, scene, choice, index), role.arc)
+  save(state)
+  require("yggdrasil.utils").refresh_statusline()
+  require("yggdrasil.voice.dialogue").write(region.character, choice.reply)
+  if reached then
+    play(reached)
+  end
+end
+
+-- the answers Cris may give to a scene, in a menu framed by the skin, once her line is heard.
+-- Closing it answers nothing
+local function ask(region, role, scene, choices)
+  local title = require("yggdrasil.skin").title(region.character)
+  vim.ui.select(choices, {
+    prompt = title,
+    format_item = function(choice)
+      return choice.answer
+    end,
+  }, function(choice, index)
+    if choice and index then
+      answer(region, role, scene, choice, index)
+    end
+  end)
+end
+
+-- waits for the scene's line to start (it may queue behind another one), then offers the answers
+local function offer(scene, before)
+  local region = require("yggdrasil.themes").current()
+  local role = arc_of(region)
+  if not role then
+    return
+  end
+  local state = load(role)
+  local lore = require("yggdrasil.franchise").current()
+  local stage = actions.stage(state, role.arc)
+  local choices = actions.choices_for(lore.choices, region.name, stage, scene)
+  if not (choices and actions.can_choose(state, scene)) then
+    return
+  end
+  local voice = require("yggdrasil.voice")
+  local waited = 0
+  local function poll()
+    local said = voice.last()
+    local heard = said ~= before and said and said.moment == scene
+    if heard or waited >= ANSWER_WAIT_MS then
+      return vim.defer_fn(function()
+        ask(region, role, scene, choices)
+      end, ANSWER_AFTER_MS)
+    end
+    waited = waited + ANSWER_POLL_MS
+    vim.defer_fn(poll, ANSWER_POLL_MS)
+  end
+  poll()
+end
+
 -- a scene speaks after whatever brought it, the voice queues it behind the line playing now, and
--- everything that follows her stage (Claude's output style) hears she moved
-local function play(scene)
+-- everything that follows her stage (Claude's output style) hears she moved. A scene with answers
+-- offers them once her line is heard
+function play(scene)
   vim.schedule(function()
-    require("yggdrasil.voice").say(scene)
+    local voice = require("yggdrasil.voice")
+    local before = voice.last()
+    voice.say(scene)
     vim.api.nvim_exec_autocmds("User", { pattern = "YggdrasilApprovalStage", modeline = false })
+    offer(scene, before)
   end)
 end
 
@@ -50,7 +126,7 @@ function M.stage(region)
   if not role then
     return nil
   end
-  return actions.stage(load(role.key), role.arc)
+  return actions.stage(load(role), role.arc)
 end
 
 -- the clock as the scenes read it
@@ -69,7 +145,7 @@ function M.witness(moment)
   end
   local weekday, hour = now()
   local day = tostring(os.date("%Y-%m-%d"))
-  local state, scene = actions.witness(load(role.key), moment, role.arc, day)
+  local state, scene = actions.witness(load(role), moment, role.arc, day)
   local warned_state, warning = actions.last_call(state, weekday, hour)
   save(warned_state)
   require("yggdrasil.utils").refresh_statusline()
@@ -89,7 +165,7 @@ function M.tally(moment)
   if not (role and actions.counts(moment, role.arc)) then
     return
   end
-  save(actions.tally(load(role.key), moment, role.arc, tostring(os.date("%Y-%m-%d"))))
+  save(actions.tally(load(role), moment, role.arc, tostring(os.date("%Y-%m-%d"))))
 end
 
 -- the scenes due when the editor checks, each once: the line Claude's hooks reached outside it,
@@ -101,7 +177,7 @@ local function checkup()
     return
   end
   local weekday, hour = now()
-  local state, reached = actions.settle(load(role.key), role.arc)
+  local state, reached = actions.settle(load(role), role.arc)
   local clock
   state, clock = actions.clock_scenes(state, weekday, hour)
   local scenes = clock
@@ -117,14 +193,20 @@ local function checkup()
   end
 end
 
----Shows the character's approval, the stage it puts her in and the next line to cross.
-function M.show()
-  local region = require("yggdrasil.themes").current()
-  local role = arc_of(region)
-  if not role then
-    return vim.notify(region.character .. " keeps no count this week", vim.log.levels.INFO)
+-- the answers given to her scenes this week, one line each
+local function answered(state)
+  local lines = {}
+  for scene, chosen in pairs(state.chose or {}) do
+    table.insert(lines, ("  %s: %q  %+d"):format(scene, chosen.answer, chosen.delta))
   end
-  local state = load(role.key)
+  table.sort(lines)
+  return lines
+end
+
+-- where she stands: stage, approval, the next line, what she waits for, the head start, the
+-- answers given and what each day was worth
+local function report(region, role)
+  local state = load(role)
   local next_line = actions.next_line(state, role.arc)
   local lines = {
     ("%s: %s, approval %d"):format(region.character, actions.stage(state, role.arc), state.points),
@@ -137,10 +219,55 @@ function M.show()
     local needs = table.concat(waiting, " or ")
     table.insert(lines, ("She will not turn until this week sees %s"):format(needs))
   end
+  if state.head_start then
+    table.insert(
+      lines,
+      ("Started the week at %d, last week ended %s"):format(state.head_start, state.last)
+    )
+  end
+  vim.list_extend(lines, answered(state))
   for _, day in ipairs(actions.by_day(state, role.arc)) do
     table.insert(lines, ("  %s  %+d"):format(day.day, day.points))
   end
-  vim.notify(table.concat(lines, "\n"), vim.log.levels.INFO, { title = "Approval" })
+  return lines
+end
+
+---Shows the character's approval, the stage it puts her in and the next line to cross.
+function M.show()
+  local region = require("yggdrasil.themes").current()
+  local role = arc_of(region)
+  if not role then
+    return vim.notify(region.character .. " keeps no count this week", vim.log.levels.INFO)
+  end
+  vim.notify(table.concat(report(region, role), "\n"), vim.log.levels.INFO, { title = "Approval" })
+end
+
+---The character's approval as one HUD item, read from the saved state only, nil when the week's
+---character has no arc.
+---@return table|nil item { icon, name, slot, count, desc, use, check }
+function M.hub_item()
+  local region = require("yggdrasil.themes").current()
+  local role = arc_of(region)
+  if not role then
+    return nil
+  end
+  local state = load(role)
+  local desc = ("%s, %s"):format(actions.stage(state, role.arc), actions.meter(state, role.arc))
+  local waiting = actions.waiting_on(state, role.arc)
+  if waiting then
+    desc = desc .. ", waiting on " .. table.concat(waiting, " or ")
+  end
+  return {
+    icon = HEART,
+    name = region.character,
+    slot = "Approval",
+    count = state.points,
+    desc = desc .. ".",
+    use = M.show,
+    check = function()
+      return report(region, role)
+    end,
+  }
 end
 
 ---The character's approval in the statusline, colored by her stage, empty when she has no arc.
@@ -150,7 +277,7 @@ function M.statusline()
   if not role then
     return ""
   end
-  local state = load(role.key)
+  local state = load(role)
   local text = ("%%#YggApproval%s#%s %s"):format(
     actions.stage(state, role.arc),
     HEART,

@@ -36,6 +36,32 @@ function M.grid_move(index, count, columns, direction)
   return next_index
 end
 
+--- The run of tabs that fits a row, always holding the open one: it grows toward both ends in
+--- turn while the next tab still fits, so the open tab stays near the middle.
+---@param widths integer[] the cells each tab takes, its gap included
+---@param open integer the open tab
+---@param room integer cells the row has
+---@return integer first, integer last
+function M.visible_tabs(widths, open, room)
+  local first, last = open, open
+  local used = widths[open] or 0
+  local grew = true
+  while grew do
+    grew = false
+    if widths[last + 1] and used + widths[last + 1] <= room then
+      last = last + 1
+      used = used + widths[last]
+      grew = true
+    end
+    if widths[first - 1] and used + widths[first - 1] <= room then
+      first = first - 1
+      used = used + widths[first]
+      grew = true
+    end
+  end
+  return first, last
+end
+
 --- Cycles through n entries, wrapping at both ends.
 ---@param index integer 1 based
 ---@param count integer

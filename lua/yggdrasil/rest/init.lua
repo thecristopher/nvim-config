@@ -157,7 +157,8 @@ function M.wake(opts)
   if not scene then
     return
   end
-  close_scene(scene)
+  local s = scene
+  close_scene(s)
   stop_music()
   scene = nil
   -- waking counts as someone here, even when another tab took the key
@@ -167,6 +168,11 @@ function M.wake(opts)
   end
   shared.write(false)
   require("yggdrasil.voice").say("woke")
+  -- whatever Claude finished while you were away is told after the welcome back
+  local since = s.since
+  pcall(function()
+    require("yggdrasil.summon").recap_since(since)
+  end)
 end
 
 -- the veil sized to the editor right now, with its words laid out and its clock ticking
@@ -224,7 +230,7 @@ function M.rest(opts)
     return
   end
   local follow = opts and opts.follow
-  local s = { style = require("yggdrasil.franchise").mechanic("rest") }
+  local s = { style = require("yggdrasil.franchise").mechanic("rest"), since = os.time() }
   s.sound = require("yggdrasil.sound").play("rest")
   if not follow then
     shared.write(true)

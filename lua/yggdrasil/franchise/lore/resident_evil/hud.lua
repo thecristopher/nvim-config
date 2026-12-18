@@ -117,6 +117,7 @@ return {
 
   -- the plates over the attaché case
   tabs = {
+    today = "RADIO",
     item = "ITEM",
     keys = "KEYS",
     box = "BOX",
@@ -125,8 +126,16 @@ return {
     exit = "EXIT",
   },
 
+  -- the one item Today shows when nothing waits on you
+  today_empty = {
+    name = "No signal",
+    slot = "Radio",
+    desc = "Only static. Nothing needs you right now.",
+  },
+
   -- every kind of item: its category on the banner and a line from the files
   kinds = {
+    today = { name = "Transmission", flavor = "Static, then a voice. Someone is still out there." },
     action = { name = "Equipment", flavor = "Standard issue. Keep it close." },
     recent = { name = "File", flavor = "A file you picked up recently." },
     branch = { name = "Key", flavor = "A key. It opens another path." },

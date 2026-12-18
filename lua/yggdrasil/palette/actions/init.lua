@@ -67,6 +67,20 @@ M.ENTRIES = {
     cmd = "CI",
   },
   {
+    icon = "󰈈 ",
+    name = "Reviews",
+    desc = "PRs waiting on your review",
+    key = "<leader>gr",
+    cmd = "Reviews",
+  },
+  {
+    icon = "󰃰 ",
+    name = "Standup",
+    desc = "Draft the daily standup from git and gh",
+    key = "<leader>gy",
+    cmd = "Standup",
+  },
+  {
     icon = "󰍩 ",
     name = "Threads",
     desc = "Open review threads of the PR",
@@ -316,7 +330,7 @@ M.ENTRIES = {
   {
     icon = "󰍬 ",
     name = "Voice",
-    desc = "Voice studio: status, live, local, write, last, ban, export",
+    desc = "Voice studio: status, stats, live, local, write, last, ban, export",
     cmd = "Voice ",
   },
   { icon = "󰀦 ", name = "Banner", desc = "Show a banner", cmd = "Banner " },

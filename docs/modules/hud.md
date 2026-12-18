@@ -95,3 +95,17 @@ shows a label or a sentence cut mid word: names are only cut where they break (`
 `fit_name`), dates, call times and DATA values shorten to their first whole form (`first_fit`), and
 greetings, flavor lines, messages and areas show whole or give their row away (`wrap_whole`,
 `parts.whole_line`).
+
+## Today
+
+The first tab of every view is Today (Guidance in the Roundtable, RADIO on Resident Evil's
+plates, Tonight in the dressing room, `tabs.today` and `today_empty` in each lore's `hud.lua`):
+one place for what the day holds. `items.today` asks every module in `SOURCES`
+(`yggdrasil/hud/actions/today.lua`) for its `hub_item()`, only the modules already loaded, so one
+left out by `vim.g.yggdrasil_modules` never shows. A `hub_item` returns one HUD item (`icon`,
+`name`, `slot`, `desc`, maybe `count`, `use` and `check`) built from what the module already
+cached, never from a process, or nil when it has nothing to say. `gather` keeps the order of
+`SOURCES` and skips a source that fails, so one broken module never empties the tab, and a quiet
+day shows the lore's `today_empty`. A module whose item changed fires `User YggdrasilTodayChanged`
+and an open HUD gathers its tabs again. Resident Evil's plates show only the run around the open
+one when they outgrow the column (`visible_tabs`), with an arrow on each side that hides some.

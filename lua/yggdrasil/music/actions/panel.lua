@@ -278,10 +278,20 @@ local function neighbor_rows(lines, start, step, room, group_of)
   return step < 0 and reversed(rows) or rows
 end
 
+-- the sung line's translation on one row under it, nothing when there is none
+local function translation_rows(translations, text)
+  local translated = require("yggdrasil.music.actions.translation").of(translations, text)
+  if not translated then
+    return {}
+  end
+  return { { { M.fit(translated, M.WIDTH - 2), "YggMusicLyricTranslation" } } }
+end
+
 local function synced_rows(view)
   local lines, focus = view.lyrics.lines, view.focus
   local text = lines[focus] and lines[focus].text or ""
   local sung = sung_rows(text, view.sweep or 0, view.style.sung)
+  vim.list_extend(sung, translation_rows(view.translation, text))
   local function depth(index)
     return DEPTH[math.min(math.abs(index - focus), #DEPTH)]
   end
@@ -319,9 +329,10 @@ local function lyric_rows(view)
 end
 
 --- Builds the lyrics: the sung line in the middle, its neighbors fading with distance, all centered.
----@param view { lyrics: table|false|nil, focus: integer, sweep: number|nil, style: table, words: table }
+---@param view { lyrics: table|false|nil, translation: table|false|nil, focus: integer, sweep: number|nil, style: table, words: table }
 --- lyrics is nil while loading and false when none was found, focus is the sung line when synced
---- and the first shown line when plain, sweep how much of the sung line is sung
+--- and the first shown line when plain, sweep how much of the sung line is sung, translation maps
+--- each line to its translation, shown on a row under the sung line
 ---@return { lines: string[], marks: table[] }
 function M.lyrics_block(view)
   local block = { lines = {}, marks = {} }

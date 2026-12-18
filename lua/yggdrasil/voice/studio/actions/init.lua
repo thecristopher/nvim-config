@@ -13,6 +13,7 @@ M.HOLES = {
   pr_opened = { "number" },
   claude_pushed = { "branch" },
   claude_pr_opened = { "number" },
+  claude_while_away = { "turns", "files" },
   boss_felled = { "boss" },
   shipped_fix = { "deed" },
   shipped_feature = { "deed" },
@@ -24,6 +25,7 @@ M.HOLES = {
   feat_unlocked = { "feat" },
   expedition_done = { "rank" },
   review_arrived = { "count" },
+  review_requested = { "count" },
   conflicts_found = { "count" },
   song_noticed = { "song" },
 }
@@ -262,6 +264,75 @@ function M.next_to_bake(moments, takes, fresh, has_paid)
           return take
         end
       end
+    end
+  end
+  return nil
+end
+
+-- the baker caches a take this often by day, and faster while the editor rests or late at night
+M.BAKE_EVERY_MS = 20000
+M.NIGHT_BAKE_EVERY_MS = 5000
+-- from this hour on what is left of the day's paid budget would be lost at midnight, until this one
+M.NIGHT_FROM = 22
+M.NIGHT_UNTIL = 5
+
+---Whether the baker works at its night pace: while the editor rests or late at night.
+---@param hour integer 0 to 23
+---@param resting boolean
+---@return boolean
+function M.night(hour, resting)
+  return resting or hour >= M.NIGHT_FROM or hour < M.NIGHT_UNTIL
+end
+
+---Whether the baker's next take is due, at the pace of the hour.
+---@param elapsed_ms integer since the last take it asked for
+---@param night boolean
+---@return boolean
+function M.bake_due(elapsed_ms, night)
+  return elapsed_ms >= (night and M.NIGHT_BAKE_EVERY_MS or M.BAKE_EVERY_MS)
+end
+
+-- the takes of a moment that can be baked ahead, the ones without holes
+local function bakeable(takes, fresh, moment)
+  local all = vim.list_extend(vim.deepcopy(takes[moment] or {}), fresh[moment] or {})
+  return vim.tbl_filter(function(take)
+    return not take:find("{%w+}")
+  end, all)
+end
+
+-- the first take of the first moment that has no audio at all yet
+local function first_unheard(moments, takes, fresh, has_audio, has_paid)
+  for _, moment in ipairs(moments) do
+    local ready = bakeable(takes, fresh, moment)
+    local heard = vim.iter(ready):any(has_audio)
+    if not heard and ready[1] and not has_paid(ready[1]) then
+      return ready[1]
+    end
+  end
+  return nil
+end
+
+---The next take a night bake caches: first a moment with no audio at all, so tomorrow every moment
+---can at least play something, then whatever next_to_bake picks.
+---@param moments string[] in the order to bake them
+---@param takes table<string, string[]> the script's takes by moment
+---@param fresh table<string, string[]> the studio's fresh takes by moment
+---@param has_audio fun(text: string): boolean whether a take has any audio, recorded or cached
+---@param has_paid fun(text: string): boolean whether a take has the paid model's audio or is on its way
+---@return string|nil
+function M.next_to_bake_at_night(moments, takes, fresh, has_audio, has_paid)
+  return first_unheard(moments, takes, fresh, has_audio, has_paid)
+    or M.next_to_bake(moments, takes, fresh, has_paid)
+end
+
+---The stage that follows one in an arc, the one the character may reach tomorrow.
+---@param stages string[] in order
+---@param stage string|nil
+---@return string|nil next, nil past the last one or without a stage
+function M.stage_after(stages, stage)
+  for index, name in ipairs(stages) do
+    if name == stage then
+      return stages[index + 1]
     end
   end
   return nil

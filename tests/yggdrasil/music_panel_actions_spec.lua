@@ -416,3 +416,27 @@ describe("panel", function()
     end
   end)
 end)
+
+describe("lyrics_block with a translation", function()
+  local translated = { ["Meet me at the Terrasave roof"] = "Nos vemos en la azotea de Terrasave" }
+
+  it("shows the sung line's translation on the row under it", function()
+    local block =
+      panel.lyrics_block(view({ lyrics = date_night, focus = 2, translation = translated }))
+    assert.equal(panel.LYRIC_ROWS, #block.lines)
+    local sung_row
+    for index, line in ipairs(block.lines) do
+      if line:find("Meet me at the Terrasave roof", 1, true) then
+        sung_row = index
+      end
+    end
+    assert.equal("Nos vemos en la azotea de Terrasave", vim.trim(block.lines[sung_row + 1]))
+    assert.same({ "YggMusicLyricTranslation" }, groups_on(block.marks, sung_row))
+  end)
+
+  it("adds no row while the translation has not landed", function()
+    local plain = panel.lyrics_block(view({ lyrics = date_night, focus = 2 }))
+    local waiting = panel.lyrics_block(view({ lyrics = date_night, focus = 2, translation = nil }))
+    assert.same(plain.lines, waiting.lines)
+  end)
+end)

@@ -92,6 +92,78 @@ function M.writer_due(ledger, limits)
   return (ledger.writes or 0) < limits.writes
 end
 
+---The week a day falls in, named by its Monday, so the week's tallies start over every Monday.
+---@param date { year: integer, month: integer, day: integer, wday: integer } like os.date("*t")
+---@return string YYYY-MM-DD of that week's Monday
+function M.week_of(date)
+  local since_monday = (date.wday + 5) % 7
+  local monday =
+    os.time({ year = date.year, month = date.month, day = date.day - since_monday, hour = 12 })
+  return tostring(os.date("%Y-%m-%d", monday))
+end
+
+-- what the week counts: takes played from the cache, takes voiced while the moment waited, and
+-- every take Fish Audio voiced by model
+M.TALLIES = { "from_cache", "voiced_live", "drama", "free" }
+
+---Counts one more of a tally this week, every tally starting over on a new week.
+---@param ledger table
+---@param name string one of M.TALLIES
+---@param week string as week_of gives it
+---@return table
+function M.tally(ledger, name, week)
+  local next = vim.deepcopy(ledger)
+  local stats = next.stats or {}
+  if stats.week ~= week then
+    stats = { week = week }
+  end
+  stats[name] = (stats[name] or 0) + 1
+  next.stats = stats
+  return next
+end
+
+---This week's tallies, zero for any nothing counted yet.
+---@param ledger table
+---@param week string as week_of gives it
+---@return { from_cache: integer, voiced_live: integer, drama: integer, free: integer }
+function M.week_stats(ledger, week)
+  local stats = ledger.stats and ledger.stats.week == week and ledger.stats or {}
+  local counts = {}
+  for _, name in ipairs(M.TALLIES) do
+    counts[name] = stats[name] or 0
+  end
+  return counts
+end
+
+---The share of the week's takes that played straight from the cache, nil before any played.
+---@param stats { from_cache: integer, voiced_live: integer }
+---@return integer|nil percent
+function M.hit_rate(stats)
+  local played = stats.from_cache + stats.voiced_live
+  if played == 0 then
+    return nil
+  end
+  return math.floor(stats.from_cache * 100 / played + 0.5)
+end
+
+---What the paid model may still spend today, never below zero.
+---@param ledger table rolled over to today
+---@param limits { daily: number }
+---@return number dollars
+function M.left_today(ledger, limits)
+  return math.max(0, limits.daily - (ledger.spent or 0))
+end
+
+---The studio's line on the HUD: the paid budget left today and the week's cache hits.
+---@param left number dollars left today
+---@param rate integer|nil percent played from the cache this week
+---@return string
+function M.hub_desc(left, rate)
+  local week = rate and ("%d%% played from the cache this week"):format(rate)
+    or "nothing played this week yet"
+  return ("$%.2f of Drama 3 left today, %s."):format(left, week)
+end
+
 ---The limits in use: the defaults, with any the config sets over them.
 ---@param overrides { daily?: number, floor?: number, writes?: integer }|nil
 ---@return { daily: number, floor: number, writes: integer }

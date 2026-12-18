@@ -138,6 +138,29 @@ function M.show()
   vim.notify(table.concat(lines, "\n"), vim.log.levels.INFO, { title = "Ladder" })
 end
 
+---The HUD's Today item: today's boss, your health and today's deaths, nil without a ladder.
+---@return table|nil
+function M.hub_item()
+  local boss = M.boss()
+  if not boss then
+    return nil
+  end
+  local state = load()
+  local health = ("Health %d/%d, deaths today %d"):format(state.health, actions.MAX, state.deaths)
+  return {
+    icon = "󰋑",
+    icon_hl = "YggLadder" .. actions.condition(state.health),
+    name = boss,
+    slot = "Ladder",
+    count = state.deaths > 0 and state.deaths or nil,
+    desc = ("Today's boss. %s."):format(health),
+    use = M.show,
+    check = function()
+      return { boss, "", health }
+    end,
+  }
+end
+
 local function define_highlights()
   local p = require("yggdrasil.themes").palette()
   local colors = { fine = p.green, hurt = p.peach, danger = p.red }

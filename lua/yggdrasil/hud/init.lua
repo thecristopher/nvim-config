@@ -671,6 +671,14 @@ function M.setup()
       M.refresh()
     end,
   })
+  -- a module whose Today item changed (a review requested, CI finished) asks for the tabs again
+  vim.api.nvim_create_autocmd("User", {
+    group = group,
+    pattern = "YggdrasilTodayChanged",
+    callback = function()
+      M.refresh(true)
+    end,
+  })
   vim.api.nvim_create_user_command("Hud", M.open, { desc = "Open the inventory HUD" })
   vim.api.nvim_create_user_command("Portrait", function(cmd)
     require("yggdrasil.hud.photos").command(cmd.args)

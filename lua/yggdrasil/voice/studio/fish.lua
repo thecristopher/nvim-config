@@ -5,6 +5,22 @@ local fish = require("yggdrasil.voice.studio.actions.fish")
 
 local M = {}
 
+-- levels a new take's loudness in the background and puts it over the take once ffmpeg is done, so
+-- the take plays at once and every later play sounds as loud as the rest. Without ffmpeg it stays
+local function level(path)
+  if vim.fn.executable("ffmpeg") ~= 1 then
+    return
+  end
+  local leveled = path .. ".level.mp3"
+  pcall(vim.system, fish.loudnorm_command(path, leveled), {}, function(res)
+    if res.code == 0 then
+      vim.uv.fs_rename(leveled, path)
+    else
+      vim.uv.fs_unlink(leveled)
+    end
+  end)
+end
+
 ---Voices a take into a file. The audio lands in a temporary file first and only takes the cached
 ---name once Fish Audio answered with real audio, so a failure never leaves half a take behind.
 ---@param job { key: string, voice: string, model: string, text: string, out: string }
@@ -24,6 +40,9 @@ function M.voice(job, cb)
     end
     vim.schedule(function()
       cb(outcome)
+      if outcome == "ok" then
+        level(job.out)
+      end
     end)
   end)
   if not started then

@@ -19,7 +19,7 @@ M.TOOLS = {
   { bin = "tree-sitter", gives = "building treesitter parsers", brew = "tree-sitter-cli" },
   {
     bin = "gh",
-    gives = "CI in the statusline, review threads, :Review, PRs, the desk",
+    gives = "CI in the statusline, review threads, :Review, :Reviews, :Standup, PRs, the desk",
     brew = "gh",
   },
   { bin = "lazygit", gives = "<leader>gg", brew = "lazygit" },
@@ -31,7 +31,11 @@ M.TOOLS = {
     brew = "imagemagick",
   },
   { bin = "rsvg-convert", gives = ":Snapshot", brew = "librsvg" },
-  { bin = "ffmpeg", gives = "rebuilding sounds with scripts/sounds.py", brew = "ffmpeg" },
+  {
+    bin = "ffmpeg",
+    gives = "rebuilding sounds with scripts/sounds.py and leveling new studio takes",
+    brew = "ffmpeg",
+  },
   {
     bin = "claude",
     gives = "commit and PR drafts, :Review, the Claude panel",

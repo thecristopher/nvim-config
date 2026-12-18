@@ -13,13 +13,13 @@ local voice_actions = require("yggdrasil.voice.actions")
 
 local M = {}
 
--- how often the baker caches the next take, slow enough to stay a background chore
-local BAKE_EVERY_MS = 20000
 -- how old the known balance may get before the wallet is read again
 local BALANCE_TTL_S = 1800
 
 local baking = false
 local timer = nil
+-- when the baker last asked for a take, its pace depends on the hour and the rest
+local last_bake = 0
 -- callbacks waiting on each take Fish Audio is voicing, by the file it lands in, so a take asked
 -- twice (the baker and a moment, two moments) is paid once
 local inflight = {}
@@ -59,12 +59,13 @@ end
 
 ---The role a region plays in the studio, nil when the franchise has no script for it.
 ---@param region table a region from yggdrasil.themes
----@return table|nil role { key, franchise, character, world, bond, voice, takes, order, recorded }
-function M.role(region)
+---@param at_stage? string a stage of the character's arc other than the one reached, to bake ahead
+---@return table|nil role { key, franchise, character, world, bond, voice, takes, order, recorded, stage }
+function M.role(region, at_stage)
   local franchise = require("yggdrasil.franchise")
   local lore = franchise.current()
   -- a character with an arc speaks from the stage her approval reached, each stage its own role
-  local stage = require("yggdrasil.approval").stage(region)
+  local stage = at_stage or require("yggdrasil.approval").stage(region)
   local script =
     require("yggdrasil.approval.actions").staged((lore.script or {})[region.name], stage)
   if not script then
@@ -86,6 +87,7 @@ function M.role(region)
     order = order(script.takes or {}),
     -- found from the whole script, a clip's name is its take's place there
     recorded = recorded(region, script.takes or {}),
+    stage = stage,
   }
 end
 
@@ -127,9 +129,21 @@ local function audio(role, text)
   return role.recorded[text] or store.cached(role.voice, text)
 end
 
+local function this_week()
+  return budget.week_of(os.date("*t") --[[@as osdate]])
+end
+
+-- counts one more of a week's tallies in the ledger read again now
+local function tally(name)
+  store.save_ledger(budget.tally(store.ledger(), name, this_week()))
+end
+
 -- writes what a voicing cost into the ledger read again now, so a balance read meanwhile survives
 local function settle(model, text, outcome)
   local ledger = store.ledger()
+  if outcome == "ok" then
+    ledger = budget.tally(ledger, model == budget.PAID and "drama" or "free", this_week())
+  end
   if outcome == "ok" and model == budget.PAID then
     ledger = budget.spend(ledger, #actions.spoken(text))
   elseif outcome == "broke" then
@@ -280,8 +294,10 @@ function M.perform(region, moment, vars, on_done, on_start, current, as)
     voice_take(role, prefetch, function() end)
   end
   if voice_first then
+    tally("voiced_live")
     voice_now(role, take, on_done, on_start, current)
   else
+    tally("from_cache")
     play(cached[take], on_done, on_start)
   end
   return actions.plain(take)
@@ -393,17 +409,32 @@ local function write_more(role)
   require("yggdrasil.voice.studio.writer").write(role, function() end)
 end
 
--- the role's next take still waiting for paid audio, nil when every one has it
-local function pending_take(role)
+-- the role's next take still waiting for paid audio, nil when every one has it. At night a moment
+-- with no audio at all goes first
+local function pending_take(role, night)
   local fresh = store.library()[role.key] or {}
-  return actions.next_to_bake(role.order, role.takes, fresh, function(text)
+  local function has_paid(text)
     return role.recorded[text] ~= nil or store.has_paid(role.voice, text) or voicing(role, text)
-  end)
+  end
+  if not night then
+    return actions.next_to_bake(role.order, role.takes, fresh, has_paid)
+  end
+  return actions.next_to_bake_at_night(role.order, role.takes, fresh, function(text)
+    return audio(role, text) ~= nil
+  end, has_paid)
 end
 
--- the roles worth caching now: the region's character, then the week's bosses from today's on
-local function roles_to_bake()
-  local roles = { M.role(require("yggdrasil.themes").current()) }
+-- the roles worth caching now: the region's character, at night the stage of her arc she may reach
+-- tomorrow too, then the week's bosses from today's on
+local function roles_to_bake(night)
+  local region = require("yggdrasil.themes").current()
+  local roles = { M.role(region) }
+  local ahead = night
+    and roles[1]
+    and actions.stage_after(require("yggdrasil.approval.actions").STAGES, roles[1].stage)
+  if ahead then
+    table.insert(roles, M.role(region, ahead))
+  end
   for _, name in ipairs(require("yggdrasil.ladder").foes()) do
     table.insert(roles, M.foe(name))
   end
@@ -414,10 +445,10 @@ end
 
 -- caches the next take any role is missing with the paid model, or writes more for the region's
 -- character when every take is cached
-local function bake_next(roles)
+local function bake_next(roles, night)
   local role, take
   for _, candidate in ipairs(roles) do
-    role, take = candidate, pending_take(candidate)
+    role, take = candidate, pending_take(candidate, night)
     if take then
       break
     end
@@ -434,21 +465,43 @@ local function bake_next(roles)
   end)
 end
 
+local function resting()
+  local ok, rest = pcall(require, "yggdrasil.rest")
+  return ok and rest.resting() or false
+end
+
+-- the night pace: what is left of the day's paid budget goes to tomorrow's takes while the editor
+-- rests or late at night, and the pace drops back the tick the rest ends
+local function night_now()
+  return actions.night(os.date("*t").hour --[[@as integer]], resting())
+end
+
 local function bake_tick()
+  local night = night_now()
   if baking or not live() or #vim.api.nvim_list_uis() == 0 then
     return
   end
+  if not actions.bake_due(vim.uv.now() - last_bake, night) then
+    return
+  end
+  last_bake = vim.uv.now()
   refresh_balance(false)
-  bake_next(roles_to_bake())
+  bake_next(roles_to_bake(night), night)
 end
 
----Starts the baker that caches takes in the background.
+---Starts the baker that caches takes in the background, ticking at the night pace and baking at
+---the pace of the hour.
 function M.start()
   if timer or not enabled() then
     return
   end
+  last_bake = vim.uv.now()
   timer = assert(vim.uv.new_timer())
-  timer:start(BAKE_EVERY_MS, BAKE_EVERY_MS, vim.schedule_wrap(bake_tick))
+  timer:start(
+    actions.NIGHT_BAKE_EVERY_MS,
+    actions.NIGHT_BAKE_EVERY_MS,
+    vim.schedule_wrap(bake_tick)
+  )
 end
 
 ---Sets how the studio reaches Fish Audio: live voices new takes, local plays only what is cached.
@@ -495,6 +548,70 @@ function M.status()
     ("%s: %d of %d takes voiced"):format(role.character, voiced, total),
     ("Fresh takes written today: %d of %d runs"):format(ledger.writes or 0, limits().writes),
   })
+end
+
+local function minutes_ago(at)
+  return math.floor((os.time() - at) / 60)
+end
+
+local function balance_line(ledger)
+  if not ledger.balance then
+    return "Balance: unknown, Fish Audio's wallet has not answered yet"
+  end
+  return ("Balance: $%.2f, read from Fish Audio %d min ago"):format(
+    ledger.balance,
+    minutes_ago(ledger.balance_at or os.time())
+  )
+end
+
+---What the studio spent and how its takes played this week: the balance, today's paid budget, the
+---takes played from the cache against the ones voiced on the spot, and Drama 3 against the free
+---model. Asks the wallet again in the background, so the next look has a fresh balance.
+---@return string[]
+function M.stats()
+  refresh_balance(true)
+  local ledger = store.ledger()
+  local week = budget.week_stats(ledger, this_week())
+  local rate = budget.hit_rate(week)
+  return {
+    balance_line(ledger),
+    ("Today: $%.3f spent, $%.3f of $%.2f left for Drama 3"):format(
+      ledger.spent or 0,
+      budget.left_today(ledger, limits()),
+      limits().daily
+    ),
+    ("This month: $%.3f"):format(ledger.month_spent or 0),
+    ("This week (since %s):"):format(this_week()),
+    ("  played from the cache %d, voiced on the spot %d%s"):format(
+      week.from_cache,
+      week.voiced_live,
+      rate and (" (%d%% from the cache)"):format(rate) or ""
+    ),
+    ("  voiced by Drama 3 %d, by the free model %d"):format(week.drama, week.free),
+    ("Baker: %s pace"):format(night_now() and "night" or "day"),
+  }
+end
+
+---The studio's item for the HUD, from the ledger alone: what is left of today's paid budget and
+---how much of the week played from the cache. Nil when the studio is off or has no key.
+---@return table|nil item { icon, name, slot, count?, desc, use, check }
+function M.hub_item()
+  if not enabled() or not store.key() then
+    return nil
+  end
+  local ledger = store.ledger()
+  local rate = budget.hit_rate(budget.week_stats(ledger, this_week()))
+  return {
+    icon = "󰍬",
+    name = "Voice studio",
+    slot = "Studio",
+    count = rate and (rate .. "%") or nil,
+    desc = budget.hub_desc(budget.left_today(ledger, limits()), rate),
+    use = function()
+      vim.cmd("Voice stats")
+    end,
+    check = M.stats,
+  }
 end
 
 ---Reads the balance now and starts the baker.
