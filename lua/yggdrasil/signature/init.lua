@@ -1,6 +1,6 @@
 -- The signature a skin can carry under every region (`skin.signature`): a name, a color that never
 -- rotates with the costume, a monogram and a kiss. yggdrasil/skin lays the marks over each region's,
--- this module paints the groups they wear, and the HUD, the backdrop and the light meter sign with it.
+-- this module paints the groups they wear, and the HUD and the light meter sign with it.
 local actions = require("yggdrasil.signature.actions")
 
 local M = {}

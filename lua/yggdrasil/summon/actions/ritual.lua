@@ -1,4 +1,4 @@
--- How Claude's panel comes and goes: the menu a fresh summoning offers, the command each choice
+-- How Claude's panel comes and goes: the menus a fresh summoning offers, the command each choice
 -- runs, and how much of the panel the cover still hides as it opens or leaves. Pure logic only,
 -- yggdrasil/summon/ritual.lua plays it.
 local M = {}
@@ -28,21 +28,23 @@ function M.layout(text)
   return "copilot"
 end
 
---- The other layout, the one the menu's last row switches to.
+--- The other layout.
 ---@param layout "copilot"|"agent"
 ---@return "copilot"|"agent"
 function M.flip(layout)
   return layout == "agent" and "copilot" or "agent"
 end
 
---- What the summoning menu offers: every way to start Claude, then a row that switches the layout
---- it opens with, worded by the layout in use.
----@param layout "copilot"|"agent"
----@return { key: string, args?: string, flip?: boolean }[]
-function M.menu(layout)
-  local rows = vim.deepcopy(M.CHOICES)
-  table.insert(rows, { key = "summon.layout_" .. layout, flip = true })
-  return rows
+--- What the second menu offers once a way to start is picked: both layouts, the one used last first
+--- so confirming right away keeps it.
+---@param last "copilot"|"agent"
+---@return { key: string, layout: "copilot"|"agent" }[]
+function M.layouts(last)
+  local other = M.flip(last)
+  return {
+    { key = "summon.layout_" .. last, layout = last },
+    { key = "summon.layout_" .. other, layout = other },
+  }
 end
 
 --- The command a choice runs.

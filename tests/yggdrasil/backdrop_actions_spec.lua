@@ -98,24 +98,3 @@ describe("characters", function()
     end
   end
 end)
-
-describe("signed", function()
-  local scene = '<svg xmlns="http://www.w3.org/2000/svg"><rect/></svg>'
-
-  it("signs Inde's print in the corner, in her handwriting and her color", function()
-    local svg = actions.signed(scene, { name = "Inde" }, "#E0457B", "MonaspiceRn Nerd Font Mono")
-    assert.truthy(svg:find(">Inde</text>", 1, true))
-    assert.truthy(svg:find('fill="#E0457B"', 1, true))
-    assert.truthy(svg:find("MonaspiceRn Nerd Font Mono, cursive", 1, true))
-    assert.truthy(svg:find("</text>\n</svg>$"))
-  end)
-
-  it("leaves Malenia's scene unsigned when the skin carries no signature", function()
-    assert.equal(scene, actions.signed(scene, nil, "#E0457B"))
-  end)
-
-  it("keeps Claire & Leon's names valid in the SVG", function()
-    local svg = actions.signed(scene, { name = "Claire & Leon" }, "#E0457B")
-    assert.truthy(svg:find("Claire &amp; Leon", 1, true))
-  end)
-end)

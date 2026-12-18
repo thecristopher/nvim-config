@@ -12,10 +12,10 @@ context used (`context_used`, or the last usage in the transcript's tail) as a `
 from `PHASES`, `mode`, `crew`, `todos`, the running `turn` and the `last_turn` summary), then the
 pieces follow, each loaded the first time it is needed:
 
-- `ritual`: with no Claude running, the menu from `CHOICES` (new, continue, resume, plan mode) and a
-  last row that switches the layout Claude opens with (`menu`, `flip`): a copilot beside the code or
-  an agent with the whole editor (`summon.layout_copilot` and `summon.layout_agent` in each lore),
-  saved in `yggdrasil_claude_layout` in state, so choosing it once is enough. As an agent the panel
+- `ritual`: with no Claude running, the menu from `CHOICES` (new, continue, resume, plan mode), then
+  a second one asking how Claude opens (`layouts`, titled `summon.layout`): a copilot beside the code
+  or an agent with the whole editor (`summon.layout_copilot` and `summon.layout_agent` in each lore),
+  the answer saved in `yggdrasil_claude_layout` in state and offered first the next time. As an agent the panel
   goes fullscreen through [claude_panel](claude_panel.md) every time it shows up. As a copilot
   a cover in the panel's floor slides off it toward the edge (`covered_at`) while the `summon`
   mechanic's sprite (`sprites.lua`: `sign`, `radio`, `clapper`, played by `yggdrasil.pixel.play`) pops

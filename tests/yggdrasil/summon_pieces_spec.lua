@@ -280,11 +280,15 @@ describe("ritual", function()
     assert.equal(60, ritual.covered_at(60, 1.2, false))
   end)
 
-  it("offers every choice in the franchise's words", function()
+  it("offers every choice and layout in the franchise's words", function()
     local plain = require("yggdrasil.franchise.lines")
+    assert.is_string(plain["summon.layout"])
+    for _, choice in ipairs(ritual.CHOICES) do
+      assert.is_string(plain[choice.key], choice.key)
+    end
     for _, layout in ipairs(ritual.LAYOUTS) do
-      for _, choice in ipairs(ritual.menu(layout)) do
-        assert.is_string(plain[choice.key], choice.key)
+      for _, row in ipairs(ritual.layouts(layout)) do
+        assert.is_string(plain[row.key], row.key)
       end
     end
   end)
@@ -300,10 +304,11 @@ describe("ritual", function()
     assert.equal("copilot", ritual.flip("agent"))
   end)
 
-  it("ends the menu with the row that switches the layout in use", function()
-    local rows = ritual.menu("agent")
-    assert.equal(#ritual.CHOICES + 1, #rows)
-    assert.same({ key = "summon.layout_agent", flip = true }, rows[#rows])
+  it("offers Malenia the layout she used last first, then the other", function()
+    assert.same({
+      { key = "summon.layout_agent", layout = "agent" },
+      { key = "summon.layout_copilot", layout = "copilot" },
+    }, ritual.layouts("agent"))
   end)
 end)
 
