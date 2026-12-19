@@ -19,6 +19,7 @@ M.ORDER = {
   "signature",
   "chrome",
   "terminal",
+  "tab_title",
   "neovide",
   "title",
   "sound",
