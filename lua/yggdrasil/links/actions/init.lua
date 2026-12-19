@@ -1,5 +1,5 @@
--- Finds the links printed in a terminal, like the localhost a dev server announces or the
--- file:line references Claude Code prints. Pure logic only.
+-- Finds links: the urls in any line, and in a terminal also the localhost a dev server announces
+-- or the file:line references Claude Code prints. Pure logic only.
 local M = {}
 
 local URL = "https?://[%w%-%._~:/%?#%[%]@!%$&'%(%)%*%+,;=%%]+"
@@ -27,7 +27,10 @@ local function trim(url)
   end
 end
 
-local function urls_in(line)
+--- Lists the urls in a line with where each starts and ends, cheap enough for every drawn line.
+---@param line string
+---@return { url: string, first: integer, last: integer }[] byte columns, 1 based and inclusive
+function M.urls_in(line)
   local links = {}
   local from = 1
   while true do
@@ -89,7 +92,7 @@ end
 ---@return { url?: string, path?: string, row?: integer, col?: integer, first: integer, last: integer }[] byte columns, 1 based and inclusive
 function M.links_in(line)
   line = line or ""
-  local urls = urls_in(line)
+  local urls = M.urls_in(line)
   local links = vim.list_extend(vim.list_slice(urls), files_in(line, urls))
   table.sort(links, function(a, b)
     return a.first < b.first
@@ -103,6 +106,20 @@ end
 ---@return { url?: string, path?: string, row?: integer, col?: integer, first: integer, last: integer }|nil
 function M.link_at(line, column)
   for _, link in ipairs(M.links_in(line)) do
+    if column >= link.first and column <= link.last then
+      return link
+    end
+  end
+  return nil
+end
+
+--- Returns the url link under a byte column, leaving file references out, for buffers where a
+--- word with a dot is code and Ctrl+click goes to its definition.
+---@param line string
+---@param column integer 1 based byte column
+---@return { url: string, first: integer, last: integer }|nil
+function M.url_link_at(line, column)
+  for _, link in ipairs(M.urls_in(line or "")) do
     if column >= link.first and column <= link.last then
       return link
     end
@@ -167,7 +184,7 @@ function M.last_url(lines, width)
   local index = #lines
   while index >= 1 do
     local text = M.logical_line(lines, index, width)
-    local links = urls_in(text)
+    local links = M.urls_in(text)
     if #links > 0 then
       return links[#links].url
     end

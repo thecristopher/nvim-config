@@ -354,9 +354,10 @@ local function publish(buf, ctx, title, body, task)
   vim.fn.writefile(vim.split(body, "\n", { plain = true }), tmp)
   step(actions.gh_command(ctx, title, tmp), function(out)
     vim.fn.delete(tmp)
-    local message = published(buf, ctx, title, ctx.pr and ctx.pr.url or out)
-    -- a new PR opens in the browser, an update's url stays in the notification history
-    local page = not ctx.pr and actions.pr_url(out)
+    local url = ctx.pr and ctx.pr.url or out
+    local message = published(buf, ctx, title, url)
+    -- new or updated, the PR opens in the browser so its word can fade like any other
+    local page = actions.pr_url(url)
     if page then
       pcall(vim.ui.open, page)
     end
