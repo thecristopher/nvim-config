@@ -1,7 +1,8 @@
--- Opens the links terminals print. The terminal never sends Cmd to nvim, so Ctrl+click opens the
--- link under the mouse, and <leader>to opens the last one printed in any terminal buffer.
--- Hovering a link underlines it, so you know it can be clicked. A file:line like the ones Claude
--- Code prints opens in the editor at that line, the way it does in a terminal outside nvim.
+-- Opens links. The terminal never sends Cmd to nvim, so Ctrl+click opens the url under the mouse
+-- in any buffer, and <leader>to opens the last one printed in any terminal buffer. Every url on
+-- screen wears YggLink (yggdrasil/links/decor.lua) and brightens on hover in terminals and
+-- notifications. A file:line like the ones Claude Code prints opens in the editor at that line,
+-- the way it does in a terminal outside nvim, only from terminals and notifications.
 local actions = require("yggdrasil.links.actions")
 
 local M = {}
@@ -60,23 +61,24 @@ local function on_disk(link)
   return nil
 end
 
--- terminals print links, and notifications carry them, like a new PR's url
-local function holds_links(buf)
+-- terminals print file references and notifications carry them, anywhere else a path is code
+local function holds_files(buf)
   return vim.bo[buf].buftype == "terminal" or vim.bo[buf].filetype == "snacks_notif"
 end
 
--- the link the mouse rests on, only inside terminal buffers and notifications
+-- the link the mouse rests on: any url, and file references in terminals and notifications
 local function link_under_mouse()
   local mouse = vim.fn.getmousepos()
   if mouse.winid == 0 or mouse.line == 0 then
     return nil
   end
   local buf = vim.api.nvim_win_get_buf(mouse.winid)
-  if not holds_links(buf) then
+  local line = vim.api.nvim_buf_get_lines(buf, mouse.line - 1, mouse.line, false)[1]
+  if not line then
     return nil
   end
-  local line = vim.api.nvim_buf_get_lines(buf, mouse.line - 1, mouse.line, false)[1]
-  local link = line and actions.link_at(line, mouse.column)
+  local link = holds_files(buf) and actions.link_at(line, mouse.column)
+    or actions.url_link_at(line, mouse.column)
   if link and link.url then
     -- a long url the terminal wrapped opens whole, from whichever of its lines was clicked
     local first = math.max(0, mouse.line - 1 - 20)
@@ -142,7 +144,7 @@ local function show_hover()
   end
   pcall(vim.api.nvim_buf_set_extmark, target.buf, ns, target.row, target.link.first - 1, {
     end_col = target.link.last,
-    hl_group = "YggLink",
+    hl_group = "YggLinkHover",
     priority = 200,
   })
   hovered = target
@@ -190,13 +192,17 @@ function M.attach(buf)
   end, { buffer = buf, expr = true, desc = "Underline the link under the mouse" })
 end
 
+-- a link reads as one at rest, in the theme's link color underlined in it, and brightens under
+-- the mouse
 local function define_highlights()
   local p = require("yggdrasil.themes").palette()
-  vim.api.nvim_set_hl(0, "YggLink", { fg = p.blue, underline = true })
+  vim.api.nvim_set_hl(0, "YggLink", { fg = p.blue, sp = p.blue, underline = true })
+  vim.api.nvim_set_hl(0, "YggLinkHover", { fg = p.sky, sp = p.sky, underline = true, bold = true })
 end
 
 function M.setup()
   define_highlights()
+  require("yggdrasil.links.decor").setup()
   -- notifications never get focus first, so their links answer the editor's own Ctrl+click,
   -- which still jumps to the tag anywhere else
   vim.keymap.set("n", "<C-LeftMouse>", function()

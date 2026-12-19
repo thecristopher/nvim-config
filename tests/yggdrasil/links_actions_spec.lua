@@ -163,3 +163,29 @@ describe("wrapped urls", function()
     assert.equal("https://haligtree.dev/garden", actions.last_url(printed, 19))
   end)
 end)
+
+describe("urls_in", function()
+  it("finds every url in Claire's note with where it sits", function()
+    local line = "Dinner at https://terrasave.org/dates then https://haligtree.co/inde."
+    assert.same({
+      { url = "https://terrasave.org/dates", first = 11, last = 37 },
+      { url = "https://haligtree.co/inde", first = 44, last = 68 },
+    }, actions.urls_in(line))
+  end)
+
+  it("finds nothing in a line of plain prose", function()
+    assert.same({}, actions.urls_in("Malenia waits by the Haligtree"))
+  end)
+end)
+
+describe("url_link_at", function()
+  local line = "see lua/love.lua or https://haligtree.co/letters"
+
+  it("opens the url under the mouse in any buffer", function()
+    assert.equal("https://haligtree.co/letters", (actions.url_link_at(line, 25) or {}).url)
+  end)
+
+  it("leaves a file reference alone, it is code outside a terminal", function()
+    assert.is_nil(actions.url_link_at(line, 8))
+  end)
+end)

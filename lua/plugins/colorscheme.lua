@@ -125,6 +125,9 @@ return {
           Search = { fg = c.base, bg = t.search, style = { "bold" } },
           IncSearch = { fg = c.base, bg = c.rosewater, style = { "bold" } },
           CurSearch = { fg = c.base, bg = c.peach, style = { "bold" } },
+          -- links read the same everywhere: the link color underlined in it, never italic
+          ["@markup.link.url"] = { fg = c.blue, sp = c.blue, style = { "underline" } },
+          ["@string.special.url"] = { fg = c.blue, sp = c.blue, style = { "underline" } },
           -- Matching brackets: gold
           MatchParen = { fg = c.yellow, style = { "bold", "underline" } },
           -- Floating windows: dark mantle, the frame a softened accent so the accent itself marks focus
