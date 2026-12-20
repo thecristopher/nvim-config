@@ -33,7 +33,7 @@ local function bottom_rows()
   return vim.o.cmdheight + (vim.o.laststatus > 0 and 1 or 0)
 end
 
-local function window_config(place, character)
+local function window_config(place, title)
   local skin = require("yggdrasil.skin")
   return {
     relative = "editor",
@@ -43,8 +43,8 @@ local function window_config(place, character)
     height = place.height,
     style = "minimal",
     border = skin.border(),
-    title = character and (" " .. skin.title(character) .. " ") or nil,
-    title_pos = character and "center" or nil,
+    title = title and require("yggdrasil.ui.text").fit(" " .. title .. " ", place.width) or nil,
+    title_pos = title and "center" or nil,
     focusable = false,
     mouse = false,
     zindex = ZINDEX,
@@ -52,14 +52,18 @@ local function window_config(place, character)
   }
 end
 
---- Takes the line on screen away, if any.
-function M.hide()
+local function close_window()
   avatar.close()
-  shown.content = nil
   if shown.win and vim.api.nvim_win_is_valid(shown.win) then
     pcall(vim.api.nvim_win_close, shown.win, true)
   end
   shown.win = nil
+end
+
+--- Takes the line on screen away, if any.
+function M.hide()
+  close_window()
+  shown.content = nil
   shown.speaking = false
 end
 
@@ -67,17 +71,25 @@ end
 local function draw(character, line, face)
   local file = avatar.available(character, face)
   local bottom = bottom_rows()
-  local place = file and avatar.layout(line, vim.o.columns, vim.o.lines, bottom)
-    or actions.dialogue_place(line, character, vim.o.columns, vim.o.lines, bottom)
+  local width, height = actions.dialogue_room(vim.o.columns, vim.o.lines, bottom)
+  if width < 4 or height < 1 then
+    return close_window()
+  end
+  local title = character and require("yggdrasil.skin").title(character) or nil
+  local place = file and avatar.layout(line, vim.o.columns, vim.o.lines, bottom, title)
+    or actions.dialogue_place(line, title, vim.o.columns, vim.o.lines, bottom)
   local buf = scratch()
   vim.api.nvim_buf_set_lines(buf, 0, -1, false, place.lines)
-  local config = window_config(place, character)
+  local config = window_config(place, title)
   if shown.win and vim.api.nvim_win_is_valid(shown.win) then
     config.noautocmd = nil
     vim.api.nvim_win_set_config(shown.win, config)
   else
     shown.win = vim.api.nvim_open_win(buf, false, config)
   end
+  vim.wo[shown.win].wrap = false
+  vim.wo[shown.win].winblend = 0
+  vim.api.nvim_win_set_cursor(shown.win, { 1, 0 })
   avatar.show(shown.win, place, file)
 end
 
@@ -133,7 +145,7 @@ vim.api.nvim_create_autocmd("VimResized", {
   group = group,
   callback = function()
     local content = shown.content
-    if content and shown.win and vim.api.nvim_win_is_valid(shown.win) then
+    if content then
       draw(content.character, content.line, content.face)
     end
   end,

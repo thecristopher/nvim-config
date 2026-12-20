@@ -32,10 +32,28 @@ describe("companion reactions", function()
       end
     end
   end)
+  it("leaves equal space above and below Claire's portrait", function()
+    local place = assert(avatar.layout("Happy anniversary, Inde.", 100, 40, 2))
+    assert.equal(1, place.anchor.row)
+    assert.equal(place.anchor.row, place.height - place.anchor.row - place.anchor.height)
+    assert.equal(40 - 2 - 1 - place.height - 2, place.row)
+    assert.equal("", vim.trim(place.lines[1]))
+    assert.equal("", vim.trim(place.lines[place.height]))
+  end)
+  it("grows the frame for Malenia's long dialogue without stretching the portrait", function()
+    local short = assert(avatar.layout("Inde.", 100, 40, 2))
+    local long = assert(avatar.layout(string.rep("Inde, my love.\n", 8) .. "Always.", 100, 40, 2))
+    assert.is_true(long.height > short.height)
+    assert.equal(short.anchor.width, long.anchor.width)
+    assert.equal(short.anchor.height, long.anchor.height)
+    assert.equal(short.row + short.height, long.row + long.height)
+    assert.equal("", vim.trim(long.lines[1]))
+    assert.equal("", vim.trim(long.lines[long.height]))
+  end)
   it("falls back to plain dialogue on tight screens or long speeches", function()
     assert.is_nil(avatar.layout("Hey", 79, 40, 2))
     assert.is_nil(avatar.layout("Hey", 140, 12, 2))
-    assert.is_nil(avatar.layout(string.rep("One more test. ", 40), 100, 40, 2))
+    assert.is_nil(avatar.layout(string.rep("One more test. ", 48), 100, 40, 2))
   end)
   it("keeps each project and character's losing streak separate", function()
     local data = {}
@@ -73,6 +91,32 @@ describe("shared UI", function()
     assert.is_true(
       vim.fn.strdisplaywidth(require("yggdrasil.chrome.actions").fit_path(name, 16)) <= 16
     )
+  end)
+  it("keeps Claire's dialogue within the editor when it is resized", function()
+    local voice = require("yggdrasil.voice.dialogue")
+    local columns, lines = vim.o.columns, vim.o.lines
+    local finish = voice.speak("Claire Redfield", string.rep("Happy anniversary, Inde. ", 10))
+    vim.o.columns = 32
+    vim.o.lines = 12
+    api.nvim_exec_autocmds("VimResized", {})
+    local config, content
+    for _, win in ipairs(api.nvim_list_wins()) do
+      local candidate = api.nvim_win_get_config(win)
+      if candidate.zindex == 200 then
+        config = candidate
+        content = api.nvim_buf_get_lines(api.nvim_win_get_buf(win), 0, -1, false)
+      end
+    end
+    local w, h = vim.o.columns, vim.o.lines
+    finish()
+    vim.o.columns, vim.o.lines = columns, lines
+    assert.is_not_nil(config)
+    assert.is_true(config.col + config.width + 2 <= w)
+    assert.is_true(config.row + config.height + 2 <= h - vim.o.cmdheight)
+    assert.equal("center", config.title_pos)
+    for _, line in ipairs(content) do
+      assert.is_true(vim.fn.strdisplaywidth(line) < config.width)
+    end
   end)
   it("retains only the active dialogue and closes its portrait without changing focus", function()
     local saved = package.loaded["yggdrasil.terminal"]

@@ -57,8 +57,12 @@ statusline, with the character's name on the skin's frame. Notifications keep th
 what a character says and what the editor reports never share a stack. A new line replaces the one
 on screen (`speak`), except a written line arriving while a voice speaks, which waits for it to
 end (`write`). A written line stays `reading_ms` (`READ_MS_PER_CHAR`, never under `SHOWN_MIN_MS`), and `dialogue_place` in its actions sizes it
-(`DIALOGUE_SHARE` of the editor at most, `DIALOGUE_MIN_WIDTH` at least, `DIALOGUE_GAP` rows above
-the statusline). Commit and PR drafting, the commit landing and a new PR speak there too, and their
+(`DIALOGUE_SHARE` and `DIALOGUE_MIN_WIDTH` when space allows, `DIALOGUE_GAP` rows above
+the statusline). The decorated title counts toward the width. Text wraps in terminal cells and can
+use more of the editor when rows run short, with an ellipsis only when the full line cannot fit.
+`avatar_place` holds a portrait at its own size, centered beside the words with an empty row above
+and below. The frame grows for longer lines and falls back to plain dialogue when space runs out.
+Both layouts are drawn again on resize. Commit and PR drafting, the commit landing and a new PR speak there too, and their
 progress notification keeps only its own words. Malenia, Ranni, Maliketh, Claire, Leon, Ada and every one of Elizabeth's roles speak through the
 studio (Triss borrows Shadowheart's voice, Elden Ring's Malenia and Resident Evil's Ada share the ones Elizabeth's wear), their audio lives out of the repo.
 

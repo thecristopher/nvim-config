@@ -388,38 +388,140 @@ function M.clip_file(files, clip, extensions)
   return nil
 end
 
--- the dialogue box never runs wider than this share of the editor, a longer line wraps
+-- the preferred share of the editor, unless the title or available rows need more room
 M.DIALOGUE_SHARE = 0.6
--- nor narrower than this, so a short line still reads as a box
+-- the preferred minimum, so a short line still reads as a box
 M.DIALOGUE_MIN_WIDTH = 24
 -- empty rows between the box and the statusline
 M.DIALOGUE_GAP = 1
 
----Where the dialogue box sits and what it shows: centered at the bottom, right above the
----statusline, wrapped to its width with a cell of padding on each side.
+---Returns the space left inside a dialogue frame, or zero when it cannot fit.
+---@param columns integer
+---@param lines integer
+---@param bottom_rows integer
+---@return integer width
+---@return integer height
+function M.dialogue_room(columns, lines, bottom_rows)
+  return math.max(0, columns - 2), math.max(0, lines - bottom_rows - M.DIALOGUE_GAP - 2)
+end
+
+local function split_word(word, limit)
+  if vim.fn.strdisplaywidth(word) <= limit then
+    return { word }
+  end
+  local pieces, piece = {}, ""
+  for i = 0, vim.fn.strchars(word, true) - 1 do
+    local char = vim.fn.strcharpart(word, i, 1, true)
+    if vim.fn.strdisplaywidth(piece .. char) > limit then
+      table.insert(pieces, piece)
+      piece = ""
+    end
+    piece = piece .. char
+  end
+  table.insert(pieces, piece)
+  return pieces
+end
+
+---Wraps dialogue in terminal cells, keeping explicit line breaks and accents intact.
+---@param line string
+---@param limit integer at least two cells
+---@return string[]
+function M.dialogue_wrap(line, limit)
+  local shown = {}
+  for _, paragraph in ipairs(vim.split(line, "\n", { plain = true })) do
+    local current = ""
+    for word in paragraph:gmatch("%S+") do
+      for _, piece in ipairs(split_word(word, limit)) do
+        local candidate = current == "" and piece or (current .. " " .. piece)
+        if vim.fn.strdisplaywidth(candidate) > limit then
+          table.insert(shown, current)
+          candidate = piece
+        end
+        current = candidate
+      end
+    end
+    table.insert(shown, current)
+  end
+  return shown
+end
+
+local function frame(shown, width, columns, lines, bottom_rows)
+  return {
+    row = lines - bottom_rows - M.DIALOGUE_GAP - #shown - 2,
+    col = math.floor((columns - width - 2) / 2),
+    width = width,
+    height = #shown,
+    lines = shown,
+  }
+end
+
+---Places dialogue with a cell of padding on each side, when the room has at least 4 cells and 1 row.
 ---@param line string what the character says
----@param title string|nil the character's name on the frame, the box is at least as wide
+---@param title string|nil the decorated character name, without surrounding spaces
 ---@param columns integer the editor's width
 ---@param lines integer the editor's height
 ---@param bottom_rows integer rows taken under the box (statusline and command line)
 ---@return { row: integer, col: integer, width: integer, height: integer, lines: string[] }
 function M.dialogue_place(line, title, columns, lines, bottom_rows)
-  local limit = math.max(M.DIALOGUE_MIN_WIDTH, math.floor(columns * M.DIALOGUE_SHARE)) - 2
-  local wrapped = require("yggdrasil.progress.actions").wrap(line, limit)
-  local shown, widest = {}, vim.fn.strdisplaywidth(title or "") + 2
-  for _, text in ipairs(vim.split(wrapped, "\n", { plain = true })) do
-    table.insert(shown, " " .. text)
-    widest = math.max(widest, vim.fn.strdisplaywidth(text))
+  local room, height = M.dialogue_room(columns, lines, bottom_rows)
+  local minimum =
+    math.min(room, math.max(M.DIALOGUE_MIN_WIDTH, vim.fn.strdisplaywidth(title or "") + 4))
+  local width = math.min(room, math.max(minimum, math.floor(columns * M.DIALOGUE_SHARE)))
+  local words = M.dialogue_wrap(line, width - 2)
+  if #words > height and width < room then
+    width = room
+    words = M.dialogue_wrap(line, width - 2)
   end
-  local width = math.min(math.max(widest + 2, M.DIALOGUE_MIN_WIDTH), columns - 2)
-  -- the frame takes a row above and below and a column on each side
-  return {
-    row = math.max(0, lines - bottom_rows - M.DIALOGUE_GAP - #shown - 2),
-    col = math.max(0, math.floor((columns - width - 2) / 2)),
-    width = width,
-    height = #shown,
-    lines = shown,
-  }
+  local shown, widest = {}, minimum
+  for i = 1, math.min(height, #words) do
+    local text = words[i]
+    if i == height and #words > height then
+      text = require("yggdrasil.ui.text").fit(text .. "…", width - 2)
+    end
+    table.insert(shown, " " .. text)
+    widest = math.max(widest, vim.fn.strdisplaywidth(text) + 2)
+  end
+  return frame(shown, widest, columns, lines, bottom_rows)
+end
+
+---Places the portrait and words inside the same frame, with room around both.
+---@param line string
+---@param columns integer
+---@param lines integer
+---@param bottom_rows integer
+---@param title? string decorated character name
+---@return table|nil
+function M.avatar_place(line, columns, lines, bottom_rows, title)
+  if columns < 80 or lines < 24 then
+    return
+  end
+  local room, max_height = M.dialogue_room(columns, lines, bottom_rows)
+  local width = math.min(
+    room,
+    math.max(math.min(76, math.floor(columns * 0.75)), vim.fn.strdisplaywidth(title or "") + 4)
+  )
+  local face_width, face_height = 12, 6
+  local inset = 1 + face_width + 2
+  local words = M.dialogue_wrap(line, width - inset - 1)
+  local height = math.max(face_height, #words) + 2
+  if height > math.min(12, max_height) then
+    return
+  end
+  local shown = {}
+  local offset = math.floor((height - #words) / 2)
+  for i = 1, height do
+    shown[i] = (" "):rep(inset) .. (words[i - offset] or "")
+  end
+  local place = frame(shown, width, columns, lines, bottom_rows)
+  return vim.tbl_extend("force", place, {
+    anchor = {
+      row = math.floor((height - face_height) / 2),
+      col = 1,
+      width = face_width,
+      height = face_height,
+      zindex = 201,
+    },
+  })
 end
 
 return M

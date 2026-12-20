@@ -372,6 +372,35 @@ describe("dialogue_place", function()
     assert.equal(actions.DIALOGUE_MIN_WIDTH, place.width)
   end)
 
+  it("fits Claire's decorated name and dialogue in a narrow editor", function()
+    local place =
+      actions.dialogue_place("Happy anniversary, Inde.", "❖ Claire Redfield ❖", 18, 20, 2)
+    assert.equal(16, place.width)
+    assert.equal(0, place.col)
+    for _, line in ipairs(place.lines) do
+      assert.is_true(vim.fn.strdisplaywidth(line) <= place.width - 1)
+    end
+  end)
+
+  it("wraps Malenia's wide characters and keeps the right margin", function()
+    local place = actions.dialogue_place(string.rep("愛", 30), "Malenia", 24, 20, 2)
+    assert.is_true(place.height > 1)
+    assert.equal(string.rep("愛", 30), table.concat(place.lines):gsub(" ", ""))
+    for _, line in ipairs(place.lines) do
+      assert.is_true(vim.fn.strdisplaywidth(line) <= place.width - 1)
+    end
+  end)
+
+  it("uses the available width before shortening Inde's dialogue in a short window", function()
+    local line = string.rep("Happy anniversary, Inde. ", 10)
+    local place = actions.dialogue_place(line, "Claire", 60, 9, 2)
+    assert.equal(0, place.row)
+    assert.equal(4, place.height)
+    assert.is_true(place.width > math.floor(60 * actions.DIALOGUE_SHARE))
+    assert.is_truthy(place.lines[place.height]:match("…$"))
+    assert.is_true(vim.fn.strdisplaywidth(place.lines[place.height]) <= place.width - 1)
+  end)
+
   it("leaves room for a name longer than the line", function()
     local name = "Claire Redfield of TerraSave, keeper of every love note"
     local place = actions.dialogue_place("Yes.", name, 200, 50, 1)
