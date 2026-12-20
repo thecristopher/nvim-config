@@ -26,7 +26,21 @@ end
 -- Avoid a background swiftc build outliving this temporary home on macOS.
 rawset(require("yggdrasil.sound.player"), "start", function() end)
 local modules = { "settings", "sound", "voice", "workbench", "music", "hud", "map" }
+local setup_started = vim.uv.hrtime()
 require("yggdrasil").setup({ only = modules })
+local setup_ms = (vim.uv.hrtime() - setup_started) / 1e6
+local setup_budget = tonumber(vim.env.YGG_CORE_SETUP_BUDGET_MS)
+assert(
+  not vim.env.YGG_CORE_SETUP_BUDGET_MS or (setup_budget and setup_budget > 0),
+  "Invalid core setup budget"
+)
+if setup_budget then
+  assert(
+    setup_ms <= setup_budget,
+    ("Core setup %.1f ms exceeded %.1f ms"):format(setup_ms, setup_budget)
+  )
+end
+vim.fn.writefile({ ("Core setup: %.1f ms"):format(setup_ms) }, vim.env.YGG_SMOKE_HOME .. "/metrics")
 local engine = require("yggdrasil.engine")
 for _, name in ipairs(modules) do
   assert(engine.modules[name].ok, name)

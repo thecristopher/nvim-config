@@ -6,3 +6,7 @@ spell/*.spl
 
 # settings only this machine wants, read by yggdrasil/options
 lua/yggdrasil/options_local.lua
+
+# Python helper caches
+__pycache__/
+*.py[cod]
