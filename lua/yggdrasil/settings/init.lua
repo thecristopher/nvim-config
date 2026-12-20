@@ -6,6 +6,7 @@ local actions = require("yggdrasil.settings.actions")
 local M = {}
 
 M.STATE_FILE = vim.fn.stdpath("state") .. "/yggdrasil_settings.json"
+M.WORKSPACE_FILE = vim.fn.stdpath("state") .. "/yggdrasil_workspace_profiles.json"
 
 local pinned = {}
 local panel = nil
@@ -101,7 +102,7 @@ local function stop_auto()
   end
 end
 
--- The active working directory is a session context, not a project-controlled config file.
+-- Workspace assignments come from the editor, never a project-controlled config file.
 local workspaces = {}
 local workspace_before = {}
 local workspace_name
@@ -111,7 +112,7 @@ local function workspace_root()
 end
 
 local function apply_workspace()
-  local name = workspaces[workspace_root()]
+  local name = workspaces[vim.fn.sha256(workspace_root())]
   if name == workspace_name then
     return
   end
@@ -329,9 +330,10 @@ local function complete(_, line)
   return names
 end
 
---- Registers a session-only profile for the working directory's repository.
+--- Assigns a profile to the current repository; persistence is opt-in.
 function M.workspace(name)
   local root = workspace_root()
+  local key = vim.fn.sha256(root)
   if name == "pick" then
     return vim.ui.select(
       vim.list_extend(actions.profile_names(), { "off" }),
@@ -344,13 +346,26 @@ function M.workspace(name)
     )
   end
   if name == "" then
-    return vim.notify(root .. ": " .. (workspaces[root] or "no workspace profile"))
+    return vim.notify(root .. ": " .. (workspaces[key] or "no workspace profile"))
   end
   if name ~= "off" and not actions.PROFILES[name] then
     return vim.notify("No profile named " .. name, vim.log.levels.WARN)
   end
   stop_auto()
-  workspaces[root] = name ~= "off" and name or nil
+  workspaces[key] = name ~= "off" and name or nil
+  if vim.g.yggdrasil_workspace_profiles_persist == true then
+    local choice = workspaces[key]
+    require("yggdrasil.state").update(M.WORKSPACE_FILE, function(data)
+      return actions.save_workspace(data, key, choice)
+    end, function(ok)
+      if not ok then
+        vim.notify(
+          "Workspace profile applied for this session but could not be saved",
+          vim.log.levels.WARN
+        )
+      end
+    end)
+  end
   apply_workspace()
   draw()
 end
@@ -360,6 +375,17 @@ function M.setup()
   values, pinned = actions.startup(read_state(), vim.g)
   for name, value in pairs(values) do
     vim.g[actions.var(name)] = value
+  end
+  if vim.g.yggdrasil_workspace_profiles_persist == true then
+    workspaces =
+      actions.saved_workspaces(require("yggdrasil.utils").read_json_state(M.WORKSPACE_FILE) or {})
+    workspace_name = workspaces[vim.fn.sha256(workspace_root())]
+    local changed
+    changed, workspace_before = actions.workspace(workspace_name, current(), {}, pinned)
+    -- Other modules have not started. Apply globals without calling their live hooks.
+    for name, value in pairs(changed) do
+      vim.g[actions.var(name)] = value
+    end
   end
   local group = vim.api.nvim_create_augroup("yggdrasil_workspace_profiles", { clear = true })
   vim.api.nvim_create_autocmd({ "DirChanged", "TabEnter", "WinEnter" }, {
@@ -378,7 +404,7 @@ function M.setup()
     complete = function()
       return vim.list_extend(actions.profile_names(), { "off", "pick" })
     end,
-    desc = "Session profile for the active repository",
+    desc = "Profile for the active repository",
   })
   vim.api.nvim_create_user_command("Yggdrasil", command, {
     nargs = "*",

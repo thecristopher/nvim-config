@@ -25,6 +25,15 @@ for _, flag in ipairs({
 end
 -- Avoid a background swiftc build outliving this temporary home on macOS.
 rawset(require("yggdrasil.sound.player"), "start", function() end)
+-- A saved assignment must apply before the remaining modules read their settings.
+local settings = require("yggdrasil.settings")
+local profile_key = vim.fn.sha256(vim.fs.root(vim.fn.getcwd(), ".git") or vim.fn.getcwd())
+vim.g.yggdrasil_workspace_profiles_persist = true
+vim.fn.mkdir(vim.fs.dirname(settings.WORKSPACE_FILE), "p")
+vim.fn.writefile(
+  { vim.json.encode({ version = 1, profiles = { [profile_key] = "focus" } }) },
+  settings.WORKSPACE_FILE
+)
 local modules = { "settings", "sound", "voice", "workbench", "music", "hud", "map" }
 local setup_started = vim.uv.hrtime()
 require("yggdrasil").setup({ only = modules })
@@ -48,6 +57,12 @@ end
 for _, command in ipairs({ "YggMixer", "YggProvider", "YggMemories", "YggPerformance", "Map" }) do
   assert(vim.fn.exists(":" .. command) == 2, command)
 end
+assert(vim.g.yggdrasil_banners == false)
+vim.cmd("YggWorkspaceProfile off")
+assert(vim.g.yggdrasil_banners ~= false)
+assert(
+  not require("yggdrasil.utils").read_json_state(settings.WORKSPACE_FILE).profiles[profile_key]
+)
 -- A workspace profile applies only while its working directory is active.
 do
   local root = vim.fn.getcwd()
@@ -56,12 +71,19 @@ do
   local prior = vim.g.yggdrasil_banners ~= false
   vim.cmd("YggWorkspaceProfile focus")
   assert(vim.g.yggdrasil_banners == false)
+  assert(
+    require("yggdrasil.utils").read_json_state(settings.WORKSPACE_FILE).profiles[profile_key]
+      == "focus"
+  )
   vim.cmd.cd(vim.fn.fnameescape(other))
   assert((vim.g.yggdrasil_banners ~= false) == prior)
   vim.cmd.cd(vim.fn.fnameescape(root))
   assert(vim.g.yggdrasil_banners == false)
   vim.cmd("YggWorkspaceProfile off")
   assert((vim.g.yggdrasil_banners ~= false) == prior)
+  assert(
+    not require("yggdrasil.utils").read_json_state(settings.WORKSPACE_FILE).profiles[profile_key]
+  )
 end
 -- Verify that a real disk round trip through both writers keeps each companion's week.
 local approval = require("yggdrasil.approval")

@@ -181,6 +181,41 @@ function M.workspace(profile, current, previous, pinned)
   return M.changes({ switches = wanted }, current), before
 end
 
+--- Reads only recognized profiles keyed by a hashed project path.
+---@param data table
+---@return table<string, string>
+function M.saved_workspaces(data)
+  local result = {}
+  if type(data) ~= "table" or type(data.profiles) ~= "table" then
+    return result
+  end
+  for key, name in pairs(data.profiles) do
+    if
+      type(key) == "string"
+      and #key == 64
+      and key:match("^[a-f0-9]+$")
+      and type(name) == "string"
+      and M.PROFILES[name]
+    then
+      result[key] = name
+    end
+  end
+  return result
+end
+
+--- Updates one assignment without discarding other editors' assignments.
+---@param data table
+---@param key string
+---@param name string?
+---@return table
+function M.save_workspace(data, key, name)
+  local profiles = M.saved_workspaces(data)
+  if #key == 64 and key:match("^[a-f0-9]+$") then
+    profiles[key] = name and M.PROFILES[name] and name or nil
+  end
+  return { version = 1, profiles = profiles }
+end
+
 --- The vim.g key a switch lives in.
 ---@param name string
 ---@return string

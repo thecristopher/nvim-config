@@ -41,3 +41,16 @@ project files, persist settings or alter agent permissions. Manually flipping a
 switch or selecting a normal settings profile clears workspace assignments so
 that the explicit choice wins. An assigned workspace profile stops automatic
 power switching.
+
+### Remember profiles between launches
+
+Set `vim.g.yggdrasil_workspace_profiles_persist = true` in local options to
+remember assignments made through `:YggWorkspaceProfile`. With this option,
+`off` also removes the current project's saved assignment. The state file
+contains hashed project paths and known profile names only. It is not read
+from projects themselves. Disabling the option leaves saved assignments on
+disk but does not load them.
+
+A normal switch flip or global profile selection still clears the active
+workspace overlays for the current session. Saved assignments are not deleted
+by that temporary override and will apply again at the next launch.
