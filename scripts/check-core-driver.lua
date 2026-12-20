@@ -30,5 +30,9 @@ if status == -1 then
   error("Core smoke timed out")
 end
 assert(vim.fn.filereadable(report) == 1, "Core smoke exited without a report")
+local metrics = vim.env.YGG_SMOKE_HOME .. "/metrics"
+if vim.fn.filereadable(metrics) == 1 then
+  print(table.concat(vim.fn.readfile(metrics), "\n"))
+end
 print(table.concat(vim.fn.readfile(report), "\n"))
 assert(status == 0, "Core smoke failed")
