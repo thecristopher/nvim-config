@@ -119,7 +119,7 @@ local function terminal(item)
     s.status = "draft pasted"
     redraw()
   end, { buffer = buf, desc = "Paste prepared request without submitting" })
-  results.watch(buf, item.path)
+  results.watch(buf, item.path, item.provider)
   redraw()
   vim.cmd.startinsert()
 end

@@ -14,6 +14,7 @@ M.SOURCES = {
   "yggdrasil.expedition",
   "yggdrasil.summon",
   "yggdrasil.workbench.spirits",
+  "yggdrasil.agents",
   "yggdrasil.voice.studio",
   "yggdrasil.music",
 }

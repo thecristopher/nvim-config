@@ -3,6 +3,7 @@ local M = {}
 local pending = {}
 local skills = require("yggdrasil.summon.actions.skills")
 local api = vim.api
+local watched = {}
 function M.request(skill, provider, scope)
   local now = vim.uv.hrtime()
   for key, run in pairs(pending) do
@@ -95,23 +96,68 @@ function M.attach(buf)
   M.watch(buf)
 end
 
-function M.watch(buf, scope)
-  local scheduled = false
-  api.nvim_buf_attach(buf, false, {
-    on_lines = function()
-      if scheduled or not next(pending) then
+--- Attaches one bounded observer to a terminal, scoped to its worktree when applicable.
+---@param buf integer
+---@param scope? string
+---@param provider? string
+function M.watch(buf, scope, provider)
+  provider = provider or "Codex"
+  if watched[buf] or not api.nvim_buf_is_loaded(buf) then
+    return
+  end
+  local queued, scheduled = {}, false
+  local function flush()
+    scheduled = false
+    local batches = queued
+    queued = {}
+    for _, batch in ipairs(batches) do
+      M.scan(batch, scope)
+    end
+  end
+  local attached = api.nvim_buf_attach(buf, false, {
+    on_lines = function(_, _, _, first, _, last)
+      if not next(pending) then
         return
       end
-      scheduled = true
-      vim.defer_fn(function()
-        scheduled = false
-        if not api.nvim_buf_is_loaded(buf) then
-          return
+      -- Capture changed rows before another terminal repaint replaces them.
+      local start = math.max(0, first - 8, last - 200)
+      local finish = math.min(api.nvim_buf_line_count(buf), last + 8)
+      if start < finish then
+        queued[#queued + 1] = api.nvim_buf_get_lines(buf, start, finish, false)
+      end
+      if #queued > 8 then
+        table.remove(queued, 1)
+      end
+      if not scheduled then
+        scheduled = true
+        vim.defer_fn(flush, 100)
+      end
+    end,
+    on_detach = function()
+      watched[buf] = nil
+      vim.schedule(function()
+        local gateway = package.loaded["yggdrasil.agents"]
+        if gateway then
+          gateway.terminal(provider, buf, false)
         end
-        local first = math.max(0, api.nvim_buf_line_count(buf) - 80)
-        M.scan(api.nvim_buf_get_lines(buf, first, -1, false), scope)
-      end, 250)
+      end)
     end,
   })
+  if attached then
+    watched[buf] = true
+    local gateway = package.loaded["yggdrasil.agents"]
+    if gateway then
+      gateway.terminal(provider, buf, true)
+    end
+    api.nvim_create_autocmd("TermClose", {
+      buffer = buf,
+      once = true,
+      callback = function()
+        if gateway then
+          gateway.terminal(provider, buf, false)
+        end
+      end,
+    })
+  end
 end
 return M
