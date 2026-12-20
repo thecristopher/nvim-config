@@ -159,6 +159,28 @@ M.PROFILES = {
   },
 }
 
+--- Applies a session workspace overlay to the original settings, returning changes and the
+--- baseline to restore. Restart-only and pinned switches are never changed by an overlay.
+---@param profile string?
+---@param current table<string, boolean>
+---@param previous table<string, boolean>
+---@param pinned table<string, boolean>
+---@return table<string, boolean>, table<string, boolean>
+function M.workspace(profile, current, previous, pinned)
+  local baseline = vim.tbl_extend("force", current, previous)
+  local wanted = vim.deepcopy(previous)
+  local before = {}
+  local spec = profile and M.PROFILES[profile]
+  for name, value in pairs(spec and spec.switches or {}) do
+    local switch = M.find(name)
+    if switch and not switch.restart and not pinned[name] then
+      before[name] = baseline[name]
+      wanted[name] = value
+    end
+  end
+  return M.changes({ switches = wanted }, current), before
+end
+
 --- The vim.g key a switch lives in.
 ---@param name string
 ---@return string
