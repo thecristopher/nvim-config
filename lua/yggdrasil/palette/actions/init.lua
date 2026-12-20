@@ -75,13 +75,6 @@ M.ENTRIES = {
     cmd = "TrissOutfit ",
   },
   { icon = "󰆋 ", name = "Memories", desc = "Companion milestones", cmd = "YggMemories" },
-  { icon = "󰓛 ", name = "Project task", desc = "Run a project task", cmd = "YggTask" },
-  {
-    icon = "󰓛 ",
-    name = "Task history",
-    desc = "Inspect or cancel project tasks",
-    cmd = "YggTasks",
-  },
   {
     icon = "󰚩 ",
     name = "Skills",
