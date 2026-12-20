@@ -381,21 +381,27 @@ function M.regions()
 end
 
 local changed = {}
-local counted_at
+local counted_at = {}
 
 -- reading every project's changes means a git call each, so it runs in the background, and at
 -- most once every background.TTL_MS
 local function count_changes(items)
-  if not hud_actions.stale(counted_at, vim.uv.now(), background.TTL_MS) then
+  local pending = {}
+  for _, item in ipairs(items) do
+    if hud_actions.stale(counted_at[item.repo], vim.uv.now(), background.TTL_MS) then
+      counted_at[item.repo] = vim.uv.now()
+      table.insert(pending, item)
+    end
+  end
+  if #pending == 0 then
     return
   end
-  counted_at = vim.uv.now()
   -- a dozen spawns cost ~7 ms, so they wait until the HUD being built is on screen
   vim.schedule(function()
-    for _, item in ipairs(items) do
+    for _, item in ipairs(pending) do
       vim.system(
         { "git", "-C", item.repo, "status", "--porcelain" },
-        { text = true },
+        { text = true, timeout = 10000 },
         vim.schedule_wrap(function(result)
           if result.code ~= 0 then
             return
@@ -466,9 +472,7 @@ function M.quest()
   end
   quest.root, quest.project, quest.branch, quest.changes =
     root, vim.fs.basename(root), require("yggdrasil.repos").branch(root), changed[root]
-  if not changed[root] then
-    count_changes({ { repo = root } })
-  end
+  count_changes({ { repo = root } })
   return quest
 end
 
@@ -491,6 +495,7 @@ local function change_item(root, line)
   return {
     icon = "󰈔",
     kind = "change",
+    git_code = code,
     category = said.name,
     flavor = said.flavor,
     name = path,

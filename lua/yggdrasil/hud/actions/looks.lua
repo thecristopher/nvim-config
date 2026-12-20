@@ -10,6 +10,10 @@ local M = {}
 function M.hud_groups(p, blend, plates)
   local surface = require("yggdrasil.hud.actions.surface")
   local groups = {
+    YggHudCrest = { fg = blend(p.yellow, p.text, 0.52), bold = true },
+    YggHudCrestBase = { fg = blend(p.yellow, p.base, 0.65) },
+    YggHudActive = { fg = p.base, bg = p.yellow, bold = true },
+    YggHudChip = { fg = p.rosewater, bg = blend(p.rosewater, p.base, 0.17), bold = true },
     YggHudTitle = { fg = p.yellow, bold = true },
     YggHudTab = plates and { fg = p.subtext0, bg = surface.tones(p, blend).card }
       or { fg = p.overlay1 },

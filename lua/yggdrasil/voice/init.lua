@@ -318,6 +318,12 @@ function say_now(moment, vars, opts)
   follow(opts and opts.next or nil, spoke)
   if line then
     said = { character = character, moment = moment, line = line, spoke = spoke }
+    require("yggdrasil.engine").emit("Reaction", {
+      character = character,
+      face = require("yggdrasil.voice.avatar").expression(moment, take),
+      moment = moment,
+      line = line,
+    })
   end
   if not line or (spoke and quiet) then
     return spoke

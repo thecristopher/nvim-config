@@ -13,6 +13,12 @@ local world = require("yggdrasil.hud.world")
 
 local M = {}
 
+local reactions = {}
+local function set_face(data)
+  if data and data.character and vim.g.yggdrasil_avatars ~= false then
+    reactions[data.character] = { face = data.face, line = data.line, at = vim.uv.now() }
+  end
+end
 local paint = require("yggdrasil.hud.paint")
 local state
 local stdin_given = false
@@ -101,10 +107,41 @@ function M.refresh(reload)
     state.stats = model.stats()
   end
   state.tab = math.min(state.tab, #state.tabs)
-  local drawn = frame_vertically(
-    view().render(model.build(state, M.selected)),
-    vim.api.nvim_win_get_height(state.win)
-  )
+  local data = model.build(state, M.selected)
+  local renderer = view()
+  local face_file
+  if vim.g.yggdrasil_hud_classic ~= true and data.width >= 76 and data.height >= 22 then
+    renderer = require("yggdrasil.hud.views.atlas")
+    local recent = reactions[data.character]
+    local face = "neutral"
+    if recent and vim.uv.now() - recent.at < 300000 then
+      face = recent.face
+      data.reaction = recent.line
+    end
+    if data.height >= 28 and vim.g.yggdrasil_avatars ~= false then
+      local key = (data.character or "") .. "/" .. face
+      if reload or not state.avatar or key ~= state.avatar.key then
+        local path = require("yggdrasil.voice.avatar").file(data.character, face)
+        local drawable = path
+          and vim.fn.filereadable(path) == 1
+          and (
+            vim.fn.executable("chafa") == 1
+            or require("yggdrasil.terminal").can_draw(path)
+            or require("yggdrasil.terminal").awaiting_images()
+          )
+        state.avatar = { key = key, file = drawable and path or nil }
+      end
+      face_file = state.avatar.file
+    end
+    if face_file then
+      data.face = face
+      if not state.bond or state.bond.hero ~= data.character or reload then
+        state.bond = { hero = data.character, stage = require("yggdrasil.approval").stage() }
+      end
+      data.bond = state.bond.stage
+    end
+  end
+  local drawn = frame_vertically(renderer.render(data), data.height)
   state.grids, state.anchors = drawn.grids, drawn.anchors
   for focus, grid in pairs(drawn.grids) do
     state.offset[focus] = grid.offset
@@ -116,6 +153,18 @@ function M.refresh(reload)
   end
   place_cursor(drawn.lines, drawn.cursor)
   life.draw_scanlines(state)
+  local face = drawn.anchors.face
+  local images = require("yggdrasil.hud.portrait")
+  if
+    face
+    and face_file
+    and not portrait_hidden
+    and (not state.cascade or state.cascade > face.row)
+  then
+    images.show(state.win, face_file, face, "hud_face")
+  else
+    images.close("hud_face")
+  end
   local portrait = drawn.anchors.portrait
   if portrait and not portrait_hidden then
     -- while the HUD unveils itself the champion waits for the front to reach their row
@@ -216,7 +265,7 @@ local function settle_selection()
   local glints = style() == "roundtable" and state.focus == "items"
   local duration = math.max(typing, glints and GLINT_MS or 0)
   local shown = state
-  if duration == 0 then
+  if duration == 0 or not require("yggdrasil.motion").enabled() then
     state.typed, state.glint = nil, nil
     return M.refresh()
   end
@@ -272,6 +321,10 @@ local function switch_tab(step)
   state.tab = actions.cycle(state.tab, #state.tabs, step)
   state.focus, state.menu = "items", nil
   state.cursor.items, state.offset.items = 1, 0
+  local character = require("yggdrasil.themes").current().character
+  local reactions_by_tab =
+    { "happy", "thinking", "sleepy", "smug", "affectionate", "surprised", "thinking", "proud" }
+  set_face({ character = character, face = reactions_by_tab[state.tab] or "neutral" })
   sound("hud_tab", "hud_move")
   settle_selection()
   life.pulse_tab()
@@ -496,6 +549,7 @@ local function cleanup()
   if state.ambient then
     state.ambient:stop()
   end
+  require("yggdrasil.hud.portrait").close("hud_face")
   require("yggdrasil.hud.portrait").close()
   require("yggdrasil.hub").stop()
   last_place = { style = state.style, tab = state.tab, cursor = state.cursor }
@@ -510,6 +564,7 @@ local function watch(buf)
     buffer = buf,
     callback = function()
       require("yggdrasil.hud.portrait").close()
+      require("yggdrasil.hud.portrait").close("hud_face")
       -- quitting nvim is not closing the inventory, and an item that took you away already sounded
       if vim.v.exiting == vim.NIL and not left_by_use then
         sound("hud_close")
@@ -623,6 +678,32 @@ end
 
 function M.setup()
   local group = vim.api.nvim_create_augroup("yggdrasil_hud", { clear = true })
+  vim.api.nvim_create_autocmd("User", {
+    group = group,
+    pattern = "YggdrasilReaction",
+    callback = function(ev)
+      set_face(ev.data)
+      if valid() then
+        vim.schedule(function()
+          M.refresh()
+        end)
+      end
+    end,
+  })
+  vim.api.nvim_create_user_command("YggHUD", function(cmd)
+    if cmd.args == "classic" or cmd.args == "atlas" then
+      vim.g.yggdrasil_hud_classic = cmd.args == "classic"
+    elseif cmd.args ~= "" then
+      return vim.notify("Use :YggHUD atlas or :YggHUD classic")
+    end
+    M.open()
+  end, {
+    nargs = "?",
+    complete = function()
+      return { "atlas", "classic" }
+    end,
+    desc = "Open or switch HUD layout",
+  })
   vim.api.nvim_create_autocmd("StdinReadPre", {
     group = group,
     callback = function()

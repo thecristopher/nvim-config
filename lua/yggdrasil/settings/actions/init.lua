@@ -33,7 +33,11 @@ M.SWITCHES = {
     desc = "Contextual companion memories and asides",
     group = "Sound and voice",
   },
-  { name = "avatars", desc = "Companion expressions beside dialogue", group = "Sound and voice" },
+  {
+    name = "avatars",
+    desc = "Companion expressions in dialogue, the HUD and the editor",
+    group = "Sound and voice",
+  },
   { name = "studio", desc = "Fresh voiced takes from the studio", group = "Sound and voice" },
   { name = "music", desc = "Now playing in the statusline", group = "Sound and voice" },
   { name = "music_duck", desc = "Lower the music while a voice speaks", group = "Sound and voice" },

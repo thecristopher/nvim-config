@@ -16,6 +16,11 @@ M.faces = {
 }
 local cast = { Shadowheart = "shadowheart", Triss = "triss" }
 local reactions = {
+  editor_done = "proud",
+  editor_todo = "thinking",
+  editor_plugin = "surprised",
+  song_noticed = "happy",
+  trial_started = "thinking",
   trial_passed = "happy",
   ci_passed = "proud",
   committed = "smug",
@@ -120,9 +125,17 @@ function M.close()
   end
 end
 
-function M.show(win, place, character, face)
+function M.file(character, face)
   local hero = cast[character]
-  if not hero or vim.g.yggdrasil_avatars == false or vim.g.yggdrasil_voice == false then
+  if not hero or vim.g.yggdrasil_avatars == false or not vim.tbl_contains(M.faces, face) then
+    return
+  end
+  return ("%s/images/companions/%s/%s.png"):format(require("yggdrasil.utils").root(), hero, face)
+end
+
+function M.show(win, place, character, face)
+  local file = M.file(character, face or "neutral")
+  if not file or vim.g.yggdrasil_voice == false then
     return M.close()
   end
   local anchor = M.anchor(
@@ -134,11 +147,6 @@ function M.show(win, place, character, face)
   if not anchor then
     return M.close()
   end
-  local file = ("%s/images/companions/%s/%s.png"):format(
-    require("yggdrasil.utils").root(),
-    hero,
-    face or "neutral"
-  )
   local terminal = require("yggdrasil.terminal")
   if
     not terminal.awaiting_images()
@@ -151,6 +159,7 @@ function M.show(win, place, character, face)
 end
 
 function M.setup()
+  require("yggdrasil.voice.editor_avatar").setup()
   vim.api.nvim_create_user_command("Companion", function(cmd)
     local name = cmd.fargs[1] or require("yggdrasil.themes").current().character
     local face = cmd.fargs[2] or "neutral"

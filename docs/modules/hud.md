@@ -1,5 +1,35 @@
 # HUD
 
+## Atlas
+
+Open the dashboard with `<leader>jh` or `:Hud`. Atlas is the default at 76 columns
+and 22 rows of usable window space. The crest sits above the active repository,
+its branch and the number of changed files. Tab and Shift-Tab move between
+categories. Use hjkl or the arrow keys to move between items and projects.
+Moving down past the last item reaches the file list. Use Enter for the default
+action, K to inspect and C to combine. Resident Evil keeps its command menu.
+
+At 100 columns and 27 rows the layout reserves a separate portrait column.
+Without image support, a moonlit landscape fills the frame. From 28 rows,
+Shadowheart and Triss also have a small expression portrait, a line of dialogue
+and four diamonds showing their relationship stage. Tab changes and companion
+lines update the expression. The most recent reaction for each companion is
+available for five minutes in this session. Switching tabs replaces it.
+
+In a normal editing window of at least 96 columns by 24 rows, saving a file or
+yanking at least five lines can briefly show a local portrait. It only appears
+in a clear right corner. Diagnostics influence the expression on save.
+It disappears after 2.2 seconds or on movement, with a 45-second cooldown.
+Set `vim.g.yggdrasil_glances = false` to disable just these appearances.
+`:Yggdrasil avatars` toggles them together with HUD and dialogue expressions.
+These portraits use the existing PNG files and make no audio requests.
+
+Use `:YggHUD classic` to switch to the original layouts or `:YggHUD atlas` to
+switch back. Set `vim.g.yggdrasil_hud_classic = true` at startup to keep the
+original layouts. Small windows automatically use the original layouts.
+
+## Implementation and classic layouts
+
 `lua/yggdrasil/hud/`: the start screen, an inventory HUD drawn in its own buffer (`yggdrasil_hud`),
 opened on an empty start, with `:Hud` or `<leader>jh`. `init.lua` holds the state, the keys and the
 lifecycle, and hands the rest to its siblings: `world.lua` (the style, view, palette and HUD words),
@@ -7,7 +37,7 @@ lifecycle, and hands the rest to its siblings: `world.lua` (the style, view, pal
 loop), `floats.lua` (details, the file reader, the toast) and `window.lua` (the window it wears).
 The pure logic is split the same way: `actions/text.lua` (fitting text, chunks), `actions/looks.lua`
 (highlight looks, the cascade) and `actions/case.lua` (the attaché case), all reachable through
-`yggdrasil.hud.actions`. `skin.dashboard` picks the view in
+`yggdrasil.hud.actions`. `skin.dashboard` picks the classic view in
 `yggdrasil/hud/views/`: `roundtable` (Elden Ring: the open tab on a pill, the Inventory as filled
 cards with ghost cards in the free slots, the Sites of Grace beside it, the description on a panel
 under them), `inventory` (Resident Evil: STATUS and DATA as filled panels in thin round frames,

@@ -86,9 +86,16 @@ M.ENTRIES = {
   {
     icon = "󰮫 ",
     name = "HUD",
-    desc = "The inventory start screen",
+    desc = "Open the dashboard",
     key = "<leader>jh",
     cmd = "Hud",
+  },
+  { icon = "󰮫 ", name = "Atlas", desc = "Switch to the Atlas HUD", cmd = "YggHUD atlas" },
+  {
+    icon = "󰮫 ",
+    name = "Classic HUD",
+    desc = "Restore the original franchise layout",
+    cmd = "YggHUD classic",
   },
   {
     icon = "󰊢 ",

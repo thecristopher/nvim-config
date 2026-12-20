@@ -6,6 +6,8 @@ A Neovim config shaped like a tree whose branches are worlds. Every week it wake
 
 Under the costume it is a full daily editor: native LSP, Snacks pickers, git and PRs without leaving nvim, CI and review threads in the buffer, tests and debugging, Claude Code dressed to match, your music with its lyrics, and coached drills from [back-to-basics](https://github.com/thecristopher/back-to-basics).
 
+Open [Atlas](docs/modules/hud.md#atlas) with `<leader>jh` for project changes, shortcuts and companion reactions. Switch back with `:YggHUD classic`.
+
 See the [roadmap guide](docs/modules/roadmap.md) for companion portraits, safer Git drafts, ticket workspaces, music and performance controls.
 
 Runs on macOS, Linux and Windows, and also inside Cursor and VS Code.

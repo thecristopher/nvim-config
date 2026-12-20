@@ -264,7 +264,10 @@ function M.build(state, selected)
     examine = require("yggdrasil.franchise").current().chrome.examine,
     -- every label and hint in the franchise's own words
     words = require("yggdrasil.franchise").lines("hud", { sites = words.sites }),
+    session = require("yggdrasil.results").current(),
     status = quest_status,
+    quest = state.quest,
+    shortcuts = state.tabs[2] and state.tabs[2].items,
     selected = selected(),
     -- how much of the description has typed itself in, nil once it is whole
     typed = state.typed,

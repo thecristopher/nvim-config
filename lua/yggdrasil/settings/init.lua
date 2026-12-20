@@ -48,6 +48,11 @@ local FOLLOW = {
   avatars = function()
     if vim.g.yggdrasil_avatars == false then
       require("yggdrasil.voice.avatar").close()
+      require("yggdrasil.voice.editor_avatar").close()
+    end
+    local hud = package.loaded["yggdrasil.hud"]
+    if hud and hud.refresh then
+      hud.refresh()
     end
   end,
   motion = function()
