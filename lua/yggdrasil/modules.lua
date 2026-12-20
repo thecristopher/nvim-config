@@ -43,6 +43,7 @@ M.ORDER = {
   "fog",
   "messages",
   "trial",
+  "tasks",
   "runes",
   "ecg",
   "heartbeat",
