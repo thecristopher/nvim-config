@@ -10,3 +10,15 @@ voice scripts, memories or affinity.
 
 Outfits declare their folder, unlock predicate and existing state filename.
 Triss keeps her original `:TrissOutfit` command, 90 affinity requirement and state.
+
+## Story declarations
+
+`yggdrasil.voice.story_registry` separates narrative lines from the director.
+A trusted configuration can call `register({ name = "My Companion", writing =
+{ third = "Try the small step first." }, scenes = {} })` with its own original
+lines. The director ignores unregistered names; missing special lines fall
+back to the normal voice system. Set `chapters = true` to opt into three-page
+continuity and `margin_from` to name a particular story partner. A character
+may declare a `handoff_suffix` to select a special handoff line when another
+companion follows them. The original three roles keep their current writing,
+story links and memory keys. No approval or wardrobe data is migrated.
