@@ -1,6 +1,12 @@
 -- A read-only panel with a stable buffer, keyboard shortcuts and bounded placement.
 local M = {}
 local api = vim.api
+--- Centers a panel within the available terminal cells.
+---@param columns integer
+---@param lines integer
+---@param width integer
+---@param height integer
+---@return table
 function M.geometry(columns, lines, width, height)
   width = math.max(1, math.min(width, columns - 4))
   height = math.max(1, math.min(height, lines - 5))
@@ -13,19 +19,34 @@ function M.geometry(columns, lines, width, height)
   }
 end
 
+--- Fits the panel's decorated captions without splitting combining characters.
+---@param place table
+---@param title string
+---@param footer string
+---@return table
+function M.captions(place, title, footer)
+  local fit = require("yggdrasil.ui.text").fit
+  place.title = fit(" " .. title .. " ", place.width)
+  place.title_pos = "center"
+  place.footer = fit(" " .. footer .. " ", place.width)
+  place.footer_pos = "right"
+  return place
+end
+
+--- Opens a read only panel and returns its window and buffer.
+---@param opts table
+---@return integer, integer
 function M.open(opts)
   local parent = api.nvim_get_current_win()
   local source = api.nvim_get_current_buf()
   local skin = require("yggdrasil.skin")
   local buf = api.nvim_create_buf(false, true)
   local function bounds()
-    return M.geometry(vim.o.columns, vim.o.lines, opts.width or 78, opts.height or #opts.lines)
+    local place =
+      M.geometry(vim.o.columns, vim.o.lines, opts.width or 78, opts.height or #opts.lines)
+    return M.captions(place, skin.title(opts.title), opts.footer or "q close")
   end
   local place = bounds()
-  place.title = " " .. skin.title(opts.title) .. " "
-  place.title_pos = "center"
-  place.footer = " " .. (opts.footer or "q close") .. " "
-  place.footer_pos = "right"
   place.style = "minimal"
   place.border = skin.border()
   place.zindex = math.max(120, (api.nvim_win_get_config(parent).zindex or 0) + 1)

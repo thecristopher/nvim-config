@@ -36,6 +36,7 @@ local function stub()
     end,
   }
   package.loaded["yggdrasil.voice.dialogue"] = {
+    setup = function() end,
     speak = function()
       return function() end
     end,
