@@ -124,3 +124,31 @@ describe("SWITCHES", function()
     end
   end)
 end)
+
+describe("Workspace overlays", function()
+  it("restores the original values across profile changes and departure", function()
+    local initial = { sound = true, voice = false, motion = true, music = true }
+    local changes, before = actions.workspace("focus", initial, {}, { voice = true })
+    assert.is_false(changes.sound)
+    assert.is_nil(changes.voice)
+    local focused = vim.tbl_extend("force", initial, changes)
+    changes, before = actions.workspace("battery", focused, before, {})
+    assert.is_true(changes.sound)
+    assert.is_false(changes.music)
+    local battery = vim.tbl_extend("force", focused, changes)
+    changes = actions.workspace(nil, battery, before, {})
+    assert.is_true(changes.music)
+    assert.is_true(changes.motion)
+  end)
+  it("does not change restart-only settings even with demo", function()
+    local changes = actions.workspace(
+      "demo",
+      { sigils = false, daylight = false, claude_ui = false },
+      {},
+      {}
+    )
+    assert.is_nil(changes.sigils)
+    assert.is_nil(changes.daylight)
+    assert.is_nil(changes.claude_ui)
+  end)
+end)

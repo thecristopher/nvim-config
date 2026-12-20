@@ -48,6 +48,21 @@ end
 for _, command in ipairs({ "YggMixer", "YggProvider", "YggMemories", "YggPerformance", "Map" }) do
   assert(vim.fn.exists(":" .. command) == 2, command)
 end
+-- A workspace profile applies only while its working directory is active.
+do
+  local root = vim.fn.getcwd()
+  local other = vim.env.YGG_SMOKE_HOME .. "/other"
+  vim.fn.mkdir(other, "p")
+  local prior = vim.g.yggdrasil_banners ~= false
+  vim.cmd("YggWorkspaceProfile focus")
+  assert(vim.g.yggdrasil_banners == false)
+  vim.cmd.cd(vim.fn.fnameescape(other))
+  assert((vim.g.yggdrasil_banners ~= false) == prior)
+  vim.cmd.cd(vim.fn.fnameescape(root))
+  assert(vim.g.yggdrasil_banners == false)
+  vim.cmd("YggWorkspaceProfile off")
+  assert((vim.g.yggdrasil_banners ~= false) == prior)
+end
 -- Verify that a real disk round trip through both writers keeps each companion's week.
 local approval = require("yggdrasil.approval")
 approval.witness("committed")

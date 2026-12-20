@@ -101,6 +101,32 @@ local function stop_auto()
   end
 end
 
+-- The active working directory is a session context, not a project-controlled config file.
+local workspaces = {}
+local workspace_before = {}
+local workspace_name
+local function workspace_root()
+  local cwd = vim.fn.getcwd()
+  return vim.fs.root(cwd, ".git") or cwd
+end
+
+local function apply_workspace()
+  local name = workspaces[workspace_root()]
+  if name == workspace_name then
+    return
+  end
+  local changed, before = actions.workspace(name, current(), workspace_before, pinned)
+  workspace_name, workspace_before = name, before
+  if next(changed) then
+    set_live(changed)
+  end
+end
+
+local function clear_workspaces()
+  workspaces = {}
+  apply_workspace()
+end
+
 local function draw()
   if not panel or not vim.api.nvim_win_is_valid(panel.win) then
     return
@@ -124,7 +150,11 @@ local function draw()
   end
   vim.bo[panel.buf].modifiable = false
   vim.api.nvim_win_set_config(panel.win, {
-    footer = actions.footer(auto and ("auto · " .. auto.name) or saved.profile),
+    footer = actions.footer(
+      workspace_name and ("workspace · " .. workspace_name)
+        or auto and ("auto · " .. auto.name)
+        or saved.profile
+    ),
     footer_pos = "center",
   })
 end
@@ -135,6 +165,7 @@ function M.flip(name)
   if not actions.find(name) then
     return vim.notify("No switch named " .. name, vim.log.levels.WARN, { title = "Yggdrasil" })
   end
+  clear_workspaces()
   local value = not actions.is_on(vim.g, name)
   stop_auto()
   write_state(actions.set(read_state(), name, value))
@@ -145,6 +176,9 @@ end
 --- Wears a profile, or takes the worn one off with "off".
 ---@param name string
 function M.profile(name)
+  if name == "auto" or name == "off" or actions.PROFILES[name] then
+    clear_workspaces()
+  end
   if name == "auto" then
     if auto then
       return
@@ -295,12 +329,57 @@ local function complete(_, line)
   return names
 end
 
+--- Registers a session-only profile for the working directory's repository.
+function M.workspace(name)
+  local root = workspace_root()
+  if name == "pick" then
+    return vim.ui.select(
+      vim.list_extend(actions.profile_names(), { "off" }),
+      { prompt = "Workspace profile" },
+      function(choice)
+        if choice and workspace_root() == root then
+          M.workspace(choice)
+        end
+      end
+    )
+  end
+  if name == "" then
+    return vim.notify(root .. ": " .. (workspaces[root] or "no workspace profile"))
+  end
+  if name ~= "off" and not actions.PROFILES[name] then
+    return vim.notify("No profile named " .. name, vim.log.levels.WARN)
+  end
+  stop_auto()
+  workspaces[root] = name ~= "off" and name or nil
+  apply_workspace()
+  draw()
+end
+
 function M.setup()
   local values
   values, pinned = actions.startup(read_state(), vim.g)
   for name, value in pairs(values) do
     vim.g[actions.var(name)] = value
   end
+  local group = vim.api.nvim_create_augroup("yggdrasil_workspace_profiles", { clear = true })
+  vim.api.nvim_create_autocmd({ "DirChanged", "TabEnter", "WinEnter" }, {
+    group = group,
+    callback = function()
+      if next(workspaces) or workspace_name then
+        apply_workspace()
+        draw()
+      end
+    end,
+  })
+  vim.api.nvim_create_user_command("YggWorkspaceProfile", function(opts)
+    M.workspace(opts.args)
+  end, {
+    nargs = "?",
+    complete = function()
+      return vim.list_extend(actions.profile_names(), { "off", "pick" })
+    end,
+    desc = "Session profile for the active repository",
+  })
   vim.api.nvim_create_user_command("Yggdrasil", command, {
     nargs = "*",
     complete = complete,

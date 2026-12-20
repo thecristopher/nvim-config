@@ -25,3 +25,19 @@ shaders, the sigils font, the backdrop, Neovide), and why it is off when it is.
 The performance profiles are `cinematic`, `balanced` and `battery`. Use
 `:Yggdrasil profile auto` for session-only power switching. See the
 [power controls](roadmap.md#automatic-power-switching).
+
+## Workspace profile
+
+`:YggWorkspaceProfile focus` assigns an existing profile to the active Git
+worktree (or working directory outside Git) for this Neovim session.
+`:YggWorkspaceProfile` reports the assignment and `:YggWorkspaceProfile off`
+removes it. Changing the active directory, tab or window follows the active
+working directory, restoring the preceding settings when leaving a configured
+workspace. These switches are editor-wide while the workspace is active, not
+simultaneous per-window settings.
+
+Workspace profiles skip pinned and restart-only switches. They do not write
+project files, persist settings or alter agent permissions. Manually flipping a
+switch or selecting a normal settings profile clears workspace assignments so
+that the explicit choice wins. An assigned workspace profile stops automatic
+power switching.

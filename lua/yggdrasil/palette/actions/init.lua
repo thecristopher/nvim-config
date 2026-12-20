@@ -221,6 +221,12 @@ M.ENTRIES = {
     cmd = "Yggdrasil profile",
   },
   {
+    icon = "󰉋 ",
+    name = "Workspace Profile",
+    desc = "Choose a session profile for this project",
+    cmd = "YggWorkspaceProfile pick",
+  },
+  {
     icon = "󱎫 ",
     name = "Expedition",
     desc = "A quiet focus block with its own rank",
