@@ -94,7 +94,13 @@ function M.refresh(reload)
   end
   -- a franchise switch repaints the colors before it announces itself, so the tabs may still belong
   -- to the other world: they are gathered again, from the first slot, whenever the style changed
-  if state.style ~= style() then
+  local layout = world.layout()
+  local atlas = layout == "atlas" or layout == "command"
+  local full = atlas
+    and vim.api.nvim_win_get_width(state.win) >= 76
+    and vim.api.nvim_win_get_height(state.win) >= 22
+  local command = layout == "command" and full
+  if state.style ~= style() or (state.command or false) ~= command then
     state.tab, state.focus, state.menu = 1, "items", nil
     state.cursor, state.offset =
       { items = 1, chest = 1, quest = 1 }, { items = 0, chest = 0, quest = 0 }
@@ -103,14 +109,15 @@ function M.refresh(reload)
   if reload then
     state.photo = nil
     state.style = style()
-    state.tabs, state.chest = items.tabs(state.style)
+    state.command = command
+    if command then
+      state.tabs, state.chest = items.command_tabs()
+    else
+      state.tabs, state.chest = items.tabs(state.style)
+    end
     state.stats = nil
   end
   state.tab = math.min(state.tab, #state.tabs)
-  local atlas = world.layout() == "atlas"
-  local full = atlas
-    and vim.api.nvim_win_get_width(state.win) >= 76
-    and vim.api.nvim_win_get_height(state.win) >= 22
   if not full and not state.stats then
     state.stats = model.stats()
   end
@@ -134,6 +141,7 @@ function M.refresh(reload)
     life.define_highlights()
   end
   local data = model.build(state, M.selected, atlas)
+  data.command_center = command
   local renderer = view()
   local face_file
   if full then
@@ -586,7 +594,8 @@ local function cleanup()
   require("yggdrasil.hud.portrait").close("hud_face")
   require("yggdrasil.hud.portrait").close()
   require("yggdrasil.hub").stop()
-  last_place = { style = state.style, tab = state.tab, cursor = state.cursor }
+  last_place = not state.command and { style = state.style, tab = state.tab, cursor = state.cursor }
+    or nil
   state = nil
 end
 
@@ -724,16 +733,16 @@ function M.setup()
     end,
   })
   vim.api.nvim_create_user_command("YggHUD", function(cmd)
-    if cmd.args == "classic" or cmd.args == "atlas" then
+    if cmd.args == "classic" or cmd.args == "atlas" or cmd.args == "command" then
       world.layout(cmd.args)
     elseif cmd.args ~= "" then
-      return vim.notify("Use :YggHUD atlas or :YggHUD classic")
+      return vim.notify("Use :YggHUD atlas, classic or command")
     end
     M.open()
   end, {
     nargs = "?",
     complete = function()
-      return { "atlas", "classic" }
+      return { "atlas", "classic", "command" }
     end,
     desc = "Open or switch HUD layout",
   })

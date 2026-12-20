@@ -105,6 +105,12 @@ M.ENTRIES = {
   },
   { icon = "󰮫 ", name = "Atlas", desc = "Switch to the Atlas HUD", cmd = "YggHUD atlas" },
   {
+    icon = "󰍹 ",
+    name = "Command Center",
+    desc = "Open the operational HUD",
+    cmd = "YggHUD command",
+  },
+  {
     icon = "󰮫 ",
     name = "Classic HUD",
     desc = "Restore the original franchise layout",
