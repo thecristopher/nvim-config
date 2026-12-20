@@ -89,38 +89,8 @@ function M.expression(moment, take)
   return reactions[moment] or "neutral"
 end
 
--- A single bottom card. The face and the words have separate cells inside its border.
-function M.layout(line, columns, lines, bottom)
-  if columns < 80 or lines < 24 then
-    return
-  end
-  local width = math.min(76, math.floor(columns * 0.75))
-  local height = 6
-  local inset = 15
-  local limit = width - inset - 1
-  local wrapped = require("yggdrasil.progress.actions").wrap(line, limit)
-  local words = vim.split(wrapped, "\n", { plain = true })
-  if #words > height or lines - bottom < height + 3 then
-    return
-  end
-  local shown = {}
-  local offset = math.floor((height - #words) / 2)
-  for i = 1, height do
-    local text = words[i - offset] or ""
-    if vim.fn.strdisplaywidth(text) > limit then
-      return
-    end
-    shown[i] = (" "):rep(inset) .. text
-  end
-  return {
-    row = lines - bottom - require("yggdrasil.voice.actions").DIALOGUE_GAP - height - 2,
-    col = math.floor((columns - width - 2) / 2),
-    width = width,
-    height = height,
-    lines = shown,
-    anchor = { row = 0, col = 1, width = 12, height = height, zindex = 201 },
-  }
-end
+-- The layout is shared with the plain dialogue so its frame follows the same geometry.
+M.layout = require("yggdrasil.voice.actions").avatar_place
 
 function M.close()
   local portrait = package.loaded["yggdrasil.hud.portrait"]

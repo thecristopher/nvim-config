@@ -7,6 +7,7 @@ vim.g.yggdrasil_opt_in = { "elizabeth" }
 vim.opt.rtp:prepend(vim.fn.getcwd())
 vim.o.columns = 136
 vim.o.lines = 48
+assert(vim.api.nvim_win_get_width(0) == vim.o.columns, "Smoke test needs a resized UI")
 vim.g.yggdrasil_franchise = "elizabeth"
 vim.g.yggdrasil_region = "moonrise_towers"
 for _, flag in ipairs({
@@ -137,15 +138,18 @@ do
   local function check_card(line)
     dialogue.write("Shadowheart", line, "smug")
     vim.cmd.redraw()
-    local positions = {}
+    local positions, heights = {}, {}
     for _, win in ipairs(vim.api.nvim_list_wins()) do
       local config = vim.api.nvim_win_get_config(win)
       if config.zindex then
         positions[config.zindex] = vim.api.nvim_win_get_position(win)
+        heights[config.zindex] = config.height
       end
     end
     local frame, face = positions[200], positions[201]
-    assert(face[1] == frame[1] + 1 and face[2] == frame[2] + 2)
+    local inset = math.floor((heights[200] - heights[201]) / 2)
+    assert(inset >= 1)
+    assert(face[1] == frame[1] + 1 + inset and face[2] == frame[2] + 2)
     return face
   end
   local pos = check_card("Hey.")
