@@ -1,5 +1,4 @@
--- The Claude Code side panel and its fullscreen: it can take the whole editor while you only work
--- with Claude, and the same toggle puts the layout back to its defaults.
+-- Claude and Codex share one fullscreen owner. Claude-specific callers keep window().
 local actions = require("yggdrasil.claude_panel.actions")
 local utils = require("yggdrasil.utils")
 
@@ -37,6 +36,20 @@ function M.window()
   return nil
 end
 
+local function codex_window()
+  for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+    local buf = vim.api.nvim_win_get_buf(win)
+    local tool = vim.b[buf].sidekick_cli
+    if
+      tool
+      and (tool.name == "codex" or tool.cmd and tool.cmd[1] == "codex")
+      and vim.api.nvim_win_get_config(win).relative == ""
+    then
+      return win
+    end
+  end
+end
+
 --- Whether the panel has the whole editor right now.
 ---@return boolean
 function M.is_fullscreen()
@@ -67,12 +80,30 @@ local function end_fullscreen()
     return
   end
   vim.o.winminwidth, vim.o.winwidth = saved.winminwidth, saved.winwidth
+  local prior = saved
   saved = nil
+  if
+    prior.codex
+    and vim.api.nvim_win_is_valid(prior.win)
+    and vim.api.nvim_win_get_buf(prior.win) == prior.buf
+  then
+    utils.set_width(prior.win, prior.width)
+  end
   require("yggdrasil.hud").hide_portrait(false)
 end
 
 local function start_fullscreen(win)
-  saved = { winminwidth = vim.o.winminwidth, winwidth = vim.o.winwidth }
+  if saved then
+    return
+  end
+  saved = {
+    win = win,
+    buf = vim.api.nvim_win_get_buf(win),
+    codex = win == codex_window(),
+    width = vim.api.nvim_win_get_width(win),
+    winminwidth = vim.o.winminwidth,
+    winwidth = vim.o.winwidth,
+  }
   require("yggdrasil.hud").hide_portrait(true)
   enter_panel(win)
   -- the other windows fold down to their border instead of keeping a column each, and one that
@@ -83,7 +114,7 @@ local function start_fullscreen(win)
 end
 
 local function focus_target(win, opened)
-  if win == M.window() then
+  if saved and win == saved.win then
     return "panel"
   end
   if vim.api.nvim_win_get_config(win).relative ~= "" then
@@ -97,8 +128,8 @@ end
 ---@param win integer window that got focus
 ---@param opened boolean whether it was just created
 local function guard(win, opened)
-  local panel = M.window()
-  if not saved or not panel or not vim.api.nvim_win_is_valid(win) then
+  local panel = saved and saved.win
+  if not panel or not vim.api.nvim_win_is_valid(panel) or not vim.api.nvim_win_is_valid(win) then
     return
   end
   local action = actions.on_focus(focus_target(win, opened))
@@ -118,9 +149,16 @@ local function enter_arena(win)
   if vim.g.yggdrasil_summon == false then
     return start_fullscreen(win)
   end
-  require("yggdrasil.fog").roll(require("yggdrasil.franchise").line("summon.menu"), {
+  local buf = vim.api.nvim_win_get_buf(win)
+  local title = win == codex_window() and "Codex"
+    or require("yggdrasil.franchise").line("summon.menu")
+  require("yggdrasil.fog").roll(title, {
     on_covered = function()
-      if vim.api.nvim_win_is_valid(win) then
+      if
+        vim.api.nvim_win_is_valid(win)
+        and vim.api.nvim_win_get_buf(win) == buf
+        and vim.api.nvim_win_get_tabpage(win) == vim.api.nvim_get_current_tabpage()
+      then
         start_fullscreen(win)
       end
     end,
@@ -138,6 +176,9 @@ end
 
 --- Lets the panel take the whole editor, or puts every window back to its default size.
 function M.toggle_fullscreen()
+  if saved and saved.codex then
+    end_fullscreen()
+  end
   local win = M.window()
   if not win then
     -- not open yet, open it and go fullscreen once it is drawn
@@ -156,12 +197,41 @@ function M.toggle_fullscreen()
   require("yggdrasil.resize").reset()
 end
 
--- snacks and the split equalizer put the default width back, fullscreen goes on after them
+function M.toggle_codex()
+  if saved then
+    local was_codex = saved.codex
+    end_fullscreen()
+    if was_codex then
+      return
+    end
+    require("yggdrasil.resize").reset()
+  end
+  local win = codex_window()
+  if win then
+    return enter_arena(win)
+  end
+  local tab = vim.api.nvim_get_current_tabpage()
+  -- Use Sidekick's attach callback so cancelling the session picker leaves no pending toggle.
+  require("sidekick.cli.state").with(function(state)
+    local panel = state.terminal and state.terminal.win
+    if
+      not saved
+      and panel
+      and vim.api.nvim_get_current_tabpage() == tab
+      and panel == codex_window()
+    then
+      enter_arena(panel)
+    end
+  end, { attach = true, show = true, focus = true, filter = { name = "codex" } })
+end
+
 local function keep_fullscreen()
-  local win = M.window()
-  if saved and win then
+  local owner = saved
+  if owner then
     vim.schedule(function()
-      fill(win)
+      if saved == owner then
+        fill(owner.win)
+      end
     end)
   end
 end
@@ -186,12 +256,23 @@ function M.setup()
   vim.api.nvim_create_autocmd("BufWinLeave", {
     group = group,
     callback = function(args)
-      if args.buf == panel_buf() and saved then
+      if saved and args.buf == saved.buf then
         end_fullscreen()
         -- the windows fullscreen folded to their border get their room back once the panel is gone
         vim.schedule(require("yggdrasil.resize").reset)
       end
     end,
+  })
+  vim.api.nvim_create_autocmd("TabLeave", {
+    group = group,
+    callback = function()
+      if saved and saved.codex then
+        end_fullscreen()
+      end
+    end,
+  })
+  vim.api.nvim_create_user_command("CodexFullscreen", M.toggle_codex, {
+    desc = "Toggle fullscreen for the Codex split",
   })
   vim.api.nvim_create_user_command("ClaudeFullscreen", M.toggle_fullscreen, {
     desc = "Let the Claude panel take the whole editor, or put the layout back",

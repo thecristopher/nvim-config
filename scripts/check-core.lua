@@ -47,6 +47,44 @@ assert(approval.hub_item().count == earned)
 approval.show()
 assert(vim.api.nvim_buf_get_lines(0, 1, 2, false)[1]:find("Lifetime affinity " .. earned))
 vim.cmd.close()
+do
+  local avatar = require("yggdrasil.voice.avatar")
+  local function armor()
+    return avatar.file("Triss", "happy"):find("/armor/", 1, true)
+  end
+  vim.g.yggdrasil_region = "limgrave"
+  vim.cmd("TrissOutfit armor")
+  assert(not armor())
+  for _ = 1, 100 do
+    approval.tally("trial_passed")
+  end
+  assert(approval.triss_armor() and not armor())
+  vim.cmd("TrissOutfit armor")
+  assert(armor())
+  for _, face in ipairs(avatar.faces) do
+    assert(vim.fn.filereadable(assert(avatar.file("Triss", face))) == 1)
+  end
+  vim.cmd("TrissOutfit classic")
+  assert(not armor())
+  require("yggdrasil.voice.dialogue").hide()
+  vim.g.yggdrasil_region = "moonrise_towers"
+end
+do
+  local panel = require("yggdrasil.claude_panel")
+  panel.setup()
+  vim.g.yggdrasil_summon = false
+  local prior = vim.o.winminwidth
+  local buf = vim.api.nvim_create_buf(false, true)
+  vim.b[buf].sidekick_cli = { name = "codex" }
+  local win = vim.api.nvim_open_win(buf, true, { split = "right", width = 44 })
+  vim.cmd("CodexFullscreen")
+  assert(panel.is_fullscreen() and vim.api.nvim_win_get_width(win) >= vim.o.columns - 1)
+  vim.cmd("CodexFullscreen")
+  assert(vim.api.nvim_win_get_width(win) == 44 and not panel.is_fullscreen())
+  vim.cmd("CodexFullscreen")
+  vim.api.nvim_win_close(win, true)
+  assert(not panel.is_fullscreen() and vim.o.winminwidth == prior)
+end
 vim.cmd("YggMixer scope global")
 vim.cmd("YggMixer voice 75")
 vim.cmd("YggMixer scope character")

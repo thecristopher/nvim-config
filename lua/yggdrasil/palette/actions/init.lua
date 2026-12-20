@@ -68,6 +68,12 @@ M.ENTRIES = {
     desc = "Preview a character expression",
     cmd = "Companion ",
   },
+  {
+    icon = "󰆋 ",
+    name = "Triss outfit",
+    desc = "Choose classic or armor at 90 affinity",
+    cmd = "TrissOutfit ",
+  },
   { icon = "󰆋 ", name = "Memories", desc = "Companion milestones", cmd = "YggMemories" },
   {
     icon = "󰚩 ",
@@ -332,6 +338,13 @@ M.ENTRIES = {
     cmd = "Btb lessons",
   },
   { icon = "󰒲 ", name = "Rest", desc = "Rest now instead of after idling", cmd = "Rest" },
+  {
+    icon = "󱜸 ",
+    name = "Codex fullscreen",
+    desc = "Toggle Codex between the whole editor and the side panel",
+    key = "<leader>aoF",
+    cmd = "CodexFullscreen",
+  },
   {
     icon = "󱜸 ",
     name = "Claude fullscreen",

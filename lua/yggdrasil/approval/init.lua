@@ -161,6 +161,13 @@ function M.progress(region)
   return actions.stage(state, role.arc), #bond.unlocked
 end
 
+-- Wardrobe previews can run while another franchise is active.
+function M.triss_armor()
+  local lore = require("yggdrasil.franchise.actions").lore("elizabeth")
+  local _, bond = load({ key = "elizabeth/limgrave", arc = lore.script.limgrave.arc })
+  return bond.affinity >= bonds.thresholds[2]
+end
+
 function M.stage(region)
   return (M.progress(region))
 end
@@ -263,6 +270,12 @@ local function report(region, role)
       next_unlock and (", next memory at " .. next_unlock) or ""
     )
   )
+  if role.key == "elizabeth/limgrave" then
+    table.insert(
+      lines,
+      bond.unlocked[2] and "Armor unlocked · :TrissOutfit armor" or "Armor unlocks at 90 affinity"
+    )
+  end
   for i, week in ipairs(bond.unlocked) do
     local line = require("yggdrasil.voice.continuity").line(region.character, "bond" .. i)
     if line then

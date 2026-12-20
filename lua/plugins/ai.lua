@@ -197,6 +197,7 @@ return {
       },
     },
     keys = {
+      { "<leader>aoF", "<cmd>CodexFullscreen<cr>", desc = "Codex fullscreen" },
       {
         "<leader>aoo",
         function()

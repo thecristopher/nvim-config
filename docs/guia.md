@@ -37,6 +37,7 @@ Usa `:Franchise` para cambiar de mundo y `:Region` para elegir **Moonrise Towers
 - `:YggMemories` reúne hasta 40 momentos. Las compañeras recuerdan rachas de pruebas, regresiones identificables y canciones. Las historias de la orquídea y el conejo avanzan en mañanas distintas.
 - Al guardar o copiar cinco líneas o más, puede aparecer una reacción de 2,2 segundos en una esquina vacía. Requiere una ventana de al menos 96 × 24 y deja pasar 45 segundos entre apariciones. El movimiento del cursor la retira.
 - En los diálogos de Shadowheart y Triss, incluidos los de `<leader>pc` y `<leader>pp`, el retrato va a la izquierda dentro del marco. Por debajo de 80 columnas o 24 filas, o si la frase ocupa más de seis líneas, queda solo el texto.
+- Triss usa el top blanco y las vendas por defecto. `:TrissOutfit` indica qué lleva. Con 90 puntos de afinidad permanente puedes usar `:TrissOutfit armor`. Vuelve al top con `:TrissOutfit classic`. La elección se guarda para el HUD, los diálogos y las reacciones.
 - `:Yggdrasil avatars` alterna los retratos. Para quitar solo las apariciones al programar usa `:lua vim.g.yggdrasil_glances = false`. `:Yggdrasil director` controla las reacciones contextuales.
 
 Atlas necesita 76 × 22 celdas útiles. En espacios menores usa la distribución compacta sin fotografía. Para ver imágenes necesitas un terminal compatible o Chafa. Si faltan imágenes o sonidos, abre `:checkhealth yggdrasil`.
@@ -95,6 +96,7 @@ Abre el reproductor con `Espacio o` mientras suena una canción en una [fuente c
 ## Claude, Codex y tickets
 
 - `Espacio acc` abre Claude y `Espacio aoo` abre Codex. En Codex, `Espacio aob`, `Espacio aos` y `Espacio aol` envían el archivo, la selección o la función. `Espacio aoe` prepara una consulta sobre diagnósticos.
+- `Espacio aoF` o `:CodexFullscreen` abre Codex a pantalla completa. Repite en modo normal para volver al panel sin cerrar la conversación. En Claude usa `Espacio acF` o `:ClaudeFullscreen`.
 - Para desplazarte en Codex usa la rueda o pulsa `Ctrl-\\` y luego `Ctrl-N`. Navega con los movimientos de Vim y vuelve a escribir con `i`. Reinicia las terminales que ya estaban abiertas antes del cambio de scroll.
 - `Espacio pa` o `Espacio js` abre el selector de [20 skills](modules/skills.md). En modo Visual, `Espacio jA` incluye la selección.
 

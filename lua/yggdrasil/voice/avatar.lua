@@ -129,10 +129,53 @@ function M.close()
   end
 end
 
+local outfit_path = vim.fn.stdpath("state") .. "/yggdrasil_triss_outfit.json"
+
+local function outfit()
+  local saved = require("yggdrasil.utils").read_json_state(outfit_path)
+  return saved and saved.name == "armor" and "armor" or "classic"
+end
+
+local function dress(cmd)
+  local name = cmd.args
+  local approval = require("yggdrasil.approval")
+  local unlocked = approval.triss_armor()
+  if name == "" then
+    return vim.notify(
+      "Triss · " .. outfit() .. (unlocked and " · armor unlocked" or " · armor at 90 affinity")
+    )
+  end
+  if name ~= "classic" and name ~= "armor" then
+    return vim.notify("Use :TrissOutfit classic or :TrissOutfit armor", vim.log.levels.WARN)
+  end
+  if name == "armor" and not unlocked then
+    return vim.notify("Triss unlocks armor at 90 lifetime affinity")
+  end
+  require("yggdrasil.state").update(outfit_path, function()
+    return { name = name }
+  end, function(ok)
+    if not ok then
+      return vim.notify("Could not save outfit", vim.log.levels.WARN)
+    end
+    local hud = package.loaded["yggdrasil.hud"]
+    if hud then
+      hud.refresh(true)
+    end
+    require("yggdrasil.voice.dialogue").write("Triss", "Triss · " .. name, "proud")
+  end)
+end
+
 function M.file(character, face)
   local hero = cast[character]
   if not hero or vim.g.yggdrasil_avatars == false or not vim.tbl_contains(M.faces, face) then
     return
+  end
+  if
+    character == "Triss"
+    and outfit() == "armor"
+    and require("yggdrasil.approval").triss_armor()
+  then
+    hero = "triss/armor"
   end
   return ("%s/images/companions/%s/%s.png"):format(require("yggdrasil.utils").root(), hero, face)
 end
@@ -164,6 +207,13 @@ end
 
 function M.setup()
   require("yggdrasil.voice.editor_avatar").setup()
+  vim.api.nvim_create_user_command("TrissOutfit", dress, {
+    nargs = "?",
+    desc = "Show or equip Triss's outfit",
+    complete = function()
+      return { "classic", "armor" }
+    end,
+  })
   vim.api.nvim_create_user_command("Companion", function(cmd)
     local name = cmd.fargs[1] or require("yggdrasil.themes").current().character
     local face = cmd.fargs[2] or "neutral"
