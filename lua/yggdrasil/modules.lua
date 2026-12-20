@@ -72,6 +72,7 @@ M.ORDER = {
   "cinema",
   "resize",
   "desk",
+  "agents",
   "workbench",
   "leader",
   "later",

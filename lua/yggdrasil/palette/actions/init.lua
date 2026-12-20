@@ -81,6 +81,7 @@ M.ENTRIES = {
     cmd = "TrissOutfit ",
   },
   { icon = "󰆋 ", name = "Memories", desc = "Companion milestones", cmd = "YggMemories" },
+  { icon = "󰚩 ", name = "Agents", desc = "Inspect provider activity", cmd = "YggAgents" },
   {
     icon = "󰚩 ",
     name = "Skills",
