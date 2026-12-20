@@ -1,4 +1,4 @@
--- How Claude's panel comes and goes (<leader>ac). With no Claude running it offers the summoning
+-- How Claude's panel comes and goes (<leader>acc). With no Claude running it offers the summoning
 -- menu first (new, continue, resume, plan), then asks how it opens: a copilot beside the code or an
 -- agent with the whole editor, the last one kept in state and offered first. A cover in the panel's floor slides off it toward the
 -- edge while the summon mechanic's sprite pops (the sign, the radio, the clapperboard), the summon

@@ -10,7 +10,9 @@ local M = {}
 
 ---@type LeaderGroup[]
 M.GROUPS = {
-  { prefix = "a", name = "claude", icon = { icon = "󰚩", color = "orange" }, owner = "plugins" },
+  { prefix = "a", name = "ai", icon = { icon = "󰚩", color = "orange" }, owner = "plugins" },
+  { prefix = "ac", name = "claude", icon = { icon = "󱜸", color = "orange" }, owner = "plugins" },
+  { prefix = "ao", name = "codex", icon = { icon = "󰧑", color = "green" }, owner = "plugins" },
   { prefix = "b", name = "buffer", icon = { icon = "󰓩", color = "cyan" } },
   { prefix = "c", name = "code", icon = { icon = "󰅩", color = "orange" } },
   { prefix = "D", name = "debug", icon = { icon = "󰃤", color = "red" }, owner = "plugins" },

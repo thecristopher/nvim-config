@@ -109,7 +109,7 @@ return {
   ["summon.forge"] = "Prompt",
   ["summon.forge_hint"] = "<C-s> sends, <CR> types it in, q closes",
   ["summon.context"] = "Context",
-  ["summon.no_claude"] = "Claude is not open, <leader>ac opens it",
+  ["summon.no_claude"] = "Claude is not open, <leader>acc opens it",
 
   -- the toast a push slides in at the bottom left, see lua/yggdrasil/combat
   ["pickup.obtained"] = "Pushed {item}",

@@ -1,5 +1,5 @@
 -- When Claude stops to ask, the editor says so wherever you are: a notification in the franchise's
--- words, unless Claude's panel already has your eyes. <leader>ap jumps straight to its prompt.
+-- words, unless Claude's panel already has your eyes. <leader>acp jumps straight to its prompt.
 local M = {}
 
 local function panel_focused()

@@ -106,7 +106,7 @@ return {
   ["summon.forge"] = "Inscription",
   ["summon.forge_hint"] = "<C-s> sends, <CR> sets it down, q closes",
   ["summon.context"] = "Estus",
-  ["summon.no_claude"] = "No phantom answers, <leader>ac summons one",
+  ["summon.no_claude"] = "No phantom answers, <leader>acc summons one",
 
   ["pickup.obtained"] = "Obtained {item}",
 
