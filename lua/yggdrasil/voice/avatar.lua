@@ -14,7 +14,7 @@ M.faces = {
   "laughing",
   "surprised",
 }
-local cast = { Shadowheart = "shadowheart", Triss = "triss" }
+local cast = { Magik = "magik", Shadowheart = "shadowheart", Triss = "triss" }
 local reactions = {
   editor_done = "proud",
   editor_todo = "thinking",
@@ -219,7 +219,7 @@ function M.setup()
     local face = cmd.fargs[2] or "neutral"
     if not cast[name] or not vim.tbl_contains(M.faces, face) or #cmd.fargs > 2 then
       return vim.notify(
-        "Use :Companion Shadowheart or :Companion Triss followed by an expression",
+        "Use :Companion <Magik|Shadowheart|Triss> <expression>",
         vim.log.levels.WARN
       )
     end
@@ -228,7 +228,7 @@ function M.setup()
     nargs = "*",
     desc = "Preview a companion expression locally",
     complete = function(_, line)
-      return #vim.split(line, "%s+") <= 2 and { "Shadowheart", "Triss" } or M.faces
+      return #vim.split(line, "%s+") <= 2 and vim.fn.sort(vim.tbl_keys(cast)) or M.faces
     end,
   })
 end

@@ -33,7 +33,7 @@ local function live_names()
       if script.voice then
         live[script.voice] = live[script.voice] or {}
         if name == "elizabeth" then
-          local hero = ({ moonrise_towers = "Shadowheart", limgrave = "Triss" })[region]
+          local hero = ({ limbo = "Magik", moonrise_towers = "Shadowheart", limgrave = "Triss" })[region]
           if hero then
             local dialogue = require("yggdrasil.franchise.lore.elizabeth.companion")[hero]
             local scenes = require("yggdrasil.franchise.lore.elizabeth.scenes")[hero]

@@ -3,6 +3,72 @@
 -- day, strikes you, kills you and falls. Written from docs/voices/elizabeth.md, never in the voice
 -- of the actors who played them.
 return {
+  ["Limbo Imp"] = {
+    voice = "7c071b6011834577bd104f3ee8127011",
+    takes = {
+      boss_entered = {
+        "[gleeful] Found a loose thread! Shall I pull?",
+        "[giggling] I live under the Enter key.",
+      },
+      boss_struck = { "[delighted] Red! My favorite color!", "[smug] You missed a spot." },
+      boss_won = { "[laughing] Tiny teeth. Big hole.", "[gleeful] I get the shiny key!" },
+      boss_fell = { "[alarmed] Wait! I can fit through that crack!", "[weak] Who fixed the hole?" },
+    },
+  },
+  ["Stepping Disc Warden"] = {
+    voice = "d056e4cabd094165b66a1acd65e00cc0",
+    takes = {
+      boss_entered = { "[cold] Name your destination.", "[stern] This crossing is closed." },
+      boss_struck = { "[flat] Passage denied.", "[cold] Back to the beginning." },
+      boss_won = { "[low] Another traveler lost between doors.", "[dry] You should have waited." },
+      boss_fell = { "[shaken] The disc obeys you?", "[quiet] Passage granted." },
+    },
+  },
+  ["S'ym"] = {
+    voice = "9d8242659ff44daba086020bba1bc2a6",
+    takes = {
+      boss_entered = {
+        "[snarling] Little key. Big fists.",
+        "[mocking] Rasputin sent you? Just you?",
+      },
+      boss_struck = { "[laughing] That was the small fist.", "[growling] Doors break. So do you." },
+      boss_won = { "[proud] Tell the witch I kept the pieces.", "[smug] My throne now." },
+      boss_fell = { "[pained] You bent my claw!", "[low] Keep your rotten key." },
+    },
+  },
+  ["N'astirh"] = {
+    voice = "865ff17fa35b4fd5ba1933d65b6cd8ab",
+    takes = {
+      boss_entered = {
+        "[silky] One little bargain before you cross.",
+        "[low] Every shortcut has a price.",
+      },
+      boss_struck = { "[amused] Interest accrues.", "[cold] You missed the smaller print." },
+      boss_won = {
+        "[smug] Your signature is quite legible.",
+        "[pleased] A soul in payment. How traditional.",
+      },
+      boss_fell = { "[hissed] A loophole?", "[stunned] Who taught you to read the binding?" },
+    },
+  },
+  Belasco = {
+    voice = "b9b8bdf3077141148f62c7d001c5017f",
+    takes = {
+      boss_entered = {
+        "[low] I built the door she taught you to open.",
+        "[cold] Bring me the second key.",
+      },
+      boss_struck = {
+        "[stern] Every cut leaves a little of you here.",
+        "[dry] Did she promise you a way home?",
+      },
+      boss_won = { "[quiet] The lock turns. The years begin.", "[cold] Even time serves me here." },
+      boss_fell = {
+        "[shaken] She gave you a choice?",
+        "[fading] That door was never meant to open from within.",
+      },
+    },
+  },
   -- a hag playing a sweet grandmother, British, pet names that turn into curses
   ["Auntie Ethel"] = {
     voice = "7c071b6011834577bd104f3ee8127011",

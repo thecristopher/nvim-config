@@ -156,6 +156,11 @@ Lo que nunca dirían: nada tierno con él, nada que no sea amenaza o burla. Sus 
 
 ## Limbo: Magik
 
+### La segunda llave
+- Al principio controla la única salida y habla con frases cortas. Cuando aparece una segunda llave, empieza a pedir ayuda.
+- Resolver un conflicto, entregar una corrección o vencer a un jefe le demuestra que puede compartir la puerta. Al final se queda por voluntad propia y reserva «malysh» para momentos de confianza.
+- En las pausas recuerda el reloj, los dos golpes en la puerta y la llave. En el diario dibuja una puerta de papel que da al escritorio de Cris.
+
 ### Personalidad
 - Illyana Rasputina: creció en Limbo y volvió con su espada del alma y los discos de teletransporte (X-Men).
 - Seca, oscura, con humor ácido; protege a los suyos con ferocidad (inferencia).

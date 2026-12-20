@@ -30,6 +30,20 @@ function M.mood(role, ctx)
   return "relaxed"
 end
 
+-- The first two readers respond to each other's specific drawings. Magik can
+-- add a paper doorway to either completed story.
+function M.chapter(data, hero)
+  local author = ({ Shadowheart = "Triss", Triss = "Shadowheart" })[hero]
+  if (data.roles[hero].margin or 0) < 3 then
+    for name, other in pairs(data.roles) do
+      if name ~= hero and (not author or author == name) and other.page == 3 then
+        return "margin"
+      end
+    end
+  end
+  return "page"
+end
+
 function M.observe(data, hero, moment, ctx, event)
   local role = data.roles[hero]
   local mood = ({
@@ -70,10 +84,12 @@ function M.observe(data, hero, moment, ctx, event)
   elseif moment == "editor_done" then
     event = "todo_done"
   elseif moment == "song_noticed" and ctx.song then
-    local other = data.roles[hero == "Triss" and "Shadowheart" or "Triss"]
-    if not event and other and other.song == ctx.song then
-      event = "shared_song"
-    elseif not event and ctx.hour and ctx.hour < 5 then
+    for name, other in pairs(data.roles) do
+      if not event and name ~= hero and other.song == ctx.song then
+        event = "shared_song"
+      end
+    end
+    if not event and ctx.hour and ctx.hour < 5 then
       event = "night_song"
     end
   elseif moment == "morning" and ctx.day then
@@ -82,8 +98,7 @@ function M.observe(data, hero, moment, ctx, event)
       role.day = ctx.day
     end
     if role.day ~= ctx.day then
-      local other = data.roles[hero == "Triss" and "Shadowheart" or "Triss"]
-      local prefix = other and other.page == 3 and (role.margin or 0) < 3 and "margin" or "page"
+      local prefix = M.chapter(data, hero)
       if (role[prefix] or 0) < 3 then
         role[prefix] = (role[prefix] or 0) + 1
         role.day = ctx.day

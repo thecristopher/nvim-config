@@ -52,7 +52,7 @@ of a turn. Only what changes something speaks: after she says one, the small one
 `CALM_MS`, while `PRESSING` ones (a call to answer, a failure, a new PR) and finished skills always
 speak. A moment kept quiet still counts toward her arc (`voice.witness`). The moments past the first
 three are optional in yggdrasil/voice (`CLAUDE_WORK`), so only the characters with takes for them
-speak them: Shadowheart and Triss, at every stage of their arcs.
+speak them: Shadowheart, Triss and Magik, at every stage of their arcs.
 
 Claude's day lives in `yggdrasil_claude_day.json` in state (`summon/actions/day.lua`), shared by
 every editor: each turn that ends counts (`add_turn`, with its time, whether it failed and how many
@@ -61,7 +61,7 @@ through the statusline's `Status` event (`add_cost`), written when a turn ends a
 `VimLeavePre` when a cost arrived after it. Waking from `yggdrasil/rest`
 calls `recap_since` with the moment the rest began: right after `woke`, the character tells what
 got done meanwhile (`away`, `recap`) with `claude_while_away` (`{turns}`, `{files}`, said by
-Shadowheart and Triss at every stage), or `claude_failed` when every turn failed, and nothing when
+Shadowheart, Triss and Magik at every stage), or `claude_failed` when every turn failed, and nothing when
 no turn ended. `hub_item()` gives the HUD one item about the day (turns, failures, the cost of every
 session together, the last turn) read from that file, Check adds the session's cost and context,
 and using it opens the panel.

@@ -105,6 +105,7 @@ return {
   -- the weekend stays on the last. Shadowheart's walks her own story in Baldur's Gate 3, and
   -- Triss's walks hers in the Lands Between, up to the Fingers' own man at the Roundtable
   ladders = {
+    limbo = { "Limbo Imp", "Stepping Disc Warden", "S'ym", "N'astirh", "Belasco" },
     moonrise_towers = {
       "Auntie Ethel",
       "Dror Ragzlin",

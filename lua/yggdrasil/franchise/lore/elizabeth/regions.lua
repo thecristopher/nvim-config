@@ -480,6 +480,7 @@ return {
     },
     -- Claude Code's bars and spinner while she plays this role
     claude = {
+      persona = true,
       bars = { five_hour = "SOUL", seven_day = "DISC" },
       verbs = {
         "Opening a stepping disc",

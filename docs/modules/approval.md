@@ -1,7 +1,7 @@
 # Approval
 
 `lua/yggdrasil/approval/`: the week's character keeps count of how you work. Only a region whose
-`script.lua` entry has an `arc` does (Shadowheart, `moonrise_towers`, and Triss, `limgrave`). Every
+`script.lua` entry has an `arc` does (Shadowheart, `moonrise_towers`, Triss, `limgrave`, and Magik, `limbo`). Every
 moment that goes through `require("yggdrasil.voice").say` is witnessed first (`witness`), whether a
 voice speaks or not, and moves her approval by `DELTAS` in its actions: green tests, CI, commits,
 pushes, PRs, felled bosses, cleared conflicts and finished skills (`ticket_analyzed`,
@@ -34,7 +34,7 @@ Approval puts her in one of the `STAGES` of her arc:
 - `turned` once approval reaches `arc.turn_at`, which plays the `turned` scene once. An arc with
   `turn_needs` also waits until the week witnessed one of those moments (`ready_to_turn`): Triss
   only defies the Fingers once a boss fell (`boss_felled`, or `boss_fell` when the boss says its
-  last words). Until then the statusline marks her with a sword (`waiting_on`) and `:Approval` says
+  last words). Magik needs a resolved conflict, a shipped fix or a defeated boss. Until then the statusline marks her with a sword (`waiting_on`) and `:Approval` says
   what she waits for. A moment in `turn_needs` is counted even when it is worth no points
 - `devoted` once turned and past `arc.devoted_at`, which plays the `devoted` scene once
 
@@ -55,13 +55,13 @@ and on `FocusGained`, and returns every scene that is due, so the startup check 
 
 How the last week ended also gives the new one a head start (`head_start`, `HEAD_START` in its
 actions, a share of the arc's `doubt_at`): after a devoted week she starts halfway to doubting (15
-of 30 for Shadowheart and Triss), after a turned one a quarter of the way (7), after a sealed one
+of 30 for Shadowheart, Triss and Magik), after a turned one a quarter of the way (7), after a sealed one
 at zero. `current` adds it once when it starts the week over and keeps it in `head_start`, so
 `:Approval` can say where the week began. The rest of the week still has to be earned.
 
 Some scenes ask for an answer (`choices` in the lore, by region, stage and scene, Elizabeth's in
-`lore/elizabeth/choices.lua`): Shadowheart and Triss ask it on `last_call` (guarded and thawing)
-and on `doubting`. Once her line starts (`voice.last()` names the scene, or after
+`lore/elizabeth/choices.lua`): Shadowheart, Triss and Magik ask it on `last_call` (guarded and thawing)
+and on `doubting`. Magik also offers a choice on `turned`. Once her line starts (`voice.last()` names the scene, or after
 `ANSWER_WAIT_MS` when it never does) a `vim.ui.select` titled by `yggdrasil.skin.title` offers
 two or three answers. The one picked moves her approval by its `delta` (`choose`, never below
 `FLOOR`), is kept in `chose` so each scene is answered once a week (`can_choose`), and she says

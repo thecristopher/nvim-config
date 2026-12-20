@@ -26,17 +26,18 @@ Abre `:Hud` o pulsa `Espacio jh`. Cada franquicia arranca con su propio diseño.
 | `t` / `?` | Elegir región o abrir la paleta de comandos. |
 | `q` | Solicitar salir de Neovim. Guarda antes el trabajo. |
 
-### Shadowheart y Triss
+### Shadowheart, Triss y Magik
 
-Usa `:Franchise` para cambiar de mundo y `:Region` para elegir **Moonrise Towers** o **Limgrave**. Si Elizabeth no aparece, consulta la [activación local](modules/franchise.md). La configuración personal también permite fijar la franquicia o alternar regiones por semana.
+Usa `:Franchise` para cambiar de mundo y `:Region` para elegir **Moonrise Towers**, **Limgrave** o **Limbo**. Si Elizabeth no aparece, consulta la [activación local](modules/franchise.md). La configuración personal también permite fijar la franquicia o alternar regiones por semana.
 
-- Prueba `:Companion Shadowheart smug` y `:Companion Triss laughing`. Cada una tiene 12 expresiones locales. Los retratos no consumen créditos.
+- Prueba `:Companion Shadowheart smug`, `:Companion Triss laughing` y `:Companion Magik smug`. Cada una tiene 12 expresiones locales. Los retratos no consumen créditos.
 - En Atlas, los cuatro diamantes indican la etapa semanal. `:Approval` muestra tus puntos, afinidad permanente, decisiones y recuerdos. Ciérralo con `q`. Cambiar de pestaña cambia la expresión. Una reacción reciente puede reaparecer en el HUD durante cinco minutos.
-- Shadowheart y Triss guardan su semana por separado. Al volver recuperas tus decisiones y puntos. El lunes arranca otro desafío con el bono que ganó cada una.
+- Shadowheart, Triss y Magik guardan su semana por separado. Al volver recuperas tus decisiones y puntos. El lunes arranca otro desafío con el bono que ganó cada una.
 - Cada subida de aprobación suma afinidad permanente. Las derrotas y los lunes no la reducen. A los 30, 90 y 200 puntos desbloqueas recuerdos que puedes leer en `:Approval` y escuchar durante las pausas con la voz activa. Tras 24 horas de ausencia, el saludo puede cambiar según tu afinidad y con quién estuviste.
-- `:YggMemories` reúne hasta 40 momentos. Las compañeras recuerdan rachas de pruebas, regresiones identificables y canciones. Las historias de la orquídea y el conejo avanzan en mañanas distintas.
+- `:YggMemories` reúne hasta 40 momentos. Las compañeras recuerdan rachas de pruebas, regresiones identificables y canciones. Las historias de la orquídea, el conejo y la puerta de papel avanzan en mañanas distintas.
 - Al guardar o copiar cinco líneas o más, puede aparecer una reacción de 2,2 segundos en una esquina vacía. Requiere una ventana de al menos 96 × 24 y deja pasar 45 segundos entre apariciones. El movimiento del cursor la retira.
-- En los diálogos de Shadowheart y Triss, incluidos los de `<leader>pc` y `<leader>pp`, el retrato va a la izquierda dentro del marco. Por debajo de 80 columnas o 24 filas, o si la frase ocupa más de seis líneas, queda solo el texto.
+- En los diálogos de Shadowheart, Triss y Magik, incluidos los de `<leader>pc` y `<leader>pp`, el retrato va a la izquierda dentro del marco. Por debajo de 80 columnas o 24 filas, o si la frase ocupa más de seis líneas, queda solo el texto.
+- Con Elizabeth activa, `:Region limbo` abre el arco de Magik. A los 30 puntos aparece la segunda llave. Para que te la confíe, llega a 90 y resuelve un conflicto, entrega una corrección o derrota a un jefe esa semana. A los 200 se abre la última escena. La escalera de Limbo termina con Belasco.
 - Triss usa el top blanco y las vendas por defecto. `:TrissOutfit` indica qué lleva. Con 90 puntos de afinidad permanente puedes usar `:TrissOutfit armor`. Vuelve al top con `:TrissOutfit classic`. La elección se guarda para el HUD, los diálogos y las reacciones.
 - `:Yggdrasil avatars` alterna los retratos. Para quitar solo las apariciones al programar usa `:lua vim.g.yggdrasil_glances = false`. `:Yggdrasil director` controla las reacciones contextuales.
 

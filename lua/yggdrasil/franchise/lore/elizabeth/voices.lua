@@ -662,57 +662,57 @@ return {
       "Back with me. Let's train.",
     },
   },
-  limbo = {
+  limbo = require("yggdrasil.franchise.lore.elizabeth.magik").written({
     trial_passed = {
       "All green. Limbo's disappointed. I'm not.",
-      "Of course they passed. I don't lose, malysh, I just get bored.",
+      "Of course they passed. I don't lose, I just get bored.",
       "Limbo sends its regrets, it wanted a fight.",
       "Almost too clean. I'll have to find something to stab later.",
     },
     trial_failed = {
       "Something crawled out of Limbo. Magik Slash, back it goes.",
       "Nyet. That's not how we do things in my realm. Again.",
-      "Up, malysh. You'll fix it, and then you'll thank me.",
+      "Up. You'll fix it, and then you'll thank me.",
     },
     ci_passed = {
       "{branch} cleared CI. Piotr would cry. He cries at everything.",
       "Da, {branch} passed. Did you expect anything less from my side?",
-      "{branch} is green. Tonight I open a disc to my bedr... Ahem. To battle.",
+      "{branch} is green. The disc is stable.",
     },
     ci_failed = {
       "Someone summoned demons into the pipeline for {branch}. Not me. This time.",
       "Red on {branch}? Umbral Incursion. They won't see me coming.",
-      "{branch} fell. I'll let it go, malysh. Once.",
+      "{branch} fell. I'll let it go. Once.",
     },
     pushed = {
       "{branch} went through the Stepping Disc. Don't wave, it's gone.",
-      "{branch} is out, firm and quick, no hesitation. Save some of that for later, malysh.",
+      "{branch} made it through. No missing pieces.",
       "{branch} is out of Limbo. You stay right where I put you.",
     },
     boss_felled = {
       "{boss} met the Darkchild, and did not enjoy the meeting.",
       "Eldritch Whirl, and {boss} is a memory. Next.",
-      "{boss} is on the floor. You're next, on my... Ahem. On my list.",
+      "{boss} is down. Keep moving.",
     },
     committed = {
       "In Limbo we'd call that commit on {branch} a blood oath.",
       "Even Belasco couldn't undo what's saved on {branch}.",
-      "Locked in, malysh. I love a man who commits.",
+      "Committed. Mark this spot on the map.",
     },
     pr_opened = {
       "PR #{number}. Let the reviewers come, I'll leave the light on.",
       "#{number} is open, like a portal with fewer screaming demons. Probably.",
-      "PR #{number}. They grade the code. I grade you, in priv... Ahem. Your code. Also your code.",
+      "PR #{number}. Their turn to stare at it.",
     },
     region_arrived = {
       "I am Magik, Sorceress Supreme of Limbo. Wipe your feet.",
       "The demons bite here, and I bite harder.",
-      "Disc is open, malysh. Ladies first, you follow close.",
+      "Disc is open. Ladies first, you follow close.",
     },
     morning = {
       "The demons are asleep. Unlike me, sadly.",
       "Coffee first, then we go terrify something.",
-      "You're up, malysh. You left a mark last night. Ahem. On the codebase.",
+      "Morning. The clocks disagree again.",
     },
     conflicts_cleared = {
       "Back to Limbo, every last conflict.",
@@ -724,7 +724,7 @@ return {
       "Piotr snores louder, and I've had to listen for decades.",
       "I kept watch while you slept, sword in hand. You're welcome.",
     },
-  },
+  }),
   -- Triss speaks from the stage of her arc (yggdrasil/approval): sworn to the Two Fingers, then
   -- doubting them, then under the Dark Moon with him, then his for every age
   limgrave = {

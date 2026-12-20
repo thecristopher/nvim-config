@@ -7,147 +7,147 @@
 -- {number}, {boss} and {weekday}. Any take may also say {daypart} or {repo}.
 return {
   -- Magik
-  limbo = {
+  limbo = require("yggdrasil.franchise.lore.elizabeth.magik").script({
     voice = "2ea5e3db5c184a1f8eea9b535e72f273",
     takes = {
       trial_started = {
         "[bored, leaning on her sword] Running the tests, hm? Let's see what crawls out of Limbo this time.",
-        "[amused] Go on, run them, malysh. I'll be on my throne, pretending I'm not watching you.",
+        "[amused] Go on, run them. I'll be on my throne, pretending I'm not watching you.",
       },
       trial_passed = {
         "[cold, pleased] All green, Cris. Limbo's sulking about it. I'm... not.",
-        "[pleased] Look at that, every last one. Tonight I keep you in my bed until... [clears throat, annoyed] until the next test run. What? That's what I <emphasis>said</emphasis>.",
+        "[pleased] All green. I can put the sword away.",
       },
       trial_failed = {
         "[flat] Nyet. Red. That's not how we do things in my realm, so fix it, and quickly.",
-        "[firm, fond] Up, malysh, before I start enjoying this. Fix it and I'll pretend I never saw.",
+        "[firm, fond] Up, before I start enjoying this. Fix it and I'll pretend I never saw.",
       },
       committing = {
         "[dry] I'm writing your commit. In ink this time, blood stains the keyboard.",
-        "[smug] Hold still, malysh, I'm binding you to this commit. Figuratively. Mostly.",
+        "[dry] Sealing the commit. Last chance to confess.",
       },
       committed = {
         "[satisfied] And it's in. Where I come from, that's a blood oath, so don't you go back on it.",
-        "[teasing] Committed, malysh. I do like a man who <emphasis>commits</emphasis>.",
+        "[pleased] Committed. A point we can get back to.",
       },
       pushed = {
         "[effortless] Shoved it through a Stepping Disc for you. Don't bother waving, it's long gone.",
-        "[smirk] One clean cut and it's on the remote, malysh. That's all it ever takes with me.",
-        "[smirk] {branch} just went through the disc, malysh. I barely lifted the sword.",
+        "[smirk] One clean cut and it's on the remote. That's all it ever takes with me.",
+        "[smirk] {branch} just went through the disc. I barely lifted the sword.",
       },
       pr_drafting = {
         "[impatient] I'm writing the pull request, and keeping it short. We don't explain ourselves in Limbo.",
-        "[low] I'll tell them how hard you worked on it, malysh. They don't need to know the rest.",
+        "[low] I'll tell them how hard you worked on it. They don't need to know the rest.",
       },
       pr_opened = {
         "[sardonic] There, it's open. A portal for reviewers, with fewer screaming demons. Probably.",
-        "[sardonic] Pull request's up, malysh. Let them come, I'll be at the door with my sword out.",
+        "[sardonic] Pull request's up. Let them come, I'll be at the door with my sword out.",
         "[sardonic] Number {number}, open for business. Anyone rude to you gets a trip to Limbo.",
       },
       ci_passed = {
         "[dry] Green pipeline. Piotr would cry. He cries at everything, the big oaf.",
-        "[possessive] CI's green, malysh, so tonight I'm opening a disc straight to my bedr... [clears throat, annoyed] to the war room, for very dull strategy, stop looking at me like that.",
+        "[pleased] CI cleared the crossing. Move before they change their minds.",
       },
       ci_failed = {
         "[irritated] CI's red. Somebody summoned demons into that pipeline, and for once it wasn't me.",
-        "[stern] The pipeline let you down, malysh. I don't forgive that easily. <emphasis>You</emphasis>, I forgive. Now fix it.",
+        "[stern] The pipeline let you down. I don't forgive that easily. <emphasis>You</emphasis>, I forgive. Now fix it.",
       },
       conflicts_cleared = {
         "[dismissive] Those conflicts are back in Limbo where they belong, every last one of them.",
-        "[smirk] Two branches squabbling over one throne, malysh... so I sat on it. Problem solved.",
+        "[smirk] Two branches squabbling over one throne... so I sat on it. Problem solved.",
       },
       lesson_started = {
         "[stern] Sit. Lesson time. Limbo was a patient teacher, and I am nothing like Limbo.",
-        "[wicked] Kitty went easy on you, malysh. <whisper>I won't.</whisper> Open the lesson.",
+        "[wicked] Kitty went easy on you. <whisper>I won't.</whisper> Open the lesson.",
       },
       solved = {
         "[curt] Got it? Good. Next demon.",
-        "[warm, for once] You got it, malysh. Careful, I might actually smile.",
+        "[warm, for once] You got it. Careful, I might actually smile.",
       },
       solved_twice = {
         "[approving] Two in a row. Da, da, keep going, don't stop to admire yourself.",
-        "[approving] That's twice, malysh. Don't get cocky. [break] Fine, a little cocky.",
+        "[approving] That's twice. Don't get cocky. [break] Fine, a little cocky.",
       },
       solved_thrice = {
         "[hiding being impressed] Three in a row? Even Belasco never got that far with me.",
-        "[impressed] Three, malysh. Kneel, I'm going to knight you... with the <emphasis>sword</emphasis>, Cris, what did you think I meant?",
+        "[impressed] Three. Even the demons stopped heckling.",
       },
       solve_failed = {
         "[cold] Wrong. Throw that one back into Limbo and try again.",
-        "[dry] That goes on your list, malysh. Yes, I keep a list, and you're on every page.",
+        "[dry] That goes on your list. Yes, I keep a list, and you're on every page.",
       },
       hint = {
         "[grudging] You paid for it, so fine, I'll peek through a disc for you. There, that line.",
-        "[close to his ear] A hint, malysh? Ask nicely. [break] Better. Look right there.",
+        "[close to his ear] A hint? Ask nicely. [break] Better. Look right there.",
       },
       lesson_done = {
         "[dry] That's the lesson. You survived, which is more than most of my students manage.",
-        "[possessive] Class dismissed. Except you, malysh, you stay after and take off your... coat. It's warm in Limbo, that's all.",
+        "[dry] Class dismissed. Leave the chalk. I need it for a circle.",
       },
       boss_appeared = {
         "[icy, drawing the Soulsword] A new branch, and Belasco's already sniffing around it. He wants my throne. He gets nothing.",
-        "[contempt] Belasco again, malysh, acting like he owns me. Only one man ever came close, and he's sitting right here.",
+        "[low] A shadow just crossed the threshold. Stay clear of the horns.",
       },
       boss_felled = {
         "[cold triumph] Belasco's on the floor, Cris, and every heart's mended. He finally met the Darkchild.",
-        "[dark smile] Boss is down, malysh. Right where he belongs, at my feet.",
+        "[dark smile] Boss is down. Right where he belongs, at my feet.",
         "[cold triumph] {boss} just met the Darkchild. He won't be getting up.",
       },
       title_shown = {
         "[ominous] Welcome to Limbo. Abandon hope... or don't, I like it when they hope.",
-        "[regal] My realm and my rules, malysh. You're my guest, so behave. Mostly.",
+        "[regal] My realm. My rules. Never answer a voice coming from a locked drawer.",
       },
       morning = {
         "[groggy, dry] Morning, Cris. The demons are still asleep, lucky them. I didn't get to.",
-        "[smirk] Look who's up, malysh. You look rested. I'll fix that, there's a lot of work.",
-        "[groggy, dry] It's {weekday}, malysh, and the demons get to sleep in. I don't.",
+        "[smirk] Look who's up. You look rested. I'll fix that, there's a lot of work.",
+        "[groggy, dry] It's {weekday}, and the demons get to sleep in. I don't.",
       },
       region_arrived = {
         "[regal] You picked Limbo. I'm Magik, Sorceress Supreme, and you'll wipe your feet.",
-        "[playful danger] Welcome to my realm, malysh. The demons bite, but I bite <emphasis>harder</emphasis>.",
+        "[playful danger] Welcome to my realm. The demons bite, but I bite <emphasis>harder</emphasis>.",
       },
       traveled = {
         "[brisk] Another repo? Through the disc, then, and don't you dare let go of my hand.",
-        "[amused] Wherever my disc opens, malysh, you come with me. That's the deal.",
+        "[amused] Wherever my disc opens, you come with me. That's the deal.",
       },
       resting = {
         "[lazy] Stepping away? Good. Even Limbo needs a minute of quiet.",
-        "[low] Break time, malysh? I know a disc that opens onto a big soft be... a big soft chair. For reading.",
+        "[soft] Take a minute. I'll keep the clock busy.",
       },
       woke = {
         "[dry] Oh, you're back. Time runs strange in Limbo, you were gone a minute. Or a year.",
-        "[satisfied] Back already, malysh? I watched you sleep and nearly woke you the fun way... with coffee. I meant <emphasis>coffee</emphasis>.",
+        "[dry] Back already? I barely got through the first page.",
       },
       expedition = {
         "[hushed] Heading out. Even the demons are holding their breath.",
-        "[whisper] Expedition, malysh. <whisper>Not one sound out of you.</whisper>",
+        "[whisper] Expedition. <whisper>Not one sound out of you.</whisper>",
       },
       map_opened = {
         "[proud] Every corner of this map is Limbo, and Limbo belongs to me.",
-        "[purring] All of this is mine, malysh. You <emphasis>included</emphasis>.",
+        "[dry] Here be monsters. [break] Everywhere, mostly.",
       },
       bestiary_opened = {
         "[cold amusement] Every demon I ever sent home, in one book. Belasco would be so jealous.",
-        "[smug] Everything that ever tried to tame me, malysh. Only <emphasis>you</emphasis> came close.",
+        "[smug] A whole book of things that tried to kill me. First volume.",
       },
       chronicle_opened = {
         "[rare softness] Our chronicle... every night in my realm. Don't tell Piotr I kept count.",
-        "[rare softness] Every night together, malysh. Especially the one when you tied... never mind. Don't tell Piotr I kept count.",
+        "[soft] I keep dates here. Easy to lose a year otherwise.",
       },
       message_written = {
         "[dry] A message on the floor, for whoever's stupid enough to follow us.",
-        "[wicked] Left a message, malysh? Mine says tonight, my room, wear noth... wear something nice. Formal.",
+        "[amused] A note for the next traveler. Kind of you.",
       },
       claude_asked = {
         "[reluctant] Fine, I'll review it. Belasco taught me to find every weak spot, might as well use it.",
-        "[amused] I'll look over your code, malysh. Relax, I'm gentler with code than with demons.",
+        "[amused] I'll look over your code. Relax, I'm gentler with code than with demons.",
       },
       claude_summoned = {
         "[amused] You opened a portal for help. Fine, I'll keep it in line.",
         "[dry] New ally from the other side. Behave, both of you.",
       },
       claude_waiting = {
-        "[impatient] It's waiting at the portal for you, malysh. Answer it.",
+        "[impatient] It's waiting at the portal for you. Answer it.",
         "[dry] Your helper won't cross without your word.",
       },
       claude_compacted = {
@@ -159,7 +159,7 @@ return {
         "[warm] Done. Not bad, for something I didn't summon myself.",
       },
     },
-  },
+  }),
   -- Scarlet Witch, as Marvel Rivals plays her: chaos magic holding a broken timestream together
   westview = {
     voice = "0dc74c8ebf83432290d6f454ff4e0db9",

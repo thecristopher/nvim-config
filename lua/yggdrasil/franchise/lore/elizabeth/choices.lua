@@ -2,6 +2,67 @@
 -- stage of her arc and by scene (yggdrasil/approval). Each answer moves her approval by its delta
 -- and she replies with a written line. Answered once a week, closing the menu answers nothing.
 return {
+  limbo = {
+    guarded = {
+      last_call = {
+        {
+          answer = "Let me patch the breach.",
+          delta = 6,
+          reply = "Show me the seam. I'll hold it still.",
+        },
+        {
+          answer = "Close it. I'll find my way home.",
+          delta = -2,
+          reply = "Take the east road. Fewer teeth.",
+        },
+      },
+    },
+    thawing = {
+      doubting = {
+        {
+          answer = "Only if you keep your key too.",
+          delta = 5,
+          reply = "Two keys. Neither of us locked in. Clever.",
+        },
+        {
+          answer = "Let me hold both.",
+          delta = -4,
+          reply = "Someone tried that once. He lost a hand.",
+        },
+        {
+          answer = "What does mine open?",
+          delta = 2,
+          reply = "The way back. That's the difficult direction.",
+        },
+      },
+      last_call = {
+        {
+          answer = "We'll close the breach together.",
+          delta = 6,
+          reply = "Then take my left. Mind the sparks.",
+        },
+        {
+          answer = "You decide who comes through.",
+          delta = 3,
+          reply = "I did. I'm still waiting for him.",
+        },
+      },
+    },
+    turned = {
+      turned = {
+        {
+          answer = "I'll take first watch.",
+          delta = 5,
+          reply = "Wake me if the shadows start counting backwards.",
+        },
+        {
+          answer = "Where do we go first?",
+          delta = 3,
+          reply = "Kitchen. I have been fighting on an empty stomach since Tuesday.",
+        },
+      },
+    },
+  },
   -- Shadowheart: pragmatism and kindness win her over, prying into her faith costs you
   moonrise_towers = {
     guarded = {

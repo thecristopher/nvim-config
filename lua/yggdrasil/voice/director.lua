@@ -1,7 +1,6 @@
 -- Remember facts, never file contents or branch names. Reactions borrow the normal voice queue.
 local M = {}
 local path = vim.fn.stdpath("state") .. "/yggdrasil_companions.json"
-local cast = { Shadowheart = true, Triss = true }
 local writing = require("yggdrasil.franchise.lore.elizabeth.companion")
 local continuity = require("yggdrasil.voice.continuity")
 local tracked = {
@@ -33,13 +32,16 @@ function M.advance(data, hero, moment, ctx)
   local away = role.last and ctx.time - role.last or 0
   local switched = data.previous and data.previous ~= hero
   if away >= 86400 and ctx.tier then
-    role.returning = { other = switched, at = ctx.time }
+    role.returning = { other = switched and data.previous, at = ctx.time }
   end
   if moment == "morning" or moment == "region_arrived" then
     local visit = role.returning
     role.returning = nil
     if visit and ctx.time - visit.at < 3600 and (ctx.tier or 0) > 0 then
       event = (visit.other and "handoff" or "return") .. ctx.tier
+      if visit.other == "Magik" then
+        event = event .. "_limbo"
+      end
       if visit.other then
         data.shared_win = nil
       end
@@ -48,6 +50,9 @@ function M.advance(data, hero, moment, ctx)
       event = "returned"
     elseif switched and (moment == "morning" or role.last) then
       event = data.shared_win == data.previous and "rival" or "handoff"
+      if data.previous == "Magik" then
+        event = event .. "_limbo"
+      end
       data.shared_win = nil
     elseif
       moment == "morning"
@@ -130,7 +135,7 @@ end
 
 function M.take(region, moment, vars)
   local hero = region.character
-  if not cast[hero] or not tracked[moment] or vim.g.yggdrasil_director == false then
+  if not writing[hero] or not tracked[moment] or vim.g.yggdrasil_director == false then
     return
   end
   local song
@@ -168,7 +173,7 @@ end
 
 function M.upcoming(role)
   local hero = role.character
-  if not cast[hero] or vim.g.yggdrasil_director == false then
+  if not writing[hero] or vim.g.yggdrasil_director == false then
     return {}
   end
   local data = require("yggdrasil.utils").read_json_state(path) or {}
@@ -187,8 +192,7 @@ function M.upcoming(role)
       writing[hero]["recovered_" .. (role.stage or "")] or writing[hero].recovered
     )
   end
-  local other = data.roles[hero == "Triss" and "Shadowheart" or "Triss"]
-  local key = other and other.page == 3 and (memory.margin or 0) < 3 and "margin" or "page"
+  local key = continuity.chapter(data, hero)
   local next_line = continuity.line(hero, key .. ((memory[key] or 0) + 1))
   if next_line then
     table.insert(lines, next_line)
@@ -236,7 +240,7 @@ function M.setup(group)
     then
       return
     end
-    if not cast[require("yggdrasil.themes").current().character] then
+    if not writing[require("yggdrasil.themes").current().character] then
       return
     end
     last = now
