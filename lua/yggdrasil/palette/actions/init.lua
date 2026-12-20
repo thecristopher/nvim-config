@@ -518,6 +518,12 @@ M.ENTRIES = {
     cmd = "Copilot status",
   },
   { icon = "󰏗 ", name = "Lazy", desc = "Plugins: update, sync, profile", cmd = "Lazy" },
+  {
+    icon = "󰏗 ",
+    name = "Plugin audit",
+    desc = "Inspect installed plugin pins",
+    cmd = "YggPlugins",
+  },
   { icon = "󰣪 ", name = "Mason", desc = "Language servers and tools", cmd = "Mason" },
   {
     icon = "󰀦 ",

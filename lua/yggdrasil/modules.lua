@@ -76,6 +76,7 @@ M.ORDER = {
   "agents",
   "workbench",
   "keys",
+  "plugin_audit",
   "leader",
   "later",
 }
