@@ -568,8 +568,9 @@ The GIFs and screenshots above are recorded with [vhs](https://github.com/charmb
 ./scripts/record.sh
 ./scripts/record.sh music hud
 ./scripts/record.sh btb btb_re
+./scripts/record.sh command_center dialogue
 ```
 
-The music tape needs a song playing in Apple Music or Cider while it records.
+The music tape needs a song playing in Apple Music or Cider while it records. The Command Center and dialogue tapes use the Elizabeth opt-in with local portrait previews, sound and voice disabled. Record them in a terminal that can display the local portraits (or with chafa installed).
 
 The landing page in `docs/` wears one region a day, like the editor. Its colors come from `docs/palettes.json`, which `./scripts/pages.sh` writes from the lore (franchises that need an opt in stay off it), and a spec fails when it falls behind a palette change.
