@@ -1,5 +1,6 @@
 -- Inspect effective global and buffer mappings. Replaced historical mappings cannot be recovered.
 local M = {}
+local windows = {}
 
 local function canonical(lhs)
   return vim.api.nvim_replace_termcodes(lhs, true, true, true)
@@ -62,7 +63,7 @@ function M.open(buf, mode, shadows)
   if #lines == 2 then
     table.insert(lines, "  No matching mappings")
   end
-  require("yggdrasil.ui.panel").open({
+  local win = require("yggdrasil.ui.panel").open({
     title = "Keymaps · " .. mode,
     lines = lines,
     width = 110,
@@ -78,6 +79,21 @@ function M.open(buf, mode, shadows)
       end,
     },
   })
+  for existing in pairs(windows) do
+    if not vim.api.nvim_win_is_valid(existing) then
+      windows[existing] = nil
+    end
+  end
+  windows[win] = true
+end
+
+function M.close()
+  for win in pairs(windows) do
+    if vim.api.nvim_win_is_valid(win) then
+      vim.api.nvim_win_close(win, true)
+    end
+  end
+  windows = {}
 end
 
 return M

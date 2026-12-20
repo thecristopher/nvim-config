@@ -15,3 +15,9 @@ The terminal observer captures bounded batches of changed rows before repaint an
 retains run and worktree matching. Results are still best effort: a marker may be
 missing, split across a redraw or overwritten before it is observed. No persistent
 process, prompt text, transcript or extra provider request is created.
+
+Use `:YggAgents claude`, `:YggAgents codex`, `:YggAgents reported` or
+`:YggAgents attention` to filter the latest observations, or press `f` in
+the panel. Attention includes reported blocks and failures and observed
+confirmation requests or failed hooks. It is a last-known cue, not a
+live approval queue or an assertion that a task still needs intervention.
