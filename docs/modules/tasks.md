@@ -27,3 +27,13 @@ tasks. The runner does not read executable task definitions from arbitrary proje
 files; standard manifest scripts are only run on explicit selection. `:Trial`
 still runs the original narrative test workflow, and a generic task does not
 award affinity or infer that a PR is ready.
+
+## Optional journal
+
+Set `vim.g.yggdrasil_task_history = true` in local options to keep up to 200
+completed task outcomes across sessions. `:YggTaskJournal` displays the current
+project's entries and `:YggTaskJournal clear` removes all persisted entries.
+The journal saves a hash of the project path, the task name, completion time,
+elapsed milliseconds and outcome. It does not persist arguments, output,
+environment variables or the raw path. Live logs remain session-only.
+Turning the option off stops new entries; clearing the journal is explicit.

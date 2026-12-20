@@ -38,6 +38,12 @@ local function finish(task, result)
     task.progress:fail(task.status)
   end
   remember(task)
+  require("yggdrasil.tasks.journal").save(
+    task.dir,
+    task.name,
+    task.status,
+    (vim.uv.hrtime() - task.started) / 1e6
+  )
 end
 
 --- Runs a project task explicitly in the captured repository directory.
@@ -182,6 +188,22 @@ function M.setup()
         end
       end
     end,
+  })
+  vim.api.nvim_create_user_command("YggTaskJournal", function(opts)
+    local journal = require("yggdrasil.tasks.journal")
+    if opts.args == "clear" then
+      return journal.clear()
+    end
+    if opts.args ~= "" then
+      return vim.notify("Use :YggTaskJournal or :YggTaskJournal clear", vim.log.levels.WARN)
+    end
+    journal.open(root())
+  end, {
+    nargs = "?",
+    complete = function()
+      return { "clear" }
+    end,
+    desc = "Inspect or clear optional task metadata",
   })
   vim.api.nvim_create_user_command("YggTask", M.pick, { desc = "Run a project task" })
   vim.api.nvim_create_user_command(
