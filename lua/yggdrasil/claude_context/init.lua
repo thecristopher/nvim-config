@@ -9,7 +9,7 @@ local function claudecode()
   if ok and claude.is_claude_connected and claude.is_claude_connected() then
     return claude
   end
-  vim.notify("Claude is not connected, open it with <leader>ac first", vim.log.levels.WARN)
+  vim.notify("Claude is not connected, open it with <leader>acc first", vim.log.levels.WARN)
   return nil
 end
 

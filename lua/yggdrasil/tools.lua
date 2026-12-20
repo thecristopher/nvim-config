@@ -48,6 +48,11 @@ M.TOOLS = {
     from = "https://claude.com/claude-code",
   },
   {
+    bin = "codex",
+    gives = "Codex beside the code (<leader>ao)",
+    from = "brew install --cask codex",
+  },
+  {
     bin = "swiftc",
     gives = "the instant sound player, afplay is slower",
     from = "xcode-select --install",

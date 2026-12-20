@@ -1,6 +1,6 @@
 # Summon
 
-`lua/yggdrasil/summon/`: Claude Code's panel (`<leader>ac`, `:Summon`) dressed by the franchise and aware
+`lua/yggdrasil/summon/`: Claude Code's panel (`<leader>acc`, `:Summon`) dressed by the franchise and aware
 of what Claude does. Claude's hooks run `claude/hook.lua`, which sends each event trimmed by
 `yggdrasil/claude_ui/actions/bridge` (`payload`: the tool, the file, the patch's line ranges, the tasks,
 never a file's contents) to the editor over `$NVIM`, the socket Claude inherits from nvim's terminal,
@@ -31,13 +31,13 @@ pieces follow, each loaded the first time it is needed:
   `aura` mechanic and phase, moving on a `yggdrasil/motion` loop only while `moves` says so
 - `trail`: each edit reloads its buffer, glows where it landed (`ranges_for`: the patch, or the
   replacement found in the buffer), keeps the lore's trail glyph as a sign until the next prompt and
-  lights the file in the tree. `:Trail` / `<leader>aj` picks them. `collides` warns before an edit
+  lights the file in the tree. `:Trail` / `<leader>acj` picks them. `collides` warns before an edit
   lands on a buffer with unsaved changes
 - `quest`: `step` turns each `TodoWrite` into one `yggdrasil/boss` moment over the code buffer
 - `loot`: a turn worth a card (`worth_a_card`, `LONG_TURN_MS` or failed) ends on one after
   `SETTLE_MS`, silent since the hook already rang
-- `alert`: a permission request notifies unless the panel has focus, `<leader>ap` answers
-- `forge`: `:Forge` / `<leader>ai` (a range starts with its at mention), sent as one bracketed
+- `alert`: a permission request notifies unless the panel has focus, `<leader>acp` answers
+- `forge`: `:Forge` / `<leader>aci` (a range starts with its at mention), sent as one bracketed
   paste, `<C-s>` submits. The `typewriter` context strikes `typing` at the end of each word
 
 The character speaks as the one doing Claude's work. `moments.detect` (`summon/actions/moments.lua`)

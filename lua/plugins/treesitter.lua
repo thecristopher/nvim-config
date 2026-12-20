@@ -119,7 +119,7 @@ local function setup_textobjects()
   move_map("[C", "goto_previous_end", "@class.outer", "Previous class end")
 
   local swap = require("nvim-treesitter-textobjects.swap")
-  -- <leader>a is the claude group, a bare <leader>a would wait on every press
+  -- <leader>a is the AI group, a bare <leader>a would wait on every press
   vim.keymap.set("n", "<leader>c>", function()
     swap.swap_next("@parameter.inner")
   end, { desc = "Swap with next parameter" })

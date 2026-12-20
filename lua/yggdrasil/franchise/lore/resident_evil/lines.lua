@@ -106,7 +106,7 @@ return {
   ["summon.forge"] = "Field report",
   ["summon.forge_hint"] = "<C-s> transmits, <CR> types it in, q closes",
   ["summon.context"] = "Ink",
-  ["summon.no_claude"] = "Nobody on the radio, <leader>ac calls in your partner",
+  ["summon.no_claude"] = "Nobody on the radio, <leader>acc calls in your partner",
 
   ["pickup.obtained"] = "You picked up {item}",
 

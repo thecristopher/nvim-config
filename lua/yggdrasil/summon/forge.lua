@@ -1,4 +1,4 @@
--- The prompt forge (<leader>ai, :Forge): a markdown float to write a long ask for Claude in,
+-- The prompt forge (<leader>aci, :Forge): a markdown float to write a long ask for Claude in,
 -- opening with an at mention of the file, or of the lines it was called on. <C-s> sends it as one
 -- paste and submits it, <CR> in normal mode only types it into Claude's prompt, q closes. Where the
 -- franchise keeps a typewriter, the end of each word strikes its keys.

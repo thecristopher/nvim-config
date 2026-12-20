@@ -1,6 +1,7 @@
--- AI: claudecode.nvim, the Claude Code CLI integrated natively into Neovim
--- No API key needed. Uses your existing Claude.ai login (same as VS Code).
--- How it works: Neovim starts a WebSocket server; `claude` CLI auto-connects to it.
+-- AI under <leader>a, one letter per tool: <leader>ac Claude (claudecode.nvim), <leader>ao Codex
+-- (sidekick.nvim)
+-- Claude needs no API key, it uses the Claude.ai login. Neovim starts a WebSocket server and the
+-- `claude` CLI connects to it.
 
 local is_windows = vim.fn.has("win32") == 1
 
@@ -90,76 +91,71 @@ return {
       -- Toggle / navigation
       -- the franchise's summoning: the menu, the slide and the sprite, see yggdrasil/summon
       {
-        "<leader>ac",
+        "<leader>acc",
         function()
           require("yggdrasil.summon").toggle()
         end,
         desc = "Toggle Claude",
       },
-      { "<leader>af", "<cmd>ClaudeCodeFocus<cr>", desc = "Focus Claude" },
-      { "<leader>aF", "<cmd>ClaudeFullscreen<cr>", desc = "Claude fullscreen" },
-      { "<leader>am", "<cmd>ClaudeCodeSelectModel<cr>", desc = "Select model" },
+      { "<leader>acf", "<cmd>ClaudeCodeFocus<cr>", desc = "Focus Claude" },
+      { "<leader>acF", "<cmd>ClaudeFullscreen<cr>", desc = "Claude fullscreen" },
+      { "<leader>acm", "<cmd>ClaudeCodeSelectModel<cr>", desc = "Select model" },
       -- both only shape a new Claude, an open one is shown as it is
-      { "<leader>ar", "<cmd>ClaudeCode --resume<cr>", desc = "Resume a conversation" },
-      { "<leader>aC", "<cmd>ClaudeCode --continue<cr>", desc = "Continue the last conversation" },
+      { "<leader>acr", "<cmd>ClaudeCode --resume<cr>", desc = "Resume a conversation" },
+      { "<leader>acC", "<cmd>ClaudeCode --continue<cr>", desc = "Continue the last conversation" },
       -- Context
-      { "<leader>ab", "<cmd>ClaudeCodeAdd<cr>", desc = "Add buffer to context" },
+      { "<leader>acb", "<cmd>ClaudeCodeAdd<cr>", desc = "Add buffer to context" },
       {
-        "<leader>as",
+        "<leader>acs",
         "<cmd>ClaudeCodeSend<cr>",
         desc = "Send selection",
         mode = "v",
       },
-      { "<leader>at", "<cmd>ClaudeCodeTreeAdd<cr>", desc = "Add file from tree" },
+      { "<leader>act", "<cmd>ClaudeCodeTreeAdd<cr>", desc = "Add file from tree" },
       {
-        "<leader>al",
+        "<leader>acl",
         function()
           require("yggdrasil.claude_context").send_function()
         end,
         desc = "Send this function",
       },
       {
-        "<leader>ae",
+        "<leader>ace",
         function()
           require("yggdrasil.claude_context").send_diagnostics()
         end,
         desc = "Ask to fix diagnostics",
       },
       {
-        "<leader>ai",
+        "<leader>aci",
         function()
           require("yggdrasil.summon.forge").open()
         end,
         desc = "Write a long prompt",
       },
-      { "<leader>ai", ":Forge<cr>", desc = "Write a prompt about these lines", mode = "v" },
+      { "<leader>aci", ":Forge<cr>", desc = "Write a prompt about these lines", mode = "v" },
       {
-        "<leader>aj",
+        "<leader>acj",
         function()
           require("yggdrasil.summon.trail").pick()
         end,
         desc = "What Claude changed this turn",
       },
       {
-        "<leader>ap",
+        "<leader>acp",
         function()
           require("yggdrasil.summon.alert").answer()
         end,
         desc = "Answer Claude",
       },
       -- Diffs
-      { "<leader>aa", "<cmd>ClaudeCodeDiffAccept<cr>", desc = "Accept diff" },
-      { "<leader>ad", "<cmd>ClaudeCodeDiffDeny<cr>", desc = "Deny diff" },
-      { "<leader>ax", "<cmd>ClaudeCodeCloseAllDiffs<cr>", desc = "Close all diffs" },
+      { "<leader>aca", "<cmd>ClaudeCodeDiffAccept<cr>", desc = "Accept diff" },
+      { "<leader>acd", "<cmd>ClaudeCodeDiffDeny<cr>", desc = "Deny diff" },
+      { "<leader>acx", "<cmd>ClaudeCodeCloseAllDiffs<cr>", desc = "Close all diffs" },
     },
 
     config = function(_, opts)
       require("claudecode").setup(opts)
-
-      local ok, wk = pcall(require, "which-key")
-      if ok then
-        wk.add({ { "<leader>a", group = "claude", icon = "󱜸" } })
-      end
 
       -- Window navigation out of the Claude terminal (deliberately no <Esc>/jk
       -- remap here: Esc interrupts Claude generation, and "jk" is something
@@ -173,6 +169,94 @@ return {
           map("t", "<C-k>", [[<C-\><C-n><C-w>k]], { buffer = args.buf, desc = "Window up" })
           map("t", "<C-l>", [[<C-\><C-n><C-w>l]], { buffer = args.buf, desc = "Window right" })
           -- Ctrl+click opens the urls and file:line references Claude prints
+          require("yggdrasil.links").attach(args.buf)
+        end,
+      })
+    end,
+  },
+
+  -- Codex through sidekick.nvim: a terminal beside the code that sidekick feeds the file,
+  -- the selection or the diagnostics. Claude stays on claudecode for its in editor diffs
+  {
+    "folke/sidekick.nvim",
+    dependencies = { "folke/snacks.nvim" },
+    opts = {
+      -- Copilot's next edit suggestions already come from copilot.lua, see plugins/completion
+      nes = { enabled = false },
+      cli = {
+        win = {
+          layout = "right",
+          wo = {
+            winhighlight = "Normal:YggPanel,NormalNC:YggPanel,EndOfBuffer:YggPanel",
+          },
+        },
+      },
+    },
+    keys = {
+      {
+        "<leader>aoo",
+        function()
+          require("sidekick.cli").toggle({ name = "codex", focus = true })
+        end,
+        desc = "Toggle Codex",
+      },
+      {
+        "<leader>aob",
+        function()
+          require("sidekick.cli").send({ name = "codex", msg = "{file}" })
+        end,
+        desc = "Send this file",
+      },
+      {
+        "<leader>aos",
+        function()
+          require("sidekick.cli").send({ name = "codex", msg = "{selection}" })
+        end,
+        desc = "Send selection",
+        mode = "x",
+      },
+      {
+        "<leader>aol",
+        function()
+          require("sidekick.cli").send({ name = "codex", msg = "{function}" })
+        end,
+        desc = "Send this function",
+      },
+      {
+        "<leader>aoe",
+        function()
+          require("sidekick.cli").send({ name = "codex", prompt = "diagnostics" })
+        end,
+        desc = "Ask to fix diagnostics",
+      },
+      {
+        "<leader>aop",
+        function()
+          -- the default callback sends to any open tool, this one only to Codex
+          require("sidekick.cli").prompt(function(_, text)
+            if text then
+              require("sidekick.cli").send({ name = "codex", text = text })
+            end
+          end)
+        end,
+        desc = "Pick a prompt",
+        mode = { "n", "x" },
+      },
+      {
+        "<leader>aoq",
+        function()
+          require("sidekick.cli").close({ name = "codex" })
+        end,
+        desc = "Close Codex",
+      },
+    },
+    config = function(_, opts)
+      require("sidekick").setup(opts)
+
+      -- Ctrl+click opens the urls and file:line references Codex prints
+      vim.api.nvim_create_autocmd("FileType", {
+        pattern = "sidekick_terminal",
+        callback = function(args)
           require("yggdrasil.links").attach(args.buf)
         end,
       })

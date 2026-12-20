@@ -1,6 +1,6 @@
 -- The trail Claude leaves in one turn: every edit reloads its buffer if it is open, the lines it
 -- landed on glow in the region's accent and fade like a yank, keep the lore's trail glyph in the
--- sign column until the next prompt, and light the file in the tree. :Trail (<leader>aj) walks
+-- sign column until the next prompt, and light the file in the tree. :Trail (<leader>acj) walks
 -- them in a picker. An edit about to land on a buffer with unsaved changes warns first.
 local actions = require("yggdrasil.summon.actions.trail")
 
