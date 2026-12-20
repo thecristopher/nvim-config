@@ -75,6 +75,7 @@ M.ORDER = {
   "desk",
   "agents",
   "workbench",
+  "keys",
   "leader",
   "later",
 }
