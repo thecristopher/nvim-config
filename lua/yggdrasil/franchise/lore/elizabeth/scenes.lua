@@ -1,6 +1,15 @@
 -- The same objects change hands as the week turns. No file names or source text.
 return {
   Shadowheart = {
+    bond1 = "[dry] You left a bookmark for me. [break] How presumptuous. I'll keep it.",
+    bond2 = "[soft] I pressed a night orchid between those pages. Careful when you open them.",
+    bond3 = "[tender] I wrote down the sound of your laugh. [break] Just in case someone ever asks me to forget it.",
+    return1 = "[dry] Ah. You do remember the way back.",
+    return2 = "[warm] Your bookmark's still here. I may have read ahead a little.",
+    return3 = "[soft] There you are. [break] I had a very clever remark prepared. I've missed you.",
+    handoff1 = "[dry] Triss taught you to hit Escape quite literally, I see.",
+    handoff2 = "[smug] Triss says you hardly needed her. Shall we let her believe that?",
+    handoff3 = "[tender] Triss kept you safe. I'll thank her later. [break] Come here, Cris.",
     relaxed = "[soft] The cursor's blinking. It seems content to wait for you. So am I.",
     focused = "[low] Keep that thought. I'll see to the interruptions.",
     frustrated = "[dry] I could curse it. [break] I suppose you'd prefer a second pair of eyes.",
@@ -27,6 +36,15 @@ return {
     margin3 = "[warm] There's a second rabbit now. It seems I've been invited to the fight.",
   },
   Triss = {
+    bond1 = "[smug] First rule of sparring. Wrap your hands. Yeah, even the one on the mouse.",
+    bond2 = "[warm] See that knot? You tied it before the last fight. Still holding.",
+    bond3 = "[soft] I used to sit at Grace facing the road. [break] Now I sit where I can lean on you.",
+    return1 = "[smug] Hey, stranger. Still know where the run key is?",
+    return2 = "[pleased] There you are! Saved you the easy side of the fog gate.",
+    return3 = "[tender] Hold still, Cris. [break] I want a hug before we start swinging.",
+    handoff1 = "[smug] Shadowheart teach you to dodge yet? Let's find out.",
+    handoff2 = "[smug] Shadowheart said to go easy on you. [break] Best two out of three?",
+    handoff3 = "[soft] Shadowheart sent word you were okay. [break] Still wanted to see for myself.",
     relaxed = "[warm] I'm stretching. You can borrow the other half of the floor.",
     focused = "[low] Hold that thought. I've got the door.",
     frustrated = "[angry] I'm taking a lap before I say something very unfair about that test.",

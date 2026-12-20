@@ -16,17 +16,27 @@ describe("companion reactions", function()
     assert.equal("angry", avatar.expression("ci_failed"))
     assert.equal("neutral", avatar.expression("unknown"))
   end)
-  it(
-    "keeps a square beside the dialogue, swaps sides near the cursor and hides on small screens",
-    function()
-      local place = { row = 33, col = 40, width = 58, height = 2 }
-      local first = assert(avatar.anchor(place, 140, 40))
-      assert.equal(2 * first.height, first.width)
-      assert.is_true(first.col > 0)
-      assert.is_true(assert(avatar.anchor(place, 140, 40, { row = 32, col = 106 })).col < 0)
-      assert.is_nil(avatar.anchor(place, 140, 12))
+  it("keeps the face inside a stable dialogue frame as the line changes", function()
+    for _, width in ipairs({ 80, 100, 140, 220 }) do
+      local a = assert(avatar.layout("Ready.", width, 40, 2))
+      local b = assert(avatar.layout(string.rep("One more test. ", 9), width, 40, 2))
+      assert.same(a.anchor, b.anchor)
+      assert.equal(a.col, b.col)
+      assert.equal(a.row, b.row)
+      assert.equal(2 * a.anchor.height, a.anchor.width)
+      assert.equal(a.height, #a.lines)
+      assert.is_true(a.anchor.row + a.anchor.height <= a.height)
+      for _, row_text in ipairs(b.lines) do
+        assert.is_true(#row_text:match("^ *") > b.anchor.col + b.anchor.width)
+        assert.is_true(vim.fn.strdisplaywidth(row_text) <= b.width)
+      end
     end
-  )
+  end)
+  it("falls back to plain dialogue on tight screens or long speeches", function()
+    assert.is_nil(avatar.layout("Hey", 79, 40, 2))
+    assert.is_nil(avatar.layout("Hey", 140, 12, 2))
+    assert.is_nil(avatar.layout(string.rep("One more test. ", 40), 100, 40, 2))
+  end)
   it("keeps each project and character's losing streak separate", function()
     local data = {}
     local ctx = { time = 12345, hour = 10, roll = 0.1, project = "a" }

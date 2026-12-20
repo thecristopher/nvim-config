@@ -65,7 +65,10 @@ end
 
 -- puts a line in the box and returns the function that takes that one line away
 local function draw(character, line, face)
-  local place = actions.dialogue_place(line, character, vim.o.columns, vim.o.lines, bottom_rows())
+  local file = avatar.available(character, face)
+  local bottom = bottom_rows()
+  local place = file and avatar.layout(line, vim.o.columns, vim.o.lines, bottom)
+    or actions.dialogue_place(line, character, vim.o.columns, vim.o.lines, bottom)
   local buf = scratch()
   vim.api.nvim_buf_set_lines(buf, 0, -1, false, place.lines)
   local config = window_config(place, character)
@@ -75,7 +78,7 @@ local function draw(character, line, face)
   else
     shown.win = vim.api.nvim_open_win(buf, false, config)
   end
-  avatar.show(shown.win, place, character, face)
+  avatar.show(shown.win, place, file)
 end
 
 local function open(character, line, speaking, face)

@@ -15,10 +15,17 @@ An arc may value moments its own way: `deltas` in the arc overrides `DELTAS` mom
 can add moments the shared table leaves out (`delta` in its actions). Shadowheart, a cleric, values
 what mends (green tests, cleared conflicts, shipped fixes) and judges a death softer, and Triss, a
 fighter, values felled bosses, CI and what ships and shrugs off a red test.
-Approval never sinks below `FLOOR`, and it lives in `yggdrasil_approval.json` in state with the
-week's Monday and the role, so it starts over every Monday and whenever another character takes
-the week. Every moment she counts is kept by day and moment in `history` (`witness` takes the day),
-so `:Approval` can show what each day of the week was worth (`by_day`).
+Approval never sinks below `FLOOR`. Version 2 of `yggdrasil_approval.json` keeps a weekly record per
+franchise and region in `roles`. Switching back restores points, history, choices and scene flags.
+Only Monday rolls the week. The first write migrates the surviving legacy record and its endings,
+even when a different character is active. Lost records cannot be inferred from an ending.
+
+The permanent bond starts with the surviving positive balance above the weekly head start.
+Only positive changes add affinity. The first weeks of doubt, turning and devotion persist.
+At 30, 90 and 200 affinity, `:Approval` reveals a memory and the director can play it during an
+idle pause. After at least 24 hours away, a morning or region arrival can use a reunion line
+for that tier and the previous companion. Weekly story requirements still apply.
+Daily totals come from the active week's `history` via `by_day`.
 
 Approval puts her in one of the `STAGES` of her arc:
 

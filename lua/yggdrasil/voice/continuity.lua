@@ -91,6 +91,10 @@ function M.observe(data, hero, moment, ctx, event)
       end
     end
   elseif moment == "editor_idle" then
+    if (role.heard or 0) < (ctx.tier or 0) then
+      role.heard = (role.heard or 0) + 1
+      return "bond" .. role.heard, "rare"
+    end
     local rarity = M.rarity(ctx.roll or 0)
     local base = M.mood(role, ctx)
     local choice = rarity == "common" and base or "aside_" .. rarity

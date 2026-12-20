@@ -89,33 +89,37 @@ function M.expression(moment, take)
   return reactions[moment] or "neutral"
 end
 
--- Sit beside the dialogue. Preserve text width and skip the portrait in cramped layouts.
-function M.anchor(place, columns, lines, cursor)
-  local height = math.min(13, math.floor(lines * 0.34), math.floor((place.col - 1) / 2))
-  if height < 6 then
+-- A single bottom card. The face and the words have separate cells inside its border.
+function M.layout(line, columns, lines, bottom)
+  if columns < 80 or lines < 24 then
     return
   end
-  local width = height * 2
-  local top = place.row + place.height + 2 - height
-  if top < 1 then
+  local width = math.min(76, math.floor(columns * 0.75))
+  local height = 6
+  local inset = 15
+  local limit = width - inset - 1
+  local wrapped = require("yggdrasil.progress.actions").wrap(line, limit)
+  local words = vim.split(wrapped, "\n", { plain = true })
+  if #words > height or lines - bottom < height + 3 then
     return
   end
-  for _, col in ipairs({ place.col + place.width + 3, place.col - width - 1 }) do
-    local under = cursor
-      and cursor.row >= top
-      and cursor.row < top + height
-      and cursor.col >= col
-      and cursor.col < col + width
-    if not under and col >= 0 and col + width <= columns then
-      return {
-        row = top - place.row - 1,
-        col = col - place.col - 1,
-        width = width,
-        height = height,
-        zindex = 201,
-      }
+  local shown = {}
+  local offset = math.floor((height - #words) / 2)
+  for i = 1, height do
+    local text = words[i - offset] or ""
+    if vim.fn.strdisplaywidth(text) > limit then
+      return
     end
+    shown[i] = (" "):rep(inset) .. text
   end
+  return {
+    row = lines - bottom - require("yggdrasil.voice.actions").DIALOGUE_GAP - height - 2,
+    col = math.floor((columns - width - 2) / 2),
+    width = width,
+    height = height,
+    lines = shown,
+    anchor = { row = 0, col = 1, width = 12, height = height, zindex = 201 },
+  }
 end
 
 function M.close()
@@ -133,28 +137,28 @@ function M.file(character, face)
   return ("%s/images/companions/%s/%s.png"):format(require("yggdrasil.utils").root(), hero, face)
 end
 
-function M.show(win, place, character, face)
+function M.available(character, face)
   local file = M.file(character, face or "neutral")
-  if not file or vim.g.yggdrasil_voice == false then
-    return M.close()
-  end
-  local anchor = M.anchor(
-    place,
-    vim.o.columns,
-    vim.o.lines,
-    { row = vim.fn.screenrow() - 1, col = vim.fn.screencol() - 1 }
-  )
-  if not anchor then
-    return M.close()
+  if not file or vim.g.yggdrasil_voice == false or vim.fn.filereadable(file) == 0 then
+    return
   end
   local terminal = require("yggdrasil.terminal")
-  if
-    not terminal.awaiting_images()
-    and not terminal.can_draw(file)
-    and vim.fn.executable("chafa") == 0
-  then
+  if terminal.awaiting_images() or terminal.can_draw(file) or vim.fn.executable("chafa") == 1 then
+    return file
+  end
+end
+
+function M.show(win, place, file)
+  if not file or not place.anchor then
     return M.close()
   end
+  -- A newly opened float may not have resolved its border until the next redraw.
+  -- Use the same editor coordinates for both windows, including that border.
+  local anchor = vim.tbl_extend("force", place.anchor, {
+    row = place.row + 1 + place.anchor.row,
+    col = place.col + 1 + place.anchor.col,
+    relative = "editor",
+  })
   require("yggdrasil.hud.portrait").show(win, file, anchor, "companion")
 end
 

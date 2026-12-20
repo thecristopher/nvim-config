@@ -14,6 +14,9 @@ local function close_window(view)
   if not view then
     return
   end
+  if view.placement and view.placement.close then
+    pcall(view.placement.close, view.placement)
+  end
   if view.job then
     pcall(view.job.kill, view.job, 15)
     view.job = nil
@@ -46,8 +49,8 @@ end
 
 local function open_float(parent, anchor, buf)
   return vim.api.nvim_open_win(buf, false, {
-    relative = "win",
-    win = parent,
+    relative = anchor.relative or "win",
+    win = not anchor.relative and parent or nil,
     row = anchor.row,
     col = anchor.col,
     width = anchor.width,
@@ -118,7 +121,10 @@ local function draw_with_chafa(view, file, anchor, slot)
   local key = cache_key(file, anchor)
   local function send(output)
     if vim.api.nvim_buf_is_valid(view.buf) then
-      pcall(vim.api.nvim_chan_send, channel, (output:gsub("\n$", "")))
+      -- Some chafa versions restore the cursor after the final newline. Feeding
+      -- that newline to a full-height terminal scrolls the first pixel row away.
+      local frame = output:gsub("\r?\n(\27%[%?25h)$", "%1"):gsub("\r?\n$", "")
+      pcall(vim.api.nvim_chan_send, channel, frame)
     end
   end
   local cached = rendered.get(key)
@@ -192,9 +198,26 @@ local function reload_if_changed(file)
   end)
 end
 
-local function draw_with_pixels(view, file, anchor, fresh)
+-- Snacks keys terminal images by path. Give the dialogue its own image ID even
+-- when the same expression is already displayed at HUD or editor scale.
+local function dialogue_source(file)
+  local dir = vim.fn.stdpath("cache") .. "/yggdrasil/dialogue"
+  local path = dir .. "/" .. vim.fn.sha256(file) .. ".png"
+  if vim.uv.fs_readlink(path) == file then
+    return path
+  end
+  if pcall(vim.fn.mkdir, dir, "p") and vim.uv.fs_symlink(file, path) then
+    return path
+  end
+  return file
+end
+
+local function draw_with_pixels(view, file, anchor, fresh, slot)
   if not (Snacks and Snacks.image and Snacks.image.placement) then
     return false
+  end
+  if slot == "companion" then
+    file = dialogue_source(file)
   end
   forget_stale_copies(file)
   reload_if_changed(file)
@@ -206,12 +229,15 @@ local function draw_with_pixels(view, file, anchor, fresh)
     blank[row] = (" "):rep(anchor.width)
   end
   vim.api.nvim_buf_set_lines(view.buf, 0, -1, false, blank)
-  local ok = pcall(Snacks.image.placement.new, view.buf, file, {
+  local ok, placement = pcall(Snacks.image.placement.new, view.buf, file, {
     pos = { 1, 0 },
     inline = true,
     width = anchor.width,
     height = anchor.height,
   })
+  if ok then
+    view.placement = placement
+  end
   return ok
 end
 
@@ -221,6 +247,7 @@ local function open_view(parent, anchor, key, slot)
   view.win = open_float(parent, anchor, view.buf)
   -- snacks encodes which image goes in each cell in its color, any blend scrambles it into black
   vim.wo[view.win].winblend = 0
+  vim.wo[view.win].wrap = false
   views[slot] = view
   return view
 end
@@ -234,7 +261,7 @@ end
 --- Shows an image at an anchor inside a window, unless the same one is already there.
 ---@param parent integer window the image sits in
 ---@param file string image path
----@param anchor { row: integer, col: integer, width: integer, height: integer, zindex?: integer } zero based, in the parent window
+---@param anchor { row: integer, col: integer, width: integer, height: integer, zindex?: integer, relative?: "editor" } zero based
 ---@param slot string|nil defaults to "hud"
 ---@param opts { fresh: boolean|nil }|nil fresh sends the image to the terminal again
 function M.show(parent, file, anchor, slot, opts)
@@ -272,7 +299,7 @@ function M.show(parent, file, anchor, slot, opts)
   view.drawn = { parent = parent, file = file, anchor = anchor }
   if
     require("yggdrasil.terminal").can_draw(file)
-    and draw_with_pixels(view, file, anchor, opts.fresh)
+    and draw_with_pixels(view, file, anchor, opts.fresh, slot)
   then
     view.pixels = true
     return

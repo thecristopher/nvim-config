@@ -10,6 +10,7 @@ local tracked = {
   trial_failed = true,
   committed = true,
   morning = true,
+  region_arrived = true,
   song_noticed = true,
   boss_felled = true,
   spirit_review = true,
@@ -29,14 +30,28 @@ function M.advance(data, hero, moment, ctx)
   local role = data.roles[hero] or { commits = 0 }
   data.roles[hero] = role
   local event
-  if moment == "morning" then
-    if role.last and ctx.time - role.last >= 7 * 86400 then
+  local away = role.last and ctx.time - role.last or 0
+  local switched = data.previous and data.previous ~= hero
+  if away >= 86400 and ctx.tier then
+    role.returning = { other = switched, at = ctx.time }
+  end
+  if moment == "morning" or moment == "region_arrived" then
+    local visit = role.returning
+    role.returning = nil
+    if visit and ctx.time - visit.at < 3600 and (ctx.tier or 0) > 0 then
+      event = (visit.other and "handoff" or "return") .. ctx.tier
+      if visit.other then
+        data.shared_win = nil
+      end
+      role.day = ctx.day
+    elseif away >= 7 * 86400 then
       event = "returned"
-    elseif data.previous and data.previous ~= hero then
+    elseif switched and (moment == "morning" or role.last) then
       event = data.shared_win == data.previous and "rival" or "handoff"
       data.shared_win = nil
     elseif
-      role.win_at
+      moment == "morning"
+      and role.win_at
       and ctx.time - role.win_at >= 6 * 3600
       and ctx.time - role.win_at < 48 * 3600
     then
@@ -126,13 +141,15 @@ function M.take(region, moment, vars)
       song = vim.fn.sha256(track.artist .. "|" .. track.title)
     end
   end
+  local stage, tier = require("yggdrasil.approval").progress(region)
   local ctx = {
     time = os.time(),
     day = os.date("%Y-%m-%d"),
     hour = tonumber(os.date("%H")),
     roll = math.random(),
     song = song,
-    stage = require("yggdrasil.approval").stage(region),
+    stage = stage,
+    tier = tier,
     failed_case = vars.failed_case,
     project = vim.fn.sha256(vars.trial_root or require("yggdrasil.git").repo() or ""),
   }

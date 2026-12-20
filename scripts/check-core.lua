@@ -33,6 +33,20 @@ end
 for _, command in ipairs({ "YggMixer", "YggProvider", "YggMemories", "YggPerformance", "Map" }) do
   assert(vim.fn.exists(":" .. command) == 2, command)
 end
+-- Verify that a real disk round trip through both writers keeps each companion's week.
+local approval = require("yggdrasil.approval")
+approval.witness("committed")
+local earned = approval.hub_item().count
+assert(earned > 0)
+vim.g.yggdrasil_region = "limgrave"
+assert(approval.hub_item().count == 0)
+approval.tally("trial_passed")
+assert(approval.hub_item().count > 0)
+vim.g.yggdrasil_region = "moonrise_towers"
+assert(approval.hub_item().count == earned)
+approval.show()
+assert(vim.api.nvim_buf_get_lines(0, 1, 2, false)[1]:find("Lifetime affinity " .. earned))
+vim.cmd.close()
 vim.cmd("YggMixer scope global")
 vim.cmd("YggMixer voice 75")
 vim.cmd("YggMixer scope character")
@@ -49,6 +63,66 @@ vim.cmd("YggProvider review codex")
 assert(require("yggdrasil.git.provider").get("review") == "codex")
 vim.cmd("YggMemories")
 vim.cmd.close()
+-- Inspect real Neovim float coordinates on first draw, replacement and resize.
+do
+  local avatar = require("yggdrasil.voice.avatar")
+  local dialogue = require("yggdrasil.voice.dialogue")
+  local terminal = require("yggdrasil.terminal")
+  local available, pending = avatar.available, terminal.awaiting_images
+  -- selene: allow(global_usage)
+  local globals = _G
+  local can_draw, snacks = terminal.can_draw, rawget(globals, "Snacks")
+  local file = assert(avatar.file("Shadowheart", "smug"))
+  rawset(avatar, "available", function()
+    return file
+  end)
+  rawset(terminal, "awaiting_images", function()
+    return false
+  end)
+  rawset(terminal, "can_draw", function()
+    return true
+  end)
+  local closed = 0
+  rawset(globals, "Snacks", {
+    image = {
+      placement = {
+        new = function()
+          return {
+            close = function()
+              closed = closed + 1
+            end,
+          }
+        end,
+      },
+    },
+  })
+  local function check_card(line)
+    dialogue.write("Shadowheart", line, "smug")
+    vim.cmd.redraw()
+    local positions = {}
+    for _, win in ipairs(vim.api.nvim_list_wins()) do
+      local config = vim.api.nvim_win_get_config(win)
+      if config.zindex then
+        positions[config.zindex] = vim.api.nvim_win_get_position(win)
+      end
+    end
+    local frame, face = positions[200], positions[201]
+    assert(face[1] == frame[1] + 1 and face[2] == frame[2] + 2)
+    return face
+  end
+  local pos = check_card("Hey.")
+  assert(vim.deep_equal(pos, check_card(string.rep("One more test. ", 8))))
+  vim.o.columns = 100
+  vim.api.nvim_exec_autocmds("VimResized", {})
+  assert(check_card("Done.")[2] < pos[2])
+  dialogue.hide()
+  assert(closed == 2)
+  vim.o.columns = 136
+  rawset(globals, "Snacks", snacks)
+  rawset(avatar, "available", available)
+  rawset(terminal, "awaiting_images", pending)
+  rawset(terminal, "can_draw", can_draw)
+end
 -- Observe renderer requests without launching external image jobs during teardown.
 local portrait = require("yggdrasil.hud.portrait")
 local slots = {}
