@@ -47,3 +47,25 @@ describe("ORDER", function()
     end
   end)
 end)
+
+describe("setup dependencies", function()
+  it("orders every declared dependency before its dependent", function()
+    local positions = {}
+    for index, name in ipairs(modules.ORDER) do
+      positions[name] = index
+    end
+    for name, dependencies in pairs(modules.DEPENDENCIES) do
+      assert.is_truthy(positions[name])
+      for _, dependency in ipairs(dependencies) do
+        assert.is_true(positions[dependency] < positions[name])
+      end
+    end
+  end)
+
+  it("keeps the required skin when Claire selects chrome", function()
+    assert.same(
+      { "franchise", "skin", "chrome", "motion" },
+      modules.selected({ only = { "chrome" } })
+    )
+  end)
+end)

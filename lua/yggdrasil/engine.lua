@@ -1,10 +1,31 @@
 -- Observe setup and actual deferred work. No permanent sampling timer.
-local M = { modules = {}, marks = {}, events = {} }
+---@class YggdrasilModuleStatus
+---@field ms number
+---@field ok boolean
+---@field error? string
+
+local M = {
+  ---@type table<string, YggdrasilModuleStatus>
+  modules = {},
+  marks = {},
+  events = {},
+}
 local started = vim.uv.hrtime()
 function M.mark(name)
   M.marks[name] = (vim.uv.hrtime() - started) / 1e6
 end
+--- Publishes a documented event if its required fields are present.
+---@param name string
+---@param data table
+---@return boolean
 function M.emit(name, data)
+  local valid, problem = require("yggdrasil.events").validate(name, data)
+  if not valid then
+    vim.schedule(function()
+      vim.notify(problem or "Invalid engine event", vim.log.levels.ERROR)
+    end)
+    return false
+  end
   M.events[name] = (M.events[name] or 0) + 1
   local ok, err = pcall(
     vim.api.nvim_exec_autocmds,
@@ -16,14 +37,39 @@ function M.emit(name, data)
       vim.notify(tostring(err), vim.log.levels.ERROR)
     end)
   end
+  return ok
 end
+--- Starts a registered module once, and records why it could not start.
+---@param name string
+---@return boolean, string?
 function M.load(name)
+  local previous = M.modules[name]
+  if previous then
+    return previous.ok, previous.error
+  end
+  local registry = require("yggdrasil.modules")
+  if #registry.unknown({ name }) > 0 then
+    return false, "Unknown module: " .. name
+  end
+  for _, dependency in ipairs(registry.dependencies(name)) do
+    if not (M.modules[dependency] and M.modules[dependency].ok) then
+      local problem = "Requires " .. dependency
+      M.modules[name] = { ms = 0, ok = false, error = problem }
+      return false, problem
+    end
+  end
   local before = vim.uv.hrtime()
   local ok, err = xpcall(function()
     require("yggdrasil." .. name).setup()
   end, debug.traceback)
-  M.modules[name] = { ms = (vim.uv.hrtime() - before) / 1e6, ok = ok }
+  M.modules[name] = { ms = (vim.uv.hrtime() - before) / 1e6, ok = ok, error = err }
   return ok, err
+end
+
+--- Returns setup state without loading a module or exposing mutable engine state.
+---@return table<string, { ms: number, ok: boolean, error: string? }>
+function M.status()
+  return vim.deepcopy(M.modules)
 end
 
 local durations = {}
@@ -176,7 +222,12 @@ function M.inspect()
   })
   sample(win, buf)
 end
+local initialized = false
 function M.setup()
+  if initialized then
+    return
+  end
+  initialized = true
   local group = vim.api.nvim_create_augroup("yggdrasil_engine", { clear = true })
   for _, event in ipairs({ "UIEnter", "LspAttach", "VeryLazy", "DeferredReady" }) do
     local user = event == "VeryLazy" or event == "DeferredReady"
