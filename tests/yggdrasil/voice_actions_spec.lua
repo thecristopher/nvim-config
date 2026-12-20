@@ -425,3 +425,34 @@ describe("companion moments", function()
     assert.equal(actions.URGENT, actions.priority("expedition_done"))
   end)
 end)
+
+describe("dialogue presentation", function()
+  it("keeps the original portrait when Claire has no preference", function()
+    assert.same(
+      actions.avatar_place("Hello, Inde.", 136, 48, 2, "Claire"),
+      actions.avatar_place("Hello, Inde.", 136, 48, 2, "Claire", "immersive")
+    )
+  end)
+
+  it("leaves the portrait out when Malenia chooses compact", function()
+    assert.is_nil(actions.avatar_place("Good morning.", 136, 48, 2, "Malenia", "compact"))
+  end)
+
+  it("makes Malenia's cinematic portrait larger without losing its padding", function()
+    local place =
+      assert(actions.avatar_place("Good morning, Inde.", 136, 48, 2, "Malenia", "cinematic"))
+    assert.equal(16, place.anchor.width)
+    assert.equal(8, place.anchor.height)
+    assert.is_true(place.anchor.row >= 1)
+  end)
+
+  it("retains the usual portrait when the terminal is too narrow for cinema", function()
+    local place = assert(actions.avatar_place("Good morning.", 90, 27, 2, "Claire", "cinematic"))
+    assert.equal(12, place.anchor.width)
+  end)
+
+  it("lets Inde read longer without an unbounded timer", function()
+    assert.equal(actions.SHOWN_MIN_MS * 2, actions.reading_ms("Hello", 2))
+    assert.equal(actions.SHOWN_MIN_MS * 3, actions.reading_ms("Hello", 100))
+  end)
+end)

@@ -314,9 +314,22 @@ M.READ_MS_PER_CHAR = 45
 ---How long a written line stays in the dialogue box: long enough to read it, never under the
 ---shortest stay.
 ---@param line string
+---@param factor? number reading time multiplier, from 0.5 to 3
 ---@return integer
-function M.reading_ms(line)
-  return math.max(M.SHOWN_MIN_MS, vim.fn.strchars(line) * M.READ_MS_PER_CHAR)
+function M.reading_ms(line, factor)
+  local scale = math.max(0.5, math.min(3, tonumber(factor) or 1))
+  local normal = math.max(M.SHOWN_MIN_MS, vim.fn.strchars(line) * M.READ_MS_PER_CHAR)
+  return math.floor(normal * scale)
+end
+
+--- Resolves the presentation preference, retaining the current layout by default.
+---@param mode? string
+---@return string
+function M.dialogue_mode(mode)
+  if mode == "compact" or mode == "cinematic" then
+    return mode
+  end
+  return "immersive"
 end
 
 ---How long a spoken line waits to leave the dialogue box once the voice is over.
@@ -490,21 +503,31 @@ end
 ---@param lines integer
 ---@param bottom_rows integer
 ---@param title? string decorated character name
+---@param mode? string presentation preference
 ---@return table|nil
-function M.avatar_place(line, columns, lines, bottom_rows, title)
-  if columns < 80 or lines < 24 then
+function M.avatar_place(line, columns, lines, bottom_rows, title, mode)
+  mode = M.dialogue_mode(mode)
+  if mode == "compact" or columns < 80 or lines < 24 then
     return
   end
   local room, max_height = M.dialogue_room(columns, lines, bottom_rows)
+  local cinematic = mode == "cinematic" and columns >= 104 and lines >= 30
+  local preferred = cinematic and 92 or 76
   local width = math.min(
     room,
-    math.max(math.min(76, math.floor(columns * 0.75)), vim.fn.strdisplaywidth(title or "") + 4)
+    math.max(
+      math.min(preferred, math.floor(columns * 0.75)),
+      vim.fn.strdisplaywidth(title or "") + 4
+    )
   )
   local face_width, face_height = 12, 6
+  if cinematic then
+    face_width, face_height = 16, 8
+  end
   local inset = 1 + face_width + 2
   local words = M.dialogue_wrap(line, width - inset - 1)
   local height = math.max(face_height, #words) + 2
-  if height > math.min(12, max_height) then
+  if height > math.min(cinematic and 16 or 12, max_height) then
     return
   end
   local shown = {}

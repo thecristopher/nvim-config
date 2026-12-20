@@ -437,6 +437,7 @@ end
 function M.setup()
   require("yggdrasil.voice.studio").setup()
   require("yggdrasil.voice.avatar").setup()
+  require("yggdrasil.voice.dialogue").setup()
   local group = vim.api.nvim_create_augroup("yggdrasil_voice", { clear = true })
   require("yggdrasil.voice.director").setup(group)
   vim.api.nvim_create_autocmd(

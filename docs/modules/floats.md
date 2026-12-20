@@ -8,3 +8,7 @@ documentation read as one piece, and in the command line it shows only the label
 (`completion_columns`), since blink calls every command and path there a Property. `[d` / `]d` jump
 without a float, tiny-inline-diagnostic already writes the message beside the line, and the float
 `<leader>xd` opens names the source only when there are several (`source = "if_many"`).
+
+Shared read only panels fit their decorated title and footer in terminal cells both
+when opened and when the editor resizes. Body rows keep their original text and
+remain scrollable.

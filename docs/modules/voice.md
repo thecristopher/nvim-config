@@ -146,3 +146,14 @@ role has one with it.
   overwriting what is cached. That is how the voices reach another machine, Windows included
   (`tar` and `curl` ship with Windows 10 and later, the cache lands in its own
   `stdpath("data")`). `vim.g.yggdrasil_studio = false` turns the studio off.
+
+### Dialogue presentation
+
+`:YggDialogue` opens the presentation picker. The `compact` mode shows words without
+a portrait, `immersive` retains the original layout, and `cinematic` uses a larger
+portrait and more space in a wide terminal. Smaller terminals still use the normal
+portrait or the text fallback. The choice applies to the current session; set
+`vim.g.yggdrasil_dialogue_mode` in local options for a permanent default.
+
+Written dialogue can stay longer with `vim.g.yggdrasil_dialogue_reading_factor = 1.5`.
+The multiplier is bounded from 0.5 to 3; it does not change spoken audio timing.

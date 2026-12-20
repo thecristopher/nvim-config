@@ -69,14 +69,15 @@ end
 
 -- puts a line in the box and returns the function that takes that one line away
 local function draw(character, line, face)
-  local file = avatar.available(character, face)
+  local mode = actions.dialogue_mode(vim.g.yggdrasil_dialogue_mode)
+  local file = mode ~= "compact" and avatar.available(character, face) or nil
   local bottom = bottom_rows()
   local width, height = actions.dialogue_room(vim.o.columns, vim.o.lines, bottom)
   if width < 4 or height < 1 then
     return close_window()
   end
   local title = character and require("yggdrasil.skin").title(character) or nil
-  local place = file and avatar.layout(line, vim.o.columns, vim.o.lines, bottom, title)
+  local place = file and avatar.layout(line, vim.o.columns, vim.o.lines, bottom, title, mode)
     or actions.dialogue_place(line, title, vim.o.columns, vim.o.lines, bottom)
   local buf = scratch()
   vim.api.nvim_buf_set_lines(buf, 0, -1, false, place.lines)
@@ -107,7 +108,10 @@ local function open(character, line, speaking, face)
 end
 
 local function write_now(character, line, face)
-  vim.defer_fn(open(character, line, false, face), actions.reading_ms(line))
+  vim.defer_fn(
+    open(character, line, false, face),
+    actions.reading_ms(line, vim.g.yggdrasil_dialogue_reading_factor)
+  )
 end
 
 ---Shows a written line in the dialogue box for as long as it takes to read it. While a voice is
@@ -157,4 +161,38 @@ vim.api.nvim_create_autocmd("TabLeave", {
     M.hide()
   end,
 })
+--- Sets the session's dialogue presentation and redraws the visible line.
+---@param mode string
+function M.mode(mode)
+  vim.g.yggdrasil_dialogue_mode = actions.dialogue_mode(mode)
+  local content = shown.content
+  if content then
+    draw(content.character, content.line, content.face)
+  end
+end
+
+--- Adds an editor command for choosing the dialogue presentation.
+function M.setup()
+  local modes = { "compact", "immersive", "cinematic" }
+  vim.api.nvim_create_user_command("YggDialogue", function(cmd)
+    if cmd.args == "" then
+      vim.ui.select(modes, { prompt = "Dialogue presentation" }, function(choice)
+        if choice then
+          M.mode(choice)
+        end
+      end)
+    elseif vim.tbl_contains(modes, cmd.args) then
+      M.mode(cmd.args)
+    else
+      vim.notify("Choose compact, immersive or cinematic", vim.log.levels.WARN)
+    end
+  end, {
+    nargs = "?",
+    complete = function()
+      return modes
+    end,
+    desc = "Choose dialogue presentation",
+  })
+end
+
 return M

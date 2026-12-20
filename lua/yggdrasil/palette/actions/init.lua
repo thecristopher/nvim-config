@@ -69,6 +69,12 @@ M.ENTRIES = {
     cmd = "Companion ",
   },
   {
+    icon = "󰋑 ",
+    name = "Dialogue",
+    desc = "Choose compact, immersive or cinematic dialogue",
+    cmd = "YggDialogue",
+  },
+  {
     icon = "󰆋 ",
     name = "Triss outfit",
     desc = "Choose classic or armor at 90 affinity",
