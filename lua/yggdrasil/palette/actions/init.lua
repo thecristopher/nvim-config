@@ -151,6 +151,12 @@ M.ENTRIES = {
     cmd = "YggTasks",
   },
   {
+    icon = "󰓛 ",
+    name = "Task journal",
+    desc = "Inspect saved task outcomes",
+    cmd = "YggTaskJournal",
+  },
+  {
     icon = "󰍉 ",
     name = "Review",
     desc = "Claude reviews a PR's diff",
