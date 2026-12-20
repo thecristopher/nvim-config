@@ -76,12 +76,6 @@ M.ENTRIES = {
   },
   { icon = "󰆋 ", name = "Memories", desc = "Companion milestones", cmd = "YggMemories" },
   {
-    icon = "󰌌 ",
-    name = "Keymap inspector",
-    desc = "Inspect effective mappings",
-    cmd = "YggKeys",
-  },
-  {
     icon = "󰚩 ",
     name = "Skills",
     desc = "Prepare a skill in Claude or Codex",
