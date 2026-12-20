@@ -76,6 +76,12 @@ M.ENTRIES = {
   },
   { icon = "󰆋 ", name = "Memories", desc = "Companion milestones", cmd = "YggMemories" },
   {
+    icon = "󰌌 ",
+    name = "Keymap inspector",
+    desc = "Inspect effective mappings",
+    cmd = "YggKeys",
+  },
+  {
     icon = "󰚩 ",
     name = "Skills",
     desc = "Prepare a skill in Claude or Codex",
@@ -441,6 +447,12 @@ M.ENTRIES = {
   },
   { icon = "󰀦 ", name = "Banner", desc = "Show a banner", cmd = "Banner " },
   { icon = "󰋩 ", name = "Pixel", desc = "Preview the region's 8 bit sprite", cmd = "Pixel" },
+  {
+    icon = "󰌌 ",
+    name = "Keymap inspector",
+    desc = "Inspect effective mappings",
+    cmd = "YggKeys",
+  },
   { icon = "󰑓 ", name = "Rescan repos", desc = "Look for new repos now", cmd = "ReposRescan" },
   {
     icon = "󰝰 ",

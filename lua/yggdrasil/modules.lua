@@ -73,6 +73,7 @@ M.ORDER = {
   "resize",
   "desk",
   "workbench",
+  "keys",
   "leader",
   "later",
 }
