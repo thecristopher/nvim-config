@@ -72,7 +72,14 @@ local function header(m, w)
     ),
   }
   local rows = {}
-  for i, text in ipairs(logo) do
+  local heading = m.command_center
+      and {
+        line("YGGDRASIL", "YggHudDim"),
+        line("COMMAND CENTER", "YggHudTitle"),
+        line("Workspace · Activity · Tools", "YggHudKey"),
+      }
+    or logo
+  for i, text in ipairs(heading) do
     rows[i] = split(text, meta[i], w)
   end
   return rows

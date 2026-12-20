@@ -777,4 +777,16 @@ function M.tabs(style)
   }, { title = words().sites, items = M.projects() }
 end
 
+--- The operational HUD keeps the working set together, regardless of franchise.
+---@return table[] tabs, table chest
+function M.command_tabs()
+  return {
+    { title = "Today", icon = "󰃭", items = M.today() },
+    { title = "Git", icon = "󰌆", items = M.git() },
+    { title = "Tools", icon = "󱌣", items = M.actions() },
+    { title = "Recent", icon = "󰋚", items = M.recent() },
+    { title = "Messages", icon = "󰏫", items = M.messages() },
+  }, { title = "Projects", items = M.projects() }
+end
+
 return M

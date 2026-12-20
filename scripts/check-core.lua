@@ -202,4 +202,15 @@ for _, name in ipairs({ "elden_ring", "resident_evil", "elizabeth" }) do
   assert(world.layout() == (name == "elizabeth" and "atlas" or "classic"), name)
   assert((dashboard():find("█   █", 1, true) ~= nil) == (name == "elizabeth"), name)
 end
+vim.cmd("YggHUD command")
+assert(dashboard():find("COMMAND CENTER", 1, true))
+assert(dashboard():find("01 / 05", 1, true))
+vim.o.columns = 70
+vim.api.nvim_exec_autocmds("VimResized", {})
+assert(not dashboard():find("COMMAND CENTER", 1, true))
+vim.o.columns = 136
+vim.api.nvim_exec_autocmds("VimResized", {})
+assert(dashboard():find("COMMAND CENTER", 1, true))
+vim.cmd("YggHUD atlas")
+assert(not dashboard():find("COMMAND CENTER", 1, true))
 print("Core smoke passed")
