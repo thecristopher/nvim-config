@@ -8,6 +8,7 @@ local M = {}
 local function load_next(queue)
   local name = table.remove(queue, 1)
   if not name then
+    require("yggdrasil.engine").emit("DeferredReady", {})
     return
   end
   pcall(require("lazy").load, { plugins = { name } })

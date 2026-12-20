@@ -184,6 +184,10 @@ return {
       -- Copilot's next edit suggestions already come from copilot.lua, see plugins/completion
       nes = { enabled = false },
       cli = {
+        -- Inline output keeps the conversation in Neovim's terminal scrollback, like Claude.
+        tools = {
+          codex = { cmd = { "codex", "--no-alt-screen" } },
+        },
         win = {
           layout = "right",
           wo = {
@@ -258,6 +262,10 @@ return {
         pattern = "sidekick_terminal",
         callback = function(args)
           require("yggdrasil.links").attach(args.buf)
+          -- Sidekick sets its tool metadata after setting the buffer filetype.
+          vim.schedule(function()
+            require("yggdrasil.workbench.results").attach(args.buf)
+          end)
         end,
       })
     end,

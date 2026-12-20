@@ -51,6 +51,9 @@ local function render(buf)
     return
   end
   vim.api.nvim_buf_clear_namespace(buf, ns, 0, -1)
+  if vim.g.yggdrasil_threads == false then
+    return
+  end
   local root, path = locate(buf)
   if not root or not path or not cache[root] then
     return
@@ -227,6 +230,9 @@ end
 --- The statusline piece: the thread glyph and how many are open, empty when none are.
 ---@return string
 function M.statusline()
+  if vim.g.yggdrasil_threads == false then
+    return ""
+  end
   local root = locate(0) or require("yggdrasil.repos").root()
   local open = M.count(root)
   if not open or open == 0 then
@@ -311,6 +317,17 @@ function M.resolve()
       notify(words().resolved)
     end)
   end)
+end
+
+function M.apply_settings()
+  for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+    if vim.api.nvim_buf_is_loaded(buf) then
+      render(buf)
+    end
+  end
+  if vim.g.yggdrasil_threads ~= false then
+    M.refresh()
+  end
 end
 
 function M.setup()

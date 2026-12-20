@@ -32,6 +32,14 @@ local function live_names()
     for region, script in pairs(franchises.lore(name).script or {}) do
       if script.voice then
         live[script.voice] = live[script.voice] or {}
+        if name == "elizabeth" then
+          local hero = ({ moonrise_towers = "Shadowheart", limgrave = "Triss" })[region]
+          if hero then
+            local dialogue = require("yggdrasil.franchise.lore.elizabeth.companion")[hero]
+            local scenes = require("yggdrasil.franchise.lore.elizabeth.scenes")[hero]
+            mark_live(live[script.voice], { { vim.tbl_values(dialogue), vim.tbl_values(scenes) } })
+          end
+        end
         for _, stage in ipairs(approval.every_stage(script)) do
           local key = name .. "/" .. region .. (stage.stage and "/" .. stage.stage or "")
           mark_live(live[script.voice], { stage.entry.takes or {}, library[key] or {} })
@@ -95,9 +103,32 @@ function M.daily()
   if ledger.pruned == ledger.day then
     return
   end
-  M.run()
-  ledger.pruned = ledger.day
-  store.save_ledger(ledger)
+  local root = store.root()
+  if vim.fn.isdirectory(root) == 0 then
+    return
+  end
+  local live = live_names()
+  local next_dir = vim.fs.dir(root)
+  local function step()
+    local voice, kind = next_dir()
+    if not voice then
+      store.update(function(data)
+        data.pruned = ledger.day
+        return data
+      end)
+      return
+    end
+    local dir = root .. "/" .. voice
+    if kind == "directory" and vim.fn.isdirectory(dir) == 1 then
+      for _, name in
+        ipairs(actions.prune_plan(files_of(dir, os.time()), live[voice] or {}, GRACE_S))
+      do
+        vim.uv.fs_unlink(dir .. "/" .. name)
+      end
+    end
+    vim.defer_fn(step, 5)
+  end
+  vim.defer_fn(step, 5)
 end
 
 return M

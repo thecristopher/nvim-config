@@ -105,3 +105,61 @@ describe("outcome", function()
     assert.is_nil(skills.outcome({ name = "pdf" }, turn(), ""))
   end)
 end)
+
+describe("portable skill results", function()
+  local pr = { name = "pr-review", args = "#88" }
+  local function result(data)
+    return "Verdict: Approve\nYGG_RESULT " .. vim.json.encode(data)
+  end
+
+  it("requires a verdict field instead of guessing from prose", function()
+    assert.is_nil(skills.verdict("I wouldn't approve it yet."))
+    assert.equal(
+      "comments only",
+      skills.verdict("**Verdict:** Comment. I wouldn't approve it yet.")
+    )
+    assert.is_nil(skills.outcome(pr, turn(), "Which comments should I inspect?"))
+  end)
+
+  it("uses a complete matching result and rejects invalid or stale ones", function()
+    local data = { skill = pr.name, status = "completed", pr = 88, verdict = "request_changes" }
+    assert.equal("changes requested", skills.outcome(pr, turn(), result(data)).vars.verdict)
+    for _, key in ipairs({ "status", "skill", "pr", "verdict" }) do
+      assert.is_nil(
+        skills.outcome(pr, turn(), result(vim.tbl_extend("force", data, { [key] = "invalid" })))
+      )
+    end
+    data.pr = 89
+    assert.is_nil(skills.outcome(pr, turn(), result(data)))
+    assert.is_nil(skills.outcome(pr, turn(), "Verdict: Approve\nYGG_RESULT {"))
+  end)
+
+  it("keeps partial work quiet even after an edit", function()
+    local run = { name = "ticket-implement", args = "DEV-1" }
+    local edited = turn({ files = { "test.lua" }, edits = 1 })
+    assert.is_nil(skills.outcome(run, edited, "Necesito una aclaración"))
+    assert.is_nil(skills.outcome(run, edited, "Not ready to commit, avoid <leader>pc."))
+    local done = result({ skill = run.name, ticket = run.args, status = "completed" })
+    assert.equal("ticket_implemented", skills.outcome(run, edited, done).moment)
+    for _, status in ipairs({ "waiting_confirmation", "running", "blocked", "cancelled", "failed" }) do
+      assert.is_nil(
+        skills.outcome(
+          run,
+          edited,
+          result({ skill = run.name, ticket = run.args, status = status })
+        )
+      )
+    end
+  end)
+
+  it("reads Spanish analyses and ignores incomplete replies", function()
+    local run = { name = "ticket-analyze", args = "DEV-1" }
+    local reply =
+      "## Prioridad\nActual Medium, recomiendo High\n## Desarrollador recomendado\nPrincipal: Ana"
+    assert.same(
+      { ticket = run.args, priority = "high", developer = "Ana" },
+      skills.outcome(run, turn(), reply).vars
+    )
+    assert.is_nil(skills.outcome(run, turn(), "¿Confirmas el alcance?"))
+  end)
+end)

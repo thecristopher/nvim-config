@@ -13,7 +13,7 @@ local world = require("yggdrasil.hud.world")
 
 local M = {}
 
-local ns = vim.api.nvim_create_namespace("yggdrasil_hud")
+local paint = require("yggdrasil.hud.paint")
 local state
 local stdin_given = false
 
@@ -64,22 +64,6 @@ local function frame_vertically(drawn, height)
   return drawn
 end
 
-local function paint(lines, marks)
-  vim.bo[state.buf].modifiable = true
-  vim.api.nvim_buf_set_lines(state.buf, 0, -1, false, lines)
-  vim.bo[state.buf].modifiable = false
-  vim.api.nvim_buf_clear_namespace(state.buf, ns, 0, -1)
-  for _, mark in ipairs(marks) do
-    vim.api.nvim_buf_set_extmark(
-      state.buf,
-      ns,
-      mark[1],
-      mark[2],
-      { end_col = mark[3], hl_group = mark[4], priority = mark[5] or 200 }
-    )
-  end
-end
-
 local function place_cursor(lines, cursor)
   local line = lines[cursor.row]
   if not line then
@@ -111,6 +95,7 @@ function M.refresh(reload)
     reload = true
   end
   if reload then
+    state.photo = nil
     state.style = style()
     state.tabs, state.chest = items.tabs(state.style)
     state.stats = model.stats()
@@ -125,9 +110,9 @@ function M.refresh(reload)
     state.offset[focus] = grid.offset
   end
   if state.cascade then
-    paint(actions.cascade(drawn.lines, drawn.marks, state.cascade))
+    paint.draw(state, actions.cascade(drawn.lines, drawn.marks, state.cascade))
   else
-    paint(drawn.lines, drawn.marks)
+    paint.draw(state, drawn.lines, drawn.marks)
   end
   place_cursor(drawn.lines, drawn.cursor)
   life.draw_scanlines(state)
@@ -135,7 +120,7 @@ function M.refresh(reload)
   if portrait and not portrait_hidden then
     -- while the HUD unveils itself the champion waits for the front to reach their row
     if not state.cascade or state.cascade > portrait.row then
-      require("yggdrasil.hud.portrait").show(state.win, model.portrait_file(), portrait)
+      require("yggdrasil.hud.portrait").show(state.win, state.photo.file, portrait)
     end
   else
     require("yggdrasil.hud.portrait").close()

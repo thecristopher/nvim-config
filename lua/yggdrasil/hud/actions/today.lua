@@ -13,6 +13,7 @@ M.SOURCES = {
   "yggdrasil.ladder",
   "yggdrasil.expedition",
   "yggdrasil.summon",
+  "yggdrasil.workbench.spirits",
   "yggdrasil.voice.studio",
   "yggdrasil.music",
 }

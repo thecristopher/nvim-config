@@ -39,6 +39,17 @@ end
 
 -- the switches whose modules have to hear about a flip to follow it right away
 local FOLLOW = {
+  studio = function()
+    local studio = package.loaded["yggdrasil.voice.studio"]
+    if studio then
+      studio.refresh()
+    end
+  end,
+  avatars = function()
+    if vim.g.yggdrasil_avatars == false then
+      require("yggdrasil.voice.avatar").close()
+    end
+  end,
   motion = function()
     vim.api.nvim_exec_autocmds("User", { pattern = "YggdrasilMotion", modeline = false })
   end,
@@ -61,11 +72,28 @@ local function set_live(changes)
     vim.g[actions.var(name)] = value
   end
   for name in pairs(changes) do
+    if name == "music" or name == "ci" or name == "reviews" or name == "threads" then
+      local service = package.loaded["yggdrasil." .. name]
+      if service and service.apply_settings then
+        service.apply_settings()
+      end
+    end
     if FOLLOW[name] then
       pcall(FOLLOW[name])
     end
   end
+  require("yggdrasil.engine").emit("SettingsChanged", changes)
   require("yggdrasil.utils").refresh_statusline()
+end
+
+local auto
+local power = require("yggdrasil.settings.power")
+local function stop_auto()
+  if auto then
+    power.stop()
+    set_live(actions.changes({ switches = auto.before }, current()))
+    auto = nil
+  end
 end
 
 local function draw()
@@ -90,10 +118,10 @@ local function draw()
     end
   end
   vim.bo[panel.buf].modifiable = false
-  vim.api.nvim_win_set_config(
-    panel.win,
-    { footer = actions.footer(saved.profile), footer_pos = "center" }
-  )
+  vim.api.nvim_win_set_config(panel.win, {
+    footer = actions.footer(auto and ("auto · " .. auto.name) or saved.profile),
+    footer_pos = "center",
+  })
 end
 
 --- Flips one switch, keeps the choice and lets its module follow.
@@ -103,6 +131,7 @@ function M.flip(name)
     return vim.notify("No switch named " .. name, vim.log.levels.WARN, { title = "Yggdrasil" })
   end
   local value = not actions.is_on(vim.g, name)
+  stop_auto()
   write_state(actions.set(read_state(), name, value))
   set_live({ [name] = value })
   draw()
@@ -111,6 +140,44 @@ end
 --- Wears a profile, or takes the worn one off with "off".
 ---@param name string
 function M.profile(name)
+  if name == "auto" then
+    if auto then
+      return
+    end
+    local before = {}
+    for _, mode in ipairs({ "balanced", "battery" }) do
+      for key in pairs(actions.PROFILES[mode].switches) do
+        if not pinned[key] then
+          before[key] = actions.is_on(vim.g, key)
+        end
+      end
+    end
+    if
+      power.start(function(mode)
+        auto.name = mode
+        local switches = vim.deepcopy(before)
+        for key, value in pairs(actions.PROFILES[mode].switches) do
+          if not pinned[key] then
+            switches[key] = value
+          end
+        end
+        set_live(actions.changes({ switches = switches }, current()))
+        draw()
+        vim.notify("Automatic profile · " .. mode, vim.log.levels.INFO, { id = "ygg_power" })
+      end)
+    then
+      auto = { before = before, name = "detecting" }
+    end
+    return
+  end
+  if name == "off" and auto then
+    stop_auto()
+    draw()
+    return
+  end
+  if actions.PROFILES[name] then
+    stop_auto()
+  end
   local saved = read_state()
   local next_state = name == "off" and actions.take_off(saved)
     or actions.wear(saved, name, current())
@@ -127,10 +194,14 @@ end
 --- Picks a profile to wear.
 function M.pick_profile()
   local names = actions.profile_names()
+  table.insert(names, "auto")
   table.insert(names, "off")
   vim.ui.select(names, {
     prompt = "Profile",
     format_item = function(name)
+      if name == "auto" then
+        return "auto  follow power source this session"
+      end
       local profile = actions.PROFILES[name]
       return profile and ("%s  %s"):format(name, profile.desc) or "off  as before the profile"
     end,
@@ -197,7 +268,10 @@ local function command(opts)
     return M.open()
   end
   if args[1] == "profile" then
-    return args[2] and M.profile(args[2]) or M.pick_profile()
+    if args[2] then
+      return M.profile(args[2])
+    end
+    return M.pick_profile()
   end
   M.flip(args[1])
 end
@@ -205,6 +279,7 @@ end
 local function complete(_, line)
   if line:match("^%S+%s+profile%s+%S*$") then
     local names = actions.profile_names()
+    table.insert(names, "auto")
     table.insert(names, "off")
     return names
   end

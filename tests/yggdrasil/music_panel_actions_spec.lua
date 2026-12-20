@@ -440,3 +440,33 @@ describe("lyrics_block with a translation", function()
     assert.same(plain.lines, waiting.lines)
   end)
 end)
+
+describe("responsive album", function()
+  it("keeps CJK in bounds without dropping characters", function()
+    local sample = ("音楽"):rep(20)
+    local lines = panel.wrap(sample, 9)
+    assert.equal(sample, table.concat(lines))
+    for _, line in ipairs(lines) do
+      assert.is_true(vim.fn.strdisplaywidth(line) <= 9)
+    end
+    assert.is_true(vim.fn.strdisplaywidth(panel.fit(sample, 32)) <= 32)
+  end)
+
+  it("shows the expanded sleeve and returns to compact lyrics when space runs out", function()
+    local album, visible = panel.choose(100, 28, true, true)
+    assert(album)
+    assert.is_true(visible)
+    assert.is_true(album.WIDTH > panel.WIDTH)
+    local built = album.panel(song, view({ favorite = true, library = "12 plays this year" }))
+    assert.equal(album.height(false), #built.lines)
+    assert.is_truthy(table.concat(built.lines):find("12 plays"))
+    for _, line in ipairs(built.lines) do
+      assert.is_true(vim.fn.strdisplaywidth(line) <= album.WIDTH)
+    end
+    assert.equal(panel, (panel.choose(100, 20, true, true)))
+    local small, shown = panel.choose(80, 12, true, true)
+    assert.equal(panel, small)
+    assert.is_false(shown)
+    assert.is_nil((panel.choose(80, 8, true, true)))
+  end)
+end)

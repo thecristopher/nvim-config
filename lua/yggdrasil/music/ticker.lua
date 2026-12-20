@@ -65,10 +65,14 @@ end
 --- The line being sung right now, nil when the statusline should name the song instead.
 ---@return string|nil
 function M.line()
-  if not wanted() then
+  if not running or not wanted() then
     return nil
   end
-  return state.line
+  local track = music().now_playing()
+  if track and state.name == actions.name(track) then
+    return state.line
+  end
+  return nil
 end
 
 --- Starts following the song, called while a song plays and nvim is focused. Safe to call again.

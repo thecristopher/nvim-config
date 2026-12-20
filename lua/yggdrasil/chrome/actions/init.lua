@@ -342,10 +342,7 @@ function M.path_budget(columns)
 end
 
 local function cut_end(text, max)
-  if vim.fn.strchars(text) <= max then
-    return text
-  end
-  return vim.fn.strcharpart(text, 0, math.max(1, max - 1)) .. "…"
+  return require("yggdrasil.ui.text").fit(text, max)
 end
 
 --- Fits a path in a width, dropping folders from the front first so the file's name always shows.
@@ -384,6 +381,20 @@ end
 ---@return string module name
 function M.status_module(mechanic)
   return M.STATUS_MODULES[mechanic] or M.STATUS_MODULES.grace
+end
+
+-- Let the file breathe while typing and keep Git information prominent in a draft.
+function M.in_context(piece, kind, ft, mode)
+  if kind == "acwrite" or ft == "diff" then
+    return piece == "branch" or piece == "diff" or piece == "threads" or piece == "ci"
+  end
+  if kind == "terminal" then
+    return piece == "branch" or piece == "ci"
+  end
+  if mode:sub(1, 1) == "i" then
+    return piece == "language" or piece == "branch"
+  end
+  return true
 end
 
 ---Whether a statusline piece fits an editor this wide.

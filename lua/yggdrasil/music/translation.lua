@@ -49,15 +49,19 @@ function M.fetch(key, lyrics, on_done)
   if known ~= nil then
     return on_done(known)
   end
-  if asking[file] or failed[file] then
+  if asking[file] then
+    return table.insert(asking[file], on_done)
+  end
+  if failed[file] then
     return
   end
   local texts = actions.unique_lines(lyrics.lines)
   if #texts == 0 then
     return
   end
-  asking[file] = true
+  asking[file] = { on_done }
   require("yggdrasil.claude").run(actions.prompt(texts, code), function(result)
+    local waiting = asking[file]
     asking[file] = nil
     local translations = nil
     if result.code == 0 then
@@ -68,7 +72,9 @@ function M.fetch(key, lyrics, on_done)
       return
     end
     write_cache(file, translations)
-    on_done(translations)
+    for _, cb in ipairs(waiting) do
+      cb(translations)
+    end
   end, { quiet = true })
 end
 

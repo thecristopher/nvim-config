@@ -109,3 +109,14 @@ cached, never from a process, or nil when it has nothing to say. `gather` keeps 
 day shows the lore's `today_empty`. A module whose item changed fires `User YggdrasilTodayChanged`
 and an open HUD gathers its tabs again. Resident Evil's plates show only the run around the open
 one when they outgrow the column (`visible_tabs`), with an arrow on each side that hides some.
+
+## Rendering and Spirit Operations
+
+`hud/paint.lua` retains one frame per HUD buffer, replacing only changed lines and
+highlights. A changed buffer tick or frame height triggers a full paint. The chafa
+portrait cache uses least-recently-used eviction with limits of 32 entries and 4 MiB.
+
+Choose Spirit Summons in Today to open [Spirit Operations](roadmap.md#spirit-operations).
+The HUD shows active terminals, reported progress and reviews from session state.
+Git discovery runs on opening Operations or requesting a refresh. No Git calls run
+during the item render. The `summon` switch controls visibility.

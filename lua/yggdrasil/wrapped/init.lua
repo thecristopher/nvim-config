@@ -110,7 +110,7 @@ local function open_card(title, lines)
     col = math.floor((vim.o.columns - width) / 2),
     title = " " .. require("yggdrasil.skin").title(title) .. " ",
     title_pos = "center",
-    footer = " s save as PNG · q close ",
+    footer = " s PNG · m music · q close ",
     footer_pos = "center",
   })
   return buf, win
@@ -137,6 +137,9 @@ function M.open(year)
   local lines = card_lines(actions.rows(summary, named(summary, lore)))
   require("yggdrasil.sound").play("files")
   local buf, win = open_card(title, lines)
+  vim.keymap.set("n", "m", function()
+    require("yggdrasil.music.recap").open(tostring(year), false)
+  end, { buffer = buf, nowait = true, desc = "Explore the soundtrack of the year" })
   vim.keymap.set("n", "s", function()
     require("yggdrasil.snapshot").card(styled(lines), { title = title, name = "wrapped-" .. year })
   end, { buffer = buf, nowait = true, desc = "Save the year card as a PNG" })

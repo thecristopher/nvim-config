@@ -135,21 +135,66 @@ end
 
 -- counts one more of a week's tallies in the ledger read again now
 local function tally(name)
-  store.save_ledger(budget.tally(store.ledger(), name, this_week()))
+  store.update(function(data)
+    return budget.tally(data, name, this_week())
+  end)
 end
 
 -- writes what a voicing cost into the ledger read again now, so a balance read meanwhile survives
-local function settle(model, text, outcome)
-  local ledger = store.ledger()
-  if outcome == "ok" then
-    ledger = budget.tally(ledger, model == budget.PAID and "drama" or "free", this_week())
-  end
-  if outcome == "ok" and model == budget.PAID then
-    ledger = budget.spend(ledger, #actions.spoken(text))
-  elseif outcome == "broke" then
-    ledger.broke = ledger.day
-  end
-  store.save_ledger(ledger)
+-- Holds expire after the network timeout so a killed editor cannot reserve credit forever.
+local function reserve(role, text, done)
+  local bytes = #actions.spoken(text)
+  store.update(function(ledger)
+    if ledger.mode ~= "live" or not enabled() then
+      return nil
+    end
+    local now = os.time()
+    local held = 0
+    ledger.pending = ledger.pending or {}
+    for path, job in pairs(ledger.pending) do
+      if now >= job.expires then
+        ledger.pending[path] = nil
+      else
+        held = held + job.cost
+      end
+    end
+    local available = vim.deepcopy(ledger)
+    available.spent = (available.spent or 0) + held
+    if available.balance then
+      available.balance = available.balance - held
+    end
+    local model = budget.model(available, bytes, limits())
+    local out = store.path(role.voice, model, text)
+    for _, candidate in ipairs({ budget.PAID, budget.FREE }) do
+      local path = store.path(role.voice, candidate, text)
+      if ledger.pending[path] then
+        return nil, { out = path, waiting = true }
+      end
+    end
+    if vim.uv.fs_stat(out) then
+      return nil, { out = out, cached = true }
+    end
+    ledger.pending[out] =
+      { expires = now + 90, cost = model == budget.PAID and budget.cost(bytes) or 0 }
+    return ledger, { out = out, model = model }
+  end, done)
+end
+
+local function settle(model, text, out, outcome, done)
+  store.update(function(ledger)
+    if ledger.pending then
+      ledger.pending[out] = nil
+    end
+    if outcome == "ok" then
+      ledger = budget.tally(ledger, model == budget.PAID and "drama" or "free", this_week())
+      if model == budget.PAID then
+        ledger = budget.spend(ledger, #actions.spoken(text))
+      end
+    elseif outcome == "broke" then
+      ledger.broke = ledger.day
+    end
+    return ledger
+  end, done)
 end
 
 -- hands a voiced take to everyone waiting on it
@@ -171,27 +216,51 @@ local function voice_take(role, text, cb)
   if not key then
     return cb(nil)
   end
-  local model = budget.model(store.ledger(), #actions.spoken(text), limits())
-  local out = store.path(role.voice, model, text)
-  if inflight[out] then
-    return table.insert(inflight[out], cb)
-  end
-  inflight[out] = { cb }
-  fish.voice(
-    { key = key, voice = role.voice, model = model, text = text, out = out },
-    function(outcome)
-      settle(model, text, outcome)
-      if outcome == "broke" and model == budget.PAID then
-        local waiting = inflight[out]
-        inflight[out] = nil
-        for _, waiter in ipairs(waiting) do
-          voice_take(role, text, waiter)
-        end
+  reserve(role, text, function(ok, job)
+    if not ok or not job then
+      return cb(nil)
+    end
+    local out = job.out
+    if job.cached then
+      return cb(out)
+    end
+    if job.waiting then
+      if inflight[out] then
+        table.insert(inflight[out], cb)
         return
       end
-      deliver(out, outcome == "ok" and out or nil)
+      -- The other instance owns the request. Reuse its result up to the playback deadline.
+      local function check(left)
+        if vim.uv.fs_stat(out) then
+          return cb(out)
+        end
+        if left == 0 then
+          return cb(nil)
+        end
+        vim.defer_fn(function()
+          check(left - 1)
+        end, 200)
+      end
+      return check(20)
     end
-  )
+    inflight[out] = { cb }
+    fish.voice(
+      { key = key, voice = role.voice, model = job.model, text = text, out = out },
+      function(outcome)
+        settle(job.model, text, out, outcome, function(saved)
+          if saved and outcome == "broke" and job.model == budget.PAID then
+            local waiting = inflight[out]
+            inflight[out] = nil
+            for _, waiter in ipairs(waiting) do
+              voice_take(role, text, waiter)
+            end
+            return
+          end
+          deliver(out, outcome == "ok" and out or nil)
+        end)
+      end
+    )
+  end)
 end
 
 ---Whether a take is being voiced right now.
@@ -232,14 +301,25 @@ end
 -- still holds the voice, a late one stays cached for the next time and its words go without
 -- a voice
 local function voice_now(role, take, on_done, on_start, current)
+  local started = vim.uv.hrtime()
   local asked_at = vim.uv.now()
-  voice_take(role, take, function(path)
-    if actions.on_time(vim.uv.now() - asked_at, not current()) then
+  local resolved = false
+  local function answer(path)
+    if resolved then
+      return
+    end
+    resolved = true
+    require("yggdrasil.engine").duration("voice.live", started, not path)
+    if path and enabled() and actions.on_time(vim.uv.now() - asked_at, not current()) then
       return play(path, on_done, on_start)
     end
     on_start(false)
     vim.schedule(on_done)
-  end)
+  end
+  vim.defer_fn(function()
+    answer(nil)
+  end, actions.LATE_MS)
+  voice_take(role, take, answer)
 end
 
 -- the lines a moment can say, with their audio and where each came from
@@ -265,8 +345,9 @@ end
 ---@param current? fun(): boolean whether the moment still holds the voice, a take voiced on the spot
 ---that arrives once its moment no longer holds the voice stays quiet
 ---@param as? string a boss speaking instead of the region's character
----@return string|nil
-function M.perform(region, moment, vars, on_done, on_start, current, as)
+---@param directed? string contextual line with direction
+---@return string|nil, string?
+function M.perform(region, moment, vars, on_done, on_start, current, as, directed)
   on_done = on_done or function() end
   on_start = on_start or function() end
   current = current or function()
@@ -277,6 +358,13 @@ function M.perform(region, moment, vars, on_done, on_start, current, as)
     return nil
   end
   local lines, eventful, origin, cached = lines_for(role, moment, vars)
+  if directed and not vim.tbl_contains(role.banned, directed) then
+    lines, eventful, origin, cached =
+      { directed },
+      { [directed] = true },
+      { [directed] = directed },
+      { [directed] = audio(role, directed) }
+  end
   local recent_key = role.key .. "/" .. moment
   local take, voice_first, prefetch = actions.choose(lines, cached, {
     roll = math.random(),
@@ -300,7 +388,7 @@ function M.perform(region, moment, vars, on_done, on_start, current, as)
     tally("from_cache")
     play(cached[take], on_done, on_start)
   end
-  return actions.plain(take)
+  return actions.plain(take), take
 end
 
 ---A take of the moment that already has audio, picked at random, for a player outside the editor
@@ -392,9 +480,10 @@ local function refresh_balance(force)
     if not balance then
       return
     end
-    local fresh = store.ledger()
-    fresh.balance, fresh.balance_at = balance, os.time()
-    store.save_ledger(fresh)
+    store.update(function(fresh)
+      fresh.balance, fresh.balance_at = balance, os.time()
+      return fresh
+    end)
   end)
 end
 
@@ -404,9 +493,17 @@ local function write_more(role)
   if require("yggdrasil.voice.studio.writer").busy() or not budget.writer_due(ledger, limits()) then
     return
   end
-  ledger.writes = (ledger.writes or 0) + 1
-  store.save_ledger(ledger)
-  require("yggdrasil.voice.studio.writer").write(role, function() end)
+  store.update(function(data)
+    if not budget.writer_due(data, limits()) or data.mode ~= "live" then
+      return nil
+    end
+    data.writes = (data.writes or 0) + 1
+    return data, true
+  end, function(ok, allowed)
+    if ok and allowed then
+      require("yggdrasil.voice.studio.writer").write(role, function() end)
+    end
+  end)
 end
 
 -- the role's next take still waiting for paid audio, nil when every one has it. At night a moment
@@ -418,6 +515,11 @@ local function pending_take(role, night)
   end
   if not night then
     return actions.next_to_bake(role.order, role.takes, fresh, has_paid)
+  end
+  for _, line in ipairs(require("yggdrasil.voice.director").upcoming(role)) do
+    if not vim.tbl_contains(role.banned or {}, line) and not has_paid(line) then
+      return line
+    end
   end
   return actions.next_to_bake_at_night(role.order, role.takes, fresh, function(text)
     return audio(role, text) ~= nil
@@ -507,9 +609,14 @@ end
 ---Sets how the studio reaches Fish Audio: live voices new takes, local plays only what is cached.
 ---@param mode "live"|"local"
 function M.set_mode(mode)
-  local ledger = store.ledger()
-  ledger.mode = mode
-  store.save_ledger(ledger)
+  store.update(function(data)
+    data.mode = mode
+    return data
+  end, function(ok)
+    if not ok then
+      vim.notify("Could not save voice mode", vim.log.levels.ERROR)
+    end
+  end)
 end
 
 ---Writes fresh takes for the region in use right now, whatever today's count.
@@ -569,7 +676,9 @@ end
 ---model. Asks the wallet again in the background, so the next look has a fresh balance.
 ---@return string[]
 function M.stats()
-  refresh_balance(true)
+  if live() then
+    refresh_balance(true)
+  end
   local ledger = store.ledger()
   local week = budget.week_stats(ledger, this_week())
   local rate = budget.hit_rate(week)
@@ -615,16 +724,43 @@ function M.hub_item()
 end
 
 ---Reads the balance now and starts the baker.
-function M.setup()
+local startup
+function M.stop()
+  if startup then
+    startup:stop()
+    startup:close()
+    startup = nil
+  end
+  if timer then
+    timer:stop()
+    timer:close()
+    timer = nil
+  end
+end
+
+function M.refresh()
   if not enabled() then
+    return M.stop()
+  end
+  if timer or startup then
     return
   end
-  vim.defer_fn(function()
+  startup = vim.defer_fn(function()
+    startup = nil
+    if not enabled() then
+      return
+    end
     require("yggdrasil.voice.studio.prune").daily()
-    refresh_balance(true)
+    if live() then
+      refresh_balance(false)
+    end
     M.start()
   end, 15000)
+end
+
+function M.setup()
   require("yggdrasil.voice.studio.command").setup()
+  M.refresh()
 end
 
 return M

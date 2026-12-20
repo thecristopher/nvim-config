@@ -41,9 +41,8 @@ M.GROUPS = {
   },
   {
     prefix = "p",
-    name = "pull requests",
+    name = "changes and pull requests",
     icon = { icon = "󰘧", color = "purple" },
-    owner = "plugins",
   },
   { prefix = "s", name = "windows", icon = { icon = "󱂬", color = "blue" } },
   { prefix = "S", name = "sessions", icon = { icon = "󰆓", color = "azure" }, owner = "plugins" },
@@ -89,6 +88,17 @@ M.BINDINGS = {
   { key = "bD", desc = "Delete all buffers", cmd = "%bdelete|e#" },
 
   -- code
+  { key = "cB", desc = "Boss Rush across loaded files", cmd = "BossRush" },
+  { key = "cT", desc = "Trace function history", cmd = "TimeTravel" },
+  {
+    key = "cT",
+    mode = "x",
+    desc = "Trace selected lines",
+    call = "yggdrasil.workbench.timeline:selection",
+  },
+  { key = "jO", desc = "Spirit operations", cmd = "SpiritOps" },
+  { key = "jg", desc = "Spirit Summons", cmd = "SpiritSummons" },
+  { key = "jS", desc = "Movement skill tree", cmd = "SkillTree" },
   { key = "cx", desc = "Make this file executable", handler = "make_executable" },
   { key = "cL", desc = "Run the day's logins", cmd = "Login" },
   { key = "cp", desc = "Snapshot the buffer as a PNG", cmd = "Snapshot" },
@@ -120,7 +130,24 @@ M.BINDINGS = {
   { key = "gr", desc = "PRs waiting on your review", call = "yggdrasil.reviews:pick" },
   { key = "gy", desc = "Draft the daily standup", call = "yggdrasil.standup:open" },
 
+  { key = "pd", desc = "Review local changes", cmd = "YggSkill code-review working tree" },
+  { key = "pf", desc = "Address PR feedback", cmd = "YggSkill pr-fix" },
+  { key = "pt", desc = "Prepare test plan", cmd = "YggSkill test-plan" },
+  { key = "pa", desc = "Choose skill and AI provider", cmd = "YggSkill" },
+  { key = "ps", desc = "Repository status", call = "yggdrasil.workbench:status" },
+  { key = "ph", desc = "Recent commits", call = "yggdrasil.workbench:history" },
+
   -- journey: the world's own screens and the look of the day
+  { key = "jP", desc = "Performance inspector", call = "yggdrasil.engine:inspect" },
+  { key = "jW", desc = "Ticket workspaces", cmd = "YggWorkspace" },
+  { key = "js", desc = "Claude and Codex skills", cmd = "YggSkill" },
+  { key = "cI", desc = "Inspect diagnostics", call = "yggdrasil.workbench:diagnostics" },
+  {
+    key = "jA",
+    mode = "x",
+    desc = "Ask Claude or Codex about selection",
+    call = "yggdrasil.workbench:selection",
+  },
   { key = "jh", desc = "Inventory HUD", call = "yggdrasil.hud:open" },
   { key = "jm", desc = "Project map", call = "yggdrasil.map:open" },
   { key = "jb", desc = "Bestiary", call = "yggdrasil.bestiary:open" },
@@ -136,7 +163,7 @@ M.BINDINGS = {
   { key = "jl", desc = "Choose the light of the day", call = "yggdrasil.themes:pick_daylight" },
   { key = "jt", desc = "Title screen", call = "yggdrasil.title:show" },
   { key = "jo", desc = "Settings", call = "yggdrasil.settings:open" },
-  { key = "jp", desc = "Profile (focus, pairing, demo)", call = "yggdrasil.settings:pick_profile" },
+  { key = "jp", desc = "Choose a profile", call = "yggdrasil.settings:pick_profile" },
 
   -- messages on the ground and PR review threads
   { key = "mw", desc = "Write message", call = "yggdrasil.messages:write" },
@@ -260,6 +287,9 @@ function M.group_of(key)
   return found
 end
 
+-- The changes group also has three lazy-loaded helpers in lua/plugins.
+local helpers = { pc = true, pp = true, pr = true }
+
 --- Whether a full mapping like "<leader>jh" is one Yggdrasil binds or one a plugin group owns.
 ---@param lhs string
 ---@return boolean
@@ -274,7 +304,7 @@ function M.knows(lhs)
     end
   end
   local group = M.group_of(key)
-  return group ~= nil and group.owner == "plugins"
+  return helpers[key] == true or (group ~= nil and group.owner == "plugins")
 end
 
 --- The which-key spec: every group with its icon, plus the icons single bindings carry.

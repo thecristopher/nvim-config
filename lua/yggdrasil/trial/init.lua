@@ -23,27 +23,40 @@ function M.run()
   end
 
   local task = require("yggdrasil.progress").start({
-    id = "yggdrasil_trial",
+    id = "yggdrasil_trial:" .. root,
     title = say("title"),
     message = say("facing", { command = table.concat(cmd, " ") }),
   })
   require("yggdrasil.voice").say("trial_started", nil, { quiet = true })
-  vim.system(
+  local started = vim.uv.hrtime()
+  local ok, err = pcall(
+    vim.system,
     cmd,
     { cwd = root, text = true },
     vim.schedule_wrap(function(result)
       local output = (result.stdout or "") .. (result.stderr or "")
+      local engine = require("yggdrasil.engine")
+      engine.duration("Trial", started, result.code ~= 0)
+      engine.emit(result.code == 0 and "TrialPassed" or "TrialFailed", { root = root })
       if result.code == 0 then
         task:done(say("passed"))
         require("yggdrasil.banner").show("felled", { subtitle = say("won") })
-        require("yggdrasil.voice").say("trial_passed")
+        require("yggdrasil.voice").say("trial_passed", { trial_root = root })
       else
         task:fail(actions.tail(output, 15))
         require("yggdrasil.banner").show("died", { subtitle = say("lost") })
-        require("yggdrasil.voice").say("trial_failed")
+        local vars = { trial_root = root }
+        local case = actions.failure(output)
+        if case then
+          vars.failed_case = case
+        end
+        require("yggdrasil.voice").say("trial_failed", vars)
       end
     end)
   )
+  if not ok then
+    task:fail(tostring(err))
+  end
 end
 
 function M.setup()

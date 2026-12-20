@@ -60,7 +60,10 @@ local function run(sub, now)
     report(keep)
   end
   if ok and keep then
-    sub.due = actions.next_beat(now, clock.epoch, sub.interval)
+    local interval = vim.g.yggdrasil_full_rate == false
+        and math.max(sub.interval, sub.ambient and 75 or 33)
+      or sub.interval
+    sub.due = actions.next_beat(now, clock.epoch, interval)
     return
   end
   clock.subs[sub] = nil
@@ -210,6 +213,20 @@ local function set_focus(value)
     focused = value
     arm()
   end
+end
+
+function M.counts()
+  local live, ambient = 0, 0
+  for sub in pairs(clock.subs) do
+    if awake(sub) then
+      if sub.ambient then
+        ambient = ambient + 1
+      else
+        live = live + 1
+      end
+    end
+  end
+  return live, ambient
 end
 
 function M.setup()

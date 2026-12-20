@@ -6,13 +6,9 @@ local M = {}
 
 M.STATE_FILE = vim.fn.stdpath("state") .. "/yggdrasil_portraits.json"
 
-local function read_state()
-  local ok, lines = pcall(vim.fn.readfile, M.STATE_FILE)
-  if not ok then
-    return {}
-  end
-  local decoded_ok, decoded = pcall(vim.json.decode, table.concat(lines, "\n"))
-  return (decoded_ok and type(decoded) == "table") and decoded or {}
+local version = 0
+function M.version()
+  return version
 end
 
 local function key_of(region)
@@ -23,17 +19,25 @@ end
 ---@param region table
 ---@return integer|nil
 function M.pick_of(region)
-  return tonumber(read_state()[key_of(region)])
+  local preferences = require("yggdrasil.utils").read_json_state(M.STATE_FILE) or {}
+  return tonumber(preferences[key_of(region)])
 end
 
 --- Keeps a look for a region, nil lets it turn by day again.
 ---@param region table
 ---@param pick integer|nil
 function M.choose(region, pick)
-  local saved = read_state()
-  saved[key_of(region)] = pick
-  require("yggdrasil.utils").write_state(M.STATE_FILE, { vim.json.encode(saved) })
-  require("yggdrasil.hud").refresh()
+  local key = key_of(region)
+  require("yggdrasil.state").update(M.STATE_FILE, function(saved)
+    saved[key] = pick
+    return saved
+  end, function(ok)
+    if not ok then
+      return vim.notify("Could not save portrait", vim.log.levels.WARN)
+    end
+    version = version + 1
+    require("yggdrasil.hud").refresh()
+  end)
 end
 
 --- The day the looks turn on, the day of the year.

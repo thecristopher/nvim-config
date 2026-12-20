@@ -1,8 +1,9 @@
 // The sound player nvim keeps open for the whole session, so a sound starts the moment it is asked
 // for instead of after afplay wakes the audio device for every keypress. The engine stays running,
-// which keeps the device awake, and every file is decoded once and kept in memory.
+// which keeps the device awake, and recent files are kept in a bounded cache.
 // Reads one command per line on stdin:
 //   play <channel> <token> <volume> <path>   plays a file on a channel, cutting what it was playing
+//   volume <channel> <volume>               changes the active channel's gain
 //   stop <channel>                           cuts the channel short
 // and writes "done <channel> <token>" when a sound ends on its own or gets cut.
 // It quits when stdin closes, so it never outlives nvim.
@@ -14,9 +15,11 @@ final class Player {
   private var nodes: [String: AVAudioPlayerNode] = [:]
   private var formats: [String: AVAudioFormat] = [:]
   private var tokens: [String: String] = [:]
-  private var buffers: [String: AVAudioPCMBuffer] = [:]
+  private let buffers = NSCache<NSString, AVAudioPCMBuffer>()
 
   init() {
+    buffers.countLimit = 96
+    buffers.totalCostLimit = 64 * 1024 * 1024
     // touching the mixer builds the graph, the engine refuses to start without an output
     _ = engine.mainMixerNode
     try? engine.start()
@@ -27,7 +30,7 @@ final class Player {
   }
 
   private func buffer(_ path: String) -> AVAudioPCMBuffer? {
-    if let cached = buffers[path] {
+    if let cached = buffers.object(forKey: path as NSString) {
       return cached
     }
     guard let file = try? AVAudioFile(forReading: URL(fileURLWithPath: path)),
@@ -37,7 +40,8 @@ final class Player {
     else {
       return nil
     }
-    buffers[path] = read
+    let cost = Int(read.frameLength) * Int(read.format.channelCount) * MemoryLayout<Float>.size
+    buffers.setObject(read, forKey: path as NSString, cost: cost)
     return read
   }
 
@@ -94,6 +98,8 @@ final class Player {
     let parts = line.split(separator: " ", maxSplits: 4).map(String.init)
     if parts.first == "play", parts.count == 5 {
       play(parts[1], parts[2], Float(parts[3]) ?? 1, parts[4])
+    } else if parts.first == "volume", parts.count == 3, let gain = Float(parts[2]) {
+      nodes[parts[1]]?.volume = min(1, max(0, gain))
     } else if parts.first == "stop", parts.count == 2 {
       stop(parts[1])
     }

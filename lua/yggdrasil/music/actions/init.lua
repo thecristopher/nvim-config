@@ -284,6 +284,20 @@ function M.lyric_room(columns, bar_width, shown_width, min_width)
   return math.max(min_width, room)
 end
 
+--- A truncated label can hide a new song. A position change only needs a progress tick.
+function M.changed(previous, old_source, track, source)
+  if not previous or not track then
+    return previous ~= track
+  end
+  return source ~= old_source
+    or previous.title ~= track.title
+    or previous.artist ~= track.artist
+    or previous.album ~= track.album
+    or previous.cover ~= track.cover
+    or previous.playing ~= track.playing
+    or previous.duration ~= track.duration
+end
+
 --- Names a song, so a change of song can be told from a pause or a new position.
 ---@param track { artist: string, title: string }|nil
 ---@return string|nil nil when nothing plays

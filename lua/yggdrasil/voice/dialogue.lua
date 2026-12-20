@@ -5,6 +5,7 @@
 local actions = require("yggdrasil.voice.actions")
 
 local M = {}
+local avatar = require("yggdrasil.voice.avatar")
 
 -- the box on screen, how many lines it has shown (so a line's hide never takes a newer one) and
 -- whether a voice is saying the one on screen
@@ -53,6 +54,8 @@ end
 
 --- Takes the line on screen away, if any.
 function M.hide()
+  avatar.close()
+  shown.content = nil
   if shown.win and vim.api.nvim_win_is_valid(shown.win) then
     pcall(vim.api.nvim_win_close, shown.win, true)
   end
@@ -61,7 +64,7 @@ function M.hide()
 end
 
 -- puts a line in the box and returns the function that takes that one line away
-local function open(character, line, speaking)
+local function draw(character, line, face)
   local place = actions.dialogue_place(line, character, vim.o.columns, vim.o.lines, bottom_rows())
   local buf = scratch()
   vim.api.nvim_buf_set_lines(buf, 0, -1, false, place.lines)
@@ -72,6 +75,12 @@ local function open(character, line, speaking)
   else
     shown.win = vim.api.nvim_open_win(buf, false, config)
   end
+  avatar.show(shown.win, place, character, face)
+end
+
+local function open(character, line, speaking, face)
+  shown.content = { character = character, line = line, face = face }
+  draw(character, line, face)
   shown.said = shown.said + 1
   shown.speaking = speaking
   local said = shown.said
@@ -82,20 +91,20 @@ local function open(character, line, speaking)
   end
 end
 
-local function write_now(character, line)
-  vim.defer_fn(open(character, line, false), actions.reading_ms(line))
+local function write_now(character, line, face)
+  vim.defer_fn(open(character, line, false, face), actions.reading_ms(line))
 end
 
 ---Shows a written line in the dialogue box for as long as it takes to read it. While a voice is
 ---speaking it waits for the voice to end instead of cutting it.
 ---@param character string|nil who says it, their name goes on the frame
 ---@param line string what they say
-function M.write(character, line)
+function M.write(character, line, face)
   if shown.speaking then
-    waiting = { character = character, line = line }
+    waiting = { character = character, line = line, face = face }
     return
   end
-  write_now(character, line)
+  write_now(character, line, face)
 end
 
 ---Shows a spoken line in the dialogue box, replacing the line on screen, until the returned
@@ -103,17 +112,34 @@ end
 ---@param character string|nil who says it, their name goes on the frame
 ---@param line string what they say
 ---@return fun() done takes this line away, and does nothing once a newer one replaced it
-function M.speak(character, line)
-  local hide = open(character, line, true)
+function M.speak(character, line, face)
+  local hide = open(character, line, true, face)
   return function()
     local current = shown.speaking
     hide()
     local next_line = waiting
     if current and not shown.speaking and next_line then
       waiting = nil
-      write_now(next_line.character, next_line.line)
+      write_now(next_line.character, next_line.line, next_line.face)
     end
   end
 end
 
+local group = vim.api.nvim_create_augroup("yggdrasil_dialogue", { clear = true })
+vim.api.nvim_create_autocmd("VimResized", {
+  group = group,
+  callback = function()
+    local content = shown.content
+    if content and shown.win and vim.api.nvim_win_is_valid(shown.win) then
+      draw(content.character, content.line, content.face)
+    end
+  end,
+})
+vim.api.nvim_create_autocmd("TabLeave", {
+  group = group,
+  callback = function()
+    waiting = nil
+    M.hide()
+  end,
+})
 return M

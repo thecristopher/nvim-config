@@ -10,6 +10,7 @@ local actions = require("yggdrasil.sound.actions")
 local holder = require("yggdrasil.sound.holder")
 local player = require("yggdrasil.sound.player")
 
+local mixer = require("yggdrasil.sound.mixer")
 local M = {}
 
 local last_played = {}
@@ -37,7 +38,7 @@ end
 
 -- a spoken line also needs this nvim to be the one in use, so two nvims never talk at once
 local function voice_silenced(opts)
-  return silenced(opts or {}) or not holder.holds()
+  return silenced(opts or {}) or mixer.gain("voice") == 0 or not holder.holds()
 end
 
 local function stop(entry)
@@ -68,7 +69,7 @@ local function start(event, file, command, channel, on_done)
       vim.schedule(on_done)
     end
   end
-  if player.play(channel, sounds, file, over) then
+  if player.play(channel, sounds, file, over, mixer.gain(event)) then
     entry.resident = true
   else
     local started, process = pcall(vim.system, command, { detach = true }, over)
@@ -96,7 +97,7 @@ end
 ---@return { kill: fun() }|nil playing cuts this sound short while it still plays
 function M.play(event, opts)
   opts = opts or {}
-  if silenced(opts) then
+  if silenced(opts) or mixer.gain(event) == 0 then
     return
   end
   local now = vim.uv.now()
@@ -110,7 +111,7 @@ function M.play(event, opts)
   local files = require("yggdrasil.utils").list_dir(folder())
   local file = actions.pick(files, event, math.random, last_file[event])
   local path = file and folder() .. "/" .. file
-  local command = path and actions.command(path, executable)
+  local command = path and actions.command(path, executable, mixer.gain(event))
   if not path or not (player.ready() or command) then
     return
   end
@@ -138,7 +139,7 @@ function M.speak(path, on_done, opts)
   if voice_silenced(opts) then
     return nil
   end
-  local command = actions.command(path, executable)
+  local command = actions.command(path, executable, mixer.gain("voice"))
   if not (player.ready() or command) then
     return nil
   end
@@ -184,6 +185,18 @@ function M.play_first(events)
 end
 
 function M.setup()
+  mixer.setup(function()
+    for channel, entry in pairs(channels) do
+      if not entry.done then
+        local gain = mixer.gain(entry.event)
+        if gain == 0 then
+          stop(entry)
+        elseif entry.resident then
+          player.volume(channel, gain)
+        end
+      end
+    end
+  end)
   player.start()
   local group = vim.api.nvim_create_augroup("yggdrasil_sound", { clear = true })
   vim.api.nvim_create_autocmd("FocusLost", {

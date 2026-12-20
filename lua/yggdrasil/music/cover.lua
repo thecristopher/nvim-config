@@ -6,6 +6,8 @@ local apple = actions.apple_music(require("yggdrasil.utils").platform())
 
 local M = {}
 
+local pending = {}
+local suffix = "." .. vim.uv.os_getpid() .. ".part"
 local EXTENSIONS = { "jpg", "png", "jpeg" }
 
 local function cache_dir()
@@ -29,14 +31,15 @@ local function from_cider(track, base, on_done)
     return on_done(nil)
   end
   local file = base .. "." .. actions.url_extension(track.cover)
+  local partial = base .. suffix
   vim.system(
-    { "curl", "-s", "-f", "--max-time", "5", "-o", file, track.cover },
+    { "curl", "-s", "-f", "--max-time", "5", "-o", partial, track.cover },
     {},
     vim.schedule_wrap(function(result)
-      if result.code == 0 then
+      if result.code == 0 and os.rename(partial, file) then
         return on_done(file)
       end
-      os.remove(file)
+      os.remove(partial)
       on_done(nil)
     end)
   )
@@ -47,7 +50,7 @@ local function from_music(base, on_done)
     return on_done(nil)
   end
   -- the player tells the format only after writing, so the bytes land first and get named after
-  local partial = base .. ".part"
+  local partial = base .. suffix
   vim.system(
     apple.cover(partial),
     { text = true },
@@ -58,8 +61,11 @@ local function from_music(base, on_done)
         return on_done(nil)
       end
       local file = base .. "." .. extension
-      os.rename(partial, file)
-      on_done(file)
+      if os.rename(partial, file) then
+        return on_done(file)
+      end
+      os.remove(partial)
+      on_done(nil)
     end)
   )
 end
@@ -74,13 +80,30 @@ function M.fetch(track, source, on_done)
   if file then
     return on_done(file)
   end
-  if source == "cider" then
-    return from_cider(track, base, on_done)
+  -- The tint and the panel ask for the same artwork during a song change.
+  if pending[base] then
+    return table.insert(pending[base], on_done)
   end
-  if source == "music" then
-    return from_music(base, on_done)
+  pending[base] = { on_done }
+  local function finish(path)
+    local waiting = pending[base]
+    pending[base] = nil
+    for _, cb in ipairs(waiting) do
+      cb(path)
+    end
   end
-  on_done(nil)
+  local ok = pcall(function()
+    if source == "cider" then
+      return from_cider(track, base, finish)
+    end
+    if source == "music" then
+      return from_music(base, finish)
+    end
+    finish(nil)
+  end)
+  if not ok and pending[base] then
+    finish(nil)
+  end
 end
 
 return M

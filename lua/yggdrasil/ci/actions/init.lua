@@ -14,6 +14,15 @@ M.GLYPHS = { running = "󰑮", passed = "󰄬", failed = "󰅖" }
 M.LOG_LINES = 40
 M.FIELDS = "status,conclusion,workflowName,url,headSha,databaseId"
 
+function M.matches(publication, root, branch, run)
+  return publication ~= nil
+    and publication.root == root
+    and publication.branch == branch
+    and run ~= nil
+    and run.sha ~= ""
+    and publication.head == run.sha
+end
+
 --- Reads the latest run from `gh run list --json` with M.FIELDS.
 ---@param stdout string|nil
 ---@return { state: "running"|"passed"|"failed", workflow: string, url: string, sha: string, id: integer|nil }|nil

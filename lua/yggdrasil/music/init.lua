@@ -86,30 +86,27 @@ local function follow_ticker()
   ticker.stop()
 end
 
-local history_file = vim.fn.stdpath("state") .. "/yggdrasil_music.json"
+local counted
 
 -- every new song heard while working counts one play toward the year card
 local function count_play(key, track)
-  if not key or not track.playing then
+  if not key or not track.playing or counted == key then
     return
   end
-  local history = require("yggdrasil.music.actions.history")
-  local ok, lines = pcall(vim.fn.readfile, history_file)
-  local decoded_ok, store = pcall(vim.json.decode, ok and table.concat(lines, "\n") or "")
-  store = (decoded_ok and type(store) == "table") and store or {}
-  history.record(store, tostring(os.date("%Y")), key, track)
-  require("yggdrasil.utils").write_state(history_file, { vim.json.encode(store) })
+  counted = key
+  require("yggdrasil.music.library").count(key, track)
+  require("yggdrasil.music.recap").record("plays", nil, track)
 end
 
 -- a new song (or the silence after one) tints the groups, may be announced and tells the HUD
-local function follow_song(source, track)
+local function follow_song(track)
   local key = actions.track_key(track)
+  count_play(key, track)
   if key == song.key then
     return
   end
   song.key = key
-  count_play(key, track)
-  tint.follow(track, source)
+
   if actions.announces(song.last, key, focused, song_on_screen()) then
     announce(track)
   end
@@ -122,23 +119,27 @@ local function follow_song(source, track)
     require("yggdrasil.voice").say("song_noticed", { song = track.title })
   end
   song.last = key or song.last
-  vim.api.nvim_exec_autocmds("User", { pattern = "YggdrasilMusicChanged", modeline = false })
 end
 
 local function show(source, track, asked_at)
   polling = false
-  follow_song(source, track)
+  if not enabled() then
+    source, track = nil, nil
+  end
+  local changed = actions.changed(now.track, now.source, track, source)
   now.source, now.track = source, track
   -- the player read its position somewhere between the question and the answer, the middle is
   -- the best guess, and the lyrics count the seconds from there until the next answer
   local answered = vim.uv.now()
   now.polled_at = asked_at and (asked_at + answered) / 2 or answered
   follow_ticker()
-  local label = actions.label(track, MAX_TEXT)
-  if label == now.label then
+  if not changed then
     return
   end
-  now.label = label
+  now.label = actions.label(track, MAX_TEXT)
+  follow_song(track)
+  tint.follow(track, source)
+  vim.api.nvim_exec_autocmds("User", { pattern = "YggdrasilMusicChanged", modeline = false })
   refresh_statusline()
   panel.update(track, source)
 end
@@ -250,8 +251,8 @@ end
 
 --- Opens the now playing panel with the cover and the controls.
 function M.open()
-  if not require("yggdrasil.music.actions.panel").fits(vim.o.columns) then
-    return vim.notify("The editor is too narrow for the music panel", vim.log.levels.INFO, {
+  if not panel.fits() then
+    return vim.notify("The editor is too small for the music panel", vim.log.levels.INFO, {
       title = "Music",
     })
   end
@@ -330,6 +331,9 @@ function M.measure_lyric_room()
 end
 
 local function start()
+  if not enabled() then
+    return
+  end
   if not timer then
     timer = assert(vim.uv.new_timer())
   end
@@ -342,8 +346,20 @@ local function stop()
   end
 end
 
+function M.apply_settings()
+  if not enabled() then
+    stop()
+    show(nil, nil)
+  elseif focused then
+    start()
+  end
+end
 function M.setup()
+  require("yggdrasil.music.recap").setup()
   panel.setup()
+  vim.api.nvim_create_user_command("MusicHistory", function(opts)
+    require("yggdrasil.music.library").pick(opts.bang)
+  end, { bang = true, desc = "Copy a title from listening history (! favorites)" })
   tint.setup()
   require("yggdrasil.music.duck").setup()
   start()

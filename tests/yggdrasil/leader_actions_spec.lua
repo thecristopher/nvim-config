@@ -102,6 +102,13 @@ describe("knows", function()
     assert.is_true(actions.knows("<leader>kk"))
   end)
 
+  it("recognizes both lazy and built-in changes keys", function()
+    for _, key in ipairs({ "pc", "pp", "pr", "pd", "pa", "pt", "pf", "ph", "ps" }) do
+      assert.is_true(actions.knows("<leader>" .. key))
+    end
+    assert.is_false(actions.knows("<leader>pz"))
+  end)
+
   it("does not know a key nobody binds", function()
     assert.is_false(actions.knows("<leader>jz"))
   end)

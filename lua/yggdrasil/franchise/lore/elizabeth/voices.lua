@@ -134,12 +134,12 @@ return {
     stages = {
       guarded = {
         trial_passed = {
-          "They passed. Acceptable. Don't expect a hymn.",
-          "The Dark Lady tolerates competence. So do I, barely.",
+          "All green. Shall I alert the temple, or will a nod suffice?",
+          "All green. I'll spare you the sermon on humility.",
         },
         trial_failed = {
-          "Failed. Fix it, I don't have a spell for your pride.",
-          "My hand aches. That's your test suite's fault.",
+          "Failed. Well, that was certainly one way to prove it doesn't work.",
+          "It failed. Start with the first accusation. The rest may well be gossip.",
         },
         ci_passed = {
           "{branch} passed. Don't make a scene.",
@@ -158,8 +158,8 @@ return {
           "{boss} is down. You fight better than you talk.",
         },
         committed = {
-          "Committed to {branch}. Loyalty, at last.",
-          "{branch} kept, like a proper secret.",
+          "Committed to {branch}. I'll keep a copy. I have my reasons.",
+          "Sealed on {branch}. Even Shar allows a paper trail.",
         },
         pr_opened = {
           "PR #{number}. May the reviewers be merciless.",
@@ -170,11 +170,11 @@ return {
           "What do you want? Fine. Moonrise Towers it is.",
         },
         morning = {
-          "What do you want? It's early.",
-          "You're up. Try not to need healing before noon.",
+          "You're up early. If this is about last night, I was at prayers.",
+          "I had the first watch. You may have the first mistake.",
         },
         conflicts_cleared = {
-          "Settled without me drawing a mace. Good.",
+          "Conflicts settled. How fortunate neither side asked for my opinion.",
           "Clean merge. Lae'zel could learn from you.",
         },
         woke = {
@@ -245,18 +245,18 @@ return {
       },
       thawing = {
         trial_passed = {
-          "All green. I'm pleased. How odd.",
+          "All green. Oh, you clever, irritating man.",
           "They passed. I'd celebrate with wine by the waterf... Ahem. By the fire.",
           "All green. I'll stop pretending I don't watch you type.",
           "Green. I could kiss you for that. Ahem. The tests. I could kiss the tests.",
-          "All green. I could just ki... Ahem. kick Astarion out of camp. To celebrate.",
+          "Green. I was halfway through a prayer. How inconsiderate of you.",
         },
         trial_failed = {
-          "Sit down, let me see the wound.",
-          "Red again. My hand didn't even ache. Strange.",
+          "That one failed. Leave it open. I thought I saw something.",
+          "Red again. Read me the part that surprised you.",
         },
         ci_passed = {
-          "{branch} passed. I'm smiling. Don't comment.",
+          "{branch} passed. I may have said a prayer for it. A very small one.",
           "{branch} is green. The night feels lighter.",
         },
         ci_failed = {
@@ -274,9 +274,9 @@ return {
           "{boss} is down. Hold still, let me look at you.",
         },
         committed = {
-          "Committed to {branch}. More loyal than I expected.",
+          "Committed to {branch}. You kept my little correction. I noticed.",
           "{branch} kept. Some promises are worth it.",
-          "Committed to {branch}. Like I'd be to your bo... Ahem. your book of spells. Your notes. Forget it.",
+          "There. {branch} remembers it. Rather a useful trick.",
         },
         pr_opened = {
           "PR #{number}. I hope they're kind to it.",
@@ -288,10 +288,10 @@ return {
           "You're back. I missed your voice. And your hands. Ahem. Your help. I missed your help.",
         },
         morning = {
-          "Oh, you're back. Good. I mean, fine.",
+          "Oh, you're back. I was just making tea. How do you take yours?",
           "I dreamt of a night orchid. Don't ask.",
           "Good {daypart}. I dreamt of you. Don't ask, I'm a cleric.",
-          "Good {daypart}. I dreamt about your li... Ahem. your library. Your code library. Shar help me.",
+          "Good {daypart}. I set out two cups. Force of habit, apparently.",
         },
         conflicts_cleared = {
           "No bloodshed. Lae'zel would be disappointed.",
@@ -353,16 +353,16 @@ return {
       },
       turned = {
         trial_passed = {
-          "Every test passed. Selûne smiles, and so do I.",
+          "Every test passed. I think I can uncross my fingers now.",
           "All green. Come here, I want to reward you properly. With wine. Mostly.",
           "All green. Close the laptop early, I have a better test suite.",
           "All green. Selûne is watching, so I'll only kiss you once. For now.",
           "All green. Jenevelle wants a reward. Lie down on my bedr... Ahem. bedrock. The floor. Stretch.",
-          "All green. Come here, Cris. Hood first. Then that hoodie. The rest I'll tell you by the waterfall.",
+          "They passed. I can admit I was rooting for you now, can't I?",
         },
         trial_failed = {
           "Sit. Let me see the wound. Jenevelle's orders.",
-          "Red. Don't sulk. I'll kiss it better. The code, I mean.",
+          "It failed. Come here. Read it aloud and see if you still hear the same thing.",
         },
         ci_passed = {
           "{branch} passed. Moonlight suits it. Suits you too.",
@@ -373,7 +373,7 @@ return {
           "{branch} is green. I want you, Cris. Plainly. Tonight. Selûne can look away if she likes.",
         },
         ci_failed = {
-          "{branch} fell. Curses break. I'm living proof.",
+          "{branch} failed. Read me the first error. The rest can wait their turn.",
           "Hand me the logs for {branch} and sit by me.",
         },
         pushed = {
@@ -390,10 +390,10 @@ return {
           "{boss} fell. I want you while you still have that look in your eyes. Now, Cris.",
         },
         committed = {
-          "Committed to {branch}. I like a man who commits.",
+          "Committed to {branch}. An entire history, and no one gets to take it from us.",
           "{branch} committed. I've been committing to things myself lately.",
           "Committed to {branch}. Commit tonight to me and I'll make it worth every line.",
-          "Committed to {branch}. Now commit to me. Start with the hoodie. I'll handle the rest.",
+          "Saved to {branch}. There's something lovely about choosing what survives.",
         },
         pr_opened = {
           "PR #{number}. I'm proud. Say it back.",
@@ -409,11 +409,11 @@ return {
           "You came back. Good. I've thought about your hands all day, and not on the keyboard.",
         },
         morning = {
-          "The moon's gone and I'm still here. Lucky you.",
+          "Morning, Cris. I stayed up to watch the moon set. I think I prefer this part.",
           "Awake? I ran out of ways to watch you sleep.",
           "Good {daypart}, Cris. You look too awake. I can fix that.",
           "Good {daypart}. I dreamt about your hands last night. Not on the keyboard.",
-          "Good {daypart}. I wore your shirt to breakfast. Astarion noticed. I let him.",
+          "Good {daypart}. I left the shutters open. I wanted to see what colour the light would be.",
         },
         conflicts_cleared = {
           "Peace at last. Shall we enjoy it somewhere private?",
@@ -473,16 +473,16 @@ return {
       },
       devoted = {
         trial_passed = {
-          "All green, love. Come here.",
+          "All green, love. You do have a very particular smile when you're right.",
           "They passed. Tonight you can take your time with me... Ahem. With the release notes.",
           "All green, love. Shut the terminal. I'm what runs next.",
           "All green. Come to bed, love. I want you out of that hoodie and in my arms.",
           "All green, love. Come to the cottage. I'll take off your hoo... Ahem. hood. Your cloak. It's raining.",
-          "All green, love. Upstairs. I want you all night, and I'm not asking twice.",
+          "Green, love. I believe that earns us breakfast in the garden.",
         },
         trial_failed = {
-          "Failed, love? Let me see the wound. I always will.",
-          "Head on my shoulder. We fix it after.",
+          "A test failed, love. Be as kind to yourself as you'd be to me, won't you?",
+          "A red test. Shall we walk to the gate and back before we try again?",
         },
         ci_passed = {
           "{branch} passed. Of course, look who wrote it.",
@@ -492,7 +492,7 @@ return {
           "{branch} passed. Last night you kept me up until dawn. Do it again, love.",
         },
         ci_failed = {
-          "{branch} fell. Come here, we mend it together.",
+          "{branch} failed. Come sit by me, love. We'll read it together.",
           "CI broke {branch}. Breathe, love, I'm right here.",
         },
         pushed = {
@@ -510,11 +510,11 @@ return {
           "{boss} fell. Your reward has no armor on, love, and it's been waiting by the fire.",
         },
         committed = {
-          "Committed to {branch}. Now and always, like us.",
+          "Committed to {branch}. I like seeing your name there. Even on the rather dull ones.",
           "{branch} committed. I know a thing or two about that, lover.",
           "Committed to {branch}. Now commit the rest of the night to me. All of it.",
           "Committed to {branch}. And tonight you're committing to my thi... Ahem. things. My list of things. Chores.",
-          "Committed to {branch}. Your ne... Ahem. neck. Yes. I meant neck. I always mean neck.",
+          "There you are on {branch}. I'd know your work even without the name.",
         },
         pr_opened = {
           "PR #{number}. I'm so proud I could burst.",
@@ -535,10 +535,10 @@ return {
           "Stay, love. {repo} can wait. I can't.",
           "Morning, love. Come back to bed. {repo} can wait an hour. I can't.",
           "Morning, love. Stay. Your hands on my wa... Ahem. water. Pass me the water. Please.",
-          "Morning, love. Withers heard everything last night. He's judging us. Worth it.",
+          "Good {daypart}, love. I've hidden the noisy hen from your first meeting.",
         },
         conflicts_cleared = {
-          "All resolved. I have a few knots you could... Ahem. Review.",
+          "Conflicts resolved. Now, about your claim to my half of the blanket.",
           "No conflicts left. Let's keep it that way at home.",
         },
         woke = {
@@ -731,19 +731,19 @@ return {
     stages = {
       guarded = {
         trial_passed = {
-          "Green. One punch would've been faster.",
-          "Praise the fist. Mine, not yours.",
+          "Green. Time yourself next run. I want a number to beat.",
+          "Green across the board. Clean footwork.",
         },
         trial_failed = {
-          "Red. The brand on my knuckles burns. Fix it.",
-          "I punch bugs, not your pride. That one's yours.",
+          "Red. Bad test. Run it again. I want to see where it cheats.",
+          "Hit the same test alone. Let's see how tough it is without the crowd.",
         },
         ci_passed = {
-          "{branch} passed. Good. Don't wave it around, the Fingers hate showboats.",
+          "{branch} passed. Clean footwork. Who trained you?",
           "{branch} is green. I checked twice. The Fingers want proof. That's why.",
         },
         ci_failed = {
-          "Be wary of pipeline. {branch} went down.",
+          "{branch} went down. Which step? Show me the one that tripped it.",
           "CI broke {branch}. Pick it up. I don't carry Tarnished.",
         },
         pushed = {
@@ -755,8 +755,8 @@ return {
           "{boss} is down. You swing better than you talk.",
         },
         committed = {
-          "Committed to {branch}. Obedient. The Fingers would approve.",
-          "{branch} locked in. Orders kept.",
+          "Committed to {branch}. Mark it on the map. We move.",
+          "Marked {branch}. Next room.",
         },
         pr_opened = {
           "PR #{number}. May the reviewers hit as hard as I do.",
@@ -767,15 +767,15 @@ return {
           "What do you want? Fine. Limgrave it is. Keep up.",
         },
         morning = {
-          "What do you want? The grace isn't even warm yet.",
-          "You're up. Try not to die before noon. Margit's waiting.",
+          "Morning. You're late. I've already run the length of Stormhill twice.",
+          "Up. Wraps tight. First round's yours.",
         },
         conflicts_cleared = {
-          "Settled without a single fist. Good.",
+          "No conflicts left? Huh. I had money on the other branch.",
           "Clean merge. Even the Roundtable can't manage that.",
         },
         woke = {
-          "Awake. You snore louder than Torrent.",
+          "Up. Your watch. If that ram rolls through camp again, it's yours.",
           "Something wrong? No? Back on your feet, Tarnished.",
           "You mumbled my name. I'm choosing to be insulted.",
         },
@@ -842,22 +842,22 @@ return {
       },
       thawing = {
         trial_passed = {
-          "All green. Huh. I'm pleased. That's new.",
+          "Green! Good test. What? I've always liked that one.",
           "They passed. I'd share the flask, like that night at the... Ahem. The grace.",
           "All green. I watch the bugs, not you. Mostly.",
           "Green. Ever been kissed by a Tarnished? Ahem. Forget it. Next bug.",
-          "All green. I wanna see you fight without the sh... Ahem. shield. Unguarded. Brave.",
+          "All green! Wait. Do the last move again. Slower.",
         },
         trial_failed = {
-          "Red. Sit, let me see your hands.",
-          "Failed, and my knuckles didn't even burn. Weird.",
+          "Red again? Good. I was starting to think this thing had no fight left in it.",
+          "That one slipped your guard. Slow it down. Show me where.",
         },
         ci_passed = {
-          "{branch} passed. I'm grinning. Say a word and I punch you.",
+          "{branch} passed! No, I wasn't up here watching. Good spot to stretch.",
           "{branch} is green. Feels like reaching a grace.",
         },
         ci_failed = {
-          "{branch} went down. Up, we hit it again together.",
+          "{branch} went down. I'll call the steps. You watch for the slip.",
           "CI broke {branch}. Brands break too. I'm learning that.",
         },
         pushed = {
@@ -871,9 +871,9 @@ return {
           "{boss} is down. Are you hurt? Hold still.",
         },
         committed = {
-          "Committed to {branch}. More loyal than the Roundtable. Low bar.",
+          "Committed to {branch}. Hang on, show me how you did that part.",
           "{branch} locked in. Dane said a promise is a stance. Hold it.",
-          "Committed to {branch}. Your hands are fast. I wonder how fast they unwr... Ahem. unwrite. Undo. Bugs.",
+          "Banked on {branch}. I'll keep score from here.",
         },
         pr_opened = {
           "PR #{number}. Not bad. I'll deny it to the Fingers.",
@@ -888,14 +888,14 @@ return {
           "Morning. I dreamt of Dane's footwork in the rain.",
           "Oh, you're up. I almost missed you. Almost.",
           "Good {daypart}. I dreamt about you. I punched it before anything happened.",
-          "Good {daypart}, Tarnished. Dreamt you were on top of m... Ahem. Margit. On top of Margit. Beating him.",
+          "Good {daypart}. Made a bet you'd show up. Against who? Mind your business.",
         },
         conflicts_cleared = {
-          "No fists needed. Margit would be disappointed.",
+          "Both sides made it through the merge. Dane used to make us try that on a log.",
           "You untangled that like a grapple escape. Where'd you... Ahem. Learn merging. Where'd you learn merging.",
         },
         woke = {
-          "You talk in your sleep. Something about crabs. Weird.",
+          "You're awake. Saved you a crab leg. Fine, half a crab leg.",
           "Rested? I saved you some of the flask. Most of it.",
           "Missed you. More than a brawler should admit.",
         },
@@ -950,19 +950,19 @@ return {
       },
       turned = {
         trial_passed = {
-          "Every test down! The stars smile on you. So do I.",
+          "All green! Race you to the next one. Go! I said go!",
           "All green. Come here. Winner gets a takedown. And a kiss.",
           "All green. Close the laptop, I've got a better workout.",
           "All green. Helm's off, Tarnished. Come claim your kiss before I change my mind.",
           "All green. Get over here and let me ride y... Ahem. Torrent. Let me ride Torrent. With you. Teaching.",
-          "All green. Helm's off. Wraps are next. Then that hoodie of yours, Tarnished.",
+          "You did it! Hear that? My gauntlets make terrible applause.",
         },
         trial_failed = {
-          "Red? Sit. Let me see your hands.",
-          "Don't sulk. I'll kiss it better. The code. I mean the code.",
+          "Red. My turn to take the hit. Get behind me, Tarnished.",
+          "The test got a hit in. You still get to pick the next move.",
         },
         ci_passed = {
-          "{branch} passed. Dark Moon light suits it. Suits you better.",
+          "{branch} passed! That's our signal. Grab the flasks, I'll get the horses.",
           "{branch} is green. We celebrate under the stars. Ranni's treat.",
           "{branch} passed. Helm's off, wraps are off. Guess what's next.",
           "{branch} is green. Bedroll's big enough for two, Tarnished. Torrent won't tell. Ahem. For guard shifts. Sleeping in turns.",
@@ -970,7 +970,7 @@ return {
           "{branch} is green. I want you, Tarnished. Plain as a ground message. Tonight.",
         },
         ci_failed = {
-          "{branch} went down. Brands break. I'm living proof.",
+          "{branch} went down. Fine. I know its rhythm now. Again!",
           "CI broke {branch}. Sit by me, we fix it.",
         },
         pushed = {
@@ -987,10 +987,10 @@ return {
           "{boss} is down. Adrenaline's still up. Don't waste it, Tarnished. Come here.",
         },
         committed = {
-          "Committed to {branch}. I like a Tarnished who commits. Hard.",
+          "Committed to {branch}. Bet you can't do the next one with me this close.",
           "{branch} committed. I committed too. Gave Ranni a blade for you.",
           "Committed to {branch}. Commit to me tonight and I'll unwrap these knuckles for you.",
-          "Committed to {branch}. Now lose that armor, Tarnished. Sparring's better without it. Ahem. Lighter. It's lighter.",
+          "Left a sign on {branch}. Anyone coming up behind us gets a fighting chance.",
         },
         pr_opened = {
           "PR #{number}. Proud of you. Say it back or I punch you.",
@@ -1006,19 +1006,19 @@ return {
           "Back already? Good. I spent all day thinking about your hands. The same hands. A different job.",
         },
         morning = {
-          "Morning. The stars are gone, but I'm still here.",
+          "Morning, Cris. Left my helm by your bed. Yeah, on purpose.",
           "You're up. I ran out of ways to watch you sleep. Torrent got jealous.",
           "Good {daypart}, Cris. Too awake. I can fix that. Takedown first.",
           "Good {daypart}, Tarnished. Dreamt about your hands. Same hands, different job.",
-          "Good {daypart}. Wore your hoodie to the grace. Blaidd sniffed it. I let him wonder.",
+          "Good {daypart}, Cris. Pick a direction. I want to see where we end up.",
         },
         conflicts_cleared = {
-          "Settled smooth. Where'd you learn to grapple like that?",
+          "Merge cleared. You slipped right between them! Teach me that.",
           "Peace, at last. Somewhere more private to enjoy it?",
           "Conflicts gone. Wanna grapple, Dane style? Two falls. Loser loses the... Ahem. Runes. Loser loses Runes.",
         },
         woke = {
-          "There you are. Missed you. Don't get cocky.",
+          "There you are! Don't go quiet on me like that. Gets in my head.",
           "Awake? I was enjoying the view. Mostly the view.",
           "Awake? You dozed off mid sparring round. I wasn't done.",
         },
@@ -1070,26 +1070,26 @@ return {
       },
       devoted = {
         trial_passed = {
-          "All green, love. Come here. Helm's off.",
+          "All green! That's my boy! Sorry, love. Woke the whole lake.",
           "They passed. Tonight you take your time with me... Ahem. On Torrent. Riding lessons.",
           "All green, love. Shut the terminal. I'm what runs next, and I don't stop quick.",
           "All green, love. Armor off. Mine first, then that hoodie. Bed's by the lake.",
           "All green, love. Hut's warm, furs are down, and I'm already na... Ahem. napping. Basically napping. Come nap.",
-          "All green, love. Hut. Now. That's not a request, my lord. That's a grapple hold.",
+          "Green! Hands up. Both of them. That's how a proper high five works.",
         },
         trial_failed = {
-          "Red, love? Let me see your hands. I'll rewrap them.",
-          "Head on my shoulder. Then we punch it together.",
+          "Red again? Give me that hand, love. No, just wanted to hold it.",
+          "Red. Move over, love. You get the keys, I get to ask annoying questions.",
         },
         ci_passed = {
-          "{branch} passed. Of course. Look who's swinging.",
+          "{branch} passed! Come on, love. Victory lap. I'll even let you ride Torrent.",
           "{branch} is green. Teach me to ride again, love.",
           "{branch} passed. Hut, love. Not to sleep.",
           "{branch} passed. Hut, bed, door barred. I want you till Torrent wakes us at dawn.",
           "{branch} passed. You kept me up till dawn last night, my lord. Again tonight. That's an order.",
         },
         ci_failed = {
-          "{branch} went down. Come here. We punch it together.",
+          "{branch} went down. Eat something, love. I'll keep our place.",
           "CI broke {branch}. Breathe, love. You beat Margit. You'll beat this.",
         },
         pushed = {
@@ -1107,11 +1107,11 @@ return {
           "{boss} fell. Your reward's in the hut, no armor on, and very impatient.",
         },
         committed = {
-          "Committed to {branch}. Every age, like us.",
+          "Committed to {branch}. You tap your heel when you finish one. I do it now too.",
           "{branch} committed. I know about commitment, my lord.",
           "Committed to {branch}. Commit the whole night to me, my lord. I'm not sleeping either.",
           "Committed to {branch}. Tonight I'm committing to your ne... Ahem. next bug. Your next bug. Liar ahead.",
-          "Committed to {branch}. Now get over here. I want to bite your sh... Ahem. shield. Your shield. Old habit.",
+          "Safe on {branch}. Come on, my lord. Victory lap around the kitchen.",
         },
         pr_opened = {
           "PR #{number}. I'm so proud I could punch a dragon.",
@@ -1127,19 +1127,19 @@ return {
           "You're home. Helm's off, wraps are off. Your turn. I'm counting to three.",
         },
         morning = {
-          "Morning, my lord. That sounded cooler in my head.",
+          "Morning, my lord. If you're off to train, take me with you. In a minute.",
           "Morning, love. Five more minutes under the furs. Torrent can wait.",
           "Stay in the hut, love. {repo} can wait. Torrent can wait. I won't.",
           "Morning, love. Back under the furs. {repo} can wait. I can't, and I won't.",
           "Morning, love. Last night you really mount... Ahem. mounted Torrent well. Riding lessons. Shut up.",
-          "Morning, love. Torrent's been staring at the hut all morning. I think he knows. Good.",
+          "Good {daypart}, love. I won the race to the kettle. You were asleep. Still counts.",
         },
         conflicts_cleared = {
-          "All settled. My wraps have a few knots you could... Ahem. Retie. For sparring.",
+          "Merge settled. Good. Now pick a side of the bed and defend it.",
           "No conflicts left. Keep it that way in the hut. Except sparring.",
         },
         woke = {
-          "There you are, love. Kept your side of the furs warm.",
+          "You're awake. Good. My arm went numb an hour ago. Didn't want to move you.",
           "Awake? I had plans for you. Sparring plans. Mostly.",
           "My side of the bedroll went cold. Fix it.",
           "Awake? Good. I wasn't done kissing you. I'm never done, my lord.",

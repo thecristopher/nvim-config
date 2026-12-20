@@ -5,7 +5,7 @@
 -- closing one never takes another off the screen.
 local M = {}
 
-local rendered = {}
+local rendered = require("yggdrasil.hud.actions.cache").new(32, 4 * 1024 * 1024)
 local views = {}
 -- slot -> the show() arguments asked for while the terminal had not said whether it draws pixels
 local waiting = {}
@@ -14,7 +14,13 @@ local function close_window(view)
   if not view then
     return
   end
-  pcall(vim.api.nvim_win_close, view.win, true)
+  if view.job then
+    pcall(view.job.kill, view.job, 15)
+    view.job = nil
+  end
+  if vim.api.nvim_win_is_valid(view.win) and vim.api.nvim_win_get_buf(view.win) == view.buf then
+    pcall(vim.api.nvim_win_close, view.win, true)
+  end
   pcall(vim.api.nvim_buf_delete, view.buf, { force = true })
 end
 
@@ -29,7 +35,13 @@ end
 
 local function cache_key(file, anchor)
   local stat = vim.uv.fs_stat(file)
-  return ("%s|%d|%dx%d"):format(file, stat and stat.mtime.sec or 0, anchor.width, anchor.height)
+  return ("%s|%d:%d|%dx%d"):format(
+    file,
+    stat and stat.mtime.sec or 0,
+    stat and stat.mtime.nsec or 0,
+    anchor.width,
+    anchor.height
+  )
 end
 
 local function open_float(parent, anchor, buf)
@@ -43,15 +55,65 @@ local function open_float(parent, anchor, buf)
     style = "minimal",
     border = "none",
     focusable = false,
-    zindex = 45,
+    zindex = anchor.zindex or 45,
+    mouse = false,
     noautocmd = true,
   })
 end
 
-local function draw_with_chafa(view, file, anchor)
+M.stats = rendered.stats
+local function render(file, anchor, done)
+  local size = ("%dx%d"):format(anchor.width, anchor.height)
+  return vim.system({
+    "chafa",
+    "--format=symbols",
+    "--symbols=half",
+    "--size=" .. size,
+    "--colors=full",
+    "--work=9",
+    file,
+  }, { timeout = 5000 }, done)
+end
+
+local warming = false
+local function preload(view, file, anchor, slot)
+  if slot ~= "hud" or warming or not require("yggdrasil.motion").enabled() then
+    return
+  end
+  vim.defer_fn(function()
+    if views[slot] ~= view or warming or not require("yggdrasil.motion").enabled() then
+      return
+    end
+    local next_file = require("yggdrasil.hud.model").next_portrait()
+    if not next_file or file == next_file or vim.fn.filereadable(next_file) == 0 then
+      return
+    end
+    local key = cache_key(next_file, anchor)
+    if rendered.has(key) then
+      return
+    end
+    warming = true
+    local ok = pcall(
+      render,
+      next_file,
+      anchor,
+      vim.schedule_wrap(function(res)
+        warming = false
+        if res.code == 0 and res.stdout then
+          rendered.set(key, res.stdout)
+        end
+      end)
+    )
+    if not ok then
+      warming = false
+    end
+  end, 400)
+end
+
+local function draw_with_chafa(view, file, anchor, slot)
   local ok, channel = pcall(vim.api.nvim_open_term, view.buf, {})
   if not ok then
-    return
+    return M.close(slot)
   end
   local key = cache_key(file, anchor)
   local function send(output)
@@ -59,26 +121,26 @@ local function draw_with_chafa(view, file, anchor)
       pcall(vim.api.nvim_chan_send, channel, (output:gsub("\n$", "")))
     end
   end
-  if rendered[key] then
-    return send(rendered[key])
+  local cached = rendered.get(key)
+  if cached then
+    preload(view, file, anchor, slot)
+    return send(cached)
   end
-  local size = ("%dx%d"):format(anchor.width, anchor.height)
-  vim.system(
-    {
-      "chafa",
-      "--format=symbols",
-      "--symbols=half",
-      "--size=" .. size,
-      "--colors=full",
-      "--work=9",
-      file,
-    },
-    {},
+  local started = vim.uv.hrtime()
+  view.job = render(
+    file,
+    anchor,
     vim.schedule_wrap(function(result)
-      if result.code ~= 0 then
+      view.job = nil
+      if views[slot] ~= view then
         return
       end
-      rendered[key] = result.stdout
+      if result.code ~= 0 or not result.stdout or not vim.api.nvim_buf_is_valid(view.buf) then
+        return M.close(slot)
+      end
+      require("yggdrasil.engine").duration("portrait.render", started)
+      rendered.set(key, result.stdout)
+      preload(view, file, anchor, slot)
       send(result.stdout)
     end)
   )
@@ -131,6 +193,9 @@ local function reload_if_changed(file)
 end
 
 local function draw_with_pixels(view, file, anchor, fresh)
+  if not (Snacks and Snacks.image and Snacks.image.placement) then
+    return false
+  end
   forget_stale_copies(file)
   reload_if_changed(file)
   if fresh then
@@ -169,15 +234,29 @@ end
 --- Shows an image at an anchor inside a window, unless the same one is already there.
 ---@param parent integer window the image sits in
 ---@param file string image path
----@param anchor { row: integer, col: integer, width: integer, height: integer } zero based, in the parent window
+---@param anchor { row: integer, col: integer, width: integer, height: integer, zindex?: integer } zero based, in the parent window
 ---@param slot string|nil defaults to "hud"
 ---@param opts { fresh: boolean|nil }|nil fresh sends the image to the terminal again
 function M.show(parent, file, anchor, slot, opts)
   slot = slot or "hud"
   opts = opts or {}
-  local key = ("%s|%d:%d|%d"):format(cache_key(file, anchor), anchor.row, anchor.col, parent)
+  local key = ("%s|%d:%d|%d|%d"):format(
+    cache_key(file, anchor),
+    anchor.row,
+    anchor.col,
+    parent,
+    anchor.zindex or 45
+  )
   local shown = views[slot]
-  if shown and shown.key == key and vim.api.nvim_win_is_valid(shown.win) then
+  if
+    shown
+    and not opts.fresh
+    and shown.key == key
+    and still_current(shown, slot)
+    and vim.api.nvim_win_get_buf(shown.win) == shown.buf
+    and vim.api.nvim_win_get_width(shown.win) == anchor.width
+    and vim.api.nvim_win_get_height(shown.win) == anchor.height
+  then
     return
   end
   M.close(slot)
@@ -199,14 +278,14 @@ function M.show(parent, file, anchor, slot, opts)
     return
   end
   if vim.fn.executable("chafa") == 0 then
-    return
+    return M.close(slot)
   end
   -- a failed pixel placement may leave its buffer behind or take it away, chafa starts on a clean one
   if not still_current(view, slot) or vim.api.nvim_buf_line_count(view.buf) > 1 then
     M.close(slot)
     view = open_view(parent, anchor, key, slot)
   end
-  draw_with_chafa(view, file, anchor)
+  draw_with_chafa(view, file, anchor, slot)
 end
 
 -- a terminal reload can drop the pictures it was showing, so every pixel image is drawn again

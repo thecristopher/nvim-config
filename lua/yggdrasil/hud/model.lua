@@ -131,32 +131,57 @@ end
 
 -- the region's image for the view in use, from the look picked or the day's, and whether it is a
 -- whole figure
-local function portrait_image()
-  local photos = require("yggdrasil.hud.photos")
-  local region = require("yggdrasil.themes").current()
-  return actions.image_for(
-    region,
-    world.view().SHOWS_FIGURES == true,
-    photos.day(),
-    photos.pick_of(region)
-  )
+local function portrait_path(name)
+  return require("yggdrasil.utils").root() .. "/images/portraits/" .. (name or "")
 end
 
---- The path of the region's portrait for the view in use.
----@return string
-function M.portrait_file()
-  return require("yggdrasil.utils").root() .. "/images/portraits/" .. (portrait_image() or "")
+local function portrait_image(region, photos, day, advance)
+  local pick = photos.pick_of(region)
+  if advance then
+    pick = ((pick or day) % math.max(1, #actions.looks(region))) + 1
+  end
+  return actions.image_for(region, world.view().SHOWS_FIGURES == true, day, pick)
+end
+
+function M.next_portrait()
+  local photos = require("yggdrasil.hud.photos")
+  local name = portrait_image(require("yggdrasil.themes").current(), photos, photos.day(), true)
+  if name then
+    return portrait_path(name)
+  end
+end
+
+-- Keep photo preferences out of the animation loop. A reload also picks up other instances.
+local function portrait_for(state, region)
+  local photos = require("yggdrasil.hud.photos")
+  local day = photos.day()
+  local cached = state.photo
+  if
+    not cached
+    or cached.region ~= region
+    or cached.day ~= day
+    or cached.version ~= photos.version()
+  then
+    local name, figure = portrait_image(region, photos, day, false)
+    cached = {
+      file = portrait_path(name),
+      figure = figure,
+      day = day,
+      version = photos.version(),
+      region = region,
+    }
+    state.photo = cached
+  end
+  return cached
 end
 
 -- a region without its portrait yet, or a terminal that can draw neither pixels nor chafa, goes without
-local function portrait_available()
-  if vim.fn.filereadable(M.portrait_file()) == 0 then
+local function portrait_available(file)
+  if vim.fn.filereadable(file) == 0 then
     return false
   end
   local terminal = require("yggdrasil.terminal")
-  return vim.fn.executable("chafa") == 1
-    or terminal.awaiting_images()
-    or terminal.can_draw(M.portrait_file())
+  return vim.fn.executable("chafa") == 1 or terminal.awaiting_images() or terminal.can_draw(file)
 end
 
 --- The song playing, as the mini player draws it, nil while nothing plays or yggdrasil/music has no
@@ -208,6 +233,7 @@ function M.build(state, selected)
   gather_quest(state, quest_status)
   local region = require("yggdrasil.themes").current()
   local words = require("yggdrasil.franchise").current().words
+  local photo = portrait_for(state, region)
   return vim.tbl_extend("force", view_extras(), {
     width = vim.api.nvim_win_get_width(state.win),
     height = vim.api.nvim_win_get_height(state.win),
@@ -233,8 +259,8 @@ function M.build(state, selected)
     session_start = session_start,
     hud = world.lore(),
     stats = state.stats,
-    portrait = portrait_available(),
-    figure = select(2, portrait_image()),
+    portrait = portrait_available(photo.file),
+    figure = photo.figure,
     examine = require("yggdrasil.franchise").current().chrome.examine,
     -- every label and hint in the franchise's own words
     words = require("yggdrasil.franchise").lines("hud", { sites = words.sites }),

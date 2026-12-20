@@ -1,12 +1,11 @@
--- Claude assisted commit: stage the related changes, ask for an optional vibe, draft a message
--- from the repo's my-style guide, edit it in a buffer and commit on :w. The prompt and the message
--- read back live in actions. Mapped to <leader>pc from lua/plugins/commit.lua.
-
+-- Draft from the staged diff or preview related changes with a private index.
+local draft = require("yggdrasil.ui.draft")
+local index = require("yggdrasil.commit.index")
 local actions = require("yggdrasil.commit.actions")
 
 local M = {}
 
--- characters of diff Claude reads, shared fairly between the files, see yggdrasil.git.actions.trim_diff
+-- characters of diff the provider reads, shared fairly between the files, see yggdrasil.git.actions.trim_diff
 local MAX_DIFF = 16000
 
 -- what the franchise says while drafting, see the commit.* keys in lua/yggdrasil/franchise/lines.lua
@@ -14,11 +13,7 @@ local function say(key, vars)
   return require("yggdrasil.franchise").line("commit." .. key, vars)
 end
 
--- bufnr -> the repo its draft commits into, while an uncommitted draft is open
 local pending = {}
--- bufnr -> true while git commit runs, so a second :w never commits twice
-local committing = {}
-
 local function notify_err(msg)
   vim.notify(msg, vim.log.levels.ERROR, { title = say("title") })
 end
@@ -31,133 +26,108 @@ local function git(root, args)
   return vim.list_extend({ "git", "-C", root }, args)
 end
 
-local function git_ok(root, args)
-  vim.fn.system(git(root, args))
-  return vim.v.shell_error == 0
-end
-
-local function has_staged(root)
-  vim.fn.system(git(root, { "diff", "--cached", "--quiet" }))
-  return vim.v.shell_error ~= 0
-end
-
-local function staged_diff(root)
-  local out = vim.fn.system(git(root, { "diff", "--cached" }))
-  return vim.v.shell_error == 0 and vim.trim(out) or ""
-end
-
-local function recent_log(root)
-  local out = vim.fn.system(git(root, { "log", "--oneline", "-5" }))
-  return vim.v.shell_error == 0 and vim.trim(out) or ""
-end
-
-local function branch_name(root)
-  local out = vim.fn.system(git(root, { "rev-parse", "--abbrev-ref", "HEAD" }))
-  return vim.v.shell_error == 0 and vim.trim(out) or "unknown"
-end
-
-local function draft_via_claude(prompt, cb)
-  -- the character speaks in the dialogue box, the bar keeps its own id so the editor's hint
-  -- never replaces it
-  require("yggdrasil.voice").say("committing")
-  local task = require("yggdrasil.progress").start({
-    id = "commit_claude_draft",
-    title = say("title"),
-    message = say("drafting"),
-  })
-  require("yggdrasil.claude").run(prompt, function(res)
-    if res.code ~= 0 or vim.trim(res.stdout or "") == "" then
-      task:fail(say("failed"))
-    else
-      task:done(say("ready"))
+local provider = require("yggdrasil.git.provider")
+local function draft_request(ctx, prompt, cb)
+  provider.choose(ctx, "commit", function(selected)
+    if not selected then
+      return
     end
-    cb(res)
+    -- the character speaks in the dialogue box, the bar keeps its own id so the editor's hint
+    -- never replaces it
+    require("yggdrasil.voice").say(
+      "committing",
+      require("yggdrasil.git").voice_vars(ctx.root, ctx.branch)
+    )
+    local task = require("yggdrasil.progress").start({
+      id = "commit_claude:" .. ctx.root .. ":" .. ctx.branch,
+      title = say("title"),
+      message = say("drafting"),
+    })
+    provider.run(ctx, prompt, function(res)
+      if res.code ~= 0 or vim.trim(res.stdout or "") == "" then
+        task:fail(say("failed"))
+      else
+        task:done(say("ready"))
+      end
+      cb(res)
+    end)
   end)
 end
 
-local function open_editor(msg, root, skipped)
-  local buf = vim.api.nvim_create_buf(false, false)
-  vim.bo[buf].buftype = "acwrite"
-  vim.bo[buf].filetype = "gitcommit"
-  vim.bo[buf].bufhidden = "wipe"
-  vim.api.nvim_buf_set_name(buf, "COMMIT_EDITMSG (Claude)")
-
+local function open_editor(msg, ctx, prompt)
   local lines = vim.split(msg, "\n", { plain = true })
-  vim.list_extend(lines, require("yggdrasil.git.actions").left_out_comments(skipped))
-  vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
-  vim.bo[buf].modified = false
-  pending[buf] = root
-
-  local width = math.min(math.floor(vim.o.columns * 0.7), 100)
-  local height = math.min(math.floor(vim.o.lines * 0.45), 18)
-  local win = vim.api.nvim_open_win(buf, true, {
-    relative = "editor",
-    row = math.floor((vim.o.lines - height) / 2),
-    col = math.floor((vim.o.columns - width) / 2),
-    width = width,
-    height = height,
-    border = require("yggdrasil.skin").border(),
-    title = " " .. require("yggdrasil.skin").title(say("window")) .. " ",
-    title_pos = "center",
-  })
-  vim.wo[win].wrap = true
-  vim.wo[win].linebreak = true
-  vim.api.nvim_win_set_cursor(win, { 1, 0 })
-
-  vim.api.nvim_create_autocmd("BufWriteCmd", {
-    buffer = buf,
-    callback = function()
-      M.submit(buf)
+  vim.list_extend(lines, require("yggdrasil.git.actions").left_out_comments(ctx.skipped))
+  local buf = draft.open({
+    kind = "commit",
+    provider = ctx.provider,
+    filetype = "gitcommit",
+    title = say("window"),
+    label = vim.fs.basename(ctx.root)
+      .. " · "
+      .. ctx.branch
+      .. (ctx.paths and " · selected" or " · staged"),
+    key = table.concat({ ctx.root, ctx.branch, ctx.head or "", ctx.tree }, "\n"),
+    lines = lines,
+    diff = ctx.diff,
+    submit = M.submit,
+    rewrite = function(current, instructions, done)
+      local request = prompt
+        .. "\n\nCurrent draft:\n"
+        .. actions.message(vim.split(current, "\n", { plain = true }))
+        .. "\nRewrite instructions: "
+        .. instructions
+      draft_request(ctx, request, function(res)
+        if res.code ~= 0 or vim.trim(res.stdout or "") == "" then
+          return done(nil)
+        end
+        local output = vim.split(vim.trim(res.stdout), "\n", { plain = true })
+        vim.list_extend(output, require("yggdrasil.git.actions").left_out_comments(ctx.skipped))
+        done(output)
+      end)
+    end,
+    cleanup = function(b)
+      pending[b] = nil
     end,
   })
-
-  notify_info("Edit then :w to commit. :q! discards.")
+  if buf then
+    pending[buf] = ctx
+  end
 end
 
-local function committed(buf, msg)
+local function committed(buf, ctx, msg)
   pending[buf] = nil
+  require("yggdrasil.engine").emit("Committed", { root = ctx.root, branch = ctx.branch })
   local subject = msg:match("^([^\n]+)") or ""
   -- a commit pays its runes without the merchant, he only comes for the purse elsewhere
   require("yggdrasil.banner").show("felled", { subtitle = subject, merchant = false })
-  local root = require("yggdrasil.git").repo()
-  local branch = { branch = require("yggdrasil.repos").branch(root) or "" }
-  vim.schedule(function()
-    for _, win in ipairs(vim.fn.win_findbuf(buf)) do
-      pcall(vim.api.nvim_win_close, win, true)
-    end
-    pcall(vim.api.nvim_buf_delete, buf, { force = true })
-  end)
+  local root = ctx.root
+  local branch = require("yggdrasil.git").voice_vars(root, ctx.branch)
+  draft.finish(buf)
   require("yggdrasil.voice").say("committed", branch)
   require("yggdrasil.branch_fight").check(root)
   return say("done", { subject = subject })
 end
 
 -- git commit runs in the background, so a slow pre-commit hook moves the bar instead of freezing
-local function commit(buf, root, msg)
+local function commit(buf, ctx, msg)
   local tmp = vim.fn.tempname()
   vim.fn.writefile(vim.split(msg, "\n", { plain = true }), tmp)
-  committing[buf] = true
-  -- :wq quits right after the write, a draft still marked modified would refuse to close
-  vim.bo[buf].modified = false
+  vim.bo[buf].modifiable = false
   local task = require("yggdrasil.progress").start({
-    id = "commit_claude",
+    id = "commit_claude:" .. ctx.root .. ":" .. ctx.branch,
     title = say("title"),
     message = say("committing"),
   })
   vim.system(
-    git(root, { "commit", "-F", tmp }),
+    git(ctx.root, { "commit", "-F", tmp }),
     { text = true },
     vim.schedule_wrap(function(result)
       vim.fn.delete(tmp)
-      committing[buf] = nil
       if result.code ~= 0 then
-        pending[buf] = nil
         if vim.api.nvim_buf_is_valid(buf) then
-          pending[buf] = root
-          vim.bo[buf].modified = true
-        else
-          -- :wq already closed the draft, a failing hook must not throw the message away
-          open_editor(msg, root, {})
+          vim.bo[buf].modifiable = true
+          ctx.base = ctx.tree
+          ctx.paths = nil
         end
         task:fail(
           "git commit failed:\n" .. vim.trim((result.stdout or "") .. "\n" .. (result.stderr or ""))
@@ -165,14 +135,14 @@ local function commit(buf, root, msg)
         require("yggdrasil.banner").show("died", { subtitle = say("fell") })
         return
       end
-      task:done(committed(buf, msg))
+      task:done(committed(buf, ctx, msg))
     end)
   )
 end
 
 function M.submit(buf)
-  local root = pending[buf]
-  if not root or committing[buf] then
+  local ctx = pending[buf]
+  if not ctx or not vim.bo[buf].modifiable then
     return
   end
 
@@ -183,59 +153,112 @@ function M.submit(buf)
     return
   end
 
-  commit(buf, root, msg)
+  vim.bo[buf].modifiable = false
+  ctx.buf = buf
+  index.request(index.stage, ctx, function(ready)
+    if not vim.api.nvim_buf_is_valid(buf) then
+      return
+    end
+    if not ready then
+      vim.bo[buf].modifiable = true
+      return notify_err(
+        "Branch or changes differ from this draft. Reopen the commit and inspect the diff."
+      )
+    end
+    commit(buf, ctx, msg)
+  end)
+end
+
+local function prepare(plan)
+  index.request(index.prepare, plan, function(ctx)
+    if not ctx then
+      return notify_err("Could not prepare a commit. Check the branch, conflicts and Git index.")
+    end
+    local diff = require("yggdrasil.git.actions").trim_diff(ctx.diff, MAX_DIFF)
+    local log = ctx.log or ""
+    local branch = ctx.branch
+
+    vim.ui.input({ prompt = "Vibe? (optional, Enter to skip): " }, function(vibe)
+      if vibe == nil then
+        return
+      end -- user hit <Esc>
+      local prompt = actions.prompt({
+        style = require("yggdrasil.style").prompt_lines(),
+        vibe = vim.trim(vibe),
+        branch = branch,
+        log = log,
+        diff = diff,
+      })
+
+      draft_request(ctx, prompt, function(res)
+        if res.code ~= 0 or not res.stdout or vim.trim(res.stdout) == "" then
+          notify_err("Draft request failed: " .. vim.trim(res.stderr or "unknown error"))
+          return
+        end
+        open_editor(vim.trim(res.stdout), ctx, prompt)
+      end)
+    end)
+  end)
+end
+
+local function select_files(plan)
+  require("snacks").picker.pick({
+    title = "Add whole files to staged changes · Tab select · Enter preview",
+    items = vim.tbl_map(function(path)
+      return { text = path }
+    end, plan.paths),
+    format = "text",
+    confirm = function(picker)
+      local items = picker:selected({ fallback = true })
+      picker:close()
+      if #items == 0 then
+        return
+      end
+      plan.paths = vim.tbl_map(function(item)
+        return item.text
+      end, items)
+      vim.schedule(function()
+        prepare(plan)
+      end)
+    end,
+  })
 end
 
 function M.open()
-  -- the buffer's repo, so a file opened from another repo commits there and not in nvim's cwd
   local root = require("yggdrasil.git").repo()
-  if not git_ok(root, { "rev-parse", "--is-inside-work-tree" }) then
-    return notify_err("Not inside a git repository.")
-  end
-
-  local staged, skipped = require("yggdrasil.git").stage_related(root)
-  if not staged then
-    return notify_err("git add failed.")
-  end
-  if #skipped > 0 then
-    vim.notify(
-      say("left_out", { files = table.concat(skipped, ", ") }),
-      vim.log.levels.WARN,
-      { title = say("title") }
-    )
-  end
-  if not has_staged(root) then
-    return notify_info(say("nothing"))
-  end
-
-  local diff = staged_diff(root)
-  if diff == "" then
-    return notify_err("No staged diff to commit.")
-  end
-  -- every file keeps its share of the budget, so Claude reads real changes and not just a stat
-  diff = require("yggdrasil.git.actions").trim_diff(diff, MAX_DIFF)
-
-  local log = recent_log(root)
-  local branch = branch_name(root)
-
-  vim.ui.input({ prompt = "Vibe? (optional, Enter to skip): " }, function(vibe)
-    if vibe == nil then
-      return
-    end -- user hit <Esc>
-    local prompt = actions.prompt({
-      style = require("yggdrasil.style").prompt_lines(),
-      vibe = vim.trim(vibe),
-      branch = branch,
-      log = log,
-      diff = diff,
-    })
-
-    draft_via_claude(prompt, function(res)
-      if res.code ~= 0 or not res.stdout or vim.trim(res.stdout) == "" then
-        notify_err("Claude failed: " .. vim.trim(res.stderr or "unknown error"))
+  index.request(index.selection, root, function(plan)
+    if not plan then
+      return notify_err("Could not inspect Git status. Check the repository and current branch.")
+    end
+    local options = {}
+    local staged = "Staged hunks only"
+    local related = "All related changes (whole files)"
+    if plan.staged then
+      table.insert(options, staged)
+    end
+    if #plan.paths > 0 then
+      table.insert(options, related)
+      table.insert(options, "Staged + choose whole files")
+    end
+    if #options == 0 then
+      return notify_info(say("nothing"))
+    end
+    if #options == 1 then
+      return prepare(plan)
+    end
+    vim.ui.select(options, { prompt = "Commit in " .. vim.fs.basename(root) }, function(choice)
+      if not choice then
         return
       end
-      open_editor(vim.trim(res.stdout), root, skipped)
+      if choice == staged then
+        plan.paths = nil
+        plan.skipped = {}
+        return prepare(plan)
+      end
+      if choice == related then
+        return prepare(plan)
+      end
+      select_files(plan)
     end)
   end)
 end

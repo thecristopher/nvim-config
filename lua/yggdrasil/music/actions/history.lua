@@ -7,10 +7,12 @@ local M = {}
 ---@param year string like "2026"
 ---@param key string the song's track_key
 ---@param track { title: string, artist: string }
+---@param at? integer
 ---@return table store
-function M.record(store, year, key, track)
+function M.record(store, year, key, track, at)
   store[year] = store[year] or {}
   local entry = store[year][key] or { title = track.title, artist = track.artist, plays = 0 }
+  entry.last_played = at
   entry.plays = entry.plays + 1
   store[year][key] = entry
   return store
@@ -30,6 +32,27 @@ function M.top(store, year)
     end
   end
   return best
+end
+
+--- Most recent first. Older records without timestamps sort by name.
+function M.rows(records, favorites, only_favorites)
+  local rows = {}
+  for key, song in pairs(only_favorites and favorites or records) do
+    local record = records[key] or {}
+    table.insert(rows, {
+      favorite = favorites[key] ~= nil,
+      plays = record.plays or 0,
+      at = record.last_played or 0,
+      label = song.artist == "" and song.title or song.artist .. " · " .. song.title,
+    })
+  end
+  table.sort(rows, function(a, b)
+    if a.at == b.at then
+      return a.label < b.label
+    end
+    return a.at > b.at
+  end)
+  return rows
 end
 
 return M

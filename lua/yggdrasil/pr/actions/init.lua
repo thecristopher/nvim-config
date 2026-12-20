@@ -82,14 +82,15 @@ end
 ---@return string[]|nil command nil when everything is already there
 ---@return string|nil question
 function M.push_plan(branch, has_upstream, ahead)
+  local ref = "refs/heads/" .. branch
   if not has_upstream then
     local asked = ("Branch '%s' has no upstream. Push to origin now?"):format(branch)
-    return { "git", "push", "-u", "origin", branch }, asked
+    return { "git", "push", "-u", "origin", ref .. ":" .. ref }, asked
   end
   if ahead == 0 then
     return nil, nil
   end
-  return { "git", "push" },
+  return { "git", "push", "origin", ref .. ":" .. ref },
     ("Push %d unpushed commit(s) on '%s' to origin now?"):format(ahead, branch)
 end
 

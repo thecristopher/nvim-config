@@ -35,3 +35,18 @@ describe("top", function()
     assert.is_nil(history.top({}, "2026"))
   end)
 end)
+
+describe("listening history", function()
+  it("keeps favorites from last year, with plays from this year only", function()
+    local saved = { first = song("A", ""), other = song("C", "") }
+    local year = {}
+    history.record(year, "2026", "first", saved.first, 10)
+    history.record(year, "2026", "second", song("B", ""), 12)
+    local recent = history.rows(year["2026"], saved, false)
+    assert.equal("B", recent[1].label)
+    assert.is_true(recent[2].favorite)
+    local favorites = history.rows(year["2026"], saved, true)
+    assert.equal("C", favorites[2].label)
+    assert.equal(0, favorites[2].plays)
+  end)
+end)

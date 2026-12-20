@@ -1,5 +1,5 @@
 -- Commit helper: Claude drafted commit messages from inside nvim.
--- <leader>pc: stage related changes, pick a vibe, get a message, edit, commit on :w.
+-- <leader>pc: preview staged or related changes, pick a vibe, get a message, edit, commit with Ctrl-S.
 
 return {
   {

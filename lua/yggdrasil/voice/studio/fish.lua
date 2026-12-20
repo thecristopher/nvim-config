@@ -13,9 +13,7 @@ local function level(path)
   end
   local leveled = path .. ".level.mp3"
   pcall(vim.system, fish.loudnorm_command(path, leveled), {}, function(res)
-    if res.code == 0 then
-      vim.uv.fs_rename(leveled, path)
-    else
+    if res.code ~= 0 or not vim.uv.fs_rename(leveled, path) then
       vim.uv.fs_unlink(leveled)
     end
   end)
@@ -33,9 +31,10 @@ function M.voice(job, cb)
   local started = pcall(vim.system, command, { text = true, stdin = body }, function(res)
     local stat = vim.uv.fs_stat(partial)
     local outcome = fish.outcome(res.code, vim.trim(res.stdout or ""), stat and stat.size or 0)
-    if outcome == "ok" then
-      vim.uv.fs_rename(partial, job.out)
-    else
+    if outcome ~= "ok" or not vim.uv.fs_rename(partial, job.out) then
+      if outcome == "ok" then
+        outcome = "failed"
+      end
       vim.uv.fs_unlink(partial)
     end
     vim.schedule(function()

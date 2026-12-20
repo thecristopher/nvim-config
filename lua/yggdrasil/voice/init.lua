@@ -135,6 +135,7 @@ end
 ---@return string|nil line what they said or would say, nil when they have nothing
 ---@return string|nil character who says it
 ---@return boolean spoke whether the character said it out loud
+---@return string? take original line including acting direction
 function M.speak(moment, vars, on_done, on_start, current, as)
   on_start = on_start or function() end
   if vim.g.yggdrasil_voice == false then
@@ -143,10 +144,35 @@ function M.speak(moment, vars, on_done, on_start, current, as)
   local region = require("yggdrasil.themes").current()
   vars = with_context(vars)
   -- a role cast with a Fish Audio voice speaks through the studio, the recorded clips stay behind it
-  local performed =
-    require("yggdrasil.voice.studio").perform(region, moment, vars, on_done, on_start, current, as)
+  local directed
+  if vars.trial_seen then
+    if vars.trial_seen == region.character then
+      directed = vars.trial_reaction
+    end
+  elseif not as then
+    directed = require("yggdrasil.voice.director").take(region, moment, vars)
+  end
+  local performed, take = require("yggdrasil.voice.studio").perform(
+    region,
+    moment,
+    vars,
+    on_done,
+    on_start,
+    current,
+    as,
+    directed
+  )
   if performed then
-    return performed, as or region.character, true
+    return performed, as or region.character, true, take
+  end
+  if directed then
+    local role = require("yggdrasil.voice.studio").role(region)
+    if not role or not vim.tbl_contains(role.banned, directed) then
+      return require("yggdrasil.voice.studio.actions").plain(directed),
+        region.character,
+        false,
+        directed
+    end
   end
   if as then
     local line, character = M.line(moment, vars, as)
@@ -224,7 +250,7 @@ local function speaking_line(moment, vars, as)
   speaking = { priority = actions.priority(moment), id = id }
   local over, release = false, nil
   local heard, pending = nil, nil
-  local line, character, spoke = M.speak(moment, vars, function()
+  local line, character, spoke, take = M.speak(moment, vars, function()
     over = true
     voice_over(id)
     if release then
@@ -265,7 +291,7 @@ local function speaking_line(moment, vars, as)
     end
     show(heard)
   end
-  return line, character, spoke, keep, when_heard
+  return line, character, spoke, keep, when_heard, take
 end
 
 -- the moment chained after another (opts.next): it waits for the voice before it, never losing its
@@ -287,7 +313,7 @@ end
 -- says a moment now: out loud with its words held until the voice ends, or written
 function say_now(moment, vars, opts)
   local quiet = opts and opts.quiet
-  local line, character, spoke, keep, when_heard =
+  local line, character, spoke, keep, when_heard, take =
     speaking_line(moment, vars, opts and opts.as or nil)
   follow(opts and opts.next or nil, spoke)
   if line then
@@ -297,16 +323,17 @@ function say_now(moment, vars, opts)
     return spoke
   end
   local dialogue = require("yggdrasil.voice.dialogue")
+  local face = require("yggdrasil.voice.avatar").expression(moment, take)
   if not spoke then
-    dialogue.write(character, line)
+    dialogue.write(character, line, face)
     return spoke
   end
   -- the words wait for the voice: shown while it is heard, or written when it never comes
   when_heard(function(heard)
     if heard then
-      keep(dialogue.speak(character, line))
+      keep(dialogue.speak(character, line, face))
     else
-      dialogue.write(character, line)
+      dialogue.write(character, line, face)
     end
   end)
   return spoke
@@ -327,6 +354,17 @@ end
 ---@return boolean spoke whether the character said it out loud, or will once the voice ends
 function M.say(moment, vars, opts)
   witness(moment)
+  -- Record the outcome before a busy voice queue can replace the announcement.
+  if
+    vars
+    and vars.trial_root
+    and (moment == "trial_passed" or moment == "trial_failed")
+    and vim.g.yggdrasil_voice ~= false
+  then
+    local region = require("yggdrasil.themes").current()
+    vars = vim.tbl_extend("force", vars, { trial_seen = region.character })
+    vars.trial_reaction = require("yggdrasil.voice.director").take(region, moment, vars)
+  end
   return deliver(moment, vars, opts)
 end
 
@@ -392,7 +430,9 @@ end
 ---voice studio.
 function M.setup()
   require("yggdrasil.voice.studio").setup()
+  require("yggdrasil.voice.avatar").setup()
   local group = vim.api.nvim_create_augroup("yggdrasil_voice", { clear = true })
+  require("yggdrasil.voice.director").setup(group)
   vim.api.nvim_create_autocmd(
     "User",
     { group = group, pattern = "YggdrasilTitleMusicOver", callback = release_held }

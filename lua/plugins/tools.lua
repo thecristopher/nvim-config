@@ -54,10 +54,13 @@ return {
         if disable_filetypes[vim.bo[bufnr].filetype] then
           return
         end
+        local start = vim.uv.hrtime()
         return {
           timeout_ms = 3000,
           lsp_format = "fallback",
-        }
+        }, function(err)
+          require("yggdrasil.engine").duration("Format on save", start, err ~= nil)
+        end
       end,
       formatters = {
         stylua = {

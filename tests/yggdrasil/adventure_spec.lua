@@ -1,0 +1,71 @@
+local timeline = require("yggdrasil.workbench.timeline")
+local practice = require("yggdrasil.workbench.practice")
+local rush = require("yggdrasil.workbench.rush")
+local api = vim.api
+
+describe("Time Travel", function()
+  local old = "first\nsecond\nthird\nfourth\n"
+  it("remaps unchanged lines through additions and deletions above them", function()
+    assert.same({ 2, 3 }, { timeline.range(old, "extra\n" .. old, 3, 4) })
+    assert.same({ 2, 3 }, { timeline.range(old, "second\nthird\nfourth\n", 1, 2) })
+    assert.same({ 1, 2 }, { timeline.range(old, "first\nsecond\nfourth\n", 1, 2) })
+  end)
+  it("rejects a local insertion, change or deletion inside a requested range", function()
+    assert.is_nil(timeline.range(old, "first\nextra\nsecond\nthird\nfourth\n", 1, 3))
+    assert.is_nil(timeline.range(old, "first\nchanged\nthird\nfourth\n", 2, 2))
+    assert.is_nil(timeline.range(old, "first\nthird\nfourth\n", 1, 2))
+  end)
+  it("keeps commit-like lines inside patches", function()
+    local rows = timeline.entries("\0aabb  first\n\n+commit abc\n\0cdef  second\n\n-previous\n")
+    assert.equal(2, #rows)
+    assert.equal("+commit abc", rows[1].patch[1])
+    assert.equal("cdef  second", rows[2].title)
+  end)
+end)
+describe("Boss Rush", function()
+  it("includes only errors and warnings from the correct repository", function()
+    local root = vim.fn.tempname()
+    vim.fn.mkdir(root .. "/.git", "p")
+    vim.fn.mkdir(root .. "/nested/.git", "p")
+    local ns = api.nvim_create_namespace("rush_project_test")
+    local buffers = {}
+    for _, name in ipairs({ "one", "two", "nested/three" }) do
+      local buf = api.nvim_create_buf(true, false)
+      api.nvim_buf_set_name(buf, root .. "/" .. name)
+      vim.diagnostic.set(ns, buf, {
+        { lnum = 0, col = 0, message = "E", severity = 1 },
+        { lnum = 0, col = 0, message = "W", severity = 2 },
+        { lnum = 0, col = 0, message = "I", severity = 3 },
+      })
+      table.insert(buffers, buf)
+    end
+    local repo = vim.fs.root(buffers[1], ".git")
+    assert.is_truthy(repo)
+    local all = rush.collect(buffers[1], repo, false)
+    assert.equal(4, #all)
+    assert.equal(1, all[2].d.severity)
+    assert.equal(2, #rush.collect(buffers[1], repo, true))
+    assert.equal(3, #rush.collect(buffers[1], nil, false))
+    for _, buf in ipairs(buffers) do
+      api.nvim_buf_delete(buf, { force = true })
+    end
+    vim.fn.delete(root, "rf")
+  end)
+end)
+describe("movement practice", function()
+  it("only awards changed cursor positions in the same window and unchanged buffer", function()
+    local previous = { branch = "words", pos = { 1, 2 }, buf = 3, win = 4, tick = 5 }
+    assert.equal("words", practice.moved(previous, 4, 3, 5, { 1, 3 }))
+    assert.is_nil(practice.moved(previous, 4, 3, 5, { 1, 2 }))
+    assert.is_nil(practice.moved(previous, 4, 3, 6, { 2, 2 }))
+    assert.is_nil(practice.moved(previous, 5, 3, 5, { 2, 2 }))
+    assert.is_nil(practice.moved(previous, 4, 4, 5, { 2, 2 }))
+  end)
+  it("shows independent thresholds for the motion families", function()
+    local lines = practice.rows({ words = 100, edges = 30, pairs = 10 })
+    assert.is_truthy(lines[1]:find("Master"))
+    assert.is_truthy(lines[3]:find("Adept"))
+    assert.is_truthy(lines[5]:find("Novice"))
+    assert.is_truthy(lines[7]:find("Scout"))
+  end)
+end)

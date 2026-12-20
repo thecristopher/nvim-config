@@ -12,6 +12,7 @@ local branch = nil
 local timer = nil
 local asking = false
 local focused = true
+local publication
 
 local function enabled()
   return vim.g.yggdrasil_ci ~= false and vim.fn.executable("gh") == 1
@@ -42,6 +43,25 @@ local function announce(verdict)
 end
 
 local function settle(next_run)
+  if publication and vim.uv.now() > publication.expires then
+    publication = nil
+  end
+  if
+    publication
+    and next_run
+    and actions.matches(publication, root, branch, next_run)
+    and publication.state ~= next_run.state
+  then
+    publication.state = next_run.state
+    vim.notify(
+      next_run.workflow .. " · " .. next_run.state,
+      next_run.state == "failed" and vim.log.levels.WARN or vim.log.levels.INFO,
+      { id = "pr_helper:" .. root .. ":" .. branch, title = "PR · " .. branch }
+    )
+    if next_run.state ~= "running" then
+      publication = nil
+    end
+  end
   local verdict = actions.finished(run, next_run)
   local changed = not vim.deep_equal(run, next_run)
   run = next_run
@@ -61,9 +81,13 @@ function M.check()
   if not enabled() or asking then
     return
   end
+  local previous_root, previous_branch = root, branch
   root = require("yggdrasil.repos").root()
   -- read from .git/HEAD, a git process here would block every FocusGained
   branch = root and require("yggdrasil.repos").branch(root)
+  if previous_root ~= root or previous_branch ~= branch then
+    run = nil
+  end
   if not branch then
     run = nil
     return
@@ -71,9 +95,17 @@ function M.check()
   asking = true
   vim.system(
     { "gh", "run", "list", "--branch", branch, "--limit", "1", "--json", actions.FIELDS },
-    { cwd = root, text = true },
+    { cwd = root, text = true, timeout = 20000 },
     vim.schedule_wrap(function(result)
       asking = false
+      if not enabled() then
+        return
+      end
+      local repos = require("yggdrasil.repos")
+      if root ~= repos.root() or (root and branch ~= repos.branch(root)) then
+        run = nil
+        return M.check()
+      end
       settle(result.code == 0 and actions.parse(result.stdout) or nil)
       schedule()
     end)
@@ -207,9 +239,36 @@ function M.open()
   M.check()
 end
 
+function M.apply_settings()
+  if not enabled() then
+    if timer then
+      timer:stop()
+    end
+    run = nil
+  elseif focused then
+    M.check()
+  end
+end
+
 function M.setup()
   define_highlights()
   local group = vim.api.nvim_create_augroup("yggdrasil_ci", { clear = true })
+  vim.api.nvim_create_autocmd("User", {
+    group = group,
+    pattern = "YggdrasilPublished",
+    callback = function(ev)
+      local data = ev.data
+      if enabled() and data and data.head then
+        publication = {
+          root = data.root,
+          branch = data.branch,
+          head = data.head,
+          expires = vim.uv.now() + 3600000,
+        }
+        M.soon()
+      end
+    end,
+  })
   vim.api.nvim_create_autocmd("ColorScheme", { group = group, callback = define_highlights })
   vim.api.nvim_create_autocmd("FocusLost", {
     group = group,

@@ -61,6 +61,9 @@ function M.check()
     { text = true, timeout = 20000 },
     vim.schedule_wrap(function(result)
       asking = false
+      if not enabled() then
+        return
+      end
       settle(result.code == 0 and actions.parse(result.stdout) or nil)
       schedule()
     end)
@@ -152,6 +155,17 @@ function M.hub_item()
       return vim.list_extend({ "Reviews", "" }, vim.tbl_map(actions.row, prs))
     end,
   }
+end
+
+function M.apply_settings()
+  if not enabled() then
+    if timer then
+      timer:stop()
+    end
+    prs = nil
+  elseif focused then
+    M.check()
+  end
 end
 
 function M.setup()

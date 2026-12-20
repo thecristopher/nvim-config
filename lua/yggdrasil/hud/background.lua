@@ -48,7 +48,7 @@ function M.git(root, args, done)
   vim.schedule(function()
     vim.system(
       vim.list_extend({ "git", "-C", root }, args),
-      { text = true },
+      { text = true, timeout = 15000 },
       vim.schedule_wrap(function(result)
         local ok = result.code == 0
         done(ok and vim.split(vim.trim(result.stdout or ""), "\n", { trimempty = true }) or {}, ok)

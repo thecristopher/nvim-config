@@ -25,6 +25,17 @@ local function clip(text, size)
   return #text > size and text:sub(1, size) or text
 end
 
+-- Preserve the terminal result marker when a long report would push it past MAX_REPLY.
+local function reply_text(text)
+  if type(text) == "string" and #text > M.MAX_REPLY then
+    local last = text:match("\n(YGG_RESULT[^\r\n]*)%s*$")
+    if last then
+      return last:sub(1, M.MAX_REPLY)
+    end
+  end
+  return clip(text, M.MAX_REPLY)
+end
+
 -- the line ranges an edit landed on, read from the patch Claude Code reports back
 local function ranges(response)
   local patch = type(response) == "table" and response.structuredPatch or nil
@@ -190,7 +201,7 @@ function M.payload(hook, data)
     return event
   end
   if hook == "Stop" then
-    event.reply = clip(data.last_assistant_message, M.MAX_REPLY)
+    event.reply = reply_text(data.last_assistant_message)
     return event
   end
   return PLAIN[hook] and event or nil
@@ -224,7 +235,7 @@ function M.reply_from_tail(tail)
       local ok, entry = pcall(vim.json.decode, line)
       local text = ok and assistant_text(entry) or nil
       if text then
-        return clip(text, M.MAX_REPLY)
+        return reply_text(text)
       end
     end
   end

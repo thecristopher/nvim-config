@@ -19,6 +19,7 @@ return {
       local function wide(piece)
         return function()
           return chrome.shows(piece, vim.o.columns)
+            and chrome.in_context(piece, vim.bo.buftype, vim.bo.filetype, vim.fn.mode())
         end
       end
 
@@ -103,6 +104,9 @@ return {
               -- a terminal says which shell it runs, not its term:// address
               fmt = function(name)
                 if vim.bo.buftype == "terminal" then
+                  if vim.bo.filetype == "sidekick_terminal" then
+                    return "󰧑 Codex"
+                  end
                   return "\u{F120} " .. chrome.terminal_title(vim.api.nvim_buf_get_name(0))
                 end
                 -- the HUD and other scratch screens have no file to name

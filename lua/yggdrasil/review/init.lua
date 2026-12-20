@@ -1,4 +1,4 @@
--- :Review [number] picks a PR, has Claude analyze its diff and opens the verdict in a float.
+-- :Review [number] picks a PR, asks the selected provider to analyze its diff and opens the verdict in a float.
 -- Inside the float, d opens the diff file by file and q closes it.
 local actions = require("yggdrasil.review.actions")
 
@@ -16,19 +16,19 @@ local function notify(msg, level)
   vim.notify(msg, level or vim.log.levels.INFO, { title = say("title"), id = "yggdrasil_review" })
 end
 
-local function gh(args, cb)
-  vim.system(vim.list_extend({ "gh" }, args), { text = true }, vim.schedule_wrap(cb))
+local function gh(root, args, cb)
+  vim.system(vim.list_extend({ "gh" }, args), { cwd = root, text = true }, vim.schedule_wrap(cb))
 end
 
-local function open_diff(number)
+local function open_diff(pr)
   local Diff = require("snacks.picker.source.diff")
   require("snacks").picker.pick({
-    title = ("PR #%d diff"):format(number),
+    title = ("PR #%d diff"):format(pr.number),
     format = "git_status",
     preview = "diff",
     finder = function(_, ctx)
       return Diff.diff(
-        { cmd = "gh", args = { "pr", "diff", tostring(number), "--color=never" } },
+        { cmd = "gh", cwd = pr.root, args = { "pr", "diff", pr.url, "--color=never" } },
         ctx
       )
     end,
@@ -58,18 +58,21 @@ local function open_report(pr, analysis)
 
   vim.keymap.set("n", "q", "<cmd>close<cr>", { buffer = buf, desc = "Close review" })
   vim.keymap.set("n", "d", function()
-    open_diff(pr.number)
+    open_diff(pr)
   end, { buffer = buf, desc = "Open PR diff" })
 end
 
 local function analyze(pr, diff, task)
   task:update(say("reading", { number = pr.number }))
   local prompt = actions.build_prompt(pr, diff, vim.g.yggdrasil_review_lang)
-  require("yggdrasil.voice").say("claude_asked")
-  require("yggdrasil.claude").run(prompt, function(res)
+  require("yggdrasil.voice").say(
+    "claude_asked",
+    require("yggdrasil.git").voice_vars(pr.root, pr.headRefName)
+  )
+  require("yggdrasil.git.provider").run(pr, prompt, function(res)
     if res.code ~= 0 or vim.trim(res.stdout or "") == "" then
       return task:fail(
-        "Claude could not analyze the PR: " .. vim.trim(res.stderr or "unknown error")
+        "Provider could not analyze the PR: " .. vim.trim(res.stderr or "unknown error")
       )
     end
     task:done(say("done", { number = pr.number }))
@@ -77,13 +80,22 @@ local function analyze(pr, diff, task)
   end)
 end
 
-function M.review(number)
+function M.review(target, root)
+  root = root or require("yggdrasil.git").repo()
+  local number = actions.parse_number(target)
+  if not number then
+    return notify("Invalid PR", vim.log.levels.ERROR)
+  end
+  local ref = tostring(target):match("^(https://[^/]+/[^/]+/[^/]+/pull/%d+)")
+  if not ref and tostring(target):find("/", 1, true) then
+    return notify("Invalid PR URL", vim.log.levels.ERROR)
+  end
   local task = require("yggdrasil.progress").start({
     id = "yggdrasil_review",
     title = say("title"),
     message = say("fetching", { number = number }),
   })
-  gh({ "pr", "view", tostring(number), "--json", PR_FIELDS }, function(view)
+  gh(root, { "pr", "view", ref or tostring(number), "--json", PR_FIELDS }, function(view)
     if view.code ~= 0 then
       return task:fail(vim.trim(view.stderr or "gh pr view failed"))
     end
@@ -92,25 +104,32 @@ function M.review(number)
       return task:fail("Could not read the PR details from gh")
     end
 
+    pr.root = root
     task:update(say("diff", { number = number }))
-    gh({ "pr", "diff", tostring(number), "--color=never" }, function(diff)
+    gh(root, { "pr", "diff", pr.url, "--color=never" }, function(diff)
       if diff.code ~= 0 or vim.trim(diff.stdout or "") == "" then
         return task:fail(
           vim.trim(diff.stderr or "") ~= "" and vim.trim(diff.stderr) or "This PR has no diff"
         )
       end
-      analyze(pr, diff.stdout, task)
+      require("yggdrasil.git.provider").choose(pr, "review", function(selected)
+        if not selected then
+          return task:done("Cancelled")
+        end
+        analyze(pr, diff.stdout, task)
+      end)
     end)
   end)
 end
 
 local function pick_pr()
+  local root = require("yggdrasil.git").repo()
   local task = require("yggdrasil.progress").start({
     id = "yggdrasil_review",
     title = say("title"),
     message = say("looking"),
   })
-  gh({
+  gh(root, {
     "pr",
     "list",
     "--state",
@@ -139,7 +158,7 @@ local function pick_pr()
       confirm = function(picker, item)
         picker:close()
         if item then
-          M.review(item.number)
+          M.review(item.number, root)
         end
       end,
     })
@@ -158,7 +177,7 @@ function M.open(arg)
     if not number then
       return notify("Not a PR number or url: " .. tostring(arg), vim.log.levels.ERROR)
     end
-    return M.review(number)
+    return M.review(vim.trim(tostring(arg)))
   end
   pick_pr()
 end

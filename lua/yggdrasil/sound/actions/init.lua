@@ -3,7 +3,7 @@ local M = {}
 
 M.EXTENSIONS = { wav = true, mp3 = true, aiff = true, m4a = true, ogg = true }
 
--- every player plays at this share of full volume, so a sound keeps you company and never startles
+-- default gain, before mixer adjustments
 M.VOLUME = 0.6
 
 -- every moment that can make a sound, the file name is the event, variants add _1, _2...
@@ -181,9 +181,10 @@ end
 ---@param channel string
 ---@param token integer|string tells this sound apart from the next one on the channel
 ---@param file string absolute path
+---@param gain? number
 ---@return string
-function M.player_line(channel, token, file)
-  return ("play %s %s %s %s\n"):format(channel, token, M.VOLUME, file)
+function M.player_line(channel, token, file, gain)
+  return ("play %s %s %s %s\n"):format(channel, token, gain or M.VOLUME, file)
 end
 
 --- Reads the sounds the resident player says are over, from whatever chunk of its output arrived.
@@ -208,17 +209,19 @@ end
 --- Builds the command that plays a file with the first player found.
 ---@param file string absolute path
 ---@param executable fun(name: string): boolean
+---@param gain? number
 ---@return string[]|nil command (nil when no player is installed)
-function M.command(file, executable)
+function M.command(file, executable, gain)
+  gain = gain or M.VOLUME
   if executable("afplay") then
-    return { "afplay", "-v", tostring(M.VOLUME), file }
+    return { "afplay", "-v", tostring(gain), file }
   end
   if executable("paplay") then
     -- paplay counts volume from 0 to 65536
-    return { "paplay", "--volume=" .. math.floor(65536 * M.VOLUME), file }
+    return { "paplay", "--volume=" .. math.floor(65536 * gain), file }
   end
   if executable("ffplay") then
-    local volume = tostring(math.floor(100 * M.VOLUME))
+    local volume = tostring(math.floor(100 * gain))
     return { "ffplay", "-nodisp", "-autoexit", "-loglevel", "quiet", "-volume", volume, file }
   end
   return nil

@@ -33,7 +33,11 @@ end
 --- Trims the changed lines of a buffer in place.
 ---@param buf integer
 function M.trim_changed(buf)
-  if vim.bo[buf].buftype ~= "" or M.EXCLUDED_FILETYPES[vim.bo[buf].filetype] then
+  if
+    vim.bo[buf].filetype == "bigfile"
+    or vim.bo[buf].buftype ~= ""
+    or M.EXCLUDED_FILETYPES[vim.bo[buf].filetype]
+  then
     return
   end
   local lines = vim.api.nvim_buf_get_lines(buf, 0, -1, false)

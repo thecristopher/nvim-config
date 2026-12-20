@@ -1,5 +1,25 @@
 # Music
 
+Open the player with `<leader>o`. The following keys apply inside the panel.
+
+| Key | Action |
+| --- | --- |
+| `Tab` | Switch between the compact player and the album view with larger art, yearly play count and nine lyric rows |
+| `f` | Save or remove a local favorite |
+| `v` | Cycle animated bars, a wave and hidden visuals for this session. The pattern follows time and playback state. |
+| `h` / `F` | Pick a title from this year's listening history or all favorites and copy it to the unnamed register |
+| `l` / `t` | Toggle lyrics or the translation for this session |
+| `b` / `p` / `n` | Previous, play or pause, next |
+| `q` / `Esc` | Close the player |
+
+Use `:MusicHistory` or `:MusicHistory!` for the same pickers when the player is closed.
+Favorites live in `yggdrasil_favorites.json` in Neovim state and never change the streaming service's
+library. History records the last time a song played. Earlier counts without timestamps sort last.
+
+Resizing the editor reduces the panel from 72 columns to 52 before hiding lyrics when short.
+When fewer than 56 columns or 10 content rows remain the player panel closes. The lyrics
+preference survives shrinking and the panel's progress timer pauses while Neovim is unfocused.
+
 `lua/yggdrasil/music/`: what Cider (REST API on `localhost:10767`, any OS) or Apple Music (osascript on
 macOS, the system media controls through Windows PowerShell on Windows, in `actions/windows.lua`) is
 playing, in the statusline. `<leader>o` or a click on it opens the now playing panel
@@ -64,3 +84,6 @@ later session. `vim.g.yggdrasil_lyrics_language` picks the language (`es` by def
 `require("yggdrasil.music").hub_item()` is the song playing now as a HUD item (title, artist and
 album, the sung line in its details, using it opens the panel), nil when nothing plays, read from
 the players' last answer so it never waits on them.
+
+Press `w` to open the current project's soundtrack. See
+[Wrapped and activity](roadmap.md#soundtrack-and-activity) for date filters and counting rules.

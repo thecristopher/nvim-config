@@ -116,6 +116,11 @@ end
 -- quieter one, and an aside stays quiet. Nobody is ever cut. Moments not listed are NORMAL
 M.URGENT, M.NORMAL, M.ASIDE = 3, 2, 1
 M.PRIORITY = {
+  spirit_review = M.ASIDE,
+  editor_done = M.ASIDE,
+  editor_idle = M.ASIDE,
+  editor_todo = M.ASIDE,
+  editor_plugin = M.ASIDE,
   trial_passed = M.URGENT,
   trial_failed = M.URGENT,
   ci_passed = M.URGENT,

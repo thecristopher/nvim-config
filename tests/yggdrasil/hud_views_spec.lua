@@ -859,3 +859,106 @@ describe("forms that do not apply", function()
     assert.equal("00:59", hud.first_fit({ nil, "Mon 16  ·  00:59", nil, "00:59" }, 6))
   end)
 end)
+
+-- Compare real Neovim text and highlight cells after each resize with a clean
+-- draw of the same model. Mark IDs vary with allocation order, so compare ranges.
+describe("HUD grid across terminal sizes", function()
+  local api = vim.api
+  local paint = require("yggdrasil.hud.paint")
+  local ns = api.nvim_create_namespace("yggdrasil_hud")
+  local sizes = { { 80, 24 }, { 100, 30 }, { 140, 45 }, { 180, 50 }, { 220, 65 }, { 80, 24 } }
+  -- Per width, pin stage height, portrait row / column / width / height and
+  -- the cursor row / column of Playlist. Colors remain theme-dependent.
+  local snapshots = {
+    roundtable = {
+      [80] = { 23, 1, 2, 16, 10, 8, 29 },
+      [100] = { 27, 0, 2, 28, 17, 12, 41 },
+      [140] = { 42, 0, 2, 53, 32, 10, 82 },
+      [180] = { 46, 0, 7, 59, 36, 12, 93 },
+      [220] = { 46, 0, 19, 59, 36, 12, 105 },
+    },
+    inventory = {
+      [80] = { 22, 2, 17, 12, 7, 4, 49 },
+      [100] = { 28, 2, 14, 21, 13, 4, 67 },
+      [140] = { 42, 2, 6, 46, 28, 4, 76 },
+      [180] = { 46, 2, 23, 53, 32, 4, 100 },
+      [220] = { 46, 2, 43, 53, 32, 4, 120 },
+    },
+    wardrobe = {
+      [80] = { 22, 3, 4, 16, 10, 10, 32 },
+      [100] = { 27, 1, 4, 31, 19, 10, 46 },
+      [140] = { 42, 1, 4, 56, 34, 14, 72 },
+      [180] = { 47, 1, 7, 64, 39, 17, 83 },
+      [220] = { 62, 1, 15, 89, 54, 24, 115 },
+    },
+  }
+  local buf
+
+  before_each(function()
+    buf = api.nvim_create_buf(false, true)
+  end)
+  after_each(function()
+    api.nvim_buf_delete(buf, { force = true })
+  end)
+
+  local function ranges()
+    local rows = {}
+    for _, mark in ipairs(api.nvim_buf_get_extmarks(buf, ns, 0, -1, { details = true })) do
+      local details = assert(mark[4], "Expected HUD highlight details")
+      rows[#rows + 1] =
+        table.concat({ mark[2], mark[3], details.end_col, details.hl_group, details.priority }, ":")
+    end
+    table.sort(rows)
+    return rows
+  end
+
+  for name, view in pairs({ roundtable = roundtable, inventory = inventory, wardrobe = wardrobe }) do
+    it(
+      name .. " keeps portraits, selection and highlights intact through a resize cycle",
+      function()
+        local state = { buf = buf }
+        for _, size in ipairs(sizes) do
+          local width, height = size[1], size[2]
+          local where = ("%s %dx%d"):format(name, width, height)
+          for _, slot in ipairs({ 1, 2 }) do
+            local frame = view.render(model({
+              width = width,
+              height = height,
+              portrait = true,
+              cursor = {
+                items = slot,
+                chest = 1,
+              },
+            }))
+            assert.is_true(widest(frame) <= width and #frame.lines <= height, where)
+            local portrait = assert(frame.anchors.portrait, where)
+            assert.is_true(portrait.row >= 0 and portrait.row + portrait.height <= height, where)
+            assert.is_true(portrait.col >= 0 and portrait.col + portrait.width <= width, where)
+            assert.is_truthy(frame.lines[frame.cursor.row], where)
+            assert.is_true(frame.cursor.col >= 0 and frame.cursor.col < width, where)
+            if slot == 2 then
+              assert.same(snapshots[name][width], {
+                #frame.lines,
+                portrait.row,
+                portrait.col,
+                portrait.width,
+                portrait.height,
+                frame.cursor.row,
+                frame.cursor.col,
+              }, where)
+            end
+            local expected = {}
+            for _, mark in ipairs(frame.marks) do
+              expected[#expected + 1] =
+                table.concat({ mark[1], mark[2], mark[3], mark[4], mark[5] or 200 }, ":")
+            end
+            table.sort(expected)
+            paint.draw(state, frame.lines, frame.marks)
+            assert.same(frame.lines, api.nvim_buf_get_lines(buf, 0, -1, false), where)
+            assert.same(expected, ranges(), where)
+          end
+        end
+      end
+    )
+  end
+end)

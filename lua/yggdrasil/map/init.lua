@@ -24,12 +24,6 @@ local function define_highlights()
   end
 end
 
-local function git_lines(root, args)
-  local result =
-    vim.system(vim.list_extend({ "git", "-C", root }, args), { text = true }):wait(5000)
-  return result.code == 0 and result.stdout or ""
-end
-
 local function open_errors()
   local errors = {}
   for _, diagnostic in ipairs(vim.diagnostic.get(nil, { severity = vim.diagnostic.severity.ERROR })) do
@@ -37,12 +31,6 @@ local function open_errors()
     errors[path] = (errors[path] or 0) + 1
   end
   return errors
-end
-
-local function survey(root)
-  local files = vim.split(git_lines(root, { "ls-files" }), "\n", { trimempty = true })
-  local todos = actions.parse_counts(git_lines(root, { "grep", "-I", "-c", "-E", "TODO|FIXME" }))
-  return actions.rooms(root, files, todos, open_errors())
 end
 
 --- Gathers the files and TODO counts of a project in the background.
@@ -171,13 +159,7 @@ local function open_float(rooms, root)
   step(win, drawn, 1)
 end
 
---- Returns the rooms of a project, red or blue, for anything else that wants to draw them.
----@param root string repo root
----@return table[]
-function M.rooms(root)
-  return survey(root)
-end
-
+local generation = 0
 --- Opens the map of the project you stand in.
 function M.open()
   local root = require("yggdrasil.repos").root()
@@ -188,17 +170,32 @@ function M.open()
       { title = "Map" }
     )
   end
-  local rooms = survey(root)
-  if #rooms == 0 then
-    return vim.notify(
-      "This project has no rooms yet, only files at its root",
-      vim.log.levels.INFO,
-      { title = "Map" }
-    )
-  end
-  require("yggdrasil.sound").play("map")
-  require("yggdrasil.voice").say("map_opened", nil, { quiet = true })
-  open_float(rooms, root)
+  generation = generation + 1
+  local ticket, win, buf =
+    generation, vim.api.nvim_get_current_win(), vim.api.nvim_get_current_buf()
+  local started = vim.uv.hrtime()
+  M.survey_async(root, function(gathered)
+    require("yggdrasil.engine").duration("map.survey", started)
+    if
+      ticket ~= generation
+      or win ~= vim.api.nvim_get_current_win()
+      or buf ~= vim.api.nvim_get_current_buf()
+      or root ~= require("yggdrasil.repos").root()
+    then
+      return
+    end
+    local rooms = M.rooms_from(root, gathered)
+    if #rooms == 0 then
+      return vim.notify(
+        "This project has no rooms yet, only files at its root",
+        vim.log.levels.INFO,
+        { title = "Map" }
+      )
+    end
+    require("yggdrasil.sound").play("map")
+    require("yggdrasil.voice").say("map_opened", nil, { quiet = true })
+    open_float(rooms, root)
+  end)
 end
 
 function M.setup()

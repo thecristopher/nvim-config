@@ -27,7 +27,13 @@ end)
 describe("push_plan", function()
   it("pushes a new branch with its upstream first", function()
     local cmd, question = actions.push_plan("feature/date-night", false, 0)
-    assert.same({ "git", "push", "-u", "origin", "feature/date-night" }, cmd)
+    assert.same({
+      "git",
+      "push",
+      "-u",
+      "origin",
+      "refs/heads/feature/date-night:refs/heads/feature/date-night",
+    }, cmd)
     assert.is_truthy(assert(question):find("no upstream", 1, true))
   end)
 
@@ -37,7 +43,10 @@ describe("push_plan", function()
 
   it("pushes the commits Claire has not pushed yet", function()
     local cmd, question = actions.push_plan("feature/date-night", true, 3)
-    assert.same({ "git", "push" }, cmd)
+    assert.same(
+      { "git", "push", "origin", "refs/heads/feature/date-night:refs/heads/feature/date-night" },
+      cmd
+    )
     assert.is_truthy(assert(question):find("3 unpushed", 1, true))
   end)
 end)

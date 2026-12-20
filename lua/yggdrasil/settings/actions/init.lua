@@ -13,6 +13,7 @@ M.GROUPS = { "Motion and effects", "Sound and voice", "Terminal", "Work" }
 
 ---@type SettingsSwitch[]
 M.SWITCHES = {
+  { name = "full_rate", desc = "Full animation rate", group = "Motion and effects" },
   { name = "motion", desc = "Every animation, <leader>um", group = "Motion and effects" },
   { name = "drift", desc = "Weather under the last line of prose", group = "Motion and effects" },
   { name = "cinema", desc = "Letterbox, damage numbers, page burns", group = "Motion and effects" },
@@ -27,6 +28,12 @@ M.SWITCHES = {
   { name = "zones", desc = "Banner on the first visit to a folder", group = "Motion and effects" },
   { name = "sound", desc = "Sound effects", group = "Sound and voice" },
   { name = "voice", desc = "Characters speak on moments", group = "Sound and voice" },
+  {
+    name = "director",
+    desc = "Contextual companion memories and asides",
+    group = "Sound and voice",
+  },
+  { name = "avatars", desc = "Companion expressions beside dialogue", group = "Sound and voice" },
   { name = "studio", desc = "Fresh voiced takes from the studio", group = "Sound and voice" },
   { name = "music", desc = "Now playing in the statusline", group = "Sound and voice" },
   { name = "music_duck", desc = "Lower the music while a voice speaks", group = "Sound and voice" },
@@ -70,6 +77,38 @@ M.SWITCHES = {
 
 -- each profile names only the switches it changes, the rest stay as they are
 M.PROFILES = {
+  cinematic = {
+    desc = "Full effects and native animation timing",
+    switches = {
+      motion = true,
+      drift = true,
+      cinema = true,
+      combat = true,
+      pixels = true,
+      banners = true,
+      avatars = true,
+      full_rate = true,
+    },
+  },
+  balanced = {
+    desc = "Paced motion, fewer background effects",
+    switches = { motion = true, full_rate = false, drift = false, music_pulse = false },
+  },
+  battery = {
+    desc = "Stop motion, studio and automatic background polling",
+    switches = {
+      motion = false,
+      music = false,
+      studio = false,
+      ci = false,
+      reviews = false,
+      threads = false,
+      drift = false,
+      shaders = false,
+      cinema = false,
+      director = false,
+    },
+  },
   focus = {
     desc = "No sound, voices or celebrations, the work stays",
     switches = {
@@ -193,6 +232,9 @@ function M.wear(saved, profile, current)
   local next_state = vim.deepcopy(saved)
   next_state.switches = next_state.switches or {}
   next_state.before = next_state.before or {}
+  for name, value in pairs(next_state.before) do
+    next_state.switches[name] = value
+  end
   for name, value in pairs(wanted.switches) do
     if next_state.before[name] == nil then
       next_state.before[name] = current[name]

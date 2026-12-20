@@ -54,10 +54,11 @@ function M.ledger()
   return budget.rollover(read_json(LEDGER_FILE), tostring(os.date("%Y-%m-%d")))
 end
 
----Keeps the ledger for the next take and the next session.
----@param ledger table
-function M.save_ledger(ledger)
-  write_json(LEDGER_FILE, ledger)
+-- A second running editor may be paying for another take at the same time.
+function M.update(change, done)
+  require("yggdrasil.state").update(LEDGER_FILE, function(data)
+    return change(budget.rollover(data, tostring(os.date("%Y-%m-%d"))))
+  end, done)
 end
 
 ---Every role's fresh takes, by role then moment.

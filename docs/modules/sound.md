@@ -1,5 +1,14 @@
 # Sound
 
+Open `:YggMixer` to control the local mix. Choose a fader with `j` or `k`, adjust it by five
+points with `h` or `l`, mute with `0`, restore all defaults with `r` and close with `q`.
+Use `:YggMixer voice 80` to set a percentage directly or `:YggMixer reset` for the original mix.
+`master` starts at 60%, multiplied by `voice`, `hud`, `combat`, `ambient` or `effects`, each
+at 100% by default. Ambient includes transitions and rest. Effects includes typing, Git and saves.
+Values persist in `yggdrasil_mix.json` under Neovim state. The Mac resident player adjusts
+current clips live. Fallback players use the new mix on the next clip and stop immediately on mute.
+A muted voice falls back to written lines. External players keep their own volume controls.
+
 `lua/yggdrasil/sound/`: plays `sounds/<franchise>/<event>.{wav,mp3,aiff,m4a,ogg}` (variants as
 `event_2.wav`) for title, door, fog, curtain, shutter, rest, boss, merchant, phantom, continue (opening a
 repo visited before), summon, comfort, bought, welcome, weapon, expedition, the HUD's `hud_open`,
@@ -29,7 +38,7 @@ from the HD Remaster's UI sounds. Sounds travel on two channels: the HUD's (each
 no buzz) and the moments' (`WEIGHT` in its actions: a heavier moment cuts a lighter one, a lighter
 one stays quiet). On macOS sounds play through a resident player (`yggdrasil/sound/player.swift`,
 compiled by `swiftc` into `stdpath("cache")/yggdrasil/sound_player` whenever its source is newer,
-run by `yggdrasil/sound/player.lua`): an `AVAudioEngine` that stays running with every file decoded once,
+run by `yggdrasil/sound/player.lua`): an `AVAudioEngine` that stays running with a decoded audio cache targeting 64 MiB or 96 clips,
 since afplay took a second to wake the audio device on every sound and the HUD channel cut most of
 them before they were heard. afplay, paplay or ffplay are the fallback until it is built or where it
 cannot be. A spoken line fires `User YggdrasilVoiceStarted` when it starts and `YggdrasilVoiceEnded` when it is over, which `yggdrasil/music` follows to lower the music under it.

@@ -17,6 +17,8 @@ end
 ---@param opts YggdrasilModuleOpts|nil
 function M.setup(opts)
   opts = opts or {}
+  local engine = require("yggdrasil.engine")
+  engine.setup()
   -- before any module reads its state or its switches under the new names
   local migrated, problem = pcall(require("yggdrasil.migrate").run)
   if not migrated then
@@ -29,13 +31,12 @@ function M.setup(opts)
   end
   -- one module failing should not leave the editor without the rest
   for _, name in ipairs(modules.selected(opts)) do
-    local ok, err = xpcall(function()
-      require("yggdrasil." .. name).setup()
-    end, debug.traceback)
+    local ok, err = engine.load(name)
     if not ok then
       report(name, err)
     end
   end
+  engine.mark("Setup")
 end
 
 return M

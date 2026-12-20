@@ -125,6 +125,11 @@ function M.start(opts)
     end
   end
 
+  local previous = running[task.id]
+  if previous then
+    stop(previous.timer)
+    previous.timer = nil
+  end
   running[task.id] = task
   show_native_bar()
   task.timer = assert(vim.uv.new_timer())
@@ -140,4 +145,7 @@ function M.start(opts)
   return task
 end
 
+function M.count()
+  return vim.tbl_count(running)
+end
 return M

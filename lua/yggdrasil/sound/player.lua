@@ -18,12 +18,19 @@ local function mtime(path)
   return stat and stat.mtime.sec or nil
 end
 
+local partial = ""
 local function read(_, chunk)
   if not chunk then
     return
   end
+  local combined = partial .. chunk
+  local complete = combined:match("^(.*\n)") or ""
+  partial = combined:sub(#complete + 1)
+  if complete == "" then
+    return
+  end
   vim.schedule(function()
-    for _, over in ipairs(actions.finished(chunk)) do
+    for _, over in ipairs(actions.finished(complete)) do
       local waiting = on_done[over.channel]
       if waiting and waiting.token == over.token then
         on_done[over.channel] = nil
@@ -34,6 +41,7 @@ local function read(_, chunk)
 end
 
 local function launch()
+  partial = ""
   local ok, started = pcall(vim.system, { binary }, { stdin = true, stdout = read }, function()
     vim.schedule(function()
       process = nil
@@ -87,8 +95,9 @@ end
 ---@param token integer
 ---@param file string absolute path
 ---@param callback fun() called once the sound is over, ended or cut
+---@param gain? number
 ---@return boolean sent false when the player is not running
-function M.play(channel, token, file, callback)
+function M.play(channel, token, file, callback, gain)
   if not process then
     return false
   end
@@ -97,12 +106,19 @@ function M.play(channel, token, file, callback)
   if previous then
     previous.callback()
   end
-  local ok = pcall(process.write, process, actions.player_line(channel, token, file))
+  local ok = pcall(process.write, process, actions.player_line(channel, token, file, gain))
   if not ok then
     on_done[channel] = nil
     process = nil
   end
   return ok
+end
+
+--- Change an already playing clip without restarting it.
+function M.volume(channel, gain)
+  if process then
+    pcall(process.write, process, ("volume %s %s\n"):format(channel, gain))
+  end
 end
 
 --- Cuts a channel short.

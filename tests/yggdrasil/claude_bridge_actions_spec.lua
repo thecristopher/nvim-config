@@ -244,3 +244,14 @@ describe("reply_from_tail", function()
     assert.is_nil(bridge.reply_from_tail(vim.json.encode({ type = "user", message = {} })))
   end)
 end)
+
+describe("long skill reports", function()
+  it("preserves the final result line even after a large report", function()
+    local marker = 'YGG_RESULT {"skill":"pr-review","status":"blocked"}'
+    local event = bridge.payload(
+      "Stop",
+      { last_assistant_message = ("x"):rep(bridge.MAX_REPLY) .. "\n" .. marker }
+    )
+    assert.equal(marker, assert(event).reply)
+  end)
+end)

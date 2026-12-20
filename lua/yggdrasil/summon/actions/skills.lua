@@ -25,12 +25,54 @@ local PRIORITIES = {
   trivial = true,
 }
 
--- a review's verdict as the skill writes it, checked in this order, and how she says it
 local VERDICTS = {
-  { pattern = "request changes", said = "changes requested" },
-  { pattern = "approve", said = "approved" },
-  { pattern = "comment", said = "comments only" },
+  request_changes = "changes requested",
+  approve = "approved",
+  comment = "comments only",
 }
+
+local STATES = {
+  running = true,
+  waiting_confirmation = true,
+  blocked = true,
+  completed = true,
+  failed = true,
+  cancelled = true,
+}
+
+---Read the final machine-readable line. A malformed result must never fall back to prose.
+---@param reply string|nil
+---@return table|nil
+function M.result(reply)
+  if type(reply) ~= "string" then
+    return nil
+  end
+  local line = vim.trim(reply):match("([^\n]+)$")
+  local json = line and line:match("^YGG_RESULT%s+(.+)$")
+  if not json or #json > 2048 then
+    return nil
+  end
+  local ok, r = pcall(vim.json.decode, json)
+  if not ok or type(r) ~= "table" or not STATES[r.status] or type(r.skill) ~= "string" then
+    return nil
+  end
+  if r.ticket ~= nil and (type(r.ticket) ~= "string" or not r.ticket:match("^%u[%u%d]+%-%d+$")) then
+    return nil
+  end
+  if r.pr ~= nil and not tostring(r.pr):match("^[1-9]%d*$") then
+    return nil
+  end
+  if r.verdict ~= nil and type(r.verdict) ~= "string" then
+    return nil
+  end
+  if r.priority ~= nil and (type(r.priority) ~= "string" or not PRIORITIES[r.priority:lower()]) then
+    return nil
+  end
+  if r.developer ~= nil and (type(r.developer) ~= "string" or not r.developer:match("^%u%a+$")) then
+    return nil
+  end
+  return r
+end
 
 ---The name of a skill without the plugin it comes from, like "ticket-analyze".
 ---@param skill string|nil like "ticket-analyze" or "anthropic-skills:pdf"
@@ -81,11 +123,11 @@ end
 ---@param reply string|nil
 ---@return string|nil
 function M.priority(reply)
-  local body = M.section(reply, "Priority")
+  local body = M.section(reply, "Priority") or M.section(reply, "Prioridad")
   if not body then
     return nil
   end
-  local after = body:match("[Rr]ecommend(.*)") or body
+  local after = body:match("[Rr]ecommend(.*)") or body:match("[Rr]ecomi?end(.*)") or body
   for word in after:gmatch("%a+") do
     if PRIORITIES[word:lower()] then
       return word:lower()
@@ -99,10 +141,11 @@ end
 ---@return string|nil
 function M.developer(reply)
   local body = M.section(reply, "Recommended developer")
+    or M.section(reply, "Desarrollador recomendado")
   if not body then
     return nil
   end
-  return body:match("[Mm]ain[^:\n]*:[%s%*_]*(%u%a+)")
+  return body:match("[Pp]rincipal:[%s%*_]*(%u%a+)") or body:match("[Mm]ain[^:\n]*:[%s%*_]*(%u%a+)")
 end
 
 ---A review's verdict as she says it.
@@ -112,10 +155,11 @@ function M.verdict(reply)
   if type(reply) ~= "string" then
     return nil
   end
-  local lower = reply:lower()
-  for _, verdict in ipairs(VERDICTS) do
-    if lower:find(verdict.pattern, 1, true) then
-      return verdict.said
+  for line in reply:gmatch("[^\r\n]+") do
+    local clean = vim.trim(line:gsub("[%*#]", "")):lower()
+    local value = clean:match("^verdict:%s*([^,%.]+)") or clean:match("^veredicto:%s*([^,%.]+)")
+    if value then
+      return VERDICTS[vim.trim(value):gsub(" ", "_")]
     end
   end
   return nil
@@ -127,23 +171,6 @@ local function files_said(count)
   end
   return ("%d files"):format(count)
 end
-
--- what each skill's moment can tell, read from its arguments, its reply and the turn
-local CONTEXT = {
-  ["ticket-analyze"] = function(run, reply)
-    return {
-      ticket = M.ticket(run.args) or M.ticket(reply),
-      priority = M.priority(reply),
-      developer = M.developer(reply),
-    }
-  end,
-  ["ticket-implement"] = function(run, _, turn)
-    return { ticket = M.ticket(run.args), files = files_said(#turn.files) }
-  end,
-  ["pr-review"] = function(run, reply)
-    return { number = M.pr_number(run.args), verdict = M.verdict(reply) }
-  end,
-}
 
 ---The moment a finished turn says for the skill it ran, with what came out of it, nil when the
 ---skill is not one she follows, was already told, or its work is not done yet.
@@ -162,7 +189,68 @@ function M.outcome(run, turn, reply)
   if skill.needs_edits and turn.edits == 0 then
     return nil
   end
-  return { moment = skill.moment, vars = CONTEXT[run.name](run, reply, turn) }
+  local r = M.result(reply)
+  if r then
+    if r.skill ~= run.name or r.status ~= "completed" then
+      return nil
+    end
+  elseif reply and reply:find("YGG_RESULT", 1, true) then
+    return nil
+  end
+  local vars = {}
+  if run.name == "pr-review" then
+    local number = M.pr_number(run.args)
+    if r and r.pr and number and tostring(r.pr) ~= number then
+      return nil
+    end
+    vars.number = number or (r and r.pr and tostring(r.pr))
+    if r then
+      vars.verdict = VERDICTS[r.verdict]
+    else
+      vars.verdict = M.verdict(reply)
+    end
+    if not vars.number or not vars.verdict then
+      return nil
+    end
+  else
+    local ticket = M.ticket(run.args)
+    if r and r.ticket and ticket and ticket ~= r.ticket then
+      return nil
+    end
+    vars.ticket = ticket or (r and r.ticket) or M.ticket(reply)
+    if not vars.ticket then
+      return nil
+    end
+    if skill.needs_edits then
+      -- Older hooks can omit the transcript entirely. Prose needs an explicit handoff.
+      if not r and reply and reply ~= "" then
+        local text = reply:lower()
+        if
+          text:find("not ready", 1, true)
+          or text:find("no está listo", 1, true)
+          or text:find("no listo", 1, true)
+          or not (
+            text:find("<leader>pc", 1, true)
+            or text:find("^ready to commit")
+            or text:find("^listo para commit")
+          )
+        then
+          return nil
+        end
+      end
+      vars.files = files_said(#turn.files)
+    elseif r then
+      vars.priority = r.priority and r.priority:lower()
+      vars.developer = r.developer
+    else
+      vars.priority = M.priority(reply)
+      vars.developer = M.developer(reply)
+      if not vars.priority then
+        return nil
+      end
+    end
+  end
+  return { moment = skill.moment, vars = vars }
 end
 
 return M

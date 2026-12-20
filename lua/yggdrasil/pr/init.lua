@@ -1,7 +1,7 @@
 -- PR helper: pick a source branch, a destination branch, and preview the
--- diff (Snacks pickers), then draft a title + description with Claude Code
+-- diff (Snacks pickers), then draft a title + description with the selected provider
 -- (headless) following the repo's my-style guide, open it in an editable
--- buffer, and create/update the PR via `gh` on :w.
+-- buffer, and create/update the PR via `gh` with Ctrl-S.
 -- Toggle: <leader>pp
 
 local Snacks = require("snacks")
@@ -23,69 +23,53 @@ local function notify_err(msg)
   vim.notify(msg, vim.log.levels.ERROR, { title = say("title") })
 end
 
-local function notify_info(msg)
-  vim.notify(msg, vim.log.levels.INFO, { title = say("title"), id = "pr_helper" })
-end
+local draft = require("yggdrasil.ui.draft")
 
--- ── git/gh plumbing (synchronous: quick, local, one shot user action) ──
-
-local function git_ok(args)
-  vim.fn.system(vim.list_extend({ "git" }, args))
-  return vim.v.shell_error == 0
-end
-
-local function current_branch()
-  local out = vim.fn.system({ "git", "rev-parse", "--abbrev-ref", "HEAD" })
-  if vim.v.shell_error ~= 0 then
-    return nil
+local request = require("yggdrasil.git.request")
+local function git(root, args)
+  local result =
+    coroutine.yield(vim.list_extend({ "git", "-C", root }, args), { text = true, timeout = 15000 })
+  if result.code == 0 then
+    return vim.trim(result.stdout or "")
   end
-  return vim.trim(out)
 end
 
--- Prefer origin/<base> for comparisons; fall back to the local branch.
-local function base_ref(base)
-  if git_ok({ "show-ref", "--verify", "--quiet", "refs/remotes/origin/" .. base }) then
-    return "origin/" .. base
-  end
-  return base
+local function revision(root, ref)
+  return git(root, { "rev-parse", "--verify", ref .. "^{commit}" })
 end
 
-local function has_upstream()
-  vim.fn.system({ "git", "rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}" })
-  return vim.v.shell_error == 0
-end
-
-local function unpushed_count()
-  local out = vim.fn.system({ "git", "rev-list", "@{u}..HEAD", "--count" })
-  if vim.v.shell_error ~= 0 then
-    return 0
-  end
-  return tonumber(vim.trim(out)) or 0
+local function unchanged(ctx)
+  return revision(ctx.root, "refs/heads/" .. ctx.branch) == ctx.head
+    and revision(ctx.root, ctx.base_ref) == ctx.base_sha
 end
 
 -- runs a command off the main loop and hands back its stdout, nil when it failed
-local function output_of(cmd, cb)
+local function output_of(root, cmd, cb)
   vim.system(
     cmd,
-    { text = true },
+    { text = true, cwd = root },
     vim.schedule_wrap(function(res)
       cb(res.code == 0 and res.stdout or nil)
     end)
   )
 end
 
-local function commit_log(base_r, branch, cb)
-  output_of({ "git", "log", "--reverse", "--format=- %s", base_r .. ".." .. branch }, function(out)
-    cb(vim.trim(out or ""))
-  end)
+local function commit_log(root, base_r, branch, cb)
+  output_of(
+    root,
+    { "git", "log", "--reverse", "--format=- %s", base_r .. ".." .. branch },
+    function(out)
+      cb(vim.trim(out or ""))
+    end
+  )
 end
 
-local function diff_context(base_r, branch, cb)
-  output_of({ "git", "diff", base_r .. "..." .. branch }, function(diff)
+local function diff_context(root, base_r, branch, cb)
+  output_of(root, { "git", "diff", base_r .. "..." .. branch }, function(diff)
     if not diff or #diff <= MAX_DIFF then
       return cb(diff or "")
     end
-    output_of({ "git", "diff", base_r .. "..." .. branch, "--stat" }, function(stat)
+    output_of(root, { "git", "diff", base_r .. "..." .. branch, "--stat" }, function(stat)
       cb(vim.trim(stat or "") .. "\n\n[diff too large to include in full; showing stat only]")
     end)
   end)
@@ -93,7 +77,7 @@ end
 
 -- asks GitHub, the slow one of the three, whether this branch already has an open PR into base.
 -- Matching on base too, since one release branch can have open PRs into staging and master at once.
-local function existing_pr(branch, base, cb)
+local function existing_pr(root, branch, base, cb)
   local cmd = {
     "gh",
     "pr",
@@ -109,18 +93,24 @@ local function existing_pr(branch, base, cb)
     "--limit",
     "1",
   }
-  output_of(cmd, function(out)
+  output_of(root, cmd, function(out)
     local ok, decoded = pcall(vim.json.decode, out or "")
-    cb(ok and type(decoded) == "table" and decoded[1] or nil)
+    if not ok or type(decoded) ~= "table" then
+      return cb(nil, true)
+    end
+    cb(decoded[1], false)
   end)
 end
 
 -- ── Branch/preview pickers (Snacks) ─────────────────────────────────────────
 
-local function local_branches()
-  local out =
-    vim.fn.system({ "git", "for-each-ref", "--format=%(refname:short)%09%(subject)", "refs/heads" })
-  if vim.v.shell_error ~= 0 then
+local function local_branches(root)
+  local out = git(root, {
+    "for-each-ref",
+    "--format=%(refname:short)%09%(subject)",
+    "refs/heads",
+  })
+  if not out then
     return {}
   end
   local list = {}
@@ -140,8 +130,7 @@ end
 -- whichever item loaded first instead of following the pattern's top match,
 -- so `<CR>` can silently confirm the wrong branch. A static, pre-sorted list
 -- has no matcher re-sort to race against.
-local function pick_branch(title, default, cb)
-  local branches = local_branches()
+local function pick_branch(branches, title, default, cb)
   if #branches == 0 then
     return notify_err("No local branches found.")
   end
@@ -184,9 +173,9 @@ end
 -- Custom base...branch diff, reusing Snacks' diff-picker rendering (file list
 -- with A/M/D/R markers + full diff pane) since the built-in `git_diff` picker
 -- only ever diffs against HEAD, not two arbitrary branches.
-local function preview_diff(base_r, branch, base, cb)
+local function preview_diff(root, base_r, branch, base, cb)
   local Diff = require("snacks.picker.source.diff")
-  local cwd = vim.fn.getcwd()
+
   Snacks.picker.pick({
     finder = function(_, ctx)
       return Diff.diff({
@@ -201,7 +190,7 @@ local function preview_diff(base_r, branch, base, cb)
           "--diff-filter=u",
           base_r .. "..." .. branch,
         },
-        cwd = cwd,
+        cwd = root,
       }, ctx)
     end,
     format = "git_status",
@@ -214,81 +203,83 @@ local function preview_diff(base_r, branch, base, cb)
   })
 end
 
--- ── Claude draft (async, this is the slow step) ────────────────────────────
+-- ── Provider draft (async, this is the slow step) ────────────────────────────
 
-local function draft_via_claude(prompt, cb)
-  -- the character speaks in the dialogue box, the bar keeps its own id so the editor's hint
-  -- never replaces it
-  require("yggdrasil.voice").say("pr_drafting")
-  local task = require("yggdrasil.progress").start({
-    id = "pr_helper_draft",
-    title = say("title"),
-    message = say("drafting"),
-  })
-  require("yggdrasil.claude").run(prompt, function(res)
-    if res.code ~= 0 or vim.trim(res.stdout or "") == "" then
-      task:fail(say("failed"))
-    else
-      task:done(say("ready"))
+local provider = require("yggdrasil.git.provider")
+local function draft_request(ctx, prompt, cb)
+  provider.choose(ctx, "pr", function(selected)
+    if not selected then
+      return
     end
-    cb(res)
+    -- the character speaks in the dialogue box, the bar keeps its own id so the editor's hint
+    -- never replaces it
+    require("yggdrasil.voice").say(
+      "pr_drafting",
+      require("yggdrasil.git").voice_vars(ctx.root, ctx.branch)
+    )
+    local task = require("yggdrasil.progress").start({
+      id = "pr_helper:" .. ctx.root .. ":" .. ctx.branch,
+      title = say("title"),
+      message = say("drafting"),
+    })
+    provider.run(ctx, prompt, function(res)
+      if res.code ~= 0 or vim.trim(res.stdout or "") == "" then
+        task:fail(say("failed"))
+      else
+        task:done(say("ready"))
+      end
+      cb(res)
+    end)
   end)
 end
 
 -- ── Editable draft buffer ────────────────────────────────────────────────────
 
-local function open_editor(base, branch, pr, title, body, deed)
-  local buf = vim.api.nvim_create_buf(false, false)
-  vim.bo[buf].buftype = "acwrite"
-  vim.bo[buf].filetype = "markdown"
-  vim.bo[buf].bufhidden = "wipe"
-  vim.api.nvim_buf_set_name(buf, ("PR Draft: %s -> %s"):format(branch, base))
-
+local function open_editor(ctx, title, body, diff, prompt)
   local lines = { title, "" }
   vim.list_extend(lines, vim.split(body, "\n", { plain = true }))
-  vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
-  vim.bo[buf].modified = false
-
-  drafts[buf] = { base = base, branch = branch, pr = pr, deed = deed }
-
-  local width, height = math.floor(vim.o.columns * 0.7), math.floor(vim.o.lines * 0.7)
-  local win = vim.api.nvim_open_win(buf, true, {
-    relative = "editor",
-    row = math.floor((vim.o.lines - height) / 2),
-    col = math.floor((vim.o.columns - width) / 2),
-    width = width,
-    height = height,
-    border = require("yggdrasil.skin").border(),
-    title = " " .. require("yggdrasil.skin").title(
-      pr and say("window_update", { number = pr.number }) or say("window_create")
-    ) .. " ",
-    title_pos = "center",
-  })
-  vim.wo[win].wrap = true
-  vim.wo[win].linebreak = true
-  vim.api.nvim_win_set_cursor(win, { 1, 0 })
-
-  vim.api.nvim_create_autocmd("BufWriteCmd", {
-    buffer = buf,
-    callback = function()
-      M.submit(buf)
+  local buf = draft.open({
+    kind = "PR",
+    provider = ctx.provider,
+    filetype = "markdown",
+    title = ctx.pr and say("window_update", { number = ctx.pr.number }) or say("window_create"),
+    label = vim.fs.basename(ctx.root) .. " · " .. ctx.branch .. " → " .. ctx.base,
+    key = table.concat({ ctx.root, ctx.branch, ctx.base, ctx.head, ctx.base_sha }, "\n"),
+    lines = lines,
+    diff = diff,
+    submit = M.submit,
+    rewrite = function(current, instructions, done)
+      local rewrite_prompt = prompt
+        .. "\n\nCurrent draft:\n"
+        .. current
+        .. "\nRewrite instructions: "
+        .. instructions
+      draft_request(ctx, rewrite_prompt, function(res)
+        if res.code ~= 0 or vim.trim(res.stdout or "") == "" then
+          return done(nil)
+        end
+        local subject, description = actions.parse_draft(res.stdout)
+        local output = { subject, "" }
+        vim.list_extend(output, vim.split(description, "\n", { plain = true }))
+        done(output)
+      end)
+    end,
+    cleanup = function(b)
+      drafts[b] = nil
     end,
   })
-
-  notify_info(
-    ("Edit the draft, then :w to %s. :q! discards it."):format(
-      pr and ("update PR #" .. pr.number) or "create the PR"
-    )
-  )
+  if buf then
+    drafts[buf] = ctx
+  end
 end
 
 -- ── Submit: push if needed, then gh pr create/edit ──────────────────────────
 
 -- runs a step without blocking the editor, so the progress bar keeps moving
-local function step(cmd, on_ok, on_fail)
+local function step(root, cmd, on_ok, on_fail)
   vim.system(
     cmd,
-    { text = true },
+    { text = true, cwd = root },
     vim.schedule_wrap(function(res)
       if res.code ~= 0 then
         return on_fail(vim.trim((res.stderr or "") .. (res.stdout or "")))
@@ -298,33 +289,50 @@ local function step(cmd, on_ok, on_fail)
   )
 end
 
--- the push this branch needs before GitHub can see it, nil when it is already there
-local function push_plan(branch)
-  local upstream = has_upstream()
-  return actions.push_plan(branch, upstream, upstream and unpushed_count() or 0)
+-- Compare the selected branch with its matching origin ref, even if another branch is checked out.
+local function push_plan(ctx)
+  local remote = "refs/remotes/origin/" .. ctx.branch
+  local tip = revision(ctx.root, remote)
+  if tip == ctx.head then
+    return
+  end
+  if tip and not git(ctx.root, { "merge-base", "--is-ancestor", tip, ctx.head }) then
+    return nil, "Origin is ahead or diverged. Fetch and reconcile before submitting."
+  end
+  local ahead = tip and git(ctx.root, { "rev-list", "--count", tip .. ".." .. ctx.head })
+  if tip and not tonumber(ahead) then
+    return nil, "Could not count unpushed commits."
+  end
+  return actions.push_plan(ctx.branch, tip ~= nil, tonumber(ahead) or 0)
 end
 
 -- the character's word on a new PR: what it solved when the draft said so, else the branch's boss
 -- falling, else the PR itself. A boss with a voice says its last words first. Returns whether they
 -- spoke and the banner the PR earns
 local function celebrate(ctx, url)
-  local root = require("yggdrasil.repos").root()
+  local root = ctx.root
   local boss = root and require("yggdrasil.branch_fight").pr_opened(root, ctx.branch)
   local plan, banner = require("yggdrasil.deed").plan(ctx.deed or {}, ctx.branch)
   if not plan and boss then
     plan = { moment = "boss_felled", vars = { boss = boss } }
   end
   plan = plan or { moment = "pr_opened", vars = { number = url:match("/pull/(%d+)") or "" } }
+  local vars = require("yggdrasil.git").voice_vars(root, ctx.branch)
+  plan.vars = vim.tbl_extend("force", plan.vars or {}, vars)
   local voice = require("yggdrasil.voice")
   local foe = boss and require("yggdrasil.ladder").boss()
   if foe and voice.can_say("boss_fell", foe) then
-    return voice.say("boss_fell", nil, { as = foe, next = plan }), banner
+    return voice.say("boss_fell", vars, { as = foe, next = plan }), banner
   end
   return voice.say(plan.moment, plan.vars), banner
 end
 
 local function published(buf, ctx, title, url)
-  vim.bo[buf].modified = false
+  require("yggdrasil.engine").emit(
+    "Published",
+    { root = ctx.root, branch = ctx.branch, head = ctx.head }
+  )
+  draft.finish(buf)
   -- only a new PR is worth a word from the character, an update keeps the great banner
   local spoke, banner = false, "great"
   if not ctx.pr then
@@ -337,41 +345,49 @@ local function published(buf, ctx, title, url)
     { subtitle = title, sound = not spoke, merchant = false }
   )
   -- a new PR gives the branch threads to follow, GitHub needs a moment to list it
-  require("yggdrasil.threads").refresh(nil, 5000)
-  vim.schedule(function()
-    pcall(vim.api.nvim_win_close, 0, true)
-    pcall(vim.api.nvim_buf_delete, buf, { force = true })
-  end)
+  require("yggdrasil.threads").refresh(ctx.root, 5000)
   if ctx.pr then
     return say("updated", { number = ctx.pr.number, url = url })
   end
   return say("created", { url = url })
 end
 
+local function failed(buf, task, msg)
+  if vim.api.nvim_buf_is_valid(buf) then
+    vim.bo[buf].modifiable = true
+  end
+  task:fail(msg)
+end
+
 local function publish(buf, ctx, title, body, task)
-  task:update(ctx.pr and say("updating", { number = ctx.pr.number }) or say("creating"))
-  local tmp = vim.fn.tempname()
-  vim.fn.writefile(vim.split(body, "\n", { plain = true }), tmp)
-  step(actions.gh_command(ctx, title, tmp), function(out)
-    vim.fn.delete(tmp)
-    local url = ctx.pr and ctx.pr.url or out
-    local message = published(buf, ctx, title, url)
-    -- new or updated, the PR opens in the browser so its word can fade like any other
-    local page = actions.pr_url(url)
-    if page then
-      pcall(vim.ui.open, page)
+  request(unchanged, ctx, function(valid)
+    if not valid then
+      return failed(buf, task, "Branch changed. Reopen the PR draft.")
     end
-    task:done(message)
-  end, function(err)
-    vim.fn.delete(tmp)
-    task:fail(("gh pr %s failed:\n%s"):format(ctx.pr and "edit" or "create", err))
-    require("yggdrasil.banner").show("died", { subtitle = say("lost") })
+    task:update(ctx.pr and say("updating", { number = ctx.pr.number }) or say("creating"))
+    local tmp = vim.fn.tempname()
+    vim.fn.writefile(vim.split(body, "\n", { plain = true }), tmp)
+    step(ctx.root, actions.gh_command(ctx, title, tmp), function(out)
+      vim.fn.delete(tmp)
+      local url = ctx.pr and ctx.pr.url or out
+      local message = published(buf, ctx, title, url)
+      -- new or updated, the PR opens in the browser so its word can fade like any other
+      local page = actions.pr_url(url)
+      if page then
+        pcall(vim.ui.open, page)
+      end
+      task:done(message)
+    end, function(err)
+      vim.fn.delete(tmp)
+      failed(buf, task, ("gh pr %s failed:\n%s"):format(ctx.pr and "edit" or "create", err))
+      require("yggdrasil.banner").show("died", { subtitle = say("lost") })
+    end)
   end)
 end
 
 function M.submit(buf)
   local ctx = drafts[buf]
-  if not ctx then
+  if not ctx or not vim.bo[buf].modifiable then
     return
   end
 
@@ -381,27 +397,52 @@ function M.submit(buf)
     return
   end
 
-  local push, question = push_plan(ctx.branch)
-  if push and vim.fn.confirm(question or "", "&Yes\n&Cancel", 1) ~= 1 then
-    return
-  end
-  local task = require("yggdrasil.progress").start({
-    id = "pr_helper",
-    title = say("title"),
-    message = push and say("pushing", { branch = ctx.branch }) or say("talking"),
-  })
-  if not push then
-    return publish(buf, ctx, title, body, task)
-  end
-  step(push, function()
-    publish(buf, ctx, title, body, task)
-  end, function(err)
-    task:fail("git push failed:\n" .. err)
-  end)
+  vim.bo[buf].modifiable = false
+  request(
+    function()
+      if not unchanged(ctx) then
+        return nil, "Branch changed. Reopen the PR draft."
+      end
+      local push, question = push_plan(ctx)
+      if not push and question then
+        return nil, question
+      end
+      return { push = push, question = question }
+    end,
+    ctx,
+    function(plan, problem)
+      if not vim.api.nvim_buf_is_valid(buf) or drafts[buf] ~= ctx then
+        return
+      end
+      vim.bo[buf].modifiable = true
+      if not plan then
+        return notify_err(problem or "Could not verify branches.")
+      end
+      local push = plan.push
+      if push and vim.fn.confirm(plan.question or "Push?", "&Yes\n&Cancel", 2) ~= 1 then
+        return
+      end
+      vim.bo[buf].modifiable = false
+      local task = require("yggdrasil.progress").start({
+        id = "pr_helper:" .. ctx.root .. ":" .. ctx.branch,
+        title = say("title"),
+        message = push and say("pushing", { branch = ctx.branch }) or say("talking"),
+      })
+      if not push then
+        return publish(buf, ctx, title, body, task)
+      end
+      step(ctx.root, push, function()
+        publish(buf, ctx, title, body, task)
+      end, function(err)
+        failed(buf, task, "git push failed:\n" .. err)
+      end)
+    end
+  )
 end
 
--- Builds the Claude prompt and fires the draft request.
-local function do_draft(branch, base, log, diff, pr, vibe, stat)
+-- Builds the draft prompt and fires the draft request.
+local function do_draft(ctx, log, diff, vibe, stat)
+  local branch, base = ctx.branch, ctx.base
   local prompt = actions.prompt({
     branch = branch,
     base = base,
@@ -411,88 +452,123 @@ local function do_draft(branch, base, log, diff, pr, vibe, stat)
     diff = diff,
   })
 
-  draft_via_claude(prompt, function(res)
+  draft_request(ctx, prompt, function(res)
     if res.code ~= 0 or not res.stdout or vim.trim(res.stdout) == "" then
-      notify_err(
-        "Claude failed to draft a description: " .. vim.trim(res.stderr or "unknown error")
-      )
+      notify_err("Could not draft a description: " .. vim.trim(res.stderr or "unknown error"))
       return
     end
     local title, body, deed = actions.parse_draft(res.stdout)
     deed.stat = stat
-    open_editor(base, branch, pr, title, body, deed)
+    ctx.deed = deed
+    open_editor(ctx, title, body, diff, prompt)
   end)
 end
 
 -- Runs once source + destination are both chosen: prepares context, shows the
 -- diff preview, asks for an optional vibe, then hands off to do_draft.
-local function ask_vibe_and_draft(branch, base, base_r, log, diff, pr)
-  preview_diff(base_r, branch, base, function()
+local function ask_vibe_and_draft(ctx, log, diff)
+  local root, branch, base, base_r = ctx.root, ctx.branch, ctx.base, ctx.base_ref
+  preview_diff(root, base_r, branch, base, function()
     vim.ui.input({ prompt = "Vibe? (optional, Enter to skip): " }, function(vibe)
       if vibe == nil then
         return
       end
       -- how big the change is, for the banner it earns once published
-      output_of({ "git", "diff", "--shortstat", base_r .. "..." .. branch }, function(stat)
-        do_draft(branch, base, log, diff, pr, vim.trim(vibe), stat)
+      output_of(root, { "git", "diff", "--shortstat", base_r .. "..." .. branch }, function(stat)
+        do_draft(ctx, log, diff, vim.trim(vibe), stat)
       end)
     end)
   end)
 end
 
-local function proceed(branch, base)
-  local base_r = base_ref(base)
-  local task = require("yggdrasil.progress").start({
-    id = "pr_helper",
-    title = say("title"),
-    message = say("commits"),
-    fraction = 0,
-  })
-  commit_log(base_r, branch, function(log)
-    if log == "" then
-      return task:fail(("No commits ahead of '%s'."):format(base))
-    end
-    task:update(say("diff"), 1 / 3)
-    diff_context(base_r, branch, function(diff)
-      task:update(say("github"), 2 / 3)
-      existing_pr(branch, base, function(pr)
-        task:update(nil, 1)
-        task:done(say("context"))
-        ask_vibe_and_draft(branch, base, base_r, log, diff, pr)
+local function proceed(root, branch, base)
+  request(
+    function()
+      local remote = "refs/remotes/origin/" .. base
+      local base_r = revision(root, remote) and remote or "refs/heads/" .. base
+      local ctx = {
+        root = root,
+        branch = branch,
+        base = base,
+        base_ref = base_r,
+        head = revision(root, "refs/heads/" .. branch),
+        base_sha = revision(root, base_r),
+      }
+      return ctx
+    end,
+    root,
+    function(ctx)
+      if not ctx or not ctx.head or not ctx.base_sha then
+        return notify_err("Cannot resolve both branches.")
+      end
+      local task = require("yggdrasil.progress").start({
+        id = "pr_helper:" .. ctx.root .. ":" .. ctx.branch,
+        title = say("title"),
+        message = say("commits"),
+        fraction = 0,
+      })
+      commit_log(root, ctx.base_ref, branch, function(log)
+        if log == "" then
+          return task:fail(("No commits ahead of '%s'."):format(base))
+        end
+        task:update(say("diff"), 1 / 3)
+        diff_context(root, ctx.base_ref, branch, function(diff)
+          task:update(say("github"), 2 / 3)
+          existing_pr(root, branch, base, function(pr, err)
+            if err then
+              return task:fail("Could not check for an existing PR.")
+            end
+            ctx.pr = pr
+            task:update(nil, 1)
+            task:done(say("context"))
+            ask_vibe_and_draft(ctx, log, diff)
+          end)
+        end)
       end)
-    end)
-  end)
+    end
+  )
 end
 
 -- ── Entry point ──────────────────────────────────────────────────────────────
 
 function M.open()
-  if not git_ok({ "rev-parse", "--is-inside-work-tree" }) then
-    return notify_err("Not inside a git repository.")
-  end
+  local root = require("yggdrasil.git").repo()
   if vim.fn.executable("gh") == 0 then
-    return notify_err("gh CLI not found. Install with: brew install gh && gh auth login")
+    return notify_err("gh CLI not found.")
   end
-
-  local default_base = require("yggdrasil.git").default_branch()
-  if not default_base then
-    return notify_err(
-      "Couldn't determine the base branch (no origin/staging, origin/main, origin/master, or origin/HEAD). Set one with: git config pr-helper.base <branch>"
-    )
-  end
-  local branch = current_branch()
-  if not branch or branch == "HEAD" then
-    return notify_err("Not on a branch (detached HEAD).")
-  end
-
-  pick_branch("PR: source branch", branch, function(source)
-    pick_branch("PR: destination branch", default_base, function(destination)
-      if source == destination then
-        return notify_err(("Source and destination can't both be '%s'."):format(source))
+  request(
+    function()
+      local branch = git(root, { "symbolic-ref", "--short", "HEAD" })
+      if not branch then
+        return
       end
-      proceed(source, destination)
-    end)
-  end)
+      local base = require("yggdrasil.git").default_branch(function(args)
+        return git(root, args)
+      end)
+      return { branch = branch, base = base, branches = local_branches(root) }
+    end,
+    root,
+    function(info)
+      if not info then
+        return notify_err("Not on a local Git branch.")
+      end
+      local default_base = info.base
+      if not default_base then
+        return notify_err(
+          "Couldn't determine the base branch (no origin/staging, origin/main, origin/master, or origin/HEAD). Set one with: git config pr-helper.base <branch>"
+        )
+      end
+      local branch = info.branch
+      pick_branch(info.branches, "PR: source branch", branch, function(source)
+        pick_branch(info.branches, "PR: destination branch", default_base, function(destination)
+          if source == destination then
+            return notify_err(("Source and destination can't both be '%s'."):format(source))
+          end
+          proceed(root, source, destination)
+        end)
+      end)
+    end
+  )
 end
 
 return M

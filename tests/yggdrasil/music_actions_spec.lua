@@ -374,3 +374,20 @@ describe("hub_item", function()
     assert.equal("Dance with me, Malenia", lines[#lines])
   end)
 end)
+
+describe("panel identity", function()
+  it("tracks the song, album and source independently of truncated labels", function()
+    local music = require("yggdrasil.music.actions")
+    local first = { artist = ("X"):rep(60), title = "One", album = "Example", playing = true }
+    local second = vim.tbl_extend("force", first, { title = "Two" })
+    assert.equal(music.label(first, 40), music.label(second, 40))
+    assert.is_true(music.changed(first, "cider", second, "cider"))
+    assert.is_true(music.changed(first, "cider", first, "music"))
+    assert.is_true(
+      music.changed(first, "music", vim.tbl_extend("force", first, { album = "Live" }), "music")
+    )
+    assert.is_false(
+      music.changed(first, "music", vim.tbl_extend("force", first, { position = 7 }), "music")
+    )
+  end)
+end)

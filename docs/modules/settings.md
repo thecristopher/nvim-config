@@ -21,3 +21,7 @@ Profiles flip several switches at once (`PROFILES`): `focus` (no sound, voices o
 
 `:checkhealth yggdrasil` reports each visual layer under "Visual layers" (animations, cursor trail
 shaders, the sigils font, the backdrop, Neovide), and why it is off when it is.
+
+The performance profiles are `cinematic`, `balanced` and `battery`. Use
+`:Yggdrasil profile auto` for session-only power switching. See the
+[power controls](roadmap.md#automatic-power-switching).

@@ -6,6 +6,8 @@ A Neovim config shaped like a tree whose branches are worlds. Every week it wake
 
 Under the costume it is a full daily editor: native LSP, Snacks pickers, git and PRs without leaving nvim, CI and review threads in the buffer, tests and debugging, Claude Code dressed to match, your music with its lyrics, and coached drills from [back-to-basics](https://github.com/thecristopher/back-to-basics).
 
+See the [roadmap guide](docs/modules/roadmap.md) for companion portraits, safer Git drafts, ticket workspaces, music and performance controls.
+
 Runs on macOS, Linux and Windows, and also inside Cursor and VS Code.
 
 It used to be called Eldentree, a name that only spoke Elden Ring. The first start after the rename moves everything the old name left behind (state, voices, snapshots, the Ghostty include, Claude Code's theme, the iTerm profiles and the sigils font), and old `vim.g.eldentree_*` switches keep working with a warning until you rename them.
@@ -67,7 +69,7 @@ On Elden Ring days it is Malenia, and the exercises live in the Lands Between.
 - A [Nerd Font](https://www.nerdfonts.com/) in your terminal
 - The `tree-sitter` CLI, which builds the parsers
 - Optional: `ripgrep` and `fd` for faster pickers, and `gh` for PRs, CI and review threads
-- Optional: the Claude Code CLI for commit and PR drafts and PR reviews
+- Optional: Claude Code or Codex CLI for drafts and reviews. Pick one per operation with [`:YggProvider`](docs/modules/git.md#providers).
 - Optional: a GitHub Copilot account for inline suggestions. Run `:Copilot auth` once, the first use downloads Copilot's language server
 
 ## Install
@@ -97,7 +99,7 @@ On a new Mac, `./scripts/install.sh` does the rest in one go: it installs every 
 
 Every option is a global with the `yggdrasil_` prefix (`vim.g.yggdrasil_sound = false`, `vim.g.yggdrasil_franchise = "resident_evil"`), set them in `lua/yggdrasil/options.lua`, or in `lua/yggdrasil/options_local.lua` (git ignores it) for the ones only your machine wants.
 
-The on and off ones also live in one panel: `:Yggdrasil` or `<leader>jo` lists every switch by group, `<CR>` flips one on the spot and the choice is kept for the next start. A switch you set in `init.lua` keeps the last word and shows as pinned. Profiles flip several at once: `focus` drops the sound, voices and celebrations, `pairing` goes quiet and plain for a shared screen, `demo` turns everything on, and `off` puts every switch back (`:Yggdrasil profile <name>`, `<leader>jp` or `p` in the panel). See [docs/modules/settings.md](docs/modules/settings.md).
+The on and off ones also live in one panel: `:Yggdrasil` or `<leader>jo` lists every switch by group, `<CR>` flips one on the spot and the choice is kept for the next start. A switch you set in `init.lua` keeps the last word and shows as pinned. Profiles flip several at once. Choose `cinematic`, `balanced` or `battery` to control background work and effects. The `focus` profile drops the sound, voices and celebrations, `pairing` goes quiet and plain for a shared screen, `demo` turns everything on, and `off` puts every switch back (`:Yggdrasil profile <name>`, `<leader>jp` or `p` in the panel). See [docs/modules/settings.md](docs/modules/settings.md).
 
 ## The worlds
 
@@ -168,8 +170,8 @@ Every world answers the small things in its own way. F12 locks on to where it la
 | Module               | What it does                                                                                                                                                                                                                                                      |
 | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `yggdrasil/git`      | Quick branch, pull, push, merge, stash and undo keys under `<leader>g`, plus the related change staging `<leader>pc` uses. lazygit (`<leader>gg`) covers the rest                                                                                                 |
-| Commits and PRs      | `<leader>pc` stages related changes and has Claude draft the commit, `:w` commits it. `<leader>pp` picks the branches, previews the diff, has Claude draft the PR and `:w` creates or updates it with `gh`. Both follow [your style guide](#your-own-style-guide) |
-| `yggdrasil/review`   | `:Review [number\|url]` / `<leader>pr` has Claude analyze any PR's diff into a float, `d` opens the diff per file                                                                                                                                                 |
+| Commits and PRs | `<leader>pc` previews staging and drafts a commit. `<leader>pp` previews the branch diff and drafts a PR. Both follow [your style guide](#your-own-style-guide). `:w` saves locally and Ctrl-S submits. |
+| `yggdrasil/review`   | `:Review [number\|url]` / `<leader>pr` asks the selected provider to analyze any PR's diff into a float, `d` opens the diff per file                                                                                                                                                 |
 | `yggdrasil/ci`       | The branch's CI run in the statusline in the franchise's words, asked to `gh` in the background. A run that finishes while you work fires the felled or the died banner, `:CI` / `<leader>gi` opens it                                                            |
 | `yggdrasil/threads`  | The open review threads of the branch's PR sit at the end of their lines. `<leader>mc` lists them, `<leader>mo` opens the conversation and `<leader>mr` resolves it on GitHub after asking                                                                        |
 | `yggdrasil/phantom`  | `<leader>gw` shows who last wrote the line as a phantom: blue for others, gold for your past self                                                                                                                                                                 |
@@ -219,6 +221,8 @@ nvim -l claude/install.lua
 Inside nvim, `<leader>acl` sends the function under the cursor to Claude, `<leader>ace` types an ask to fix the buffer's diagnostics into its prompt so you can add to it before sending, and `<leader>acr` / `<leader>acC` start Claude on a past conversation or the last one.
 
 Every AI lives under `<leader>a`, one letter per tool: `<leader>ac` is Claude and `<leader>ao` is Codex. `<leader>aoo` opens Codex beside the code through [sidekick.nvim](https://github.com/folke/sidekick.nvim), `<leader>aob`, `<leader>aos` and `<leader>aol` send it the file, the selection or the function, `<leader>aoe` asks it to fix the diagnostics and `<leader>aop` picks one of sidekick's prompts.
+
+Codex runs inline with `--no-alt-screen` so you can scroll back through the conversation with the mouse or trackpad, just like in Claude. For keyboard navigation, press `Ctrl-\` then `Ctrl-n` to enter Normal mode and `i` to resume typing.
 
 `YGGDRASIL_CLAUDE_SOUND=0` mutes the sounds, and `vim.g.yggdrasil_claude_ui = false` stops nvim from touching the theme. Organizations that set `allowManagedHooksOnly` keep the sound hooks from running, the rest still works.
 
@@ -326,6 +330,11 @@ Every leader key lives in one list, `lua/yggdrasil/leader/actions/init.lua`, gro
 | `<leader>jb`               | Bestiary of the repo                                                           |
 | `<leader>jc`               | Chronicle of the weeks you fought                                              |
 | `<leader>ja`               | Feats, unlocked or locked                                                      |
+| `<leader>cB` | Boss Rush for diagnostics across loaded project files |
+| `<leader>cT` | Time Travel through the Git history of a function or selection |
+| `<leader>jO` | [Spirit Operations](docs/modules/roadmap.md#spirit-operations) across projects. Pin one task with Space and compare with `c` on another. |
+| `<leader>jg` | [Spirit Summons](docs/modules/roadmap.md#spirit-summons) for Claude and Codex in separate Git worktrees. Press `i` to integrate selected hunks. |
+| `<leader>jS` | Skill Tree for optional Vim movement practice |
 | `<leader>jw`               | The year card (Wrapped)                                                        |
 | `<leader>je`               | Start or end an expedition (focus block)                                       |
 | `<leader>jd`               | Open the desk                                                                  |
@@ -336,7 +345,7 @@ Every leader key lives in one list, `lua/yggdrasil/leader/actions/init.lua`, gro
 | `<leader>jl`               | Hold dawn, day, golden hour or night until midnight, or follow the hour        |
 | `<leader>jt`               | Title screen                                                                   |
 | `<leader>jo`               | Settings: every switch in one panel                                            |
-| `<leader>jp`               | Wear a profile (focus, pairing, demo) or take it off                           |
+| `<leader>jp`               | Choose a profile, follow power with auto or restore previous settings                           |
 | `<leader>w` / `W`          | Save / save all                                                                |
 | `<leader>q` / `Q`          | Quit / force quit all                                                          |
 | `<leader>bd` / `bo` / `bD` | Delete this buffer / the others / all of them                                  |
@@ -403,8 +412,8 @@ While several cursors are active, `n` / `N` add the next or previous match, `q` 
 
 | Key                         | Action                                                      |
 | --------------------------- | ----------------------------------------------------------- |
-| `<leader>pc`                | Stage related changes and draft the commit with Claude      |
-| `<leader>pp`                | Pick branches and draft the PR with Claude, `:w` creates it |
+| `<leader>pc` | Preview staged hunks or files and draft a commit. Ctrl-S commits |
+| `<leader>pp` | Draft a PR. Ctrl-S creates or updates it |
 | `<leader>pr`                | Claude reviews a PR's diff                                  |
 | `<leader>gb`                | Switch branch, the files of each branch come back with it   |
 | `<leader>gN`                | New branch (pick a prefix, type a name)                     |
@@ -485,6 +494,7 @@ On macOS, F11 shows the desktop unless "Use F1, F2, etc. keys as standard functi
 | `:Chronicle`                                   | The weeks you fought, as a grid                                           |
 | `:Season <name\|off>`                          | Bring a season (halloween, winter, new_year, anniversary) for the session |
 | `:Feats [preview]`                             | Every feat, or a preview of the unlock toast                              |
+| `:YggWrapped[!] [YYYY-MM]` | Music and development recap. Use ! for this project |
 | `:Wrapped [year\|week]`                        | The year in one card (`s` saves a PNG), or last week                      |
 | `:Trial`                                       | Run the project's tests                                                   |
 | `:Summon`                                      | Open Claude's panel, with the summoning menu when it is not running       |
@@ -520,7 +530,7 @@ Specs live in `tests/` and run with plenary busted in a headless Neovim.
 
 CI runs them on Linux and macOS for every PR, checks the format with `stylua --check lua tests init.lua` and lints with `selene lua tests init.lua` (`selene.toml`, with the Neovim globals in `vim.yml`) and checks the types with `./scripts/luals.sh`, lua-language-server reading Neovim's runtime the way the editor does. Run all three before pushing, mason installs them.
 
-`./scripts/startup.sh [runs] [file]` measures the real startup in a pseudo terminal: how long until the first frame and until every plugin that loads on its own is in. The start screen draws in about 110 ms and is fully loaded in about 170 ms.
+`./scripts/startup.sh [runs] [file]` measures median times to UIEnter, VeryLazy handlers and completion of the deferred queue in a pseudo-terminal. Open `:YggPerformance` for live module timings, memory, event loop delay and voice usage.
 
 ## Demos
 
