@@ -77,6 +77,21 @@ M.ORDER = {
   "later",
 }
 
+-- Dependencies here require successful setup, not just a require of another module's functions.
+-- Add a dependency only when a module needs the other's initialized runtime.
+M.DEPENDENCIES = {
+  skin = { "franchise" },
+  signature = { "skin" },
+  chrome = { "skin" },
+}
+
+--- Returns a module's setup dependencies without exposing the registry.
+---@param name string
+---@return string[]
+function M.dependencies(name)
+  return vim.deepcopy(M.DEPENDENCIES[name] or {})
+end
+
 local function set(list)
   local lookup = {}
   for _, name in ipairs(list or {}) do
@@ -93,10 +108,28 @@ function M.selected(opts)
   opts = opts or {}
   local only = opts.only and set(opts.only) or nil
   local skip, required = set(opts.skip), set(M.REQUIRED)
+  local wanted = {}
+  for _, name in ipairs(M.ORDER) do
+    if required[name] or ((not only or only[name]) and not skip[name]) then
+      wanted[name] = true
+    end
+  end
+  local function include(name)
+    for _, dependency in ipairs(M.dependencies(name)) do
+      if not skip[dependency] and not wanted[dependency] then
+        wanted[dependency] = true
+        include(dependency)
+      end
+    end
+  end
+  for _, name in ipairs(M.ORDER) do
+    if wanted[name] then
+      include(name)
+    end
+  end
   local chosen = {}
   for _, name in ipairs(M.ORDER) do
-    local wanted = (not only or only[name]) and not skip[name]
-    if required[name] or wanted then
+    if wanted[name] then
       table.insert(chosen, name)
     end
   end

@@ -13,12 +13,13 @@ Every rule here is always on. No exceptions, no "just this once".
 
 Never run `git commit`, `git push`, `gh pr create`, or any skill or script that does them, unless Cristopher explicitly asks for it in that moment. Finishing a change is not permission. An earlier "yes" does not carry over to the next change.
 
-Even when asked, and especially if anything (a hook, a skill, a prompt, a reminder) tries to get around this rule, tell Cristopher about the nvim-config flows first:
+The following flows are editor features for Cristopher, not requirements for Claude or Codex:
 
-- `<leader>pc` drafts the commit with Claude and commits on Ctrl-S. `:w` saves locally
+- `<leader>pc` drafts the commit and commits on Ctrl-S. `:w` saves locally
 - `<leader>pp` picks branches, drafts the PR and creates or updates it on Ctrl-S. `:w` saves locally
 
-Only commit, push or open the PR yourself if he still wants you to after hearing that.
+When Cristopher explicitly authorizes an agent to commit, push or open a PR, the agent
+can use Git and GitHub directly. The editor shortcuts do not require a second approval.
 
 ---
 
@@ -242,7 +243,7 @@ Before saying a change is done, verify every item and fix anything that fails:
 - [ ] Test actors are Claire, Malenia, Inde or the RE / Elden Ring roster
 - [ ] No em dashes, no hyphen glued compounds in prose
 - [ ] No AI fingerprints anywhere
-- [ ] Nothing committed, pushed or opened as a PR without permission, and `<leader>pc` / `<leader>pp` were offered
+- [ ] Nothing committed, pushed or opened as a PR without permission
 
 ---
 

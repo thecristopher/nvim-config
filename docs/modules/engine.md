@@ -43,3 +43,28 @@ lives under `yggdrasil.*`, so it never collides with another config's `lua/core/
 
 `tests/yggdrasil/yggdrasil_modules_spec.lua` checks every module in `ORDER` has a `setup` and every engine
 module with one is either in `ORDER` or set up on purpose elsewhere (init.lua or a plugin spec).
+
+## Public API
+
+Use `require("yggdrasil.api")` from another configuration. Version 1 exposes the setup
+report through `modules()`, the documented engine payloads through `events()` and
+`subscribe(name, callback)`, which returns a function to remove the subscription.
+
+```lua
+local api = require("yggdrasil.api")
+local unsubscribe = api.subscribe("TrialPassed", function(data)
+  vim.notify("Tests passed in " .. data.root)
+end)
+-- Call unsubscribe() when the consumer closes.
+```
+
+Payloads are copied for each subscriber. Unknown events and invalid payloads are not
+published through the engine. The other existing `User Yggdrasil*` autocmds remain
+available but are not part of this versioned API.
+
+The registry records hard setup dependencies separately from the order. Selecting a
+module brings in its declared dependencies unless explicitly skipped. A module whose
+dependency failed or was skipped reports a setup failure, without stopping unrelated
+modules. Calling setup again can start previously unselected modules, but does not
+restart an existing module or retry a partially initialized one; restart Neovim to
+retry. This is not live module unloading.
