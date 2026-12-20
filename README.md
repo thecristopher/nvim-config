@@ -8,7 +8,7 @@ Under the costume it is a full daily editor: native LSP, Snacks pickers, git and
 
 [Guía rápida en español](docs/guia.md) · [Keybindings](#keys) · [Commands](#commands)
 
-Open the HUD with `<leader>jh`. Elizabeth uses [Atlas](docs/modules/hud.md#atlas) with one expressive avatar. Elden Ring keeps the Roundtable and Resident Evil keeps its attaché case. Use `:YggHUD classic` or `:YggHUD atlas` to change the current franchise’s layout for this session.
+Open the HUD with `<leader>jh`. Elizabeth uses [Atlas](docs/modules/hud.md#atlas) with one expressive avatar. Elden Ring keeps the Roundtable and Resident Evil keeps its attaché case. Use `:YggHUD classic`, `:YggHUD atlas` or `:YggHUD command` to change the current franchise’s layout for this session.
 
 See the [roadmap guide](docs/modules/roadmap.md) for companion portraits, safer Git drafts, ticket workspaces, music and performance controls.
 
@@ -17,6 +17,22 @@ Runs on macOS, Linux and Windows, and also inside Cursor and VS Code.
 It used to be called Eldentree, a name that only spoke Elden Ring. The first start after the rename moves everything the old name left behind (state, voices, snapshots, the Ghostty include, Claude Code's theme, the iTerm profiles and the sigils font), and old `vim.g.eldentree_*` switches keep working with a warning until you rename them.
 
 ![Malenia](images/portraits/malenia.jpg)
+
+## Daily workflow
+
+| Command | What it opens |
+| --- | --- |
+| `:YggHUD command` | [Command Center](docs/modules/command_center.md): Today, Git, Tools, Recent, Messages and a project pane. |
+| `:YggAgents` | [Agent activity](docs/modules/agents.md): Claude hooks and terminal observations, with reports labeled as such. |
+| `:YggTask` / `:YggTasks` | [Project tasks](docs/modules/tasks.md): choose a command, inspect output and request cancellation. |
+| `:YggWorkspaceProfile focus` | [Workspace settings](docs/modules/settings.md#workspace-profile) while the project is active. |
+| `:YggKeys` | [Editor mappings](docs/modules/leader.md), including buffer-local shadowing. |
+| `:YggDialogue` | [Companion dialogue](docs/modules/voice.md) in compact, immersive or cinematic presentations. |
+| `:YggPerformance` | [Performance](docs/modules/performance.md): module timings, memory and runtime counters. |
+
+The Command Center shares the Atlas layout and falls back to the world's compact inventory when the window is small. The original HUDs stay available. [Companion declarations](docs/modules/characters.md) share expressions and wardrobe selection without resetting existing affinity.
+
+The commit and PR draft shortcuts, `<leader>pc` and `<leader>pp`, belong to Neovim's editor workflow. They are not requirements for external Claude or Codex CLI sessions. Agent observations do not authorize commands or award approval.
 
 ## A look around
 
@@ -123,7 +139,7 @@ The on and off ones also live in one panel: `:Yggdrasil` or `<leader>jo` lists e
 
 ### Borrowing the engine
 
-The worlds, the games and the screens also work inside another config, installed as a plugin next to snacks.nvim, and `require("yggdrasil").setup({ only = { ... } })` takes just the modules you want. Here, `vim.g.yggdrasil_modules = { skip = { "music" } }` turns modules off. See [docs/modules/engine.md](docs/modules/engine.md).
+The worlds, the games and the screens also work inside another config, installed as a plugin next to snacks.nvim, and `require("yggdrasil").setup({ only = { ... } })` takes just the modules you want. Here, `vim.g.yggdrasil_modules = { skip = { "music" } }` turns modules off. The versioned Lua API exposes module health and documented event subscriptions without starting additional modules. See [docs/modules/engine.md](docs/modules/engine.md).
 
 ### Your own world
 
@@ -476,7 +492,12 @@ On macOS, F11 shows the desktop unless "Use F1, F2, etc. keys as standard functi
 | Command                                        | Action                                                                    |
 | ---------------------------------------------- | ------------------------------------------------------------------------- |
 | `:Franchise [elden_ring\|resident_evil]`       | Switch this week's franchise                                              |
-| `:YggHUD [atlas\|classic]` | Open or switch the current franchise’s dashboard |
+| `:YggHUD [atlas\|classic\|command]` | Open or switch the current franchise’s dashboard |
+| `:YggDialogue` | Choose a companion dialogue presentation |
+| `:YggAgents` | Inspect session agent activity |
+| `:YggTask` / `:YggTasks` | Run an explicit project task or inspect its history |
+| `:YggKeys` | Inspect effective editor mappings |
+| `:YggWorkspaceProfile [name\|off]` | Report, assign or remove a session workspace profile |
 | `:YggMemories` | Open companion memories |
 | `:YggProvider` | Choose a provider for Git operations |
 | `:Franchise new <name>`                        | Create a new franchise from the template                                  |
@@ -537,7 +558,7 @@ Specs live in `tests/` and run with plenary busted in a headless Neovim.
 
 CI runs them on Linux and macOS for every PR, checks the format with `stylua --check lua tests init.lua` and lints with `selene lua tests init.lua` (`selene.toml`, with the Neovim globals in `vim.yml`) and checks the types with `./scripts/luals.sh`, lua-language-server reading Neovim's runtime the way the editor does. Run all three before pushing, mason installs them.
 
-`./scripts/startup.sh [runs] [file]` measures median times to UIEnter, VeryLazy handlers and completion of the deferred queue in a pseudo-terminal. Open `:YggPerformance` for live module timings, memory, event loop delay and voice usage.
+`./scripts/startup.sh [runs] [file]` measures median times to UIEnter, VeryLazy handlers and completion of the deferred queue in a pseudo-terminal. Open `:YggPerformance` for live module timings, memory, event counters and voice usage. `./scripts/check-core.sh` measures isolated core setup without plugins; CI uses a generous 3000 ms ceiling to catch large regressions. This is not a full startup benchmark.
 
 ## Demos
 
