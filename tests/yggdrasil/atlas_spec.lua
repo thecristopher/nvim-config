@@ -58,11 +58,30 @@ describe("Atlas dashboard", function()
               and anchor.col + anchor.width <= w
           )
         end
-        if w >= 100 and h >= 28 then
-          local a, b = result.anchors.portrait, result.anchors.face
-          assert.is_true(a.col + a.width < b.col)
-        end
+        assert.is_nil(result.anchors.portrait)
+        assert.is_truthy(result.anchors.face)
+        assert.equal(result.anchors.face.width, result.anchors.face.height * 2)
       end
+    end
+  end)
+  it("keeps a single avatar stable when a reaction changes length", function()
+    local m = scene(128, 42)
+    local first = atlas.render(m)
+    m.reaction = ("Another day "):rep(30)
+    m.face = "proud"
+    m.stats = "unused stats"
+    local next_frame = atlas.render(m)
+    assert.same(first.anchors, next_frame.anchors)
+    assert.is_nil(table.concat(next_frame.lines):find(m.stats))
+    m.face = nil
+    assert.same({}, atlas.render(m).anchors)
+  end)
+  it("lights the center before the wings and restores all letters", function()
+    local light = require("yggdrasil.hud.actions.ambient").marquee
+    assert.is_true(light(0.4, 0) > light(0.4, 4))
+    for d = 0, 4 do
+      assert.equal(0, light(0, d))
+      assert.equal(1, light(1, d))
     end
   end)
   it("paginates each pane independently and shows the inventory menu", function()

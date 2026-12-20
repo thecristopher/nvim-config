@@ -3,14 +3,14 @@
 ## Changes and pull requests
 
 **Save with `:w` or `:wall`. Submit with Ctrl-S.** This applies to both draft editors.
-Use Ctrl-D to inspect the diff and Ctrl-R to request a rewrite in Normal mode.
+Use Ctrl-D to inspect the diff, Ctrl-R to request a rewrite and Ctrl-H to restore an earlier version in Normal mode. Choose a provider per operation with `:YggProvider`.
 See [Git](git.md) for recovery, branch checks and partial staging.
 
 | Key | Action |
 | --- | --- |
-| `<leader>pc` | Draft a commit with Claude. Pick staged hunks only to preserve a partial selection. |
-| `<leader>pp` | Preview branches and draft a PR with Claude. |
-| `<leader>pr` | Review a PR with Claude. `:Review` also accepts a full URL. |
+| `<leader>pc` | Draft a commit. Pick staged hunks only to preserve a partial selection. |
+| `<leader>pp` | Preview branches and draft a PR. |
+| `<leader>pr` | Review a PR. `:Review` also accepts a full URL. |
 | `<leader>ps` / `<leader>ph` | Inspect local status or the last 50 commits. |
 | `<leader>pd` | Prepare a read-only local review. |
 | `<leader>pf` | Prepare a request to address review feedback. |
@@ -217,6 +217,10 @@ instances. The existing voice models and reference IDs stay in place.
 
 ## Music and HUD
 
+Elizabeth uses [Atlas](hud.md#atlas) with one local avatar, an illuminated logo and
+instant descriptions. `:YggHUD classic` brings back the dressing room and photos.
+Each franchise keeps its own session choice. See the [Spanish guide](../guia.md).
+
 Open `<leader>o` and press Tab for album art and lyrics. Try `t` for translation,
 `f` to favorite, `F` for favorites or `h` for history. See [music](music.md).
 `:YggMixer` controls six local channels. Try `:YggMixer voice 80`.
@@ -227,7 +231,7 @@ cycle bars, wave and off. These visuals follow a clock and pause with playback.
 External music apps retain their own volume settings. See [sound](sound.md).
 
 The [HUD](hud.md) redraws changed rows and bounds its portrait cache. With motion
-enabled, chafa can prepare one adjacent portrait after the HUD settles.
+enabled in classic layouts, chafa can prepare one adjacent portrait after the HUD settles.
 `:YggPerformance` shows cache hits, misses and evictions, plus durations for
 map queries, provider calls and live voice requests as they occur.
 The statusline keeps branch and CI in terminals, highlights review context in diffs

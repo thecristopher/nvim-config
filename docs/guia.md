@@ -1,0 +1,126 @@
+# Yggdrasil · Guía rápida
+
+**La tecla líder es Espacio.** Para abrir el HUD, pulsa Espacio, luego `j` y luego `h` en modo Normal. Las mayúsculas importan. Pulsa Espacio dos veces para abrir la paleta de comandos desde el editor. Para ejecutar un comando que empieza por `:`, escríbelo y pulsa Enter.
+
+[HUD](#hud-y-compañeras) · [Movimiento](#movimiento-y-rendimiento) · [Voz](#voz-y-sonido) · [Música](#música) · [Git](#git-y-pull-requests) · [IA y tickets](#claude-codex-y-tickets) · [Trabajo paralelo](#trabajo-en-paralelo) · [Pruebas y progreso](#pruebas-y-progreso)
+
+## HUD y compañeras
+
+Abre `:Hud` o pulsa `Espacio jh`. Cada franquicia arranca con su propio diseño.
+
+| Franquicia | Qué vas a encontrar |
+| --- | --- |
+| Elizabeth | Atlas con un solo avatar, escenario, vínculo y última reacción. Sin fotos en el panel. |
+| Elden Ring | Mesa Redonda, inventario de objetos, atributos, Sitios de Gracia y luz dorada. |
+| Resident Evil | Maletín, estado de salud, efecto CRT y menú EQUIP, CHECK y COMBN. |
+
+`:YggHUD classic` devuelve el camerino con fotos en Elizabeth. `:Portrait` permite elegir una y `:Portrait daily` vuelve a la rotación. `:YggHUD atlas` recupera la vista ligera. El cambio de diseño se recuerda por franquicia durante la sesión. Las fotos originales se conservan.
+
+| En el HUD | Para qué sirve |
+| --- | --- |
+| `Tab` / `Shift-Tab` | Avanzar o retroceder entre categorías. |
+| `h j k l` o flechas | Moverte entre objetos, proyectos y archivos. Baja desde el último objeto para llegar a los cambios de Git. |
+| `Enter` / `K` / `C` | Usar, inspeccionar o combinar. En Resident Evil, Enter abre el menú. |
+| `f` / `g` / `r` | Buscar archivos, buscar texto o abrir recientes. |
+| `p` / `e` / `s` | Proyectos, explorador o restaurar sesión. |
+| `t` / `?` | Elegir región o abrir la paleta de comandos. |
+| `q` | Solicitar salir de Neovim. Guarda antes el trabajo. |
+
+### Shadowheart y Triss
+
+Usa `:Franchise` para cambiar de mundo y `:Region` para elegir **Moonrise Towers** o **Limgrave**. Si Elizabeth no aparece, consulta la [activación local](modules/franchise.md). La configuración personal también permite fijar la franquicia o alternar regiones por semana.
+
+- Prueba `:Companion Shadowheart smug` y `:Companion Triss laughing`. Cada una tiene 12 expresiones locales. Los retratos no consumen créditos.
+- En Atlas, los cuatro diamantes indican la etapa de la relación. `:Approval` muestra los detalles. Cambiar de pestaña cambia la expresión. Una reacción reciente puede reaparecer en el HUD durante cinco minutos.
+- `:YggMemories` reúne hasta 40 momentos. Las compañeras recuerdan rachas de pruebas, regresiones identificables y canciones. Las historias de la orquídea y el conejo avanzan en mañanas distintas.
+- Al guardar o copiar cinco líneas o más, puede aparecer una reacción de 2,2 segundos en una esquina vacía. Requiere una ventana de al menos 96 × 24 y deja pasar 45 segundos entre apariciones. El movimiento del cursor la retira.
+- `:Yggdrasil avatars` alterna los retratos. Para quitar solo las apariciones al programar usa `:lua vim.g.yggdrasil_glances = false`. `:Yggdrasil director` controla las reacciones contextuales.
+
+Atlas necesita 76 × 22 celdas útiles. En espacios menores usa la distribución compacta sin fotografía. Para ver imágenes necesitas un terminal compatible o Chafa. Si faltan imágenes o sonidos, abre `:checkhealth yggdrasil`.
+
+## Movimiento y rendimiento
+
+La apertura de Atlas ilumina el logo desde el centro durante unos 320 ms al ritmo normal. Las descripciones aparecen de inmediato. Al pasar de pestaña, el acento cambia durante 150 ms. El avatar mantiene su posición mientras cambia el texto.
+
+| Control | Resultado |
+| --- | --- |
+| `Espacio um` | Activar o desactivar las animaciones. |
+| `:Yggdrasil` o `Espacio jo` | Ver todos los interruptores. Prueba `:Yggdrasil fog` para las transiciones de viaje, `:Yggdrasil cinema` para los efectos de escena o `:Yggdrasil drift` para el clima. |
+| `Espacio jf` / `Espacio jr` / `Espacio jR` | Elegir mundo, elegir región o pasar a la siguiente. |
+| `Espacio jl` / `Espacio jt` | Cambiar la luz del día o volver a ver la portada. |
+| `:Yggdrasil profile balanced` | Moderar los efectos para uso diario. |
+| `:Yggdrasil profile cinematic` | Activar el perfil visual completo. |
+| `:Yggdrasil profile battery` / `:Yggdrasil profile auto` | Reducir actividad o seguir la alimentación eléctrica en sistemas compatibles. |
+| `:Yggdrasil profile pairing` / `:Yggdrasil profile off` | Simplificar para compartir pantalla o recuperar los ajustes previos. |
+| `:YggPerformance` o `Espacio jP` | Revisar tiempos, memoria y caché. Pulsa `r` para actualizar o `d` para medir un redibujado. |
+
+## Voz y sonido
+
+`:Voice status` muestra el modo de Fish Audio, presupuesto y cobertura. `:Voice local` reproduce el audio disponible en caché. **`:Voice live` puede consumir créditos** al generar nuevas frases. `:Voice last` muestra la última intervención y `:Voice ban` permite retirar una frase.
+
+Abre `:YggMixer`. Usa `h` y `l` para ajustar, `0` para silenciar y `r` para reiniciar la mezcla activa. Prueba `:YggMixer scope character` y luego `:YggMixer voice 75`. También puedes usar `:YggMixer scope franchise` o `:YggMixer scope global`. Los canales sin personalizar heredan los valores globales. La aplicación de música conserva su propio volumen.
+
+## Música
+
+Abre el reproductor con `Espacio o` mientras suena una canción en una [fuente compatible](modules/music.md).
+
+| Teclas | Acción |
+| --- | --- |
+| `Tab` / `v` | Alternar tamaño de portada y cambiar entre barras, onda o visualizador apagado. |
+| `b` / `p` / `n` | Anterior, pausa o reproducción, siguiente. |
+| `l` / `t` | Mostrar letras o cambiar la traducción. |
+| `f` / `F` / `h` | Marcar favorita, ver favoritas o consultar historial local. |
+| `w` / `q` | Abrir el resumen o cerrar el reproductor. |
+
+`:MusicHistory` abre el historial y `:MusicHistory!` las favoritas. `:YggWrapped` relaciona música y actividad. Prueba `:YggWrapped 2026-12` para un mes o `:YggWrapped! 2026` para un proyecto. Enter copia un título y `y` copia la lista.
+
+## Git y pull requests
+
+`:YggProvider` permite elegir Claude, Codex o preguntar en cada operación. Ejemplos útiles son `:YggProvider commit codex` y `:YggProvider pr ask`. Por defecto se usa Claude. El proveedor elegido recibe el contexto del cambio.
+
+| Atajo | Acción |
+| --- | --- |
+| `Espacio ps` / `Espacio ph` | Estado y últimos 50 commits. |
+| `Espacio pc` | Preparar un commit. Elige solo los fragmentos preparados para conservar una selección parcial. |
+| `Espacio pp` | Elegir origen y destino, ver el diff y preparar una PR. |
+| `Espacio pr` | Analizar una PR. También funciona `:Review 123` o la URL completa. |
+| `Espacio pd` / `Espacio pf` / `Espacio pt` | Preparar revisión local, respuesta a comentarios o plan de pruebas. |
+| `:CI` | Consultar la ejecución de la rama activa. |
+
+**Dentro del borrador, `:w` guarda en local y Ctrl-S ejecuta el commit o publica la PR.** En modo Normal, Ctrl-D muestra el diff, Ctrl-R pide otra versión y Ctrl-H recupera una de las diez versiones en memoria. Cierra la vista del diff con `q`.
+
+## Claude, Codex y tickets
+
+- `Espacio acc` abre Claude y `Espacio aoo` abre Codex. En Codex, `Espacio aob`, `Espacio aos` y `Espacio aol` envían el archivo, la selección o la función. `Espacio aoe` prepara una consulta sobre diagnósticos.
+- Para desplazarte en Codex usa la rueda o pulsa `Ctrl-\\` y luego `Ctrl-N`. Navega con los movimientos de Vim y vuelve a escribir con `i`. Reinicia las terminales que ya estaban abiertas antes del cambio de scroll.
+- `Espacio pa` o `Espacio js` abre el selector de [20 skills](modules/skills.md). En modo Visual, `Espacio jA` incluye la selección.
+
+### Un ticket de principio a fin
+
+1. Abre `:YggWorkspace ABC-123`. Con `a` registra el repositorio, la rama y las ventanas. Con `n` agrega una nota.
+2. Prepara `:YggSkill ticket-analyze ABC-123 --preview`. Revisa el alcance, elige proveedor y envía el texto cuando esté listo.
+3. Usa `ticket-implement` y después `ticket-verify` desde el selector. Corre `:Trial` y revisa el diff.
+4. Prepara el commit y la PR con `Espacio pc` y `Espacio pp`. Para revisar otra PR usa `pr-review` y para atender comentarios usa `pr-fix`.
+5. Vuelve con `Espacio jW`. Enter visita el proyecto, `r` recupera ventanas y posiciones, `R` abre además terminales nuevas. Guarda tus archivos antes de salir. Los puntos de control omiten texto sin guardar y procesos.
+
+## Trabajo en paralelo
+
+`:SpiritSummons` o `Espacio jg` permite trabajar con Claude y Codex en directorios Git separados. `n` crea uno desde HEAD. Los cambios locales pendientes quedan en el original. Prepara con `p`, abre con Enter y pega con Ctrl-G seguido de `p` en la terminal. Revisa antes de enviar.
+
+En `:SpiritOps` o `Espacio jO`, filtra con `f`, abre el diff con `d` o marca una tarea con Espacio y compárala con otra usando `c`. Para [integrar cambios](modules/roadmap.md#integrating-changes-from-a-spirit), abre Spirit Summons en el destino, pulsa `i`, elige archivo, marca fragmentos con Tab y confirma con Ctrl-S. La integración deja los cambios sin preparar para commit.
+
+## Pruebas y progreso
+
+| Comando | Uso |
+| --- | --- |
+| `:Trial` o `Espacio TT` | Ejecutar las pruebas del proyecto en segundo plano. |
+| `:BossRush` o `Espacio cB` | Revisar errores y advertencias de archivos cargados del repositorio. Enter salta, `a` ofrece acciones e `i` prepara una pregunta. |
+| `Espacio cI` | Revisar los diagnósticos del archivo actual. |
+| `:TimeTravel` o `Espacio cT` | Seguir la función o selección por el historial de Git. Enter abre el parche. |
+| `:Map` | Explorar carpetas con errores o tareas pendientes. |
+| `:SkillTree` o `Espacio jS` | Practicar movimientos de Vim. Pulsa `p` para iniciar o pausar. |
+| `:Expedition 25` | Empezar 25 minutos de concentración. Termina antes con `:Expedition stop`. |
+| `:Bestiary`, `:Feats`, `:Chronicle` | Consultar enemigos, logros y actividad semanal. |
+| `:Wrapped week` / `:Wrapped` | Ver el resumen semanal o anual. |
+
+Para profundizar, consulta las [teclas](../README.md#keys) y los [comandos](../README.md#commands), la [guía de flujos](modules/roadmap.md), [Git](modules/git.md), [voz](modules/voice.md) y [configuración](modules/settings.md).

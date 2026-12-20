@@ -226,14 +226,15 @@ end
 --- Everything the view draws, from the HUD's state. Keeps the state's cursor inside the items.
 ---@param state table the HUD's state, its cursor and quest updated in place
 ---@param selected fun(): table|nil the item under the cursor, asked once the cursor is kept inside
+---@param avatar_only? boolean skip all photography, including in compact fallback views
 ---@return table
-function M.build(state, selected)
+function M.build(state, selected, avatar_only)
   clamp_cursor(state)
   local quest_status = status()
   gather_quest(state, quest_status)
   local region = require("yggdrasil.themes").current()
   local words = require("yggdrasil.franchise").current().words
-  local photo = portrait_for(state, region)
+  local photo = not avatar_only and portrait_for(state, region) or nil
   return vim.tbl_extend("force", view_extras(), {
     width = vim.api.nvim_win_get_width(state.win),
     height = vim.api.nvim_win_get_height(state.win),
@@ -259,15 +260,13 @@ function M.build(state, selected)
     session_start = session_start,
     hud = world.lore(),
     stats = state.stats,
-    portrait = portrait_available(photo.file),
-    figure = photo.figure,
+    portrait = photo and portrait_available(photo.file) or false,
+    figure = photo and photo.figure or false,
     examine = require("yggdrasil.franchise").current().chrome.examine,
     -- every label and hint in the franchise's own words
     words = require("yggdrasil.franchise").lines("hud", { sites = words.sites }),
-    session = require("yggdrasil.results").current(),
     status = quest_status,
     quest = state.quest,
-    shortcuts = state.tabs[2] and state.tabs[2].items,
     selected = selected(),
     -- how much of the description has typed itself in, nil once it is whole
     typed = state.typed,

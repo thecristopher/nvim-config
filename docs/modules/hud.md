@@ -2,19 +2,29 @@
 
 ## Atlas
 
-Open the dashboard with `<leader>jh` or `:Hud`. Atlas is the default at 76 columns
-and 22 rows of usable window space. The crest sits above the active repository,
-its branch and the number of changed files. Tab and Shift-Tab move between
-categories. Use hjkl or the arrow keys to move between items and projects.
-Moving down past the last item reaches the file list. Use Enter for the default
-action, K to inspect and C to combine. Resident Evil keeps its command menu.
+Open the dashboard with `<leader>jh` or `:Hud`. Elizabeth defaults to Atlas.
+Elden Ring defaults to the Roundtable and Resident Evil to the attaché case.
+Use `:YggHUD classic` or `:YggHUD atlas` to change the active franchise for
+this session. Setting `vim.g.yggdrasil_hud_classic` explicitly at startup
+chooses a global default. Leave it unset for each franchise’s own design.
 
-At 100 columns and 27 rows the layout reserves a separate portrait column.
-Without image support, a moonlit landscape fills the frame. From 28 rows,
-Shadowheart and Triss also have a small expression portrait, a line of dialogue
-and four diamonds showing their relationship stage. Tab changes and companion
-lines update the expression. The most recent reaction for each companion is
-available for five minutes in this session. Switching tabs replaces it.
+Atlas uses one expression portrait for Shadowheart or Triss, the region name,
+four diamonds for the bond stage and the latest line. Tab changes and new
+dialogue select a still. Each character keeps her last reaction in the session
+for up to five minutes. Longer lines leave the avatar in place. The compact
+layout below 76 columns or 22 rows also skips photos. Use the classic dressing
+room for photo selection and rotation. With no available avatar, Atlas shows
+a landscape where space allows.
+
+The logo lights from the center outward over 320 ms at normal pace.
+The active tab settles over 150 ms and the selection over 100 ms. Text appears
+immediately. The entrance changes five highlight groups without redrawing the
+buffer. The classic weather and marquee loops stay off in Atlas. Use
+`<leader>um` to toggle motion.
+
+Tab and Shift-Tab move between categories. Use hjkl or the arrow keys for
+items and projects. Moving down past the last item reaches changed files.
+Enter uses an item, K inspects and C combines. Resident Evil keeps its command menu.
 
 In a normal editing window of at least 96 columns by 24 rows, saving a file or
 yanking at least five lines can briefly show a local portrait. It only appears
@@ -23,10 +33,6 @@ It disappears after 2.2 seconds or on movement, with a 45-second cooldown.
 Set `vim.g.yggdrasil_glances = false` to disable just these appearances.
 `:Yggdrasil avatars` toggles them together with HUD and dialogue expressions.
 These portraits use the existing PNG files and make no audio requests.
-
-Use `:YggHUD classic` to switch to the original layouts or `:YggHUD atlas` to
-switch back. Set `vim.g.yggdrasil_hud_classic = true` at startup to keep the
-original layouts. Small windows automatically use the original layouts.
 
 ## Implementation and classic layouts
 

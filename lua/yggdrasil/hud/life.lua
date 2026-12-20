@@ -33,13 +33,27 @@ local function fade_to_rest(from, duration)
 end
 
 --- The slot the cursor lands on glows and settles.
-function M.pulse_selection()
+function M.pulse_selection(atlas)
+  if not require("yggdrasil.motion").enabled() then
+    return
+  end
+  if atlas then
+    local p, blend = world.palette_and_blend()
+    return fade_to_rest({ YggHudSlotSel = { bg = blend(p.rosewater, p.base, 0.26) } }, 100)
+  end
   local p, blend = world.palette_and_blend()
   fade_to_rest(actions.selection_flash(p, blend), require("yggdrasil.motion").DURATIONS.quick)
 end
 
 --- A new tab flashes its plate or rule as the selection lands in it.
-function M.pulse_tab()
+function M.pulse_tab(atlas)
+  if not require("yggdrasil.motion").enabled() then
+    return
+  end
+  if atlas then
+    local p = world.palette_and_blend()
+    return fade_to_rest({ YggHudActive = { fg = p.base, bg = p.rosewater, bold = true } }, 150)
+  end
   local p, blend = world.palette_and_blend()
   local flash = actions.selection_flash(p, blend)
   flash.YggHudTabSel = world.style() == "inventory" and { fg = p.base, bg = p.text, bold = true }
@@ -52,20 +66,54 @@ end
 
 local cascading
 
+function M.stop_entrance()
+  if cascading then
+    cascading:stop()
+    cascading = nil
+  end
+end
+
+-- Animate five shared highlights. Text, cursor and images stay in place throughout.
+local function marquee(current, shown, p, blend)
+  local motion = require("yggdrasil.motion")
+  local rest = rest_looks()
+  cascading = motion.tween({
+    duration = 320,
+    frame_ms = 24,
+    easing = "linear",
+    on_frame = function(_, raw)
+      if current() ~= shown or not shown.atlas then
+        return
+      end
+      local t = motion.enabled() and raw or 1
+      for d = 0, 4 do
+        local name = "YggHudMarquee" .. d
+        local amount = ambient.marquee(t, d)
+        local fg = blend(rest[name].fg, p.base, 0.18 + 0.82 * amount)
+        vim.api.nvim_set_hl(0, name, { fg = fg, bold = true })
+      end
+    end,
+  })
+end
+
 --- The whole HUD rises out of the background when it opens, unveiling itself row by row from the
 --- top while its colors fade in.
 ---@param current fun(): table the HUD's state right now, a new one or nil once it closed
 ---@param refresh fun() redraws the HUD
 function M.entrance(current, refresh)
+  M.stop_entrance()
+  if not require("yggdrasil.motion").enabled() then
+    return
+  end
   local p, blend = world.palette_and_blend()
+  local shown = current()
+  if shown.atlas then
+    return marquee(current, shown, p, blend)
+  end
   fade_to_rest(
     actions.sunk(rest_looks(), p.base, blend, 0.15),
     require("yggdrasil.motion").DURATIONS.settle
   )
-  if cascading then
-    cascading:stop()
-  end
-  local shown = current()
   local rows = vim.api.nvim_win_get_height(shown.win)
   cascading = require("yggdrasil.motion").tween({
     duration = actions.CASCADE_MS,

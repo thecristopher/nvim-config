@@ -104,13 +104,39 @@ function M.refresh(reload)
     state.photo = nil
     state.style = style()
     state.tabs, state.chest = items.tabs(state.style)
-    state.stats = model.stats()
+    state.stats = nil
   end
   state.tab = math.min(state.tab, #state.tabs)
-  local data = model.build(state, M.selected)
+  local atlas = world.layout() == "atlas"
+  local full = atlas
+    and vim.api.nvim_win_get_width(state.win) >= 76
+    and vim.api.nvim_win_get_height(state.win) >= 22
+  if not full and not state.stats then
+    state.stats = model.stats()
+  end
+  local changed_layout = state.atlas ~= full
+  if changed_layout then
+    life.stop_entrance()
+    state.cascade = nil
+    if state.ambient then
+      state.ambient:stop()
+      state.ambient = nil
+    end
+    state.atlas = full
+    vim.b[state.buf].yggdrasil_atlas = full
+    local hub = require("yggdrasil.hub")
+    if full then
+      hub.stop()
+    else
+      hub.start(state.buf)
+      state.ambient = life.start_ambient(current)
+    end
+    life.define_highlights()
+  end
+  local data = model.build(state, M.selected, atlas)
   local renderer = view()
   local face_file
-  if vim.g.yggdrasil_hud_classic ~= true and data.width >= 76 and data.height >= 22 then
+  if full then
     renderer = require("yggdrasil.hud.views.atlas")
     local recent = reactions[data.character]
     local face = "neutral"
@@ -118,7 +144,7 @@ function M.refresh(reload)
       face = recent.face
       data.reaction = recent.line
     end
-    if data.height >= 28 and vim.g.yggdrasil_avatars ~= false then
+    if vim.g.yggdrasil_avatars ~= false then
       local key = (data.character or "") .. "/" .. face
       if reload or not state.avatar or key ~= state.avatar.key then
         local path = require("yggdrasil.voice.avatar").file(data.character, face)
@@ -152,6 +178,9 @@ function M.refresh(reload)
     paint.draw(state, drawn.lines, drawn.marks)
   end
   place_cursor(drawn.lines, drawn.cursor)
+  if changed_layout and full then
+    life.entrance(current, M.refresh)
+  end
   life.draw_scanlines(state)
   local face = drawn.anchors.face
   local images = require("yggdrasil.hud.portrait")
@@ -259,6 +288,10 @@ local function settle_selection()
   if settling then
     settling:stop()
   end
+  if state.atlas then
+    state.typed, state.glint = nil, nil
+    return M.refresh()
+  end
   local item = M.selected()
   local length = item and vim.fn.strchars(item.desc or "") or 0
   local typing = actions.typing_ms(length)
@@ -314,7 +347,7 @@ local function move(direction)
   end
   sound("hud_move")
   settle_selection()
-  life.pulse_selection()
+  life.pulse_selection(state.atlas)
 end
 
 local function switch_tab(step)
@@ -327,7 +360,7 @@ local function switch_tab(step)
   set_face({ character = character, face = reactions_by_tab[state.tab] or "neutral" })
   sound("hud_tab", "hud_move")
   settle_selection()
-  life.pulse_tab()
+  life.pulse_tab(state.atlas)
 end
 
 -- using items ----------------------------------------------------------------------------
@@ -543,6 +576,7 @@ local function cleanup()
   if not state then
     return
   end
+  life.stop_entrance()
   if state.player then
     state.player:stop()
   end
@@ -653,15 +687,14 @@ function M.open()
     grids = {},
     anchors = {},
   }
-  life.define_highlights()
   map_keys(buf)
   watch(buf)
   sound("hud_open")
   M.refresh(true)
-  life.entrance(current, M.refresh)
-  require("yggdrasil.hub").start(buf)
+  if not state.atlas then
+    life.entrance(current, M.refresh)
+  end
   state.player = follow_player()
-  state.ambient = life.start_ambient(current)
 end
 
 -- an empty start, no files and nothing piped in, opens the HUD instead of a blank buffer
@@ -692,7 +725,7 @@ function M.setup()
   })
   vim.api.nvim_create_user_command("YggHUD", function(cmd)
     if cmd.args == "classic" or cmd.args == "atlas" then
-      vim.g.yggdrasil_hud_classic = cmd.args == "classic"
+      world.layout(cmd.args)
     elseif cmd.args ~= "" then
       return vim.notify("Use :YggHUD atlas or :YggHUD classic")
     end

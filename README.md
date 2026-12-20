@@ -6,7 +6,9 @@ A Neovim config shaped like a tree whose branches are worlds. Every week it wake
 
 Under the costume it is a full daily editor: native LSP, Snacks pickers, git and PRs without leaving nvim, CI and review threads in the buffer, tests and debugging, Claude Code dressed to match, your music with its lyrics, and coached drills from [back-to-basics](https://github.com/thecristopher/back-to-basics).
 
-Open [Atlas](docs/modules/hud.md#atlas) with `<leader>jh` for project changes, shortcuts and companion reactions. Switch back with `:YggHUD classic`.
+[Guía rápida en español](docs/guia.md) · [Keybindings](#keys) · [Commands](#commands)
+
+Open the HUD with `<leader>jh`. Elizabeth uses [Atlas](docs/modules/hud.md#atlas) with one expressive avatar. Elden Ring keeps the Roundtable and Resident Evil keeps its attaché case. Use `:YggHUD classic` or `:YggHUD atlas` to change the current franchise’s layout for this session.
 
 See the [roadmap guide](docs/modules/roadmap.md) for companion portraits, safer Git drafts, ticket workspaces, music and performance controls.
 
@@ -131,8 +133,8 @@ Each franchise is a folder in `lua/yggdrasil/franchise/lore/<name>/`, found on i
 
 | Module              | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `yggdrasil/hud`     | The start screen is a playable inventory. Elden Ring shows category tabs with the Inventory and the Chest side by side, Resident Evil a STATUS panel with the survivor, plate tabs and the COMMAND menu. The tabs fill from real data: recent files, branches, stashes, projects, messages and map rooms. hjkl walks the slots, Tab changes category, Enter uses, K checks, C combines, and reopening lands where you left. `:Hud` or `<leader>jh` |
-| `yggdrasil/hub`     | The HUD's ambient life: shimmering gold, the region's weather and a typed player message                                                                                                                                                                                                                                                                                                                                                           |
+| `yggdrasil/hud` | Elizabeth opens Atlas with a companion and a project panel. Elden Ring pairs the Inventory and Chest. Resident Evil opens the STATUS screen and COMMAND menu. |
+| `yggdrasil/hub` | Classic layouts use shimmer, regional weather and a typed message. Atlas uses a brief light sweep over the logo. |
 | `yggdrasil/palette` | `<leader><leader>` (or `?` on the HUD) lists everything Yggdrasil does, each with its key                                                                                                                                                                                                                                                                                                                                                          |
 
 ## Fighting your code
@@ -343,7 +345,7 @@ Every leader key lives in one list, `lua/yggdrasil/leader/actions/init.lua`, gro
 | `<leader>jf`               | Choose this week's franchise                                                   |
 | `<leader>jr`               | Choose a region theme                                                          |
 | `<leader>jR`               | Next region theme                                                              |
-| `<leader>ji`               | Choose the region's photo in the HUD                                           |
+| `<leader>ji`               | Choose a photo for the classic HUD                                           |
 | `<leader>jl`               | Hold dawn, day, golden hour or night until midnight, or follow the hour        |
 | `<leader>jt`               | Title screen                                                                   |
 | `<leader>jo`               | Settings: every switch in one panel                                            |
@@ -416,7 +418,7 @@ While several cursors are active, `n` / `N` add the next or previous match, `q` 
 | --------------------------- | ----------------------------------------------------------- |
 | `<leader>pc` | Preview staged hunks or files and draft a commit. Ctrl-S commits |
 | `<leader>pp` | Draft a PR. Ctrl-S creates or updates it |
-| `<leader>pr`                | Claude reviews a PR's diff                                  |
+| `<leader>pr`                | The selected provider reviews a PR's diff                                  |
 | `<leader>gb`                | Switch branch, the files of each branch come back with it   |
 | `<leader>gN`                | New branch (pick a prefix, type a name)                     |
 | `<leader>gj`                | Pull                                                        |
@@ -474,6 +476,9 @@ On macOS, F11 shows the desktop unless "Use F1, F2, etc. keys as standard functi
 | Command                                        | Action                                                                    |
 | ---------------------------------------------- | ------------------------------------------------------------------------- |
 | `:Franchise [elden_ring\|resident_evil]`       | Switch this week's franchise                                              |
+| `:YggHUD [atlas\|classic]` | Open or switch the current franchise’s dashboard |
+| `:YggMemories` | Open companion memories |
+| `:YggProvider` | Choose a provider for Git operations |
 | `:Franchise new <name>`                        | Create a new franchise from the template                                  |
 | `:checkhealth yggdrasil`                       | The tools, every franchise and which visual layers show here, and why not |
 | `:Yggdrasil [switch\|profile <name\|off>]`     | The settings panel, flip one switch, or wear a profile                    |
@@ -508,7 +513,7 @@ On macOS, F11 shows the desktop unless "Use F1, F2, etc. keys as standard functi
 | `:Repos` / `:ReposRescan`                      | Browse or rescan known repositories                                       |
 | `:OpenFolder`                                  | Open the file tree at a folder you pick                                   |
 | `:BrowseFolders`                               | Walk folders with hjkl, Enter travels to a repo                           |
-| `:Review [number\|url]`                        | Claude reviews a PR's diff                                                |
+| `:Review [number\|url]`                        | The selected provider reviews a PR's diff                                                |
 | `:CI`                                          | Open the branch's CI run                                                  |
 | `:Threads`                                     | Open review threads of the PR                                             |
 | `:Phantom`                                     | Who wrote the line under the cursor                                       |

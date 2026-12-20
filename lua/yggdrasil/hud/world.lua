@@ -11,6 +11,22 @@ function M.style()
   return require("yggdrasil.franchise").current().skin.dashboard
 end
 
+-- Explicit layout choices belong to the current franchise for this session.
+local layouts = {}
+function M.layout(name)
+  local franchise = require("yggdrasil.franchise").name()
+  if name then
+    layouts[franchise] = name
+  end
+  if layouts[franchise] then
+    return layouts[franchise]
+  end
+  if vim.g.yggdrasil_hud_classic ~= nil then
+    return vim.g.yggdrasil_hud_classic and "classic" or "atlas"
+  end
+  return franchise == "elizabeth" and "atlas" or "classic"
+end
+
 --- The view module that draws the style in use.
 ---@return table
 function M.view()

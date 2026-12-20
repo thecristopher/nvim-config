@@ -278,6 +278,9 @@ function M.stop()
 end
 
 function M.start(buf)
+  if vim.b[buf].yggdrasil_atlas then
+    return
+  end
   if session and session.buf == buf and session.loop:running() then
     return
   end

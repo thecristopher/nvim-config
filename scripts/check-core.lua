@@ -22,6 +22,8 @@ for _, flag in ipairs({
 }) do
   vim.g["yggdrasil_" .. flag] = false
 end
+-- Avoid a background swiftc build outliving this temporary home on macOS.
+rawset(require("yggdrasil.sound.player"), "start", function() end)
 local modules = { "settings", "sound", "voice", "workbench", "music", "hud", "map" }
 require("yggdrasil").setup({ only = modules })
 local engine = require("yggdrasil.engine")
@@ -47,6 +49,15 @@ vim.cmd("YggProvider review codex")
 assert(require("yggdrasil.git.provider").get("review") == "codex")
 vim.cmd("YggMemories")
 vim.cmd.close()
+-- Observe renderer requests without launching external image jobs during teardown.
+local portrait = require("yggdrasil.hud.portrait")
+local slots = {}
+rawset(portrait, "show", function(_, file, _, slot)
+  slots[slot or "hud"] = file
+end)
+rawset(portrait, "close", function(slot)
+  slots[slot or "hud"] = nil
+end)
 local hud = require("yggdrasil.hud")
 hud.open()
 hud.refresh(true)
@@ -54,12 +65,25 @@ hud.refresh()
 local function dashboard()
   return table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), "\n")
 end
+assert(not slots.hud)
+if slots.hud_face then
+  assert(slots.hud_face:find("/companions/triss/", 1, true))
+end
 local initial = dashboard()
 assert(initial:find("█   █", 1, true))
 vim.fn.maparg("<Tab>", "n", false, true).callback()
 assert(dashboard():find("02 / 08", 1, true))
 vim.cmd("YggHUD classic")
+assert(not slots.hud_face)
 assert(not dashboard():find("█   █", 1, true))
 vim.cmd("YggHUD atlas")
+assert(not slots.hud)
 assert(dashboard():find("02 / 08", 1, true))
+local world = require("yggdrasil.hud.world")
+for _, name in ipairs({ "elden_ring", "resident_evil", "elizabeth" }) do
+  vim.g.yggdrasil_franchise = name
+  vim.api.nvim_exec_autocmds("User", { pattern = "YggdrasilFranchise" })
+  assert(world.layout() == (name == "elizabeth" and "atlas" or "classic"), name)
+  assert((dashboard():find("█   █", 1, true) ~= nil) == (name == "elizabeth"), name)
+end
 print("Core smoke passed")

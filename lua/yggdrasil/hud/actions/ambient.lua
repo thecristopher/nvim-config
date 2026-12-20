@@ -7,6 +7,12 @@ local surface = require("yggdrasil.hud.actions.surface")
 
 local M = {}
 
+-- Light reaches the central letter first and travels out to both wings.
+function M.marquee(progress, distance)
+  local t = math.max(0, math.min(1, (progress - distance * 0.12) / 0.52))
+  return 1 - (1 - t) ^ 3
+end
+
 -- how often the ambient frame is drawn
 M.FRAME_MS = 60
 -- the HUD's entrance owns the colors until it settles
