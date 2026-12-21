@@ -39,6 +39,7 @@ function M.open()
     footer = " Ctrl-S paste only   Esc then q discard ",
     zindex = 150,
   })
+  vim.wo[win].winhighlight = "FloatBorder:Ygg" .. name .. "Draft,FloatTitle:Ygg" .. name .. "Draft"
   vim.wo[win].wrap = true
   vim.wo[win].linebreak = true
   local function close()
@@ -77,7 +78,11 @@ function M.open()
   vim.cmd.startinsert()
 end
 
+--- Registers the draft command and observes focused agent terminals.
 function M.install()
+  local group = api.nvim_create_augroup("YggComposer", { clear = true })
+  local signals = require("yggdrasil.workbench.signals")
+  signals.setup(group)
   api.nvim_create_user_command(
     "PromptEdit",
     M.open,
@@ -85,7 +90,12 @@ function M.install()
   )
   local function bind()
     local buf = api.nvim_get_current_buf()
-    if vim.bo[buf].buftype == "terminal" and provider(buf) then
+    if vim.bo[buf].buftype ~= "terminal" then
+      return
+    end
+    local name = provider(buf)
+    if name then
+      signals.attach(buf, name)
       vim.keymap.set(
         "t",
         "<F6>",
@@ -96,7 +106,7 @@ function M.install()
     end
   end
   api.nvim_create_autocmd({ "TermEnter", "BufWinEnter", "TermOpen" }, {
-    group = api.nvim_create_augroup("YggComposer", { clear = true }),
+    group = group,
     callback = function()
       vim.schedule(bind)
     end,

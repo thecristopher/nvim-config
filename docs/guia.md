@@ -73,13 +73,30 @@ Usa `:Franchise` para cambiar de mundo y `:Region` para elegir **Moonrise Towers
 - Shadowheart, Triss y Magik guardan su semana por separado. Al volver recuperas tus decisiones y puntos. El lunes arranca otro desafío con el bono que ganó cada una.
 - Cada subida de aprobación suma afinidad permanente. Las derrotas y los lunes no la reducen. A los 30, 90 y 200 puntos desbloqueas recuerdos que puedes leer en `:Approval` y escuchar durante las pausas con la voz activa. Tras 24 horas de ausencia, el saludo puede cambiar según tu afinidad y con quién estuviste.
 - `:YggMemories` reúne hasta 40 momentos. Las compañeras recuerdan rachas de pruebas, regresiones identificables y canciones. Las historias de la orquídea, el conejo y la puerta de papel avanzan en mañanas distintas.
-- Al guardar o copiar cinco líneas o más, puede aparecer una reacción de 2,2 segundos en una esquina vacía. Requiere una ventana de al menos 96 × 24 y deja pasar 45 segundos entre apariciones. El movimiento del cursor la retira.
+- La compañera puede aparecer 2,2 segundos en una esquina libre de al menos 96 × 24 celdas de editor. Al mover el cursor o empezar a escribir se retira. El primer archivo de la sesión puede recibir un saludo silencioso, con gesto de sueño antes de las cinco.
+- Guardar o copiar cinco líneas o más deja 45 segundos entre gestos, o 90 si se repite la expresión. Resolver el último error del archivo, pasar pruebas, hacer un commit, publicar un PR o registrar una delegación puede activar una reacción tras 15 segundos. El diálogo tiene prioridad. Si falta espacio, la reacción caduca a los diez segundos.
 - En los diálogos de Shadowheart, Triss y Magik, incluidos los de `<leader>pc` y `<leader>pp`, el retrato va a la izquierda dentro del marco. Por debajo de 80 columnas o 24 filas, o si la frase ocupa más de seis líneas, queda solo el texto.
 - Con Elizabeth activa, `:Region limbo` abre el arco de Magik. A los 30 puntos aparece la segunda llave. Para que te la confíe, llega a 90 y resuelve un conflicto, entrega una corrección o derrota a un jefe esa semana. A los 200 se abre la última escena. La escalera de Limbo termina con Belasco.
 - Triss usa el top blanco y las vendas por defecto. `:TrissOutfit` indica qué lleva. Con 90 puntos de afinidad permanente puedes usar `:TrissOutfit armor`. Vuelve al top con `:TrissOutfit classic`. La elección se guarda para el HUD, los diálogos y las reacciones.
 - `:Yggdrasil avatars` alterna los retratos. Para quitar solo las apariciones al programar usa `:lua vim.g.yggdrasil_glances = false`. `:Yggdrasil director` controla las reacciones contextuales.
 
 Atlas necesita 76 × 22 celdas útiles. En espacios menores usa la distribución compacta sin fotografía. Para ver imágenes necesitas un terminal compatible o Chafa. Si faltan imágenes o sonidos, abre `:checkhealth yggdrasil`.
+
+## Señales del editor
+
+Al cambiar de región con `Espacio jr`, la selección toma un tono violeta con Shadowheart, verde con Triss y azul con Magik. La guía del bloque actual y el cursor usan la misma paleta que el resto de la región. La intensidad cambia con la luz elegida en `Espacio jl`.
+
+| Acción | Qué verás |
+| --- | --- |
+| `Espacio e` | El árbol revela el archivo y lo ilumina brevemente. La ruta gana intensidad al acercarse al archivo. ◆ marca referencias de la skill para la quest activa cuando no hay un aviso de revisión o mensaje en esa fila. |
+| Saltar ocho líneas o más | Un pulso corto en la salida y otro al llegar. Los saltos rápidos comparten una pausa de 180 ms. |
+| `u` en modo Normal | El cambio deshecho se ilumina. Si abarca más de una pantalla, solo se marca la línea del cursor. |
+| `/` o `?` | La coincidencia actual recibe el acento de la región. Las demás quedan en segundo plano. |
+| Pausar sobre un diagnóstico | Si hay varios avisos o un mensaje recortado, se abre el detalle cuando hay espacio libre. Para desactivarlo usa `:lua vim.g.yggdrasil_diagnostic_details = false`. |
+| Resolver el último error | Un pulso verde confirma que el archivo sigue sin errores tras una breve espera. |
+| Leer el historial de Claude o Codex | `↓ new` avisa si llega salida mientras lees arriba. Pulsa `G` en modo Normal para volver al final. |
+
+Si una skill devuelve un estado reconocido, la barra lo muestra en la terminal que lo recibió. `Confirm` indica que el agente espera confirmación. `Done` indica que reportó la tarea terminada. Los estados finales duran seis segundos. La confirmación de un commit, PR o delegación sigue su flujo habitual.
 
 ## Movimiento y rendimiento
 

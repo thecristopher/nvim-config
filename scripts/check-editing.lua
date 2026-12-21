@@ -98,5 +98,45 @@ for _, agent in ipairs({ "Codex", "Claude" }) do
   assert(text == "\27[200~one\ntwo\27[201~", vim.inspect(text))
   input([[<C-\><C-n>]])
 end
+run([[
+vim.cmd.enew({bang=true})
+vim.g.yggdrasil_opt_in={"elizabeth"}
+vim.g.yggdrasil_franchise="elizabeth"
+vim.g.yggdrasil_region="haligtree"
+local group=vim.api.nvim_create_augroup("CheckFeedback",{clear=true})
+require("yggdrasil.chrome.art").setup(group)
+require("yggdrasil.chrome.pulse").setup(group)
+vim.g.pulse_ns=vim.api.nvim_create_namespace("YggEditorPulse")
+vim.api.nvim_buf_set_lines(0,0,-1,false,vim.fn["repeat"]({"Anniversary playlist"},50))
+]])
+input("gg")
+input("20G")
+run([[assert(#vim.api.nvim_buf_get_extmarks(0,vim.g.pulse_ns,0,-1,{})==2)]])
+vim.wait(320)
+input("dd")
+input("u")
+run([[
+assert(vim.api.nvim_buf_line_count(0)==50)
+assert(#vim.api.nvim_buf_get_extmarks(0,vim.g.pulse_ns,0,-1,{})==1)
+vim.g.yggdrasil_motion=false
+]])
+vim.wait(380)
+input("gg")
+run([[
+assert(#vim.api.nvim_buf_get_extmarks(0,vim.g.pulse_ns,0,-1,{})==0)
+vim.cmd.enew({bang=true})
+local buf=vim.api.nvim_get_current_buf()
+vim.g.output=vim.api.nvim_open_term(buf,{})
+require("yggdrasil.workbench.signals").attach(buf,"Codex")
+vim.api.nvim_chan_send(vim.g.output,string.rep("Song\r\n",100))
+]])
+vim.wait(220)
+input("gg")
+run([[vim.api.nvim_chan_send(vim.g.output,"Encore\r\n")]])
+assert(vim.wait(1500, function()
+  return run([[return vim.b.ygg_unread==true]])
+end))
+input("G")
+run([[assert(not vim.b.ygg_unread)]])
 vim.fn.jobstop(job)
-print("Mouse, keyboard and agent draft checks passed")
+print("Mouse, keyboard, motion and agent terminal checks passed")

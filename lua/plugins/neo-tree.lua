@@ -25,7 +25,17 @@ return {
       { "<leader>fE", "<cmd>Neotree toggle dir=%:p:h<cr>", desc = "Explorer (file directory)" },
       {
         "<leader>e",
-        "<cmd>Neotree reveal<cr>",
+        function()
+          local path = vim.api.nvim_buf_get_name(0)
+          vim.cmd("Neotree reveal")
+          if path ~= "" and require("yggdrasil.motion").enabled() then
+            vim.defer_fn(function()
+              if vim.bo.filetype == "neo-tree" then
+                require("yggdrasil.tree").glow(path)
+              end
+            end, 90)
+          end
+        end,
         desc = "Reveal in explorer",
       },
       { "<leader>ge", "<cmd>Neotree git_status<cr>", desc = "Git status tree" },

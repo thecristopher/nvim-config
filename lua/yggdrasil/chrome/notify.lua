@@ -21,8 +21,12 @@ function M.style(buf, notif, ctx)
   local label = vim.trim(icon .. " " .. title)
   ctx.opts.title = { { " " .. require("yggdrasil.skin").title(label) .. " ", ctx.hl.title } }
   ctx.opts.title_pos = "center"
-  ctx.opts.footer = { { " " .. os.date("%H:%M", notif.added) .. " ", ctx.hl.footer } }
-  ctx.opts.footer_pos = "right"
+  ctx.opts.border = require("yggdrasil.skin").border()
+  local level = actions.level_name(notif.level)
+  if level == "warn" or level == "error" then
+    ctx.opts.footer = { { " " .. os.date("%H:%M", notif.added) .. " ", ctx.hl.footer } }
+    ctx.opts.footer_pos = "right"
+  end
   local lines = vim.split(notif.msg, "\n")
   vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
   -- yggdrasil/links hides the notification whose link was clicked

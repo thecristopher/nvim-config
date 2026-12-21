@@ -92,6 +92,15 @@ local function saved_a_file(args)
 end
 
 function M.setup(group)
+  vim.api.nvim_create_autocmd("User", {
+    group = group,
+    pattern = "YggdrasilPublished",
+    callback = function(ev)
+      if ev.data and ev.data.root == require("yggdrasil.git").repo() then
+        vim.schedule(M.play)
+      end
+    end,
+  })
   vim.api.nvim_create_autocmd("BufWritePost", {
     group = group,
     callback = function(args)

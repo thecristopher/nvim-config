@@ -15,7 +15,7 @@ return {
       dim_inactive = {
         enabled = true,
         shade = "dark",
-        percentage = 0.08,
+        percentage = 0.11,
       },
       no_italic = false,
       no_bold = false,
@@ -152,6 +152,8 @@ return {
           -- Panels: side windows get their own floor and a region tinted wall, so each zone reads apart
           WinSeparator = { fg = t.separator, bg = c.base },
           YggPanel = { fg = c.text, bg = t.panel },
+          YggClaudePanel = { link = "YggPanel" },
+          YggCodexPanel = { link = "YggPanel" },
           NeoTreeNormal = { fg = c.text, bg = t.panel },
           NeoTreeNormalNC = { fg = c.text, bg = t.panel },
           NeoTreeEndOfBuffer = { fg = t.panel, bg = t.panel },

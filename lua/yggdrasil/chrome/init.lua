@@ -18,6 +18,8 @@ end
 
 function M.setup()
   local group = vim.api.nvim_create_augroup("yggdrasil_chrome", { clear = true })
+  require("yggdrasil.chrome.art").setup(group)
+  require("yggdrasil.chrome.pulse").setup(group)
   require("yggdrasil.chrome.modes").setup(group)
   require("yggdrasil.chrome.gutter").setup(group)
   require("yggdrasil.chrome.ruler").setup(group)

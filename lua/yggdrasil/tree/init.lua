@@ -39,7 +39,7 @@ end
 local function define_highlights()
   local p = require("yggdrasil.themes").palette()
   local groups = {
-    YggTreePath = { fg = p.lavender, bold = true },
+    YggTreeQuest = { fg = p.yellow, bold = true },
     YggTreeLeft = { fg = p.red, bold = true },
     YggTreeThread = { fg = p.sapphire, italic = true },
     YggTreeMessage = { fg = p.peach },
@@ -205,6 +205,10 @@ local function marks_component(_, node, state)
   end
   local relative = actions.relative(root, vim.fs.normalize(node.path))
   local marks = actions.file_marks(relative, entry.threads, entry.messages or {}, skin_tree())
+  local campaign = package.loaded["yggdrasil.campaign"]
+  if relative and #marks == 0 and campaign and campaign.mentions(root, relative) then
+    return { { text = " ◆ ", highlight = "YggTreeQuest" } }
+  end
   if #marks > 1 then
     marks[2] = nil
   end
@@ -225,7 +229,9 @@ local function name_component(config, node, state)
     return name
   end
   if active_path and node.type == "directory" and vim.startswith(active_path, node.path .. "/") then
-    name.highlight = "YggTreePath"
+    name.highlight = "YggTreePath" .. math.min(4, node:get_depth() - 1)
+  elseif node.type == "directory" and name.highlight == "NeoTreeDirectoryName" then
+    name.highlight = "YggTreeQuiet"
   end
   if fresh.path and vim.fs.normalize(node.path) == fresh.path then
     fresh.base = fresh.base or name.highlight
@@ -264,8 +270,8 @@ function M.components()
   }
 end
 
---- Lights the file just saved in the tree and fades it back to its own color.
----@param path string absolute path of the saved file
+--- Lights a saved or revealed file and fades back to its original color.
+---@param path string absolute file path
 function M.glow(path)
   fresh.path, fresh.base = path, nil
   define_highlights()

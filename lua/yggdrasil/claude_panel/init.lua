@@ -91,6 +91,7 @@ local function end_fullscreen()
   then
     utils.set_width(prior.win, prior.width)
   end
+  require("yggdrasil.workbench.signals").transition(prior.codex)
   require("yggdrasil.hud").hide_portrait(false)
 end
 
@@ -113,6 +114,7 @@ local function start_fullscreen(win)
   vim.o.winminwidth = 0
   vim.o.winwidth = 1
   fill(win)
+  require("yggdrasil.workbench.signals").transition(saved.codex)
 end
 
 local function focus_target(win, opened)

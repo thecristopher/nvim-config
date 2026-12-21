@@ -76,7 +76,7 @@ return {
           border = require("yggdrasil.skin").border(),
           -- same floor as the tree, focused or not, so Claude always reads as a side panel
           wo = {
-            winhighlight = "Normal:YggPanel,NormalNC:YggPanel,EndOfBuffer:YggPanel,WinSeparator:YggSummonAura,WinBar:YggCrown,WinBarNC:YggCrown,StatusLine:StatusLineTerm,StatusLineNC:StatusLineTermNC",
+            winhighlight = "Normal:YggClaudePanel,NormalNC:YggPanel,EndOfBuffer:YggPanel,WinSeparator:YggSummonAura,WinBar:YggCrown,WinBarNC:YggCrown,StatusLine:StatusLineTerm,StatusLineNC:StatusLineTermNC",
           },
         },
       },
@@ -195,7 +195,7 @@ return {
         win = {
           layout = "right",
           wo = {
-            winhighlight = "Normal:YggPanel,NormalNC:YggPanel,EndOfBuffer:YggPanel",
+            winhighlight = "Normal:YggCodexPanel,NormalNC:YggPanel,EndOfBuffer:YggPanel,WinSeparator:YggCodexEdge",
           },
         },
       },

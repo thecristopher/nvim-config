@@ -104,6 +104,13 @@ return {
               -- a terminal says which shell it runs, not its term:// address
               fmt = function(name)
                 if vim.bo.buftype == "terminal" then
+                  if vim.b.ygg_agent then
+                    return require("yggdrasil.workbench.signals").label(
+                      vim.b.ygg_agent,
+                      vim.b.ygg_skill_state,
+                      vim.b.ygg_unread == true
+                    )
+                  end
                   if vim.bo.filetype == "sidekick_terminal" then
                     return "󰧑 Codex"
                   end
@@ -542,7 +549,10 @@ return {
       preset = "modern",
       options = {
         show_source = { enabled = true, if_many = true },
-        multilines = { enabled = true },
+        multilines = { enabled = false },
+        enable_on_insert = false,
+        throttle = 70,
+        format = require("yggdrasil.chrome.pulse").compact,
         use_icons_from_diagnostic = true,
       },
     },

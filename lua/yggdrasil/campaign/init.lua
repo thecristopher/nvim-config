@@ -164,6 +164,9 @@ local function event(dir, q, kind, detail, cb)
           { title = "Campaign", id = "quest_progress" }
         )
         if (kind == "delegated" or kind == "reviewed" or kind == "resolved") and who == hero() then
+          if kind == "delegated" then
+            require("yggdrasil.voice.editor_avatar").react("proud", dir)
+          end
           require("yggdrasil.voice").say("quest_" .. kind)
         end
       end
@@ -224,8 +227,18 @@ function M.remember(data, files)
   local q = M.active(token.dir)
   if q and q.id == token.id and q.rev == token.rev and data.ticket == q.ticket then
     states[token.dir].references = require("yggdrasil.workbench.context").references(files)
+    require("yggdrasil.tree").redraw()
   end
 end
+--- Checks cached references without reading Git during a tree render.
+---@param dir string
+---@param path string
+---@return boolean
+function M.mentions(dir, path)
+  local state = states[dir]
+  return state ~= nil and state.bound == true and vim.tbl_contains(state.references or {}, path)
+end
+
 function M.references(dir)
   return M.active(dir) and states[dir].references or {}
 end
