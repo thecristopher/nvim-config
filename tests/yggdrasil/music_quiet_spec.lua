@@ -43,7 +43,7 @@ describe("quiet music changes", function()
     vim.notify = function()
       announced = announced + 1
     end
-    vim.system = function(_, _, cb)
+    rawset(vim, "system", function(_, _, cb)
       cb({
         code = 0,
         stdout = vim.json.encode({
@@ -52,7 +52,7 @@ describe("quiet music changes", function()
           info = { name = title, artistName = "Inde Navarrete" },
         }) .. "\n200",
       })
-    end
+    end)
     listener = vim.api.nvim_create_autocmd("User", {
       pattern = "YggdrasilMusicChanged",
       callback = function()
@@ -62,7 +62,8 @@ describe("quiet music changes", function()
   end)
 
   after_each(function()
-    vim.system, vim.notify, vim.g.yggdrasil_music = system, notify, enabled
+    rawset(vim, "system", system)
+    vim.notify, vim.g.yggdrasil_music = notify, enabled
     vim.api.nvim_del_autocmd(listener)
     for _, name in ipairs(names) do
       package.loaded["yggdrasil." .. name] = saved[name]

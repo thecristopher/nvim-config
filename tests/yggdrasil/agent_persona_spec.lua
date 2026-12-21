@@ -29,6 +29,7 @@ describe("shared character persona", function()
       },
       "devoted"
     )
+    assert(who)
     assert.equal("Trust Cris with your love notes.", who.stance)
     assert.is_nil(persona.for_region({}, {}, nil))
   end)
@@ -39,12 +40,12 @@ describe("interactive agent instructions", function()
   local current, file
   before_each(function()
     current = agents.current
-    agents.current = function()
+    rawset(agents, "current", function()
       return { character = "Malenia", world = "Haligtree", stance = 'Keep Cris\'s note: "stay".' }
-    end
+    end)
   end)
   after_each(function()
-    agents.current = current
+    rawset(agents, "current", current)
     if file then
       vim.fn.delete(file)
       file = nil
