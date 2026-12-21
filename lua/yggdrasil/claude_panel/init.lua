@@ -50,6 +50,8 @@ local function codex_window()
   end
 end
 
+M.codex_window = codex_window
+
 --- Whether the panel has the whole editor right now.
 ---@return boolean
 function M.is_fullscreen()
@@ -89,7 +91,16 @@ local function end_fullscreen()
   then
     utils.set_width(prior.win, prior.width)
   end
+  require("yggdrasil.workbench.signals").transition(prior.codex)
   require("yggdrasil.hud").hide_portrait(false)
+end
+
+--- Releases the focus guard before deliberate navigation to an editor window.
+function M.leave_fullscreen()
+  if saved then
+    end_fullscreen()
+    require("yggdrasil.resize").reset()
+  end
 end
 
 local function start_fullscreen(win)
@@ -111,6 +122,7 @@ local function start_fullscreen(win)
   vim.o.winminwidth = 0
   vim.o.winwidth = 1
   fill(win)
+  require("yggdrasil.workbench.signals").transition(saved.codex)
 end
 
 local function focus_target(win, opened)
@@ -134,8 +146,7 @@ local function guard(win, opened)
   end
   local action = actions.on_focus(focus_target(win, opened))
   if action == "release" then
-    end_fullscreen()
-    return require("yggdrasil.resize").reset()
+    return M.leave_fullscreen()
   end
   if action == "back" then
     vim.api.nvim_set_current_win(panel)
@@ -193,8 +204,7 @@ function M.toggle_fullscreen()
   if not saved then
     return enter_arena(win)
   end
-  end_fullscreen()
-  require("yggdrasil.resize").reset()
+  M.leave_fullscreen()
 end
 
 function M.toggle_codex()

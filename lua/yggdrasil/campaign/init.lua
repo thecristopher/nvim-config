@@ -25,6 +25,14 @@ local function revision(dir, cb)
   )
 end
 
+local function hint(dir, q)
+  api.nvim_exec_autocmds("User", {
+    pattern = "YggdrasilQuestHint",
+    modeline = false,
+    data = { root = dir, branch = q.branch, id = q.id, rev = q.rev },
+  })
+end
+
 local function update(dir, data)
   local previous = states[dir]
   if
@@ -35,6 +43,15 @@ local function update(dir, data)
     and previous.current.rev == data.current.rev
   then
     data.report = previous.report
+  end
+  if
+    previous
+    and previous.current
+    and data.current
+    and previous.current.id == data.current.id
+    and previous.current.branch == data.current.branch
+  then
+    data.references = previous.references
   end
   data.bound = actions.matches(data.current, branch(dir))
   if data.current then
@@ -65,10 +82,19 @@ function M.active(dir, ref)
   end
 end
 
-function M.statusline()
+function M.label(dir)
+  local state = dir and states[dir]
+  if state and state.current and state.bound then
+    return state.current.ticket
+  end
+end
+function M.statusline(compact)
   local q = foreground and states[foreground] and states[foreground].current
   if not q then
     return ""
+  end
+  if compact then
+    return q.ticket .. (states[foreground].bound and "" or " ?")
   end
   return q.ticket .. " · " .. (states[foreground].bound and q.stage or "switch branch")
 end
@@ -127,6 +153,9 @@ local function event(dir, q, kind, detail, cb)
       branch = branch(dir),
     }, function(data)
       update(dir, data)
+      if data.current and data.current.stage ~= q.stage and kind ~= "committed" then
+        hint(dir, data.current)
+      end
       if data.xp > 0 and not data.current then
         completed[dir] = true
       end
@@ -146,6 +175,9 @@ local function event(dir, q, kind, detail, cb)
           { title = "Campaign", id = "quest_progress" }
         )
         if (kind == "delegated" or kind == "reviewed" or kind == "resolved") and who == hero() then
+          if kind == "delegated" then
+            require("yggdrasil.voice.editor_avatar").react("proud", dir)
+          end
           require("yggdrasil.voice").say("quest_" .. kind)
         end
       end
@@ -192,6 +224,35 @@ function M.result(dir, q, run)
   claims[run] = { dir = dir, id = q.id, rev = q.rev, at = os.time() }
 end
 
+-- Keep paths out of public engine events and history.
+function M.remember(data, files)
+  local token = claims[data.run]
+  if
+    not token
+    or os.time() - token.at > 7200
+    or data.status ~= "completed"
+    or (data.skill ~= "ticket-analyze" and data.skill ~= "ticket-implement")
+  then
+    return
+  end
+  local q = M.active(token.dir)
+  if q and q.id == token.id and q.rev == token.rev and data.ticket == q.ticket then
+    states[token.dir].references = require("yggdrasil.workbench.context").references(files)
+    require("yggdrasil.tree").redraw()
+  end
+end
+--- Checks cached references without reading Git during a tree render.
+---@param dir string
+---@param path string
+---@return boolean
+function M.mentions(dir, path)
+  local state = states[dir]
+  return state ~= nil and state.bound == true and vim.tbl_contains(state.references or {}, path)
+end
+
+function M.references(dir)
+  return M.active(dir) and states[dir].references or {}
+end
 local function result(data)
   local token = claims[data.run]
   if not token or os.time() - token.at > 7200 then
@@ -206,6 +267,9 @@ local function result(data)
     and (not data.ticket or data.ticket == q.ticket)
   then
     s.report = data.skill .. " · " .. data.status .. " (reported)"
+    if data.status == "completed" then
+      hint(token.dir, q)
+    end
     require("yggdrasil.utils").refresh_statusline()
   end
   if data.status ~= "running" and data.status ~= "waiting_confirmation" then
@@ -653,6 +717,12 @@ function M.advance(dir, q)
         end
       )
     end,
+    ["Quest files"] = function()
+      require("yggdrasil.workbench.context").open()
+    end,
+    Workspace = function()
+      require("yggdrasil.workbench.workspace").open(q.ticket)
+    end,
     ["Edit summary"] = function()
       note("summary", "Context for skills and drafts: ")
     end,
@@ -703,6 +773,29 @@ function M.next()
       M.list()
     end
   end)
+end
+
+--- Returns the same first step shown in the menu for this branch.
+---@param dir string
+---@param ref? string
+---@return table|nil
+function M.hint(dir, ref)
+  local state = states[dir]
+  if not state then
+    return
+  end
+  local q = M.active(dir, ref)
+  if not q then
+    return
+  end
+  return {
+    id = q.id,
+    rev = q.rev,
+    ticket = q.ticket,
+    role = q.role,
+    stage = q.stage,
+    step = actions.steps(q, state.report)[1],
+  }
 end
 
 function M.next_item()

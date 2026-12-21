@@ -145,6 +145,12 @@ function M.history()
 end
 
 function M.setup()
+  require("yggdrasil.workbench.composer").install()
+  require("yggdrasil.workbench.preview").install()
+  require("yggdrasil.workbench.layout").install()
+  api.nvim_create_user_command("QuestFiles", function()
+    require("yggdrasil.workbench.context").open()
+  end, { desc = "Files for active quest" })
   require("yggdrasil.git.provider").setup()
 
   api.nvim_create_user_command("BossRush", function()

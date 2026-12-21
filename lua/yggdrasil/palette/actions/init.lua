@@ -12,6 +12,12 @@ local M = {}
 ---@type PaletteEntry[]
 M.ENTRIES = {
   {
+    icon = "\u{F06D0}",
+    name = "Character UI",
+    desc = "Preview the character's editor surfaces",
+    cmd = "YggUiPreview",
+  },
+  {
     icon = "󰓅 ",
     name = "Spirit Operations",
     desc = "Monitor and compare worktrees across projects",
@@ -89,6 +95,35 @@ M.ENTRIES = {
     cmd = "YggSkill",
     key = "<leader>js",
   },
+  {
+    icon = "󰓩 ",
+    name = "Quest files",
+    desc = "Quest files",
+    cmd = "QuestFiles",
+    key = "<leader>pq",
+  },
+  {
+    icon = "󰓩 ",
+    name = "Workspace layout",
+    desc = "Workspace layout",
+    cmd = "YggLayout",
+    key = "<leader>pl",
+  },
+  {
+    icon = "󰓩 ",
+    name = "Preview file",
+    desc = "Preview file",
+    cmd = "YggPreview",
+    key = "<leader>bv",
+  },
+  {
+    icon = "󰓩 ",
+    name = "Keep preview",
+    desc = "Keep preview",
+    cmd = "YggKeep",
+    key = "<leader>bk",
+  },
+  { icon = "󰓩 ", name = "Agent draft", desc = "Draft in Claude or Codex", cmd = "PromptEdit" },
   {
     icon = "󰓩 ",
     name = "Workspace",
@@ -481,6 +516,13 @@ M.ENTRIES = {
   },
   { icon = "󰀦 ", name = "Banner", desc = "Show a banner", cmd = "Banner " },
   { icon = "󰋩 ", name = "Pixel", desc = "Preview the region's 8 bit sprite", cmd = "Pixel" },
+  {
+    icon = "󰌌 ",
+    name = "Instinct",
+    desc = "Show contextual hints",
+    cmd = "Instinct",
+    key = "<leader>uh",
+  },
   {
     icon = "󰌌 ",
     name = "Keymap inspector",

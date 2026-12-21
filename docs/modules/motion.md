@@ -18,3 +18,13 @@ in one quiet tone with only the scope in the accent and no scope animation, rain
 brackets, treesitter context at most 2 lines following the topline on the panel color with a thin
 underline instead of a separator row, blame a few spaces after the code after 1.5 s, and `o`/`O`
 never continuing a comment.
+
+`skin.presentation.motion` gives each character its own `mode_ms`, `fade_ms`, `save_ms` and
+mode reveal `easing`. Chrome passes those durations through the same tween and highlight fade
+APIs, so the global motion switch, pace and macro handling apply to every profile.
+
+Character surfaces use finite tweens for notification ornaments, panel entrances and save
+instruments. A center motif opens horizontally; tactical and diagonal motifs enter from the
+side. Notification bodies remain readable throughout. `:Motion` settles active surfaces at
+rest, and closed or replaced surfaces discard their old frames. These effects add no ambient
+loop or independent animation timer.

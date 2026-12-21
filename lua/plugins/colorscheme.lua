@@ -15,7 +15,7 @@ return {
       dim_inactive = {
         enabled = true,
         shade = "dark",
-        percentage = 0.08,
+        percentage = 0.11,
       },
       no_italic = false,
       no_bold = false,
@@ -105,6 +105,8 @@ return {
           -- ── Editor chrome ─────────────────────────────────────────
           -- Cursor line: very subtle accent tint (brightened in insert mode, see autocmds.lua)
           CursorLine = { bg = t.cursorline },
+          NeoTreeCursorLine = { bg = t.cursorline, bold = true },
+          SnacksIndentScope = { fg = c.overlay0 },
           CursorLineNr = { fg = c.yellow, style = { "bold" } },
           -- Cursor: bright gold block/bar for terminals that honor OSC-12 cursor color
           Cursor = { fg = c.base, bg = c.yellow, style = { "bold" } },
@@ -150,6 +152,8 @@ return {
           -- Panels: side windows get their own floor and a region tinted wall, so each zone reads apart
           WinSeparator = { fg = t.separator, bg = c.base },
           YggPanel = { fg = c.text, bg = t.panel },
+          YggClaudePanel = { link = "YggPanel" },
+          YggCodexPanel = { link = "YggPanel" },
           NeoTreeNormal = { fg = c.text, bg = t.panel },
           NeoTreeNormalNC = { fg = c.text, bg = t.panel },
           NeoTreeEndOfBuffer = { fg = t.panel, bg = t.panel },

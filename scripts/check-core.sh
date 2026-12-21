@@ -10,3 +10,4 @@ export XDG_CACHE_HOME="$isolated/cache" XDG_CONFIG_HOME="$isolated/config"
 export NVIM_LOG_FILE="$isolated/log" HOME="$isolated"
 unset FISH_API_KEY NVIM_APPNAME
 nvim -u NONE -n -i NONE -l scripts/check-core-driver.lua
+nvim -u NONE -n -i NONE -l scripts/check-editing.lua

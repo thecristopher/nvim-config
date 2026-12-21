@@ -34,3 +34,22 @@ or any themed place, the rest of the editor already does. The status piece is dr
 only adds a row to `STATUS_MODULES`. The rune tally lives in the HUD's purse, not in the bar. The
 path is fitted by `fit_path` within `path_budget` and the branch cut by `short_branch`, so lualine
 never cuts with `<`.
+
+Mode labels, notifications and command line titles read `skin.chrome()`, so a character's
+`skin.presentation.chrome` can override the franchise's words. Popups use the profile's title
+alignment and footer caption; the notification's own title still wins. Warning and error
+colors keep their severity. Mode reveals, mode color fades and save glints use the profile's
+motion timings on the shared clock. Noice refreshes its cached formats when a region settles,
+including after a preview, so changing characters also changes the next command popup.
+
+Character surfaces are drawn by `chrome/surface.lua`, with geometry, strokes, colors and
+condition instruments in `chrome/actions/surface.lua`. Notifications have a character masthead
+and a finite ornament reveal. Shared panels enter from the side or open from the center,
+retaining opaque text. Closing, resizing or disabling motion cancels their old animation.
+`chrome/condition.lua` observes edits, saves and diagnostics on the active source buffer;
+it has no ambient timer. The character's condition piece is connected to lualine beside
+Campaign. Native hovers and diagnostics share the new float colors and border.
+
+Pickers use each profile's layout and preview proportions. Noice receives character geometry
+both at setup and in its cached views on region changes and resize. `:YggUiPreview` uses the
+same renderers, with fictional state samples and a sample notification.

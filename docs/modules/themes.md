@@ -57,3 +57,12 @@ phase.
 lets the hour decide again. The pick lives in `yggdrasil_daylight` in state with its day
 (`phase_choice_for`), so it lets go at midnight like the region. With `vim.g.yggdrasil_daylight =
 false` there is no light to hold, every hour wears noon, so the command only warns and the HUD leaves the key out.
+
+Character surface colors come from `skin.presentation.surface` palette slots. Chrome tints
+floating backgrounds by 6.5% of the primary accent over `mantle`, and keeps titles and severity
+text at contrast 4.5 on that surface. The quieter ornament meets 3.0. Native hover and diagnostic
+floats share the surface; warnings and errors keep their semantic colors.
+
+The theme loader selects `catppuccin-mocha` explicitly. Neovim 0.13 also ships a
+`catppuccin` colorscheme, which can precede the plugin on the runtime path and ignore the
+region's palette. The plugin's specific name keeps character colors and syntax in effect.

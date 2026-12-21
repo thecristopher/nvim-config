@@ -40,3 +40,62 @@ in place, so every module holding it reads the region's pieces, then wears the s
 `:Region` picker shows each region's frame while you scroll. Each character's pieces come from its
 lore: for Elizabeth's roles read the region's `coach_note` first (her Psylocke is Kwannon, her Triss
 is a Tarnished of his own).
+
+Borders must be supported by every plugin: `rounded`, `double`, `single`, `solid`, `shadow` or `none`.
+Franchise validation checks region borders too, since `nvim-ufo` rejects `bold`.
+
+A region's `skin.presentation` dresses the shared UI with its character's words and timing.
+`skin.chrome()` merges `presentation.chrome` over the franchise's vocabulary, and
+`skin.presentation()` resolves the settings without changing the lore. Elizabeth's twelve
+roles declare their profiles in `franchise/lore/elizabeth/presentation.lua`, referenced by
+`regions.lua`. Other franchises keep their existing presentation unless they declare one.
+
+```lua
+skin = {
+  presentation = {
+    chrome = {
+      modes = { normal = "READY", insert = "ENGAGE" },
+      notify = { info = "All clear", error = "Critical condition" },
+      cmdline = "Radio command",
+      search = "Sweep the room",
+    },
+    motion = { mode_ms = 70, fade_ms = 110, save_ms = 480, easing = "out_cubic" },
+    notify = { title_pos = "left", caption = "S.T.A.R.S." },
+    banners = { style = { label = "S.T.A.R.S. / TACTICAL REPORT", letter_ms = 120 } },
+  },
+}
+```
+
+Every field is optional. Maps merge with the franchise's words; shared motion defaults are
+150 ms for the mode reveal, 220 ms for its color fade and 740 ms for the save glint.
+`title_pos` is `left`, `center` or `right`; the caption signs the popup footer, with the time
+kept beside it for warnings and errors. The shared motion switch and pace still apply.
+`banners.style` dresses celebrations; `banners.kinds` overrides individual kinds. Explicit
+per-call banner fields win last. Region and zone announcements keep their quiet timings
+unless named in `banners.kinds`. Preview a character with `:Region`, then `:Banner felled`.
+
+`presentation.surface` controls the visible character treatment. Elizabeth's roles declare
+one alongside their vocabulary. `motif` selects `scan`, `seal`, `bloom`, `hex`, `slash`,
+`wings` or `ember`; `mark` is the character's glyph. `accent` and `secondary` name palette
+slots. Floating backgrounds take a small tint of the accent; titles and semantic colors
+are lifted toward the palette's text when needed for contrast.
+
+`border` names a supported native border. `separators` selects `flat`, `round`, `pointed`
+or `slant` statusline sections. `enter_ms` controls panel entrances and notification
+ornaments. Notifications retain their complete message below two masthead rows; the
+ornament animates without concealing text, and links retain their correct rows.
+
+`command_row` is a screen percentage, `command_width` a minimum width in cells. The command
+popup gains breathing room except in tactical profiles and short terminals. `picker`
+selects `inventory`, `grace` or `vanity`; `picker_width`, `picker_height` and `preview_width`
+are fractions. Below 120 columns, pickers retain their vertical fallback.
+
+`states` may name `fine`, `changed`, `saved`, `warning` and `error`. The statusline draws a
+condition instrument with the character's motif, folds or drains it with diagnostics and
+fills it briefly after a save. Errors and warnings take precedence over save feedback.
+It appears from 100 columns, with a compact instrument below 130. Its colors retain severity.
+
+`:YggUiPreview` opens a live character card and sample notification. Configure these fields
+in the region's skin. Set `vim.g.yggdrasil_character_ui = false` before startup to retain
+the earlier geometry and state mechanics. `:Motion` stills entrances and ornaments at their
+finished frame. Other franchises keep their current surfaces unless they opt in with a profile.

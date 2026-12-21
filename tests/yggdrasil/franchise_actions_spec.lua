@@ -141,6 +141,24 @@ describe("choice_for", function()
   end)
 end)
 
+describe("region borders", function()
+  it("rejects a border nvim-ufo cannot display", function()
+    local lore = vim.deepcopy(actions.lore("elden_ring"))
+    local region = lore.regions[1]
+    region.skin = region.skin or {}
+    region.skin.border = "bold"
+
+    local problems = require("yggdrasil.franchise.actions.validate").problems(lore)
+    assert.is_true(
+      vim.tbl_contains(
+        problems,
+        region.name
+          .. ".skin.border is bold, it must be one of rounded, double, single, solid, shadow, none"
+      )
+    )
+  end)
+end)
+
 for _, name in ipairs(actions.all_names()) do
   local lore = actions.lore(name)
 

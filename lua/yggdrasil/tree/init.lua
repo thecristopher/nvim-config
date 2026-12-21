@@ -8,17 +8,30 @@ local actions = require("yggdrasil.tree.actions")
 local M = {}
 
 -- how long a survey stays fresh before a render asks for another one
-local SURVEY_TTL_MS = 10000
-local DIAGNOSTICS_DEBOUNCE_MS = 500
-local FRESH_MS = 1200
+local index = require("yggdrasil.tree.index")
+local SURVEY_TTL_MS = 120000
+local DIAGNOSTICS_DEBOUNCE_MS = 110
+local FRESH_MS = 340
 
--- repo root -> { gathered, rooms, surveyed_at, surveying, messages }
+-- Root-local file indices, dropped when their last explorer closes.
 local repos = {}
 -- folder path -> repo root, false when the folder is outside any repo
 local roots = {}
 local fresh = { path = nil, base = nil }
 local diagnostics_timer
 
+local active_path
+local function visible()
+  if not package.loaded["neo-tree"] then
+    return false
+  end
+  for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+    if vim.bo[vim.api.nvim_win_get_buf(win)].filetype == "neo-tree" then
+      return true
+    end
+  end
+  return false
+end
 local function skin_tree()
   return require("yggdrasil.skin").current().tree
 end
@@ -26,6 +39,7 @@ end
 local function define_highlights()
   local p = require("yggdrasil.themes").palette()
   local groups = {
+    YggTreeQuest = { fg = p.yellow, bold = true },
     YggTreeLeft = { fg = p.red, bold = true },
     YggTreeThread = { fg = p.sapphire, italic = true },
     YggTreeMessage = { fg = p.peach },
@@ -40,6 +54,9 @@ end
 
 --- Redraws every filesystem tree, without reading the disk again.
 function M.redraw()
+  if not visible() then
+    return
+  end
   local ok, manager = pcall(require, "neo-tree.sources.manager")
   if ok then
     pcall(manager.redraw, "filesystem")
@@ -55,7 +72,7 @@ local function root_of(path)
 end
 
 local function repo(root)
-  repos[root] = repos[root] or {}
+  repos[root] = repos[root] or { errors = index.new(), todos = index.new(), pending = {} }
   return repos[root]
 end
 
@@ -64,57 +81,98 @@ local function read_messages(root)
   repo(root).messages = actions.count_by_file(ok and entries or {}, "file")
 end
 
-local function survey(root)
-  local entry = repo(root)
+local function survey(root, entry, relative)
   if entry.surveying then
+    if relative then
+      entry.pending[relative] = true
+    end
     return
   end
   entry.surveying = true
-  require("yggdrasil.map").survey_async(root, function(gathered)
-    entry.surveying = false
-    entry.surveyed_at = vim.uv.now()
-    entry.gathered = gathered
-    local rooms = require("yggdrasil.map").rooms_from(root, gathered)
-    if vim.deep_equal(rooms, entry.rooms) then
-      return
-    end
-    entry.rooms = rooms
-    M.redraw()
-  end)
+  local cmd = { "git", "--literal-pathspecs", "-C", root, "grep", "-Ilz", "-E", "TODO|FIXME", "--" }
+  if relative then
+    table.insert(cmd, relative)
+  end
+  vim.system(
+    cmd,
+    { timeout = 12000 },
+    vim.schedule_wrap(function(result)
+      if repos[root] ~= entry then
+        return
+      end
+      entry.surveying = false
+      if not relative then
+        entry.surveyed_at = vim.uv.now()
+      end
+      if result.code == 0 or result.code == 1 then
+        if relative then
+          if index.set(entry.todos, relative, result.code == 0) then
+            M.redraw()
+          end
+        else
+          local next_index = index.new()
+          for file in (result.stdout or ""):gmatch("[^%z]+") do
+            index.set(next_index, file, true)
+          end
+          local changed = not vim.deep_equal(entry.todos.dirs, next_index.dirs)
+          entry.todos = next_index
+          if changed then
+            M.redraw()
+          end
+        end
+      end
+      local next_file = next(entry.pending)
+      if next_file then
+        entry.pending[next_file] = nil
+        if visible() then
+          survey(root, entry, next_file)
+        else
+          entry.surveyed_at = nil
+        end
+      end
+    end)
+  )
 end
 
--- a render only reads the cache, and starts a background survey when it went stale
 local function known(root)
   local entry = repo(root)
   if not entry.messages then
     read_messages(root)
+    for _, diagnostic in
+      ipairs(vim.diagnostic.get(nil, { severity = vim.diagnostic.severity.ERROR }))
+    do
+      index.set(
+        entry.errors,
+        actions.relative(root, vim.api.nvim_buf_get_name(diagnostic.bufnr)),
+        true
+      )
+    end
   end
-  local stale = not entry.surveyed_at or vim.uv.now() - entry.surveyed_at > SURVEY_TTL_MS
-  if stale then
-    survey(root)
+  if not entry.surveyed_at or vim.uv.now() - entry.surveyed_at > SURVEY_TTL_MS then
+    survey(root, entry)
   end
   return entry
 end
 
--- errors come and go faster than files, so the rooms are recounted from the survey already held
-local function recount_errors()
+local function on_diagnostics(ev)
+  if not next(repos) or not vim.api.nvim_buf_is_valid(ev.buf) then
+    return
+  end
+  local path = vim.api.nvim_buf_get_name(ev.buf)
   local changed = false
   for root, entry in pairs(repos) do
-    if entry.gathered then
-      local rooms = require("yggdrasil.map").rooms_from(root, entry.gathered)
-      changed = changed or not vim.deep_equal(rooms, entry.rooms)
-      entry.rooms = rooms
+    local relative = actions.relative(root, path)
+    if relative then
+      local count = vim.diagnostic.count(ev.buf)[vim.diagnostic.severity.ERROR] or 0
+      changed = index.set(entry.errors, relative, count > 0) or changed
     end
   end
-  if changed then
-    M.redraw()
+  if not changed or not visible() then
+    return
   end
-end
-
-local function on_diagnostics()
   diagnostics_timer = diagnostics_timer or assert(vim.uv.new_timer())
   diagnostics_timer:stop()
-  diagnostics_timer:start(DIAGNOSTICS_DEBOUNCE_MS, 0, vim.schedule_wrap(recount_errors))
+  diagnostics_timer:start(DIAGNOSTICS_DEBOUNCE_MS, 0, vim.schedule_wrap(M.redraw))
 end
 
 local function room_component(_, node, state)
@@ -123,7 +181,14 @@ local function room_component(_, node, state)
     return {}
   end
   local relative = actions.relative(root, vim.fs.normalize(node.path))
-  local mark = actions.folder_mark(actions.folder_state(known(root).rooms, relative), skin_tree())
+  local entry = known(root)
+  if not relative or not (entry.errors.dirs[relative] or entry.todos.dirs[relative]) then
+    return {}
+  end
+  local mark = actions.folder_mark("left", skin_tree())
+  if mark and not entry.errors.dirs[relative] then
+    mark.highlight = "YggTreeMessage"
+  end
   return mark or {}
 end
 
@@ -133,9 +198,21 @@ local function marks_component(_, node, state)
     return {}
   end
   local entry = known(root)
-  local threads = actions.count_by_file(require("yggdrasil.threads").open_threads(root), "path")
+  local source = require("yggdrasil.threads").open_threads(root)
+  if not entry.threads or entry.source ~= source then
+    entry.source = source
+    entry.threads = actions.count_by_file(source, "path")
+  end
   local relative = actions.relative(root, vim.fs.normalize(node.path))
-  return actions.file_marks(relative, threads, entry.messages or {}, skin_tree())
+  local marks = actions.file_marks(relative, entry.threads, entry.messages or {}, skin_tree())
+  local campaign = package.loaded["yggdrasil.campaign"]
+  if relative and #marks == 0 and campaign and campaign.mentions(root, relative) then
+    return { { text = " ◆ ", highlight = "YggTreeQuest" } }
+  end
+  if #marks > 1 then
+    marks[2] = nil
+  end
+  return marks
 end
 
 -- the root shows the project's name, not a full path cut in half by the window edge, and the
@@ -144,7 +221,17 @@ local function name_component(config, node, state)
   local name = require("neo-tree.sources.common.components").name(config, node, state)
   if node:get_depth() == 1 and node.type ~= "message" then
     name.text = vim.fs.basename(node.path)
+    local campaign = package.loaded["yggdrasil.campaign"]
+    local ticket = campaign and campaign.label(root_of(state.path))
+    if ticket then
+      name.text = name.text .. "  ·  " .. ticket
+    end
     return name
+  end
+  if active_path and node.type == "directory" and vim.startswith(active_path, node.path .. "/") then
+    name.highlight = "YggTreePath" .. math.min(4, node:get_depth() - 1)
+  elseif node.type == "directory" and name.highlight == "NeoTreeDirectoryName" then
+    name.highlight = "YggTreeQuiet"
   end
   if fresh.path and vim.fs.normalize(node.path) == fresh.path then
     fresh.base = fresh.base or name.highlight
@@ -183,8 +270,8 @@ function M.components()
   }
 end
 
---- Lights the file just saved in the tree and fades it back to its own color.
----@param path string absolute path of the saved file
+--- Lights a saved or revealed file and fades back to its original color.
+---@param path string absolute file path
 function M.glow(path)
   fresh.path, fresh.base = path, nil
   define_highlights()
@@ -207,10 +294,14 @@ local function on_save(ev)
   end
   local path = vim.fs.normalize(vim.api.nvim_buf_get_name(ev.buf))
   local root = root_of(vim.fs.dirname(path))
-  if root then
-    repo(root).surveyed_at = nil
+  if root and repos[root] then
+    if visible() then
+      survey(root, repos[root], actions.relative(root, path))
+    else
+      repos[root].surveyed_at = nil
+    end
   end
-  if package.loaded["neo-tree"] then
+  if visible() and require("yggdrasil.motion").enabled() then
     M.glow(path)
   end
 end
@@ -233,11 +324,42 @@ function M.setup()
   local function on(event, callback, pattern)
     vim.api.nvim_create_autocmd(event, { group = group, pattern = pattern, callback = callback })
   end
+  -- Files written outside Neovim become visible on return from a terminal or another app.
+  if vim.g.yggdrasil_tree_watch ~= true then
+    local queued = false
+    on({ "TermLeave", "FocusGained" }, function()
+      if queued or not visible() then
+        return
+      end
+      queued = true
+      vim.defer_fn(function()
+        queued = false
+        if visible() then
+          require("neo-tree.sources.manager").refresh("filesystem")
+        end
+      end, 120)
+    end)
+  end
   on("ColorScheme", define_highlights)
   on("BufWritePost", on_save)
   on("DiagnosticChanged", on_diagnostics)
+  on("BufEnter", function(ev)
+    if vim.bo[ev.buf].buftype == "" then
+      active_path = vim.api.nvim_buf_get_name(ev.buf)
+    end
+  end)
+  on("BufWinLeave", function(ev)
+    if vim.bo[ev.buf].filetype == "neo-tree" then
+      vim.schedule(function()
+        if not visible() then
+          repos, roots = {}, {}
+        end
+      end)
+    end
+  end)
+  on("User", M.redraw, "YggdrasilTodayChanged")
   on("DirChanged", function()
-    roots = {}
+    roots, repos = {}, {}
   end)
   on("User", M.redraw, "YggdrasilThreads")
   on("User", on_messages, "YggdrasilMessages")

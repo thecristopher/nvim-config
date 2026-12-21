@@ -209,7 +209,7 @@ return {
       sigils = {
         ["\u{F0238}"] = "flame",
       },
-      border = "bold",
+      border = "single",
       ornament = { "\u{F0238} ", " \u{F0238}" },
       glyphs = {
         prompt = "\u{F0238} ",

@@ -1,8 +1,8 @@
 // Shadowheart: a jump of the cursor leaves a trail of Shar's dark, and where it lands a dark moon
 // opens for a breath, black at the heart and ringed by a thin silver light.
 
-const float DURATION = 0.6; // seconds the moon lasts
-const float MIN_JUMP = 1.5; // in cursor heights
+const float DURATION = 0.31; // seconds the moon lasts
+const float MIN_JUMP = 3.0; // in cursor heights
 const float REACH = 2.0; // cells the moon reaches around the cursor
 const vec3 SILVER = vec3(0.82, 0.84, 0.98);
 
@@ -64,7 +64,13 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   if (any(lessThan(fragCoord, low)) || any(greaterThan(fragCoord, high))) {
     return;
   }
-  float fade = 1.0 - progress;
+  float strength = smoothstep(MIN_JUMP, 16.0, distance(from, to) / max(size, 0.001));
+  progress /= mix(0.55, 1.0, strength);
+  if (progress >= 1.0) {
+    fragColor = base;
+    return;
+  }
+  float fade = (1.0 - progress) * mix(0.28, 0.82, strength);
   vec3 tint = iCurrentCursorColor.rgb;
   vec2 hit = segment(fragCoord, from, to);
   float shadow = exp(-hit.x / (size * 0.25)) * smoothstep(progress - 0.2, progress + 0.3, hit.y);

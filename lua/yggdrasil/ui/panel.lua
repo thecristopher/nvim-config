@@ -56,8 +56,10 @@ function M.open(opts)
   local win = api.nvim_open_win(buf, true, place)
   vim.wo[win].wrap = false
   vim.wo[win].cursorline = true
+  require("yggdrasil.chrome.surface").enter(win)
   local function close()
     if api.nvim_win_is_valid(win) and api.nvim_win_get_buf(win) == buf then
+      require("yggdrasil.chrome.surface").stop(win)
       local focused = api.nvim_get_current_win() == win
       api.nvim_win_close(win, true)
       -- Closing a nested float normally sends focus back to a regular window.
@@ -83,6 +85,7 @@ function M.open(opts)
       if not api.nvim_win_is_valid(win) or api.nvim_win_get_buf(win) ~= buf then
         return true
       end
+      require("yggdrasil.chrome.surface").stop(win)
       api.nvim_win_set_config(win, bounds())
     end,
   })

@@ -1,8 +1,8 @@
 // Magik: a jump of the cursor goes through her stepping discs, a ring of runes closing where it
 // left and another one opening where it lands, the light of Limbo burning at their edges.
 
-const float DURATION = 0.55; // seconds the discs last
-const float MIN_JUMP = 1.5; // in cursor heights
+const float DURATION = 0.29; // seconds the discs last
+const float MIN_JUMP = 3.0; // in cursor heights
 const float REACH = 2.5; // cells a disc reaches around the cursor
 const vec3 LIMBO = vec3(1.0, 0.78, 0.35);
 
@@ -75,7 +75,13 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   if (any(lessThan(fragCoord, low)) || any(greaterThan(fragCoord, high))) {
     return;
   }
-  float fade = 1.0 - progress;
+  float strength = smoothstep(MIN_JUMP, 16.0, distance(from, to) / max(size, 0.001));
+  progress /= mix(0.55, 1.0, strength);
+  if (progress >= 1.0) {
+    fragColor = base;
+    return;
+  }
+  float fade = (1.0 - progress) * mix(0.28, 0.82, strength);
   vec3 tint = iCurrentCursorColor.rgb;
   vec3 color = mix(tint, LIMBO, 0.5);
   float closing = size * 1.4 * (1.0 - smoothstep(0.0, 0.5, progress));

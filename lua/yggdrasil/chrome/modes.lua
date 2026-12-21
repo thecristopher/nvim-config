@@ -4,18 +4,13 @@ local actions = require("yggdrasil.chrome.actions")
 
 local M = {}
 
--- how long a new mode's name takes to turn over on the badge
-local REVEAL_MS = 150
 -- how far the name has turned over, nil once it shows whole
 local revealed = nil
 
 ---The mode's name in the franchise in use, for lualine's mode component.
 ---@return string
 function M.label()
-  local label = actions.mode_label(
-    vim.api.nvim_get_mode().mode,
-    require("yggdrasil.franchise").current().chrome
-  )
+  local label = actions.mode_label(vim.api.nvim_get_mode().mode, require("yggdrasil.skin").chrome())
   return revealed and actions.reveal(label, revealed) or label
 end
 
@@ -27,8 +22,8 @@ local function turn_over()
   end
   local utils = require("yggdrasil.utils")
   motion.tween({
-    duration = REVEAL_MS,
-    easing = "out_cubic",
+    duration = require("yggdrasil.skin").presentation().motion.mode_ms,
+    easing = require("yggdrasil.skin").presentation().motion.easing,
     on_frame = function(t)
       revealed = t < 1 and t or nil
       utils.refresh_statusline()
@@ -68,7 +63,11 @@ local function fade(from, to)
     local start = vim.deepcopy(target)
     start[side] = colors[from].a.bg
     vim.api.nvim_set_hl(0, name, start --[[@as vim.api.keyset.highlight]])
-    motion.fade_hl(name, target, { duration = motion.DURATIONS.quick })
+    motion.fade_hl(
+      name,
+      target,
+      { duration = require("yggdrasil.skin").presentation().motion.fade_ms }
+    )
   end
 end
 

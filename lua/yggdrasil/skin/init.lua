@@ -11,10 +11,30 @@ function M.current()
   return require("yggdrasil.franchise").current().skin
 end
 
+--- Returns the active character's popup and animation settings.
+---@return table
+function M.presentation()
+  local presentation = actions.presentation(M.current())
+  if vim.g.yggdrasil_character_ui == false then
+    presentation.surface = nil
+  end
+  return presentation
+end
+
+--- Returns the franchise's chrome words with the character's own vocabulary.
+---@return table
+function M.chrome()
+  return actions.for_region(
+    require("yggdrasil.franchise").current().chrome,
+    M.presentation().chrome
+  )
+end
+
 --- Returns the border every float should wear.
 ---@return string
 function M.border()
-  return M.current().border
+  local surface = M.presentation().surface or {}
+  return surface.border or M.current().border
 end
 
 --- Wraps a float title in the franchise's ornaments.
@@ -96,6 +116,7 @@ function M.follow_region(region)
   dressed_for = key
   pristine[lore.name] = pristine[lore.name] or vim.deepcopy(lore.skin)
   local dressed = actions.signed(actions.for_region(pristine[lore.name], region.skin))
+  actions.shaped(dressed, vim.g.yggdrasil_character_ui ~= false)
   for name in pairs(lore.skin) do
     lore.skin[name] = nil
   end

@@ -12,7 +12,7 @@ M.BAND_LEVELS = 10
 
 -- how a banner sits on the screen: a band of shadow (the default), the whole screen going dark
 -- (blackout) or a film slate whose stick snaps shut over the words (clapper)
-M.LOOKS = { "band", "blackout", "clapper" }
+M.LOOKS = { "band", "blackout", "clapper", "sigil", "comic", "monitor", "arena" }
 
 M.KINDS = {
   felled = {
@@ -94,14 +94,57 @@ M.KINDS = {
 ---@param overrides table|nil fields that win over the kind's own
 ---@return table|nil
 function M.kind(name, overrides)
+  local lore = require("yggdrasil.franchise").current()
+  local region = lore.universes and require("yggdrasil.themes").current() or {}
+  return M.resolve(name, lore, region, overrides)
+end
+
+local function world_profile(name, lore, region)
+  local profiles = require("yggdrasil.banner.actions.profiles")
+  local profile = profiles[region.universe or lore.name]
+  return profile and profile.words[name] and profile or {}
+end
+
+local function lore_style(name, lore, region, profile)
+  if region.universe and profile.style then
+    return {}
+  end
+  return (lore.banner_styles or {})[name] or {}
+end
+
+local function personal_style(name, lore, region)
+  local skin = region.skin or (not region.universe and lore.skin) or {}
+  local personal = (skin.presentation or {}).banners or {}
+  local style = name ~= "zone" and name ~= "region" and personal.style or {}
+  return vim.tbl_extend("force", style or {}, (personal.kinds or {})[name] or {})
+end
+
+local function banner_text(name, profile, lore, base)
+  return (profile.words or {})[name] or (lore.banners or {})[name] or base.text or ""
+end
+
+--- Resolves a world's presentation without changing the shared lore or defaults.
+---@param name string
+---@param lore table
+---@param region table
+---@param overrides? table
+---@return table?
+function M.resolve(name, lore, region, overrides)
   local base = M.KINDS[name]
   if not base then
     return nil
   end
-  local lore = require("yggdrasil.franchise").current()
-  local style = (lore.banner_styles or {})[name] or {}
-  local text = lore.banners[name] or base.text or ""
-  return vim.tbl_extend("force", base, style, { text = text }, overrides or {})
+  local profile = world_profile(name, lore, region)
+  return vim.tbl_extend(
+    "force",
+    base,
+    lore_style(name, lore, region, profile),
+    profile.style or {},
+    (profile.kinds or {})[name] or {},
+    { text = banner_text(name, profile, lore, base) },
+    personal_style(name, lore, region),
+    overrides or {}
+  )
 end
 
 --- Tells whether a banner should crumble the code into rain behind it.
@@ -109,8 +152,8 @@ end
 ---@param buftype string of the window the rain would cover
 ---@param enabled boolean|nil vim.g.yggdrasil_rain, only false turns it off
 ---@return boolean
-function M.rains(name, buftype, enabled)
-  return name == "died" and buftype == "" and enabled ~= false
+function M.rains(name, buftype, enabled, kind)
+  return name == "died" and buftype == "" and enabled ~= false and (not kind or kind.rain ~= false)
 end
 
 -- dripping banners ------------------------------------------------------------------------
@@ -159,6 +202,9 @@ function M.geometry(kind, screen_height)
     -- the open stick, the hinge, the shut stick and the slate's stripes sit over the words
     local text = M.CLAPPER.rows + 1
     return { height = text + 5, text = text, rule = text + 1, sub = text + 2, slate = 0 }
+  end
+  if vim.tbl_contains({ "sigil", "comic", "monitor", "arena" }, kind.look) then
+    return { height = 9 + drip_rows, text = 3, rule = 4, sub = 5 + drip_rows, ornament = true }
   end
   local sub = M.SUB_ROW + drip_rows
   return { height = math.max(M.HEIGHT, sub + 3), text = M.TEXT_ROW, rule = M.RULE_ROW, sub = sub }
@@ -244,11 +290,65 @@ function M.envelope(elapsed, kind)
 end
 
 -- each letter wakes a little after its neighbor, then everything leaves together
-function M.letter_alpha(index, elapsed, kind)
-  local delay = (index - 1) * kind.stagger
+function M.letter_alpha(index, elapsed, kind, count)
+  local step = kind.reveal == "center" and count and math.abs(index - (count + 1) / 2) or index - 1
+  local delay = step * kind.stagger
   local woken = ease.ease("out_cubic", ease.progress(elapsed - delay, kind.letter_ms))
   local falling = 1 - ease.progress(elapsed - (kind.duration - kind.fade_out), kind.fade_out)
   return woken * ease.ease("in_out_sine", falling)
+end
+
+--- Text fitted before letter placement, so narrow editors keep titles inside the band.
+function M.title(kind, width)
+  local text = kind.spacing == false and kind.text:upper() or M.spaced(kind.text)
+  return require("yggdrasil.ui.text").fit(text, math.max(1, width - 4))
+end
+
+--- Static ornaments; their highlights animate without rewriting the buffer.
+function M.ornaments(kind, width, geometry)
+  if not geometry.ornament or width < 12 then
+    return {}
+  end
+  local span = math.min(width - 4, 64)
+  local top, bottom
+  if kind.look == "monitor" then
+    local label = require("yggdrasil.ui.text").fit(kind.label or "STATUS", span - 4)
+    top = "[ " .. label .. (" "):rep(math.max(0, span - 4 - vim.fn.strdisplaywidth(label))) .. " ]"
+    bottom = "[" .. ("─"):rep(span - 2) .. "]"
+  elseif kind.look == "comic" then
+    top = "╱" .. ("━"):rep(span - 2) .. "┓"
+    bottom = "┗" .. ("━"):rep(span - 2) .. "╱"
+  elseif kind.look == "arena" then
+    top = "///" .. ("━"):rep(span - 6) .. "///"
+    bottom = top
+  else
+    local half = math.floor((span - 5) / 2)
+    top = "◇"
+      .. ("─"):rep(half)
+      .. " "
+      .. (kind.emblem or "◇")
+      .. " "
+      .. ("─"):rep(half)
+      .. "◇"
+    bottom = top
+  end
+  return {
+    { row = 1, col = M.center_col(width, vim.fn.strdisplaywidth(top)), text = top },
+    {
+      row = geometry.height - 2,
+      col = M.center_col(width, vim.fn.strdisplaywidth(bottom)),
+      text = bottom,
+    },
+  }
+end
+
+--- A monitor scans left to right, seals glow from the center and comic panels strike together.
+function M.ornament_alpha(index, count, elapsed, kind)
+  local step = kind.look == "sigil" and math.abs(index - (count + 1) / 2)
+    or kind.look == "monitor" and index - 1
+    or 0
+  local delay = step * (kind.look == "monitor" and 12 or 18)
+  return M.envelope(elapsed, kind) * ease.ease("out_cubic", ease.progress(elapsed - delay, 240))
 end
 
 local function smoothstep(x)

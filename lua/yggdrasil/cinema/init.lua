@@ -11,8 +11,8 @@ end
 --- Plays the letterbox bars around a banner when its kind is big enough.
 ---@param name string banner kind
 ---@param duration integer ms the banner stays
-function M.banner(name, duration)
-  if enabled() and require("yggdrasil.cinema.actions").letterboxed(name) then
+function M.banner(name, duration, kind)
+  if enabled() and require("yggdrasil.cinema.actions").letterboxed(name, kind) then
     require("yggdrasil.cinema.letterbox").play(duration)
   end
 end

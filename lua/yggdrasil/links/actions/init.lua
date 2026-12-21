@@ -80,7 +80,15 @@ local function files_in(line, urls)
     if not glued and not inside(urls, first) then
       local row, col, ends = position_after(line, last)
       local path = line:sub(first, last)
-      files[#files + 1] = { path = path, row = row, col = col, first = first, last = ends }
+      local anchor
+      if not row and path:lower():match("%.md$") then
+        anchor = line:match("^#([%w_%-\128-\255]+)", last + 1)
+        if anchor then
+          ends = last + 1 + #anchor
+        end
+      end
+      files[#files + 1] =
+        { path = path, row = row, col = col, anchor = anchor, first = first, last = ends }
     end
     from = last + 1
   end
@@ -89,7 +97,7 @@ end
 --- Lists every link in a line with where it starts and ends: urls, and file references that may
 --- point to a file on disk (the caller checks it is there).
 ---@param line string
----@return { url?: string, path?: string, row?: integer, col?: integer, first: integer, last: integer }[] byte columns, 1 based and inclusive
+---@return { url?: string, path?: string, anchor?: string, row?: integer, col?: integer, first: integer, last: integer }[] byte columns, 1 based and inclusive
 function M.links_in(line)
   line = line or ""
   local urls = M.urls_in(line)
@@ -103,7 +111,7 @@ end
 --- Returns the link under a byte column, nil when the column sits outside every link.
 ---@param line string
 ---@param column integer 1 based byte column, like getmousepos().column
----@return { url?: string, path?: string, row?: integer, col?: integer, first: integer, last: integer }|nil
+---@return { url?: string, path?: string, anchor?: string, row?: integer, col?: integer, first: integer, last: integer }|nil
 function M.link_at(line, column)
   for _, link in ipairs(M.links_in(line)) do
     if column >= link.first and column <= link.last then

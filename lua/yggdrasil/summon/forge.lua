@@ -81,6 +81,7 @@ function M.open(range)
   local skin = require("yggdrasil.skin")
   local lines = first_lines(range)
   local buf = vim.api.nvim_create_buf(false, true)
+  vim.b[buf].ygg_prompt = true
   vim.bo[buf].bufhidden = "wipe"
   vim.bo[buf].filetype = "markdown"
   vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)

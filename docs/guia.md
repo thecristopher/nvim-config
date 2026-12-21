@@ -2,7 +2,62 @@
 
 **La tecla líder es Espacio.** Para abrir el HUD, pulsa Espacio, luego `j` y luego `h` en modo Normal. Las mayúsculas importan. Pulsa Espacio dos veces para abrir la paleta de comandos desde el editor. Para ejecutar un comando que empieza por `:`, escríbelo y pulsa Enter.
 
-[HUD](#hud-y-compañeras) · [Movimiento](#movimiento-y-rendimiento) · [Voz](#voz-y-sonido) · [Música](#música) · [Git](#git-y-pull-requests) · [IA y tickets](#claude-codex-y-tickets) · [Trabajo paralelo](#trabajo-en-paralelo) · [Pruebas y progreso](#pruebas-y-progreso)
+[Instinct](#instinct) · [HUD](#hud-y-compañeras) · [Movimiento](#movimiento-y-rendimiento) · [Voz](#voz-y-sonido) · [Música](#música) · [Git](#git-y-pull-requests) · [IA y tickets](#claude-codex-y-tickets) · [Trabajo paralelo](#trabajo-en-paralelo) · [Pruebas y progreso](#pruebas-y-progreso)
+
+## Instinct
+
+Pulsa **F4** para ver los atajos del momento sin salir de la selección. En modo Normal también sirven `Espacio uh` y `:Instinct`. El símbolo ␣ representa Espacio. La ayuda aparece en una zona vacía junto al cursor y se retira al continuar. Si falta espacio, solo la consulta manual muestra un mensaje.
+
+| Al hacer esto | Qué puedes probar |
+| --- | --- |
+| Seleccionar con el mouse o Shift y flechas | `BS` para borrar, Ctrl-C para copiar, Ctrl-X para cortar y Ctrl-V para pegar. |
+| Seleccionar con `v` | `y` copia, `d` corta y `Espacio aos` envía la selección a Codex si está disponible. |
+| Copiar | `p` pega después del cursor y `P` antes. |
+| Cambiar código y salir de Insertar | `Espacio w` guarda, `u` deshace y `Espacio gd` muestra el diff de Git. |
+| Pausar en una función | Treesitter y el servidor de lenguaje determinan si hay definición, referencias, documentación o renombrado. |
+| Abrir Claude o Codex | `F4` recuerda cómo abrir un borrador con `F6` y consultar el historial. |
+| Recibir el resultado de una skill vinculada | `Espacio pn` muestra el siguiente paso de Campaign y `Espacio pq` abre los archivos de la quest. |
+| Completar un commit o publicar un PR desde Yggdrasil | `Espacio pp` prepara el PR cuando corresponde. Tras publicarlo, `Espacio pn` continúa el flujo. |
+
+Instinct solo sugiere. Cuando la skill termina un análisis, Campaign puede pedirte que registres los hallazgos. Después prioriza implementar, delegar o cerrar la investigación según tu responsabilidad. Si estás en una terminal, la sugerencia espera hasta un minuto para volver al código y comprueba el proyecto, rama y revisión de la quest.
+
+| Comando | Frecuencia |
+| --- | --- |
+| `:Instinct apprentice` | Más recordatorios mientras aprendes. |
+| `:Instinct experienced` | Predeterminado. Prioriza los atajos menos usados. |
+| `:Instinct master` | Solo eventos importantes de Campaign y Git. |
+| `:Instinct off` | Solo consultas manuales. |
+| `:Instinct reset` | Olvida los contadores y conserva el perfil. |
+
+Los perfiles de Yggdrasil `focus`, `battery` y `pairing` silencian los avisos automáticos. `:Yggdrasil instinct` alterna ese interruptor. La consulta manual sigue disponible. Instinct guarda el perfil y contadores locales de comandos conocidos en `yggdrasil_instinct.json` dentro del directorio de estado. No almacena texto ni secuencias de teclas. Las sugerencias ocasionales de la compañera utilizan frases locales y no llaman a Fish Audio.
+
+## Selección y edición
+
+Arrastra con el mouse o mantén Shift y usa las flechas. **Backspace** y **Delete** borran la selección sin reemplazar el portapapeles. Puedes seguir escribiendo o escribir directamente sobre el texto seleccionado. Funciona en archivos, borradores de commit y PR, Forge y los borradores de agentes.
+
+- Con una selección puedes copiar con Ctrl-C y cortar con Ctrl-X. En modo Selección, Ctrl-V pega encima. Si Ghostty entrega las teclas a Neovim también funcionan Cmd-A, Cmd-C, Cmd-X, Cmd-V y Cmd-Z.
+- Si inicias con `v`, conservas los movimientos de Vim, `y` para copiar y `d` para cortar. Backspace o Delete borran y te devuelven al modo Normal.
+- En Claude o Codex enfoca la terminal y pulsa **F6**. Se abre un borrador vacío. **Ctrl-S** lo pega en la entrada del mismo agente, sin pulsar Enter. Para descartarlo pulsa Escape y luego `q`. También puedes usar `:PromptEdit` en modo Normal. Si la terminal se cerró, copia el borrador antes de salir.
+- Para modificar un prompt que ya está en la entrada, usa la acción de editor externo del agente si está disponible. En las terminales nuevas se configura un Neovim ligero mediante `EDITOR` y `VISUAL`. Ctrl-S guarda y regresa al programa que lo abrió. El agente decide qué hace al recuperar el texto. El historial de la terminal sigue disponible para seleccionar y copiar.
+- Para conservar tus ajustes anteriores puedes definir `vim.g.yggdrasil_desktop_editing = false` o `vim.g.yggdrasil_prompt_editor = false` antes de cargar los mapas. La segunda opción conserva el editor externo que ya tenías.
+
+## Archivos y vistas de trabajo
+
+| Teclas | Acción |
+| --- | --- |
+| `Espacio fe` / `Espacio fE` | Árbol en la raíz del proyecto o en la carpeta del archivo. El árbol se adapta a los paneles y marca la ruta activa. |
+| `l` / `h` en el árbol | Desplegar o previsualizar sin soltar el árbol, y cerrar una carpeta. Enter abre el archivo. `P` alterna la vista flotante y `L` le da el foco. |
+| `Espacio bv` / `Alt-v` | Buscar para previsualizar o previsualizar un resultado de Snacks que tenga archivo. |
+| `Espacio bk` / `Espacio bp` | Conservar la vista previa o fijar el archivo. Editar o guardar también lo conserva. Cada pestaña de Neovim tiene una vista reutilizable marcada con ◇. |
+| `H` / `L` | Recorrer archivos en el orden de la barra, igual que `[b` y `]b`. Dentro del árbol se mantienen sus teclas locales. |
+| `Espacio pq` | Abrir archivos de la quest activa en esta rama. Incluye hasta 300 entradas de Git, referencias opcionales de la última skill, el checkpoint y archivos abiertos del repo. Las etiquetas indican el origen. |
+| `Espacio pl` | Elegir Explore, Implement, Review o Restore. También puedes ejecutar `:YggLayout review`. |
+
+**Explore** abre el árbol. **Implement** lo oculta y deja tus divisiones de código y el agente que ya tengas abierto. **Review** abre Diffview en otra pestaña. **Restore** cierra esa revisión o recupera los anchos y el foco guardados en la pestaña actual. Sal primero de la pantalla completa del agente.
+
+Para retomar el ticket otro día, usa `Espacio pn` → Workspace y guarda con `a`. Recupera el checkpoint con `r`. Las referencias de las skills son temporales y dependen de que el resultado incluya rutas verificadas. Los cambios de Git y archivos abiertos pueden incluir trabajo ajeno al ticket.
+
+El árbol se actualiza al guardar, salir del modo Terminal o volver a Neovim. Usa `R` para actualizarlo a mano. Para vigilar las carpetas de forma continua puedes definir `vim.g.yggdrasil_tree_watch = true` antes de abrir el árbol.
 
 ## HUD y compañeras
 
@@ -45,13 +100,30 @@ Usa `:Franchise` para cambiar de mundo y `:Region` para elegir **Moonrise Towers
 - Shadowheart, Triss y Magik guardan su semana por separado. Al volver recuperas tus decisiones y puntos. El lunes arranca otro desafío con el bono que ganó cada una.
 - Cada subida de aprobación suma afinidad permanente. Las derrotas y los lunes no la reducen. A los 30, 90 y 200 puntos desbloqueas recuerdos que puedes leer en `:Approval` y escuchar durante las pausas con la voz activa. Tras 24 horas de ausencia, el saludo puede cambiar según tu afinidad y con quién estuviste.
 - `:YggMemories` reúne hasta 40 momentos. Las compañeras recuerdan rachas de pruebas, regresiones identificables y canciones. Las historias de la orquídea, el conejo y la puerta de papel avanzan en mañanas distintas.
-- Al guardar o copiar cinco líneas o más, puede aparecer una reacción de 2,2 segundos en una esquina vacía. Requiere una ventana de al menos 96 × 24 y deja pasar 45 segundos entre apariciones. El movimiento del cursor la retira.
+- La compañera puede aparecer 2,2 segundos en una esquina libre de al menos 96 × 24 celdas de editor. Al mover el cursor o empezar a escribir se retira. El primer archivo de la sesión puede recibir un saludo silencioso, con gesto de sueño antes de las cinco.
+- Guardar o copiar cinco líneas o más deja 45 segundos entre gestos, o 90 si se repite la expresión. Resolver el último error del archivo, pasar pruebas, hacer un commit, publicar un PR o registrar una delegación puede activar una reacción tras 15 segundos. El diálogo tiene prioridad. Si falta espacio, la reacción caduca a los diez segundos.
 - En los diálogos de Shadowheart, Triss y Magik, incluidos los de `<leader>pc` y `<leader>pp`, el retrato va a la izquierda dentro del marco. Por debajo de 80 columnas o 24 filas, o si la frase ocupa más de seis líneas, queda solo el texto.
 - Con Elizabeth activa, `:Region limbo` abre el arco de Magik. A los 30 puntos aparece la segunda llave. Para que te la confíe, llega a 90 y resuelve un conflicto, entrega una corrección o derrota a un jefe esa semana. A los 200 se abre la última escena. La escalera de Limbo termina con Belasco.
 - Triss usa el top blanco y las vendas por defecto. `:TrissOutfit` indica qué lleva. Con 90 puntos de afinidad permanente puedes usar `:TrissOutfit armor`. Vuelve al top con `:TrissOutfit classic`. La elección se guarda para el HUD, los diálogos y las reacciones.
 - `:Yggdrasil avatars` alterna los retratos. Para quitar solo las apariciones al programar usa `:lua vim.g.yggdrasil_glances = false`. `:Yggdrasil director` controla las reacciones contextuales.
 
 Atlas necesita 76 × 22 celdas útiles. En espacios menores usa la distribución compacta sin fotografía. Para ver imágenes necesitas un terminal compatible o Chafa. Si faltan imágenes o sonidos, abre `:checkhealth yggdrasil`.
+
+## Señales del editor
+
+Al cambiar de región con `Espacio jr`, la selección toma un tono violeta con Shadowheart, verde con Triss y azul con Magik. La guía del bloque actual y el cursor usan la misma paleta que el resto de la región. La intensidad cambia con la luz elegida en `Espacio jl`.
+
+| Acción | Qué verás |
+| --- | --- |
+| `Espacio e` | El árbol revela el archivo y lo ilumina brevemente. La ruta gana intensidad al acercarse al archivo. ◆ marca referencias de la skill para la quest activa cuando no hay un aviso de revisión o mensaje en esa fila. |
+| Saltar ocho líneas o más | Un pulso corto en la salida y otro al llegar. Los saltos rápidos comparten una pausa de 180 ms. |
+| `u` en modo Normal | El cambio deshecho se ilumina. Si abarca más de una pantalla, solo se marca la línea del cursor. |
+| `/` o `?` | La coincidencia actual recibe el acento de la región. Las demás quedan en segundo plano. |
+| Pausar sobre un diagnóstico | Si hay varios avisos o un mensaje recortado, se abre el detalle cuando hay espacio libre. Para desactivarlo usa `:lua vim.g.yggdrasil_diagnostic_details = false`. |
+| Resolver el último error | Un pulso verde confirma que el archivo sigue sin errores tras una breve espera. |
+| Leer el historial de Claude o Codex | `↓ new` avisa si llega salida mientras lees arriba. Pulsa `G` en modo Normal para volver al final. |
+
+Si una skill devuelve un estado reconocido, la barra lo muestra en la terminal que lo recibió. `Confirm` indica que el agente espera confirmación. `Done` indica que reportó la tarea terminada. Los estados finales duran seis segundos. La confirmación de un commit, PR o delegación sigue su flujo habitual.
 
 ## Movimiento y rendimiento
 
@@ -108,6 +180,7 @@ Abre el reproductor con `Espacio o` mientras suena una canción en una [fuente c
 
 - `Espacio acc` abre Claude y `Espacio aoo` abre Codex. En Codex, `Espacio aob`, `Espacio aos` y `Espacio aol` envían el archivo, la selección o la función. `Espacio aoe` prepara una consulta sobre diagnósticos.
 - `Espacio aoF` o `:CodexFullscreen` abre Codex a pantalla completa. Repite en modo normal para volver al panel sin cerrar la conversación. En Claude usa `Espacio acF` o `:ClaudeFullscreen`.
+- Con Ctrl y clic sobre una ruta local en Codex o Claude vuelves a la vista dividida y el archivo recibe el foco. Puedes ir directo a una sección como `docs/guia.md#instinct` o a una posición como `init.lua:12:3`.
 - Para desplazarte en Codex usa la rueda o pulsa `Ctrl-\\` y luego `Ctrl-N`. Navega con los movimientos de Vim y vuelve a escribir con `i`. Reinicia las terminales que ya estaban abiertas antes del cambio de scroll.
 - `Espacio js` abre el selector de [20 skills](modules/skills.md). En modo Visual, `Espacio jA` incluye la selección.
 

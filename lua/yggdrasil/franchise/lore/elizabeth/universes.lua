@@ -1,6 +1,8 @@
 -- Defaults shared by regions of the same world. A region can override any field in atlas.
 return {
   baldurs_gate_3 = {
+    tabs = "thin",
+    modified = "☾",
     home = "The Camp",
     projects = "Destinations",
     quests = "Quests",
@@ -10,6 +12,8 @@ return {
     victory = "Quest complete",
   },
   marvel = {
+    tabs = "slope",
+    modified = "✧",
     home = "Headquarters",
     projects = "Dimensions",
     quests = "Missions",
@@ -19,6 +23,8 @@ return {
     victory = "Mission complete",
   },
   elden_ring = {
+    tabs = "thick",
+    modified = "✦",
     home = "Site of Grace",
     projects = "Sites of Grace",
     quests = "Contracts",
@@ -28,6 +34,8 @@ return {
     victory = "Duty fulfilled",
   },
   resident_evil = {
+    tabs = "thick",
+    modified = "✚",
     home = "Safe Room",
     projects = "Locations",
     quests = "Objectives",
@@ -37,6 +45,8 @@ return {
     victory = "Objective complete",
   },
   dc = {
+    tabs = "thin",
+    modified = "◇",
     home = "Sanctuary",
     projects = "Realms",
     quests = "Missions",
@@ -44,6 +54,8 @@ return {
     symbol = "◇",
   },
   fatal_fury = {
+    tabs = "slant",
+    modified = "◆",
     home = "Dojo",
     projects = "Arenas",
     quests = "Challenges",
@@ -51,6 +63,8 @@ return {
     symbol = "◆",
   },
   darkstalkers = {
+    tabs = "slope",
+    modified = "☽",
     home = "Makai",
     projects = "Realms",
     quests = "Hunts",
@@ -58,6 +72,8 @@ return {
     symbol = "☽",
   },
   dispatch = {
+    tabs = "thin",
+    modified = "◈",
     home = "Dispatch",
     projects = "Districts",
     quests = "Calls",

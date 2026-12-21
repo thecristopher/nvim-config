@@ -531,6 +531,7 @@ local function check_region(lore, region, portrait_exists, problems)
   if not region.name then
     return
   end
+  unknown_choice((region.skin or {}).border, M.BORDERS, region.name .. ".skin.border", problems)
   if not (lore.bosses or {})[region.name] then
     table.insert(problems, region.name .. " has no boss")
   end

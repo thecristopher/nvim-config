@@ -102,9 +102,7 @@ end
 
 local function load_colorscheme(region)
   -- the compiler caches the options it first saw, so it would keep writing to the first region's path
-  package.loaded["catppuccin.lib.compiler"] = nil
-  require("catppuccin").setup(M.catppuccin_opts(M.base_opts or {}, region))
-  vim.cmd.colorscheme("catppuccin")
+  require("yggdrasil.themes.loader").load(M.catppuccin_opts(M.base_opts or {}, region))
 end
 
 -- every group starts at its old color and drifts to the new one, so the sky turns instead of blinking

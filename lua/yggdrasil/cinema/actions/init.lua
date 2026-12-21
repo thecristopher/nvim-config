@@ -55,8 +55,8 @@ end
 --- Tells whether a banner plays inside a cutscene.
 ---@param name string banner kind
 ---@return boolean
-function M.letterboxed(name)
-  return M.LETTERBOX_KINDS[name] == true
+function M.letterboxed(name, kind)
+  return M.LETTERBOX_KINDS[name] == true and (not kind or kind.letterbox ~= false)
 end
 
 --- The damage a felled foe takes, the same number for the same foe on every machine.

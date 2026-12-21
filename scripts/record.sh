@@ -53,6 +53,7 @@ fi
 export DEMO_ROOTS="$sandbox/repos"
 export DEMO_REPO="$sandbox/repos/haligtree"
 export DEMO_LUA="$PWD/docs/tapes/demo.lua"
+export YGG_DEMO_UI="$PWD/docs/tapes/character-ui.lua"
 mkdir -p images/demo
 
 if [ $# -eq 0 ]; then

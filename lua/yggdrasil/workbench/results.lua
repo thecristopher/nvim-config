@@ -51,10 +51,32 @@ function M.consume(line, scope, provider)
     pr = result.pr and tostring(result.pr):sub(1, 20) or nil,
     verdict = verdict,
     priority = result.priority,
-  }
+  },
+    result.files
 end
 
-function M.scan(lines, scope, provider)
+local function publish(result, files, buf)
+  if buf then
+    require("yggdrasil.workbench.signals").report(buf, result.status)
+  end
+  local campaign = package.loaded["yggdrasil.campaign"]
+  if campaign and files then
+    campaign.remember(result, files)
+  end
+  require("yggdrasil.engine").emit("SkillResult", result)
+  vim.notify(
+    result.skill .. " · " .. result.status,
+    vim.log.levels.INFO,
+    { title = result.provider, id = "ygg_skill_" .. result.run }
+  )
+end
+
+--- Reads wrapped result markers from the originating terminal.
+---@param lines string[]
+---@param scope? string
+---@param provider? string
+---@param buf? integer
+function M.scan(lines, scope, provider, buf)
   for id, run in pairs(pending) do
     if vim.uv.hrtime() - run.at > 7200e9 then
       pending[id] = nil
@@ -72,14 +94,9 @@ function M.scan(lines, scope, provider)
       marker = nil
     end
     if marker and marker:sub(-1) == "}" then
-      local result = M.consume(marker, scope, provider)
+      local result, files = M.consume(marker, scope, provider)
       if result then
-        require("yggdrasil.engine").emit("SkillResult", result)
-        vim.notify(
-          result.skill .. " · " .. result.status,
-          vim.log.levels.INFO,
-          { title = result.provider, id = "ygg_skill_" .. result.run }
-        )
+        publish(result, files, buf)
       end
       marker = nil
     end
@@ -112,7 +129,7 @@ function M.watch(buf, scope, provider)
     local batches = queued
     queued = {}
     for _, batch in ipairs(batches) do
-      M.scan(batch, scope, provider)
+      M.scan(batch, scope, provider, buf)
     end
   end
   local attached = api.nvim_buf_attach(buf, false, {

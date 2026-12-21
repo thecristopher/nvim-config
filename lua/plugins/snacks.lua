@@ -15,8 +15,8 @@ return {
       -- ── Notifications ──────────────────────────────────────────────
       notifier = {
         enabled = true,
-        timeout = 4000,
-        width = { min = 40, max = 0.4 },
+        timeout = 3000,
+        width = { min = 28, max = 0.4 },
         height = { min = 1, max = 0.6 },
         margin = { top = 0, right = 1, bottom = 0 },
         padding = true,
@@ -68,12 +68,15 @@ return {
         enabled = true,
         -- one step per 60 Hz frame, the same beat as yggdrasil/motion, and a curve that leaves fast
         -- and settles: 12 ms steps meant ~15 full redraws per half page for no visible gain
-        animate = { duration = { step = 16, total = 160 }, easing = "outCubic" },
-        animate_repeat = { delay = 120, duration = { step = 5, total = 50 }, easing = "linear" },
+        animate = { duration = { step = 16, total = 112 }, easing = "outCubic" },
+        animate_repeat = { delay = 120, duration = { step = 12, total = 36 }, easing = "linear" },
         filter = function(buf)
-          return vim.g.snacks_scroll ~= false
+          return vim.g.yggdrasil_motion ~= false
+            and vim.g.snacks_scroll ~= false
             and vim.b[buf].snacks_scroll ~= false
-            and vim.bo[buf].buftype ~= "terminal"
+            and vim.bo[buf].buftype == ""
+            and vim.bo[buf].filetype ~= "bigfile"
+            and not vim.b[buf].bigfile
         end,
       },
 
@@ -105,6 +108,23 @@ return {
       input = { enabled = true },
       picker = {
         enabled = true,
+        actions = {
+          ygg_preview = function(picker)
+            local item = picker:current()
+            local path = item and require("snacks.picker.util").path(item)
+            if not path or vim.fn.filereadable(path) ~= 1 then
+              return
+            end
+            picker:close()
+            vim.schedule(function()
+              require("yggdrasil.workbench.preview").open(path, item.pos)
+            end)
+          end,
+        },
+        win = {
+          input = { keys = { ["<M-v>"] = { "ygg_preview", mode = { "n", "i" } } } },
+          list = { keys = { ["<M-v>"] = "ygg_preview" } },
+        },
         prompt = require("yggdrasil.skin").glyphs().prompt,
         -- files you open often and files in this repo rise to the top of every picker
         matcher = { frecency = true, cwd_bonus = true },
@@ -136,6 +156,7 @@ return {
         -- also catches minified bundles: average line over 1000 chars
         line_length = 1000,
         setup = function(ctx)
+          vim.b[ctx.buf].bigfile = true
           vim.cmd("syntax clear")
           vim.opt_local.spell = false
           vim.opt_local.undofile = false

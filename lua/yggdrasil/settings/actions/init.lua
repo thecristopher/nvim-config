@@ -13,6 +13,7 @@ M.GROUPS = { "Motion and effects", "Sound and voice", "Terminal", "Work" }
 
 ---@type SettingsSwitch[]
 M.SWITCHES = {
+  { name = "instinct", desc = "Automatic contextual hints", group = "Work" },
   { name = "full_rate", desc = "Full animation rate", group = "Motion and effects" },
   { name = "motion", desc = "Every animation, <leader>um", group = "Motion and effects" },
   { name = "drift", desc = "Weather under the last line of prose", group = "Motion and effects" },
@@ -101,6 +102,7 @@ M.PROFILES = {
   battery = {
     desc = "Stop motion, studio and automatic background polling",
     switches = {
+      instinct = false,
       motion = false,
       music = false,
       studio = false,
@@ -116,6 +118,7 @@ M.PROFILES = {
   focus = {
     desc = "No sound, voices or celebrations, the work stays",
     switches = {
+      instinct = false,
       sound = false,
       voice = false,
       cinema = false,
@@ -133,6 +136,7 @@ M.PROFILES = {
   pairing = {
     desc = "Quiet and plain for a shared screen",
     switches = {
+      instinct = false,
       sound = false,
       voice = false,
       music = false,
