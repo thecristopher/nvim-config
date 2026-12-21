@@ -63,7 +63,7 @@ local function run(sub, now)
     local interval = vim.g.yggdrasil_full_rate == false
         and math.max(sub.interval, sub.ambient and 75 or 33)
       or sub.interval
-    sub.due = actions.next_beat(now, clock.epoch, interval)
+    sub.due = actions.next_beat(now, sub.epoch or clock.epoch, interval)
     return
   end
   clock.subs[sub] = nil
@@ -144,13 +144,15 @@ end
 --- An ambient loop that ticks with the milliseconds since it began, until stopped or on_tick
 --- returns false. It sleeps out of focus unless unfocused is set, for scenes meant to be watched
 --- while another app is in front.
----@param opts { interval?: integer, unfocused?: boolean, on_tick: fun(elapsed: integer): boolean|nil }
+--- Set from_start for fixed holds measured from this loop's first frame.
+---@param opts { interval?: integer, from_start?: boolean, unfocused?: boolean, on_tick: fun(elapsed: integer): boolean|nil }
 ---@return table handle with stop() and running()
 function M.loop(opts)
   -- no early bail on enabled(), the UI may not be attached yet while init.lua runs
   local started = vim.uv.now()
   return subscribe({
     ambient = true,
+    epoch = opts.from_start and started or nil,
     unfocused = opts.unfocused,
     interval = opts.interval or 50,
     due = started,

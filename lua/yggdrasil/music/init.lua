@@ -2,7 +2,7 @@
 -- play/pause, next and previous from a panel with the album cover. Cider is asked first because it
 -- runs on every OS, Apple Music after it on macOS and Windows. `vim.g.yggdrasil_music = false`
 -- turns it off, `vim.g.yggdrasil_cider_token` carries Cider's API token when its auth is on.
--- A new song tints the music groups after its cover, says its name in a quiet notice and fires
+-- A new song tints the music groups after its cover and fires
 -- `User YggdrasilMusicChanged`, and while the panel is closed the statusline sings its lyrics.
 local actions = require("yggdrasil.music.actions")
 local panel = require("yggdrasil.music.panel")
@@ -13,9 +13,6 @@ local M = {}
 
 local POLL_MS = 3000
 local MAX_TEXT = 40
--- the players answer for the first time a moment after startup, that song is not news
-local STARTUP_MS = 10000
-local NOTICE_ID = "yggdrasil_music_notice"
 local apple = actions.apple_music(require("yggdrasil.utils").platform())
 
 local timer
@@ -26,9 +23,6 @@ local shown = ""
 local lyric_width = MAX_TEXT
 local warned_token = false
 local focused = true
--- the song playing now and the last one heard, nil before any song was
-local song = { key = nil, last = nil, remarked_at = nil }
-local started_at = vim.uv.now()
 
 local function enabled()
   return vim.g.yggdrasil_music ~= false
@@ -53,31 +47,6 @@ local function run(cmd, on_done)
   end
 end
 
-local function announce(track)
-  local lore = require("yggdrasil.franchise").current()
-  vim.notify(actions.notice(track, lore.skin.music.divider.gem), vim.log.levels.INFO, {
-    -- skipping through songs replaces the notice in place instead of stacking one per song
-    id = NOTICE_ID,
-    title = lore.music.now_playing,
-    timeout = 2500,
-  })
-end
-
-local function hud_visible()
-  for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
-    if vim.bo[vim.api.nvim_win_get_buf(win)].filetype == "yggdrasil_hud" then
-      return true
-    end
-  end
-  return false
-end
-
--- the panel and the HUD's player already name the song, and the first answers after startup are
--- what was playing all along
-local function song_on_screen()
-  return panel.is_open() or hud_visible() or vim.uv.now() - started_at < STARTUP_MS
-end
-
 -- the karaoke timer runs only while a song plays and someone looks at the editor
 local function follow_ticker()
   if focused and now.track and now.track.playing then
@@ -90,35 +59,12 @@ local counted
 
 -- every new song heard while working counts one play toward the year card
 local function count_play(key, track)
-  if not key or not track.playing or counted == key then
+  if not key or not track or not track.playing or counted == key then
     return
   end
   counted = key
   require("yggdrasil.music.library").count(key, track)
   require("yggdrasil.music.recap").record("plays", nil, track)
-end
-
--- a new song (or the silence after one) tints the groups, may be announced and tells the HUD
-local function follow_song(track)
-  local key = actions.track_key(track)
-  count_play(key, track)
-  if key == song.key then
-    return
-  end
-  song.key = key
-
-  if actions.announces(song.last, key, focused, song_on_screen()) then
-    announce(track)
-  end
-  if
-    track
-    and track.playing
-    and actions.remarks(song.remarked_at, vim.uv.now(), song.last, key, focused)
-  then
-    song.remarked_at = vim.uv.now()
-    require("yggdrasil.voice").say("song_noticed", { song = track.title })
-  end
-  song.last = key or song.last
 end
 
 local function show(source, track, asked_at)
@@ -137,7 +83,7 @@ local function show(source, track, asked_at)
     return
   end
   now.label = actions.label(track, MAX_TEXT)
-  follow_song(track)
+  count_play(actions.track_key(track), track)
   tint.follow(track, source)
   vim.api.nvim_exec_autocmds("User", { pattern = "YggdrasilMusicChanged", modeline = false })
   refresh_statusline()

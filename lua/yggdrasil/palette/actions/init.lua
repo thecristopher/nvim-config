@@ -24,6 +24,18 @@ M.ENTRIES = {
     cmd = "CompanionMotion",
   },
   {
+    icon = "󰐊",
+    name = "Companion Studio",
+    desc = "Inspect expressions, frames and timing",
+    cmd = "CompanionStudio",
+  },
+  {
+    icon = "󰐊",
+    name = "Night owl",
+    desc = "Preview blinking and breathing in terminal cells",
+    cmd = "CompanionOwl",
+  },
+  {
     icon = "󰓎",
     name = "Jira",
     desc = "Assigned issues and project travel",

@@ -1,6 +1,6 @@
 local animation = require("yggdrasil.voice.animation")
 describe("finite companion expression study", function()
-  local saved, tick, stopped, draws
+  local saved, tick, stopped, draws, timing
   local names =
     { "yggdrasil.voice.avatar", "yggdrasil.hud.portrait", "yggdrasil.motion", "yggdrasil.ui.panel" }
   before_each(function()
@@ -24,6 +24,7 @@ describe("finite companion expression study", function()
         return true
       end,
       loop = function(opts)
+        timing = opts
         tick = opts.on_tick
         return {
           stop = function()
@@ -50,6 +51,15 @@ describe("finite companion expression study", function()
     for _, name in ipairs(names) do
       package.loaded[name] = saved[name]
     end
+  end)
+  it("holds Claire's first expression for a full beat regardless of the shared clock", function()
+    animation.preview("Claire")
+    assert.is_true(timing.from_start)
+    assert.equal(650, timing.interval)
+    assert.is_true(tick(649))
+    assert.same({ "Claire/neutral" }, draws)
+    assert.is_true(tick(650))
+    assert.equal("Claire/thinking", draws[2])
   end)
   it("plays each held expression once and stops the finite loop", function()
     animation.preview("Triss")

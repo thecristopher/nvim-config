@@ -91,7 +91,7 @@ local function draw(character, line, face)
   vim.wo[shown.win].wrap = false
   vim.wo[shown.win].winblend = 0
   vim.api.nvim_win_set_cursor(shown.win, { 1, 0 })
-  avatar.show(shown.win, place, file)
+  avatar.show(shown.win, place, file, character)
 end
 
 local function open(character, line, speaking, face)

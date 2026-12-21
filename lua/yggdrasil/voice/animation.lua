@@ -21,7 +21,11 @@ function M.stop()
   if study.handle then
     study.handle:stop()
   end
-  require("yggdrasil.hud.portrait").close("expression_study")
+  if study.cleanup then
+    study.cleanup()
+  elseif not study.owl then
+    require("yggdrasil.hud.portrait").close("expression_study")
+  end
   if vim.api.nvim_win_is_valid(study.win) then
     vim.api.nvim_win_close(study.win, true)
   end
@@ -80,7 +84,8 @@ function M.preview(hero)
   end
   draw(1)
   study.handle = motion.loop({
-    interval = 100,
+    interval = M.FRAME_MS,
+    from_start = true,
     on_tick = function(elapsed)
       if not draw(M.frame(elapsed)) then
         return false
@@ -90,21 +95,80 @@ function M.preview(hero)
   })
 end
 
+local function preview_owl()
+  M.stop()
+  if vim.o.columns < 36 or vim.o.lines < 18 then
+    return vim.notify("Owl preview needs at least 36 columns and 18 rows.")
+  end
+  local win, buf = require("yggdrasil.ui.panel").open({
+    title = "Night owl",
+    width = 32,
+    height = 13,
+    lines = vim.fn["repeat"]({ "  " }, 13),
+    footer = "r replay · q close",
+    keys = { q = M.stop, ["<Esc>"] = M.stop, r = preview_owl },
+  })
+  vim.wo[win].cursorline = false
+  local study = { win = win, owl = true }
+  active = study
+  local render = require("yggdrasil.voice.owl").renderer(buf)
+  render(0)
+  local motion = require("yggdrasil.motion")
+  if motion.enabled() then
+    study.handle = motion.loop({
+      interval = 50,
+      from_start = true,
+      on_tick = function(ms)
+        return active == study and vim.api.nvim_win_is_valid(win) and render(ms)
+      end,
+    })
+  end
+end
+
+local function studio(args)
+  M.stop()
+  if vim.trim(args) == "coverage" then
+    active = require("yggdrasil.voice.motion.coverage").open(M.stop)
+    return
+  end
+  active = require("yggdrasil.voice.motion.studio").open(M.stop, args)
+end
+
+local function complete(_, line, pos)
+  local args = line:sub(1, pos):gsub("^%S+%s*", "")
+  local results = require("yggdrasil.voice.characters").complete(args)
+  if not args:find("%s") then
+    table.insert(results, "coverage")
+  end
+  return results
+end
+
+local function settle()
+  M.stop()
+  local player = package.loaded["yggdrasil.voice.motion.player"]
+  if player then
+    player.settle()
+  end
+end
+
 --- Registers the preview and releases its animation on focus, region or geometry changes.
 function M.setup()
-  vim.api.nvim_create_user_command("CompanionMotion", function(cmd)
-    M.preview(cmd.args ~= "" and cmd.args or nil)
-  end, {
-    nargs = "*",
-    desc = "Preview a finite companion expression study",
-    complete = function()
-      return require("yggdrasil.voice.characters").names()
-    end,
+  vim.api.nvim_create_user_command("CompanionOwl", preview_owl, {
+    desc = "Preview two breaths and a blink in terminal cells",
   })
+  vim.api.nvim_create_user_command("CompanionStudio", function(cmd)
+    studio(cmd.args)
+  end, { nargs = "*", desc = "Inspect expressions and motion", complete = complete })
+  vim.api.nvim_create_user_command("CompanionMotion", function(cmd)
+    if cmd.args ~= "" and not require("yggdrasil.voice.characters").get(cmd.args) then
+      return studio(cmd.args)
+    end
+    M.preview(cmd.args ~= "" and cmd.args or nil)
+  end, { nargs = "*", desc = "Preview companion motion", complete = complete })
   local group = vim.api.nvim_create_augroup("YggCompanionMotion", { clear = true })
   vim.api.nvim_create_autocmd(
     { "FocusLost", "VimResized", "VimLeavePre" },
-    { group = group, callback = M.stop }
+    { group = group, callback = settle }
   )
   vim.api.nvim_create_autocmd("WinClosed", {
     group = group,
@@ -117,7 +181,7 @@ function M.setup()
   vim.api.nvim_create_autocmd("User", {
     group = group,
     pattern = { "YggdrasilRegionSettled", "YggdrasilFranchise", "YggdrasilMotion" },
-    callback = M.stop,
+    callback = settle,
   })
 end
 

@@ -12,7 +12,7 @@ local function close()
   end
   active = nil
   owner = nil
-  require("yggdrasil.hud.portrait").close(slot)
+  require("yggdrasil.voice.motion.player").close(slot)
 end
 
 -- Float notifications also emit window events. Only changes to the editor's
@@ -129,7 +129,7 @@ local function show(win, buf, face, important)
   last = vim.uv.now()
   active = anchor
   owner = { win = win, frame = frame(win) }
-  require("yggdrasil.hud.portrait").show(win, path, anchor, slot)
+  require("yggdrasil.voice.motion.player").show(win, path, anchor, slot, { hero = hero })
   vim.defer_fn(function()
     if active == anchor then
       close()

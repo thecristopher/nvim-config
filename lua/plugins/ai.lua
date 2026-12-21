@@ -52,7 +52,9 @@ end
 
 local function claude_terminal_cmd()
   local settings_file = vim.fn.stdpath("config") .. "/claude-settings.json"
-  return claude_launcher() .. " --settings " .. quote_arg(settings_file)
+  local args = { "--settings", settings_file }
+  vim.list_extend(args, require("yggdrasil.agent_persona").claude_args())
+  return claude_launcher() .. " " .. table.concat(vim.tbl_map(quote_arg, args), " ")
 end
 
 return {
@@ -157,6 +159,9 @@ return {
 
     config = function(_, opts)
       require("claudecode").setup(opts)
+      require("yggdrasil.agent_persona").watch("claude", function()
+        require("claudecode.terminal").defaults.terminal_cmd = claude_terminal_cmd()
+      end)
 
       -- Window navigation out of the Claude terminal (deliberately no <Esc>/jk
       -- remap here: Esc interrupts Claude generation, and "jk" is something
@@ -188,7 +193,7 @@ return {
         -- Inline output keeps the conversation in Neovim's terminal scrollback, like Claude.
         tools = {
           codex = {
-            cmd = { "codex", "--no-alt-screen" },
+            cmd = require("yggdrasil.agent_persona").codex_command(),
             env = require("yggdrasil.editing").environment(),
           },
         },
@@ -261,6 +266,10 @@ return {
     },
     config = function(_, opts)
       require("sidekick").setup(opts)
+      require("yggdrasil.agent_persona").watch("codex", function()
+        require("sidekick.config").cli.tools.codex.cmd =
+          require("yggdrasil.agent_persona").codex_command()
+      end)
 
       -- Ctrl+click opens the urls and file:line references Codex prints
       vim.api.nvim_create_autocmd("FileType", {

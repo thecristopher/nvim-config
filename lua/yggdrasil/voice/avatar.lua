@@ -1,4 +1,4 @@
--- Expression sheets are unpacked once. Event and direction select a local static portrait.
+-- Expression sheets are unpacked once. Event and direction select a local portrait.
 local M = {}
 local characters = require("yggdrasil.voice.characters")
 local wardrobe = require("yggdrasil.voice.wardrobe")
@@ -86,7 +86,7 @@ M.layout = require("yggdrasil.voice.actions").avatar_place
 function M.close()
   local portrait = package.loaded["yggdrasil.hud.portrait"]
   if portrait then
-    portrait.close("companion")
+    require("yggdrasil.voice.motion.player").close("companion")
   end
 end
 
@@ -119,7 +119,7 @@ function M.available(character, face)
   end
 end
 
-function M.show(win, place, file)
+function M.show(win, place, file, hero)
   if not file or not place.anchor then
     return M.close()
   end
@@ -130,7 +130,7 @@ function M.show(win, place, file)
     col = place.col + 1 + place.anchor.col,
     relative = "editor",
   })
-  require("yggdrasil.hud.portrait").show(win, file, anchor, "companion")
+  require("yggdrasil.voice.motion.player").show(win, file, anchor, "companion", { hero = hero })
 end
 
 function M.setup()

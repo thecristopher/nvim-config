@@ -13,6 +13,7 @@ Open this file from any project with `:YggGuide` or the command palette's User g
 - [Companions and RPG](#companions-and-rpg)
 - [Adding a character](#adding-a-character)
 - [Triss expression study](#triss-expression-study)
+- [Companion Studio](#companion-studio)
 - [Requirements](#requirements), [installation](#install), [keys](#keys), [commands](#commands)
 - [Module references](#module-references)
 
@@ -231,6 +232,46 @@ and final stages for earned changes in trust. Keep routine editing quiet.
    change of expression keeps the same face in place. A still image can support
    dialogue while art is pending. Duplicating it across filenames proves nothing.
 
+### Character onboarding package
+
+Keep one package per role, including all declared outfits. Start with the
+[brief](#write-the-brief-before-editing). Record who supplied the references,
+the intended look, and any limits on their use. Keep private notes, credentials,
+voice samples and saved game data outside the art folder. When a workflow
+requires source material as an attachment, supply the relevant package with
+that request. Exporting a ZIP only creates a local file.
+
+1. Register the role in the companion registry and link its exact display name
+   to the region. Check the region's portrait, figure and alternate looks.
+2. Add the expression PNGs in the registered folders. Keep alternate outfits
+   separate, with their existing unlock rules. Follow the
+   [motion layout](#adding-motion-to-a-portrait) for each animated expression.
+3. Run `:CompanionStudio coverage`. Investigate a missing base before preparing
+   further poses. Open `:CompanionStudio <name> <face>` and press `i` for details.
+4. Run the exporter from the repo root. It needs Neovim and `zip` on PATH.
+
+```sh
+nvim -u NONE -n -i NONE -l scripts/companion-pack.lua triss
+```
+
+Omit `triss` to build a ZIP for every registered role. Use the asset ID
+(e.g. `scarlet_witch`) for a single role. Each run prints fresh paths in a
+temporary folder. Copy packages you want to keep before the OS cleans it up.
+The adjacent `coverage.txt` always covers the full cast.
+
+| Package entry | Review |
+| --- | --- |
+| `manifest.json` | Confirm the role, region, universe, outfits and per-expression inventory. Check `missing_references` and each expression's `missing` list. |
+| `timing` in the manifest | Each sequence lists the pose and hold time in milliseconds at normal speed, including personality adjustments. The pose named `neutral` means the selected expression's resting image. |
+| `images/portraits/` | Compare the declared region portraits, figures and alternate looks against the brief. |
+| `images/companions/` | Review original expression PNGs and compatible motion poses at both editor and HUD sizes. |
+
+Check the archive with `unzip -t <path-to-zip>` and inspect
+`unzip -p <path-to-zip> manifest.json`. Check the actual images as well.
+The exporter uses registered paths and excludes unrelated files. A package
+can represent work in progress. Keep artwork coverage, visual approval,
+voice, story, progression and editor integration as separate acceptance checks.
+
 ### Westview example
 
 The four identifiers serve different purposes. The region is `westview`, the world
@@ -265,6 +306,8 @@ what you ran, what you saw and any missing evidence.
   unrelated roles, provider settings and state keys alone.
 - [ ] The HUD and `:YggUiPreview` read correctly at wide and narrow widths. Switch
   away and back. Check for old colors, stale portraits and misplaced overlays.
+- [ ] Review the [onboarding package](#character-onboarding-package) and record
+  portrait coverage, animation coverage and outstanding files per outfit.
 - [ ] Each requested expression resolves to its own readable asset and passes visual
   review. Check with avatars and motion disabled as well.
 - [ ] In a disposable project, exercise analysis followed by delegation, then a
@@ -280,8 +323,11 @@ what you ran, what you saw and any missing evidence.
 
 ## Triss expression study
 
-Run `:CompanionMotion Triss`. This is a finite prototype using existing local images:
-neutral, thinking, happy, then neutral, held for 650 ms each. It uses the shared motion
+Run `:CompanionMotion Triss` or choose **Companion motion** from the command palette.
+The preview runs only on request and uses the equipped outfit. Each expression
+lasts 650 ms. After 2.6 seconds the clock stops and the final neutral portrait
+stays until you close it. The sequence goes from neutral to thinking, happy and
+back to neutral. It uses the shared motion
 clock and the portrait renderer's existing cache. It is an expression study, not a
 finished blink, breathing cycle, video or lip sync. No new illustration or voice request
 is made. With motion disabled, it holds one static expression.
@@ -291,15 +337,89 @@ stops the study. It occupies its own image slot, so it does not remove HUD or mu
 The preview requires installed portraits and either terminal image support or Chafa.
 A terminal of at least 40 columns by 22 rows is required.
 
-Natural animation is feasible with a small, consistently aligned frame set for Triss:
-neutral, eyes partly closed, closed, and reopened, followed by a restrained breathing
-cycle. Prepare those assets first, including the armor outfit, and measure rendering
-cost separately for Kitty graphics and Chafa. Start with short event driven sequences;
-continuous idle loops and lip sync need a separate performance budget and audio timing.
-The current renderer replaces image placements, so higher frame rates need persistent
-placements or predecoded frames to avoid repeated process creation and flicker. The
-[Neovim API](https://neovim.io/doc/user/api.html) supplies windows and extmarks; image
-support still depends on the terminal. This prototype does not claim a frame rate target.
+### Companion Studio
+
+Run `:CompanionStudio` from an editing window or the palette. It opens the
+current companion when available. Try `:CompanionStudio Triss angry` to see
+the original angry portrait. `:CompanionMotion Triss angry` opens the same view.
+The name alone in `:CompanionMotion Triss` still plays the four expression study.
+
+| Key | Action |
+| --- | --- |
+| `h` / `l` | Previous or next expression |
+| `j` / `k` | Next or previous character |
+| `o` | Cycle unlocked outfits in the preview |
+| `1` / `2` / `3` | Neutral, thinking or sleepy expression |
+| `t` | Compare the selected rhythm on a complete neutral portrait, then return |
+| `+` / `-` | Change playback speed between 0.5×, 1× and 1.5× |
+| `i` | Inspect missing or incompatible poses and shared Chafa cache usage |
+| `c` | Replace the preview with the coverage report for all registered outfits |
+| `r` | Replay the selection |
+| `q` / Escape | Close the panel |
+
+Run `:CompanionStudio coverage` directly for a text report, even with avatars
+or motion disabled. Use `j` and `k` to scroll and `q` to close. The report
+counts every declared outfit on disk, including locked ones, without unlocking
+or equipping anything. It runs on demand. Reopen to refresh.
+
+- **Portraits** counts base PNGs with a readable PNG signature and size header.
+- **Motion** counts expressions with a timing profile and all six additional
+  poses matching the base dimensions. A partial set contributes to **Extra
+  frames** while its expression remains static. The remaining count assumes
+  full motion for every declared face.
+- Each outfit lists its totals, missing bases, unknown profiles and any face
+  with at least one usable extra pose. A matching header cannot verify full
+  decoding, transparency, alignment or character likeness.
+
+The count in the preview belongs to the selected expression. **Static · 1/7** means only its
+base portrait is present. **Animated · 7/7** means all six additional poses are
+available. **Timing on neutral** explicitly borrows the current outfit's neutral
+portrait to demonstrate timing. Changing faces exits this comparison.
+The preview never equips an outfit or changes affinity.
+
+Both Triss outfits have seven frames for each of the twelve expressions.
+Open `:CompanionStudio Triss angry` and press `l` to switch to thinking.
+Use `o` to compare the same expression in armor once unlocked. Sleepy keeps
+her eyes closed with a slight nod. Laughing tightens her squint as she smiles.
+
+![Angry and thinking in the classic outfit, proud in armor](../images/demo/triss-expressions.gif)
+
+Press `t` to compare the timing on the neutral face. Press it again to return
+to the selected expression. The example below uses one face for three rhythms.
+
+![Three rhythms using one portrait](../images/demo/triss-profiles.gif)
+
+The HUD, editor and dialogue play a complete expression once when it appears.
+The original face stays visible when its animation is incomplete or motion is off.
+Existing reaction durations still apply. Switching focus ends playback and frees
+temporary layers. Studio holds its layers for replay until you switch or close.
+Use `<leader>um` for motion and `:Yggdrasil avatars` for portraits. Studio needs
+at least 36 columns by 21 rows and either terminal image support or Chafa.
+
+#### Adding motion to a portrait
+
+For an existing `<outfit>/<face>.png`, place six aligned transparent PNGs at
+`<outfit>/motion/<face>/`. The base and pose dimensions must match. Use
+`lowered.png`, `closed.png` and `breath1.png` through `breath4.png`.
+The first two describe the eyelids and the other four progress from a slight
+inhale to its peak. Keep the same face, camera, clothing and silhouette.
+Check all seven in Studio and use `i` to identify missing frames. Review alignment
+visually as a matching canvas alone cannot guarantee it.
+
+The twelve shared rhythms live in `lua/yggdrasil/voice/motion/profiles.lua`.
+A companion declaration may include `motion = { blink = 1.2, breath = 1, rest = 0.8 }`.
+Each multiplier scales the duration of that gesture in 75 ms beats, rounded to
+at least one beat. Values range from 0.5 to 2 and default to 1. The shared clock
+stops after each sequence and the Chafa cache is bounded at 32 entries and 4 MiB.
+
+### Night owl preview
+
+Run `:CompanionOwl` or choose **Night owl** from the palette. The owl takes two
+breaths over 7.2 seconds, blinks once and then twice, and rests. Press `r` to
+replay or `q` or Escape to close. With motion disabled the owl stays still.
+This manual preview uses terminal cells and leaves automatic reactions alone.
+
+![Night owl motion preview](../images/demo/owl.gif)
 
 ## Requirements
 
@@ -430,6 +550,11 @@ Every world answers the small things in its own way. F12 locks on to where it la
 
 ## Claude Code
 
+Interactive Claude and Codex sessions share the selected region's character and current
+affinity stage. This includes sessions opened through Spirit Summons. Technical output,
+code, commits and PRs keep the plain style. Start a new session after switching characters
+or advancing affinity to pick up the updated instructions.
+
 Claude Code can wear Yggdrasil too. One command wires it into `~/.claude/settings.json`, keeping everything already there and a backup of the settings from before (`settings.json.yggdrasil.bak`):
 
 ```sh
@@ -478,6 +603,11 @@ ln -sf ~/.config/nvim/.claude/commands/my-style.md ~/.claude/commands/my-style.m
 ## Music
 
 `yggdrasil/music` puts the song playing in Cider (macOS, Windows, Linux) or Apple Music (macOS, Windows) in the statusline. `<leader>o` or a click on it opens the now playing panel: the album cover beside the song, artist and album, a two row equalizer, the progress bar, and the lyrics from LRCLIB swept karaoke style. `p` plays or pauses, `n` and `b` skip, `l` shows or hides the lyrics and `j` / `k` scroll the ones without timing. `:Music [playpause|next|previous]` controls it without the panel.
+
+Song changes update the statusline and listening history without notifications or character
+dialogue. Music and character approval remain visible from 100 columns, including while
+typing or using a terminal. The music component shows synced lyrics while the panel is closed,
+falling back to the song when lyrics are unavailable. Click the approval meter to open `:Approval`.
 
 Cider needs its API on in Settings > Connectivity, and `vim.g.yggdrasil_cider_token` when it asks for a token (nvim warns once when Cider refuses it). On Windows, Apple Music is read through the system media controls with Windows PowerShell. `vim.g.yggdrasil_lyrics = false` starts with the lyrics hidden, `vim.g.yggdrasil_music = false` turns it all off.
 
@@ -719,6 +849,9 @@ On macOS, F11 shows the desktop unless "Use F1, F2, etc. keys as standard functi
 | `:YggGuide` | Open this unified guide in a new tab |
 | `:Jira[!]` | Assigned issues, cached metrics and local project shortcuts; ! forces refresh |
 | `:Companion <name> [expression]` | Preview a companion, including names with spaces |
+| `:CompanionStudio coverage` | Audit portraits and motion by character and outfit |
+| `:CompanionStudio [name] [face]` | [Inspect portraits, timing and missing poses](#companion-studio) |
+| `:CompanionOwl` | Preview blinking and breathing, then replay with `r` |
 | `:CompanionMotion [name]` | Run the finite expression study, Triss by default |
 | `:YggStorage` | Inspect retention, preview cleanup or back up local history |
 | `:YggHUD [atlas\|global\|classic]` | Open or switch the current franchise’s dashboard |
@@ -1272,13 +1405,14 @@ counts it toward her arc (`approval.tally`, the scene it reaches plays the next 
 plays a take of hers that already has audio (`studio.cached_line`) in place of the franchise's
 sound, keeping the same calm (`spoke` in `yggdrasil_claude` in state), the permission burst rule
 and expeditions. A moment with no voiced take yet falls back to the sound.
-A region whose `claude.persona` is on (Shadowheart, Triss and Magik) speaks as Claude Code itself: nvim
-writes `~/.claude/output-styles/yggdrasil.md` (`persona.document`, `keep-coding-instructions` on)
-with her character, the brief of the stage her arc reached and the rules she keeps: her voice only
-in a short opening, closing and the odd aside, the technical content plain, and never in code,
-commits, PRs, docs, Jira or anything a tool parses. A week without a persona writes a style that
-changes nothing. It is rewritten on every region or franchise change and when a scene moves her
-stage (`User YggdrasilApprovalStage`), and Claude Code reads it when a session starts. The installer
+Every selected character supplies the same voice to interactive Claude and Codex sessions through
+`yggdrasil/agent_persona.lua`. The instructions use the current region, its identity notes and the
+persona or brief of the current affinity stage. Claude receives an appended prompt file and Codex
+receives `developer_instructions`. The output style in `~/.claude/output-styles/yggdrasil.md` uses
+the same instructions. Character voice stays in short conversational asides, with plain technical
+content and no character voice in code, commits, PRs, docs, Jira or tool output. Region, franchise
+and affinity changes refresh future sessions; existing conversations keep their starting persona.
+The installer
 names it in `outputStyle` unless another style is already chosen, and the headless runs that draft
 commits, PRs and reviews pass `--settings` with the default style (`PLAIN_SETTINGS`) so they never
 wear her voice. The entry points put
@@ -1671,7 +1805,8 @@ you start typing, scroll or leave the window, with a 45-second cooldown.
 Notification and diagnostic floats changing size do not dismiss it.
 Set `vim.g.yggdrasil_glances = false` to disable just these appearances.
 `:Yggdrasil avatars` toggles them together with HUD and dialogue expressions.
-These portraits use the existing PNG files and make no audio requests.
+Transparent areas match the editor or panel behind the avatar. These reactions
+show one expression at a time and make no audio requests.
 
 ### HUD: Implementation and classic layouts
 
@@ -1982,11 +2117,7 @@ asked first, polling stops while nvim is unfocused. `vim.g.yggdrasil_cider_token
 is on, `vim.g.yggdrasil_music = false` turns it off. A new song tints the panel's accents and the
 statusline's `YggMusicLine` with its cover's dominant vivid color (`yggdrasil/music/tint.lua`, logic in
 `actions/tint.lua`, ImageMagick's colors kept per album as `cover_<hash>.tint.json`) and fires `User
-YggdrasilMusicChanged` (`require("yggdrasil.music").now_playing()` returns `track, source`). Its notice
-(titled `music.now_playing`) replaces itself in place and stays quiet for 10 s after startup and
-while the panel or the HUD names the song. Now and then the week's character remarks on the new
-song (`song_noticed`, an aside): never on the one playing at startup, only while nvim has the
-focus and at most once per `REMARK_GAP_MS` (`remarks` in its actions). While the panel is closed and lyrics are shown the
+YggdrasilMusicChanged` (`require("yggdrasil.music").now_playing()` returns `track, source`). Track changes update the listening history without a popup or character reaction. While the panel is closed and lyrics are shown the
 statusline sings the synced line (`yggdrasil/music/ticker.lua`, its timer runs only while a song plays),
 and music notes (`NOTES`) instead of the song's name while nobody sings or the song is instrumental,
 which asks LRCLIB for every song while lyrics are shown. The sung line takes all the room the rest
@@ -3084,8 +3215,8 @@ chronicle opening, a ground message written, the title screen), quiet without a 
 celebrations. `COMPANION` lists what she says about the rest of the day, optional too: a feat
 unlocked (`{feat}`, yggdrasil/feats, the first of a save), a focus block ending (`{rank}`,
 yggdrasil/expedition), new review threads on the PR (`{count}`, yggdrasil/threads), conflict
-markers a merge just left (`{count}` files, yggdrasil/conflicts) and a passing remark on a new
-song (`{song}`, yggdrasil/music). `say(moment, vars, { quiet = true })` leaves the words off screen where the moment already shows its
+markers a merge just left (`{count}` files, yggdrasil/conflicts). Music no longer dispatches
+the legacy `song_noticed` moment. `say(moment, vars, { quiet = true })` leaves the words off screen where the moment already shows its
 own.
 
 Only one character speaks at a time, and nobody is ever cut. Each moment has a priority
