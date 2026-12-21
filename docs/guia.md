@@ -99,15 +99,18 @@ Abre el reproductor con `Espacio o` mientras suena una canción en una [fuente c
 - `Espacio acc` abre Claude y `Espacio aoo` abre Codex. En Codex, `Espacio aob`, `Espacio aos` y `Espacio aol` envían el archivo, la selección o la función. `Espacio aoe` prepara una consulta sobre diagnósticos.
 - `Espacio aoF` o `:CodexFullscreen` abre Codex a pantalla completa. Repite en modo normal para volver al panel sin cerrar la conversación. En Claude usa `Espacio acF` o `:ClaudeFullscreen`.
 - Para desplazarte en Codex usa la rueda o pulsa `Ctrl-\\` y luego `Ctrl-N`. Navega con los movimientos de Vim y vuelve a escribir con `i`. Reinicia las terminales que ya estaban abiertas antes del cambio de scroll.
-- `Espacio pa` o `Espacio js` abre el selector de [20 skills](modules/skills.md). En modo Visual, `Espacio jA` incluye la selección.
+- `Espacio js` abre el selector de [20 skills](modules/skills.md). En modo Visual, `Espacio jA` incluye la selección.
 
 ### Un ticket de principio a fin
 
-1. Abre `:YggWorkspace ABC-123`. Con `a` registra el repositorio, la rama y las ventanas. Con `n` agrega una nota.
-2. Prepara `:YggSkill ticket-analyze ABC-123 --preview`. Revisa el alcance, elige proveedor y envía el texto cuando esté listo.
-3. Usa `ticket-implement` y después `ticket-verify` desde el selector. Corre `:Trial` y revisa el diff.
-4. Prepara el commit y la PR con `Espacio pc` y `Espacio pp`. Para revisar otra PR usa `pr-review` y para atender comentarios usa `pr-fix`.
-5. Vuelve con `Espacio jW`. Enter visita el proyecto, `r` recupera ventanas y posiciones, `R` abre además terminales nuevas. Guarda tus archivos antes de salir. Los puntos de control omiten texto sin guardar y procesos.
+1. Abre el proyecto y pulsa `Espacio pa` o ejecuta `:Quest ABC-123 implementation`. `Espacio pn` retoma el siguiente paso.
+2. Elige **Analyze ticket**, revisa el prompt y envíalo desde Claude o Codex. Guarda los criterios que confirmaste con **Record analysis**. El resumen se comparte con el proveedor. Usa **Add note** para notas privadas.
+3. Elige **Implement**, registra el resultado con **Record implementation** y verifica el plan. Ejecuta `:Trial` y revisa el diff.
+4. Con `Espacio pc` y `Espacio pp` prepara los borradores con el contexto de la quest. Revisa cada uno antes de confirmar con Ctrl-S.
+5. Si solo analizas para Hakim, arranca con `:Quest ABC-123 triage`. Después del análisis usa **Delegate**, asigna en Jira y registra el nombre con **Record confirmed assignment**. Esto cierra tu parte localmente. Desde el historial usa `r` para revisar su PR con el resumen, `f` para seguimiento o `l` para vincular otro proyecto.
+6. En Atlas, **Home** muestra el siguiente paso, **Quests** reúne pendientes y **Memories** guarda progreso y vínculos. `:YggStorage` muestra espacio, limpieza y respaldos. Consulta los [detalles de Campaign](modules/campaign.md).
+
+Para guardar ventanas y posiciones usa `:YggWorkspace ABC-123`. Registra el proyecto con `a` y vuelve con `Espacio jW`. Los puntos de control omiten texto sin guardar y procesos.
 
 ## Trabajo en paralelo
 

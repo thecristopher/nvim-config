@@ -4,6 +4,9 @@ local M = {}
 
 -- what each moment is worth, the ones not listed leave her unmoved
 M.DELTAS = {
+  quest_delegated = 3,
+  quest_reviewed = 3,
+  quest_resolved = 2,
   trial_passed = 2,
   trial_failed = -2,
   ci_passed = 3,

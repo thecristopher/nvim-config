@@ -152,3 +152,18 @@ describe("Workspace overlays", function()
     assert.is_nil(changes.claude_ui)
   end)
 end)
+
+describe("Saved workspace profiles", function()
+  it("preserves other assignments and ignores arbitrary profile names", function()
+    local a, b = ("a"):rep(64), ("b"):rep(64)
+    local data = actions.save_workspace({}, a, "focus")
+    data = actions.save_workspace(data, b, "battery")
+    assert.same({ [a] = "focus", [b] = "battery" }, actions.saved_workspaces(data))
+    data = actions.save_workspace(data, a, nil)
+    assert.same({ [b] = "battery" }, actions.saved_workspaces(data))
+    assert.same(
+      {},
+      actions.saved_workspaces({ profiles = { [a] = "../../bad", ["/raw/path"] = "focus" } })
+    )
+  end)
+end)

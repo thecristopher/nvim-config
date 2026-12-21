@@ -133,7 +133,8 @@ M.BINDINGS = {
   { key = "pd", desc = "Review local changes", cmd = "YggSkill code-review working tree" },
   { key = "pf", desc = "Address PR feedback", cmd = "YggSkill pr-fix" },
   { key = "pt", desc = "Prepare test plan", cmd = "YggSkill test-plan" },
-  { key = "pa", desc = "Choose skill and AI provider", cmd = "YggSkill" },
+  { key = "pa", desc = "Quests and skills", cmd = "Quest" },
+  { key = "pn", desc = "Next quest step", cmd = "QuestNext" },
   { key = "ps", desc = "Repository status", call = "yggdrasil.workbench:status" },
   { key = "ph", desc = "Recent commits", call = "yggdrasil.workbench:history" },
 

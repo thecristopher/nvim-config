@@ -1,6 +1,6 @@
 -- All decisions are made from the event and the last stored observations.
 local M = {}
-local scenes = require("yggdrasil.franchise.lore.elizabeth.scenes")
+local stories = require("yggdrasil.voice.story_registry")
 function M.rarity(roll)
   if roll < 0.55 then
     return "common"
@@ -33,7 +33,7 @@ end
 -- The first two readers respond to each other's specific drawings. Magik can
 -- add a paper doorway to either completed story.
 function M.chapter(data, hero)
-  local author = ({ Shadowheart = "Triss", Triss = "Shadowheart" })[hero]
+  local author = stories.margin_from(hero)
   if (data.roles[hero].margin or 0) < 3 then
     for name, other in pairs(data.roles) do
       if name ~= hero and (not author or author == name) and other.page == 3 then
@@ -92,7 +92,7 @@ function M.observe(data, hero, moment, ctx, event)
     if not event and ctx.hour and ctx.hour < 5 then
       event = "night_song"
     end
-  elseif moment == "morning" and ctx.day then
+  elseif moment == "morning" and ctx.day and stories.chapters(hero) then
     -- Only advance on distinct mornings. The second reader replies to an actual finished page.
     if not role.last or event then
       role.day = ctx.day
@@ -134,6 +134,6 @@ function M.observe(data, hero, moment, ctx, event)
 end
 
 function M.line(hero, key)
-  return scenes[hero] and scenes[hero][key]
+  return stories.scene(hero, key)
 end
 return M

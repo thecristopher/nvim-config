@@ -69,6 +69,8 @@ jobs:
         with:
           neovim: true
           version: ${{ matrix.neovim }}
+      - name: Test local Campaign database
+        run: python3 -B -m unittest discover -s tests -p 'test_campaign*.py'
       - name: Start core modules with empty state and no plugins
         env:
           YGG_CORE_SETUP_BUDGET_MS: 3000

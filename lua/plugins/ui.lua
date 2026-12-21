@@ -187,6 +187,13 @@ return {
             },
           },
           lualine_y = {
+            {
+              function()
+                local campaign = package.loaded["yggdrasil.campaign"]
+                return campaign and campaign.statusline() or ""
+              end,
+              cond = wide("approval"),
+            },
             -- the character's approval and the next line of her arc, leaving with the branch
             {
               cond = wide("approval"),

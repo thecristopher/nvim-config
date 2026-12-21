@@ -67,4 +67,13 @@ module brings in its declared dependencies unless explicitly skipped. A module w
 dependency failed or was skipped reports a setup failure, without stopping unrelated
 modules. Calling setup again can start previously unselected modules, but does not
 restart an existing module or retry a partially initialized one; restart Neovim to
-retry. This is not live module unloading.
+retry.
+
+The additive lifecycle API (still version 1) supports only modules explicitly listed
+in `modules.MANAGED`, currently the keymap inspector and agent activity. Call
+`api.stop("agents")` to close its panels, remove its command and subscriptions and
+discard its session observations. `api.start("agents")` registers them again.
+Both return a boolean and, on failure, a reason. Required or legacy modules cannot
+be stopped; their resources are not yet guaranteed to support live teardown.
+A module with an initialized dependent cannot be stopped. If cleanup raises an
+error, the engine keeps its prior status and a restart is recommended.

@@ -328,6 +328,7 @@ local function celebrate(ctx, url)
 end
 
 local function published(buf, ctx, title, url)
+  require("yggdrasil.campaign").git_event(ctx, "published", url)
   require("yggdrasil.engine").emit(
     "Published",
     { root = ctx.root, branch = ctx.branch, head = ctx.head }
@@ -441,7 +442,7 @@ function M.submit(buf)
 end
 
 -- Builds the draft prompt and fires the draft request.
-local function do_draft(ctx, log, diff, vibe, stat)
+local function do_draft(ctx, log, diff, vibe, stat, context)
   local branch, base = ctx.branch, ctx.base
   local prompt = actions.prompt({
     branch = branch,
@@ -452,6 +453,7 @@ local function do_draft(ctx, log, diff, vibe, stat)
     diff = diff,
   })
 
+  prompt = prompt .. context
   draft_request(ctx, prompt, function(res)
     if res.code ~= 0 or not res.stdout or vim.trim(res.stdout) == "" then
       notify_err("Could not draft a description: " .. vim.trim(res.stderr or "unknown error"))
@@ -469,19 +471,19 @@ end
 local function ask_vibe_and_draft(ctx, log, diff)
   local root, branch, base, base_r = ctx.root, ctx.branch, ctx.base, ctx.base_ref
   preview_diff(root, base_r, branch, base, function()
-    vim.ui.input({ prompt = "Vibe? (optional, Enter to skip): " }, function(vibe)
+    require("yggdrasil.campaign").draft(ctx, "pr", function(vibe, context)
       if vibe == nil then
         return
       end
       -- how big the change is, for the banner it earns once published
       output_of(root, { "git", "diff", "--shortstat", base_r .. "..." .. branch }, function(stat)
-        do_draft(ctx, log, diff, vim.trim(vibe), stat)
+        do_draft(ctx, log, diff, vim.trim(vibe), stat, context)
       end)
     end)
   end)
 end
 
-local function proceed(root, branch, base)
+local function proceed(root, branch, base, quest)
   request(
     function()
       local remote = "refs/remotes/origin/" .. base
@@ -490,6 +492,7 @@ local function proceed(root, branch, base)
         root = root,
         branch = branch,
         base = base,
+        quest = quest,
         base_ref = base_r,
         head = revision(root, "refs/heads/" .. branch),
         base_sha = revision(root, base_r),
@@ -533,6 +536,7 @@ end
 
 function M.open()
   local root = require("yggdrasil.git").repo()
+  local quest = require("yggdrasil.campaign").capture(root)
   if vim.fn.executable("gh") == 0 then
     return notify_err("gh CLI not found.")
   end
@@ -559,14 +563,30 @@ function M.open()
         )
       end
       local branch = info.branch
-      pick_branch(info.branches, "PR: source branch", branch, function(source)
-        pick_branch(info.branches, "PR: destination branch", default_base, function(destination)
-          if source == destination then
-            return notify_err(("Source and destination can't both be '%s'."):format(source))
-          end
-          proceed(root, source, destination)
+      local function choose()
+        pick_branch(info.branches, "PR: source branch", branch, function(source)
+          pick_branch(info.branches, "PR: destination branch", default_base, function(destination)
+            if source == destination then
+              return notify_err(("Source and destination can't both be '%s'."):format(source))
+            end
+            proceed(root, source, destination, quest)
+          end)
         end)
-      end)
+      end
+      if branch == default_base or not quest or quest.branch ~= branch then
+        return choose()
+      end
+      vim.ui.select(
+        { branch .. " → " .. default_base, "Choose branches" },
+        { prompt = "Preview PR" },
+        function(_, i)
+          if i == 1 then
+            proceed(root, branch, default_base, quest)
+          elseif i == 2 then
+            choose()
+          end
+        end
+      )
     end
   )
 end

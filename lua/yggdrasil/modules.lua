@@ -74,11 +74,16 @@ M.ORDER = {
   "resize",
   "desk",
   "agents",
+  "campaign",
   "workbench",
   "keys",
+  "plugin_audit",
   "leader",
   "later",
 }
+
+-- Live stopping is opt-in. Legacy modules still require an editor restart.
+M.MANAGED = { keys = true, agents = true }
 
 -- Dependencies here require successful setup, not just a require of another module's functions.
 -- Add a dependency only when a module needs the other's initialized runtime.

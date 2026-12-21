@@ -1,9 +1,12 @@
 -- Remember facts, never file contents or branch names. Reactions borrow the normal voice queue.
 local M = {}
 local path = vim.fn.stdpath("state") .. "/yggdrasil_companions.json"
-local writing = require("yggdrasil.franchise.lore.elizabeth.companion")
+local stories = require("yggdrasil.voice.story_registry")
 local continuity = require("yggdrasil.voice.continuity")
 local tracked = {
+  quest_delegated = true,
+  quest_reviewed = true,
+  quest_resolved = true,
   editor_done = true,
   trial_passed = true,
   trial_failed = true,
@@ -25,6 +28,9 @@ end
 
 -- Keep suite streaks even when the runner cannot identify an individual failure.
 function M.advance(data, hero, moment, ctx)
+  if not stories.has(hero) then
+    return
+  end
   data.roles = data.roles or {}
   local role = data.roles[hero] or { commits = 0 }
   data.roles[hero] = role
@@ -34,14 +40,14 @@ function M.advance(data, hero, moment, ctx)
   if away >= 86400 and ctx.tier then
     role.returning = { other = switched and data.previous, at = ctx.time }
   end
-  if moment == "morning" or moment == "region_arrived" then
+  if moment:match("^quest_") then
+    event = moment
+  elseif moment == "morning" or moment == "region_arrived" then
     local visit = role.returning
     role.returning = nil
     if visit and ctx.time - visit.at < 3600 and (ctx.tier or 0) > 0 then
       event = (visit.other and "handoff" or "return") .. ctx.tier
-      if visit.other == "Magik" then
-        event = event .. "_limbo"
-      end
+      event = event .. stories.handoff_suffix(visit.other)
       if visit.other then
         data.shared_win = nil
       end
@@ -50,9 +56,7 @@ function M.advance(data, hero, moment, ctx)
       event = "returned"
     elseif switched and (moment == "morning" or role.last) then
       event = data.shared_win == data.previous and "rival" or "handoff"
-      if data.previous == "Magik" then
-        event = event .. "_limbo"
-      end
+      event = event .. stories.handoff_suffix(data.previous)
       data.shared_win = nil
     elseif
       moment == "morning"
@@ -87,7 +91,7 @@ function M.advance(data, hero, moment, ctx)
       role.failures[ctx.project] = nil
       if count >= 3 then
         local stage = "recovered_" .. (ctx.stage or "")
-        event = writing[hero][stage] and stage or "recovered"
+        event = stories.writing(hero, stage) and stage or "recovered"
         role.win_at = ctx.time
         data.shared_win = hero
       end
@@ -96,7 +100,7 @@ function M.advance(data, hero, moment, ctx)
     role.reviews = (role.reviews or 0) + 1
     if role.reviews == 1 or role.reviews % 5 == 0 then
       local stage = "review_" .. (ctx.stage or "guarded")
-      event = writing[hero][stage] and stage or "review_guarded"
+      event = stories.writing(hero, stage) and stage or "review_guarded"
     end
   elseif moment == "committed" then
     role.commits = role.commits + 1
@@ -121,7 +125,8 @@ function M.advance(data, hero, moment, ctx)
   event, rarity = continuity.observe(data, hero, moment, ctx, event)
   data.previous = hero
   role.last = ctx.time
-  if event or moment == "boss_felled" then
+  local line = event and (continuity.line(hero, event) or stories.writing(hero, event)) or nil
+  if line or moment == "boss_felled" then
     remember(data, {
       hero = hero,
       event = event or moment,
@@ -130,12 +135,12 @@ function M.advance(data, hero, moment, ctx)
       mood = continuity.mood(role, ctx),
     })
   end
-  return event and (continuity.line(hero, event) or writing[hero][event]) or nil
+  return line
 end
 
 function M.take(region, moment, vars)
   local hero = region.character
-  if not writing[hero] or not tracked[moment] or vim.g.yggdrasil_director == false then
+  if not stories.has(hero) or not tracked[moment] or vim.g.yggdrasil_director == false then
     return
   end
   local song
@@ -173,7 +178,7 @@ end
 
 function M.upcoming(role)
   local hero = role.character
-  if not writing[hero] or vim.g.yggdrasil_director == false then
+  if not stories.has(hero) or vim.g.yggdrasil_director == false then
     return {}
   end
   local data = require("yggdrasil.utils").read_json_state(path) or {}
@@ -184,16 +189,18 @@ function M.upcoming(role)
   local lines = {}
   local root = require("yggdrasil.git").repo()
   local streak = root and (memory.suites or {})[vim.fn.sha256(root)] or 0
+  local preview
   if streak == 2 then
-    table.insert(lines, writing[hero].third)
+    preview = stories.writing(hero, "third")
   elseif streak >= 3 then
-    table.insert(
-      lines,
-      writing[hero]["recovered_" .. (role.stage or "")] or writing[hero].recovered
-    )
+    preview = stories.writing(hero, "recovered_" .. (role.stage or ""))
+      or stories.writing(hero, "recovered")
   end
-  local key = continuity.chapter(data, hero)
-  local next_line = continuity.line(hero, key .. ((memory[key] or 0) + 1))
+  if preview then
+    table.insert(lines, preview)
+  end
+  local key = stories.chapters(hero) and continuity.chapter(data, hero)
+  local next_line = key and continuity.line(hero, key .. ((memory[key] or 0) + 1))
   if next_line then
     table.insert(lines, next_line)
   end
@@ -205,8 +212,9 @@ function M.gallery()
   local lines = {}
   for _, entry in ipairs(entries) do
     local text = continuity.line(entry.hero, entry.event)
-      or writing[entry.hero] and writing[entry.hero][entry.event]
-    local body = text and require("yggdrasil.voice.studio.actions").plain(text) or "Boss defeated"
+      or stories.writing(entry.hero, entry.event)
+    local body = text and require("yggdrasil.voice.studio.actions").plain(text)
+      or (entry.event == "boss_felled" and "Boss defeated" or "Earlier memory")
     table.insert(
       lines,
       ("%s  %s  ·  %s"):format(
@@ -240,7 +248,7 @@ function M.setup(group)
     then
       return
     end
-    if not writing[require("yggdrasil.themes").current().character] then
+    if not stories.has(require("yggdrasil.themes").current().character) then
       return
     end
     last = now

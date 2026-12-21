@@ -64,12 +64,11 @@ describe("Atlas dashboard", function()
       end
     end
   end)
-  it("renders the operational heading at narrow and wide Atlas sizes", function()
+  it("renders the franchise heading at narrow and wide Atlas sizes", function()
     for _, w in ipairs({ 76, 100, 174 }) do
       local m = scene(w, 32)
-      m.command_center = true
       local result = atlas.render(m)
-      assert.is_truthy(table.concat(result.lines):find("COMMAND CENTER", 1, true))
+      assert.is_truthy(table.concat(result.lines):find("█   █", 1, true))
       for _, row in ipairs(result.lines) do
         assert.is_true(vim.api.nvim_strwidth(row) <= w)
       end

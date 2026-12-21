@@ -29,15 +29,26 @@ end
 local function finish(task, result)
   running[task.key] = nil
   task.job = nil
+  local signal = result.signal or 0
+  local passed = result.code == 0 and signal == 0 and not task.cancelled
   task.status = task.cancelled and "Cancellation requested"
-    or (result.code == 0 and "Passed" or "Failed (" .. result.code .. ")")
-  require("yggdrasil.engine").duration("Task", task.started, result.code ~= 0)
-  if task.cancelled or result.code == 0 then
+    or (signal ~= 0 and ("Interrupted (" .. signal .. ")"))
+    or (passed and "Passed" or "Failed (" .. result.code .. ")")
+  require("yggdrasil.engine").duration("Task", task.started, not passed)
+  if task.cancelled or passed then
     task.progress:done(task.status)
   else
     task.progress:fail(task.status)
   end
   remember(task)
+  if vim.g.yggdrasil_task_history == true then
+    require("yggdrasil.campaign.store").request(task.dir, {
+      op = "task",
+      name = task.name,
+      status = task.status,
+      ms = math.floor((vim.uv.hrtime() - task.started) / 1e6),
+    })
+  end
 end
 
 --- Runs a project task explicitly in the captured repository directory.

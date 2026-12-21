@@ -777,15 +777,38 @@ function M.tabs(style)
   }, { title = words().sites, items = M.projects() }
 end
 
---- The operational HUD keeps the working set together, regardless of franchise.
----@return table[] tabs, table chest
-function M.command_tabs()
+function M.atlas_tabs()
+  local campaign = require("yggdrasil.campaign")
+  local quests = campaign.items()
+  local home = { campaign.next_item() }
+  vim.list_extend(home, M.today())
+  local memories = {
+    {
+      icon = "◆",
+      name = "Campaign",
+      slot = "Progress",
+      desc = "Experience and milestones across projects",
+      use = campaign.profile,
+    },
+    {
+      icon = "✧",
+      name = "Gallery",
+      slot = "Companion",
+      desc = "Recent companion moments",
+      use = function()
+        require("yggdrasil.voice.director").gallery()
+      end,
+    },
+  }
+  local bond = require("yggdrasil.approval").hub_item()
+  if bond then
+    table.insert(memories, bond)
+  end
+  vim.list_extend(memories, M.trophies())
   return {
-    { title = "Today", icon = "󰃭", items = M.today() },
-    { title = "Git", icon = "󰌆", items = M.git() },
-    { title = "Tools", icon = "󱌣", items = M.actions() },
-    { title = "Recent", icon = "󰋚", items = M.recent() },
-    { title = "Messages", icon = "󰏫", items = M.messages() },
+    { title = "Home", icon = "󰃭", items = home },
+    { title = "Quests", icon = "◆", items = quests },
+    { title = "Memories", icon = "✧", items = memories },
   }, { title = "Projects", items = M.projects() }
 end
 

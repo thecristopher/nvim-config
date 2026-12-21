@@ -27,3 +27,9 @@ tasks. The runner does not read executable task definitions from arbitrary proje
 files; standard manifest scripts are only run on explicit selection. `:Trial`
 still runs the original narrative test workflow, and a generic task does not
 award affinity or infer that a PR is ready.
+
+For optional history across sessions, set `vim.g.yggdrasil_task_history = true`.
+Open **Task history** in `:Quest` for the current project. [Campaign](campaign.md)
+keeps the latest 200 outcomes globally for up to 30 days by default. It records
+the task name, project hash, completion time, status and duration. Arguments
+and terminal output stay out of the database.

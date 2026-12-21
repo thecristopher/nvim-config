@@ -23,4 +23,18 @@ function M.subscribe(name, callback)
   return require("yggdrasil.events").subscribe(name, callback)
 end
 
+--- Starts a module that declares live lifecycle support.
+---@param name string
+---@return boolean, string?
+function M.start(name)
+  return require("yggdrasil.engine").start(name)
+end
+
+--- Stops an opted-in module and releases its owned resources.
+---@param name string
+---@return boolean, string?
+function M.stop(name)
+  return require("yggdrasil.engine").stop(name)
+end
+
 return M

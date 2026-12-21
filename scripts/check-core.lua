@@ -25,7 +25,16 @@ for _, flag in ipairs({
 end
 -- Avoid a background swiftc build outliving this temporary home on macOS.
 rawset(require("yggdrasil.sound.player"), "start", function() end)
-local modules = { "settings", "sound", "voice", "workbench", "music", "hud", "map" }
+-- A saved assignment must apply before the remaining modules read their settings.
+local settings = require("yggdrasil.settings")
+local profile_key = vim.fn.sha256(vim.fs.root(vim.fn.getcwd(), ".git") or vim.fn.getcwd())
+vim.g.yggdrasil_workspace_profiles_persist = true
+vim.fn.mkdir(vim.fs.dirname(settings.WORKSPACE_FILE), "p")
+vim.fn.writefile(
+  { vim.json.encode({ version = 1, profiles = { [profile_key] = "focus" } }) },
+  settings.WORKSPACE_FILE
+)
+local modules = { "settings", "sound", "voice", "campaign", "workbench", "music", "hud", "map" }
 local setup_started = vim.uv.hrtime()
 require("yggdrasil").setup({ only = modules })
 local setup_ms = (vim.uv.hrtime() - setup_started) / 1e6
@@ -48,6 +57,12 @@ end
 for _, command in ipairs({ "YggMixer", "YggProvider", "YggMemories", "YggPerformance", "Map" }) do
   assert(vim.fn.exists(":" .. command) == 2, command)
 end
+assert(vim.g.yggdrasil_banners == false)
+vim.cmd("YggWorkspaceProfile off")
+assert(vim.g.yggdrasil_banners ~= false)
+assert(
+  not require("yggdrasil.utils").read_json_state(settings.WORKSPACE_FILE).profiles[profile_key]
+)
 -- A workspace profile applies only while its working directory is active.
 do
   local root = vim.fn.getcwd()
@@ -56,12 +71,19 @@ do
   local prior = vim.g.yggdrasil_banners ~= false
   vim.cmd("YggWorkspaceProfile focus")
   assert(vim.g.yggdrasil_banners == false)
+  assert(
+    require("yggdrasil.utils").read_json_state(settings.WORKSPACE_FILE).profiles[profile_key]
+      == "focus"
+  )
   vim.cmd.cd(vim.fn.fnameescape(other))
   assert((vim.g.yggdrasil_banners ~= false) == prior)
   vim.cmd.cd(vim.fn.fnameescape(root))
   assert(vim.g.yggdrasil_banners == false)
   vim.cmd("YggWorkspaceProfile off")
   assert((vim.g.yggdrasil_banners ~= false) == prior)
+  assert(
+    not require("yggdrasil.utils").read_json_state(settings.WORKSPACE_FILE).profiles[profile_key]
+  )
 end
 -- Verify that a real disk round trip through both writers keeps each companion's week.
 local approval = require("yggdrasil.approval")
@@ -217,13 +239,13 @@ end
 local initial = dashboard()
 assert(initial:find("█   █", 1, true))
 vim.fn.maparg("<Tab>", "n", false, true).callback()
-assert(dashboard():find("02 / 08", 1, true))
+assert(dashboard():find("02 / 03", 1, true))
 vim.cmd("YggHUD classic")
 assert(not slots.hud_face)
 assert(not dashboard():find("█   █", 1, true))
 vim.cmd("YggHUD atlas")
 assert(not slots.hud)
-assert(dashboard():find("02 / 08", 1, true))
+assert(dashboard():find("01 / 03", 1, true))
 local world = require("yggdrasil.hud.world")
 for _, name in ipairs({ "elden_ring", "resident_evil", "elizabeth" }) do
   vim.g.yggdrasil_franchise = name
@@ -231,15 +253,105 @@ for _, name in ipairs({ "elden_ring", "resident_evil", "elizabeth" }) do
   assert(world.layout() == (name == "elizabeth" and "atlas" or "classic"), name)
   assert((dashboard():find("█   █", 1, true) ~= nil) == (name == "elizabeth"), name)
 end
-vim.cmd("YggHUD command")
-assert(dashboard():find("COMMAND CENTER", 1, true))
-assert(dashboard():find("01 / 05", 1, true))
+assert(dashboard():find("01 / 03", 1, true))
 vim.o.columns = 70
 vim.api.nvim_exec_autocmds("VimResized", {})
-assert(not dashboard():find("COMMAND CENTER", 1, true))
+assert(not dashboard():find("█   █", 1, true))
 vim.o.columns = 136
 vim.api.nvim_exec_autocmds("VimResized", {})
-assert(dashboard():find("COMMAND CENTER", 1, true))
-vim.cmd("YggHUD atlas")
-assert(not dashboard():find("COMMAND CENTER", 1, true))
+assert(dashboard():find("01 / 03", 1, true))
+local store = require("yggdrasil.campaign.store")
+local campaign = require("yggdrasil.campaign")
+local dir = require("yggdrasil.git").repo()
+local select, input = vim.ui.select, vim.ui.input
+local choices = { "Record analysis", "Delegate", "Record confirmed assignment" }
+local inputs = { "Acceptance criteria", "Hakim" }
+rawset(vim.ui, "select", function(items, _, cb)
+  local choice = table.remove(choices, 1)
+  assert(choice and vim.tbl_contains(items, choice), vim.inspect(items))
+  cb(choice)
+end)
+rawset(vim.ui, "input", function(_, cb)
+  cb(table.remove(inputs, 1))
+end)
+vim.cmd("Quest DEV-42 triage")
+assert(
+  vim.wait(5000, function()
+    return #inputs == 0
+  end),
+  "Campaign handoff timed out"
+)
+local detail
+store.request(dir, { op = "detail", id = 1 }, function(item)
+  detail = item
+end)
+assert(vim.wait(5000, function()
+  return detail ~= nil
+end))
+assert(
+  detail.owner == "Hakim"
+    and detail.stage == "delegated"
+    and detail.summary == "Acceptance criteria",
+  vim.inspect(detail)
+)
+assert(campaign.statusline() == "")
+rawset(vim.ui, "select", select)
+rawset(vim.ui, "input", input)
+
+-- Simulate the post-success callbacks without touching the Git index or any remote.
+local repos = require("yggdrasil.repos")
+local original_branch = repos.branch
+rawset(repos, "branch", function()
+  return "feat/DEV-43"
+end)
+local function request(args)
+  local response
+  store.request(dir, args, function(data)
+    response = data
+  end)
+  assert(
+    vim.wait(5000, function()
+      return response ~= nil
+    end),
+    args.op
+  )
+  return response
+end
+local quest = request({
+  op = "create",
+  ticket = "DEV-43",
+  role = "implementation",
+  branch = "feat/DEV-43",
+  head = "abc",
+}).current
+for _, kind in ipairs({ "analyzed", "implement", "implemented", "tested" }) do
+  quest = request({
+    op = "event",
+    id = quest.id,
+    rev = quest.rev,
+    kind = kind,
+    detail = "known criteria",
+  }).current
+end
+campaign.refresh(dir)
+assert(vim.wait(5000, function()
+  return campaign.capture(dir) ~= nil
+end))
+local ctx = { root = dir, branch = quest.branch, quest = campaign.capture(dir) }
+local context
+campaign.draft(ctx, "commit", function(_, text)
+  context = text
+end)
+assert(context and context:find("known criteria", 1, true) and not context:find("Hakim", 1, true))
+campaign.git_event(ctx, "committed", "confirmed subject")
+assert(vim.wait(5000, function()
+  return campaign.statusline() == "DEV-43 · publish"
+end))
+ctx.quest = campaign.capture(dir)
+campaign.git_event(ctx, "published", "https://example.org/pull/43")
+assert(vim.wait(5000, function()
+  return campaign.statusline() == ""
+end))
+assert(request({ op = "detail", id = quest.id }).stage == "delivered")
+rawset(repos, "branch", original_branch)
 print("Core smoke passed")

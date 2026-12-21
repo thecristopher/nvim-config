@@ -4,6 +4,9 @@ local characters = require("yggdrasil.voice.characters")
 local wardrobe = require("yggdrasil.voice.wardrobe")
 M.faces = characters.faces
 local reactions = {
+  quest_delegated = "proud",
+  quest_reviewed = "thinking",
+  quest_resolved = "happy",
   editor_done = "proud",
   editor_todo = "thinking",
   editor_plugin = "surprised",
@@ -106,7 +109,7 @@ end
 
 function M.available(character, face)
   local file = M.file(character, face or "neutral")
-  if not file or vim.g.yggdrasil_voice == false or vim.fn.filereadable(file) == 0 then
+  if not file or vim.fn.filereadable(file) == 0 then
     return
   end
   local terminal = require("yggdrasil.terminal")

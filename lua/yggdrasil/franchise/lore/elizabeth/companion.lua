@@ -1,5 +1,9 @@
 return {
   Magik = {
+    quest_delegated = "[dry] You gave them a key. Saves me cutting another door.",
+    quest_reviewed = "[low] You checked both sides of the gate. Good.",
+    quest_resolved = "[pleased] One less mystery in Limbo. Still too many stairs.",
+
     review_guarded = "[dry] A spirit says it's done. Spirits lie. Open the diff.",
     review_thawing = "[curious] Why did it change that second file? Let's look.",
     review_turned = "[low] You read the new path. I'll check what happens if it fails.",
@@ -26,6 +30,10 @@ return {
     returned = "[soft] A week up there. [break] Don't ask how long down here.",
   },
   Shadowheart = {
+    quest_delegated = "[warm] You left a map in the margin. How very like you.",
+    quest_reviewed = "[dry] A second pair of eyes. Rather useful when the first pair is tired.",
+    quest_resolved = "[pleased] The cause, the cure, and a little peace. Well done.",
+
     handoff_limbo = "[dry] A portal in the reading room. How very like Illyana.",
     rival_limbo = "[amused] Magik sent the news of your victory through my mirror.",
     handoff1_limbo = "[dry] Magik returned you. Did she keep the receipt?",
@@ -58,6 +66,10 @@ return {
     returned = "[warm] Seven days at least. An observation, Cris. Certainly not a complaint.",
   },
   Triss = {
+    quest_delegated = "[proud] Good pass! Let them take the next swing.",
+    quest_reviewed = "[smug] Checked their guard? Good. My turn next.",
+    quest_resolved = "[happy] You figured it out! Come on, tell me how.",
+
     handoff_limbo = "[surprised] You came through the ceiling! Magik again?",
     rival_limbo = "[smug] Magik told me you won. Show me that move.",
     handoff1_limbo = "[amused] You smell like smoke. How was Limbo?",

@@ -105,10 +105,24 @@ M.ENTRIES = {
   },
   { icon = "󰮫 ", name = "Atlas", desc = "Switch to the Atlas HUD", cmd = "YggHUD atlas" },
   {
-    icon = "󰍹 ",
-    name = "Command Center",
-    desc = "Open the operational HUD",
-    cmd = "YggHUD command",
+    icon = "◆ ",
+    name = "Quests",
+    desc = "Select a ticket or review",
+    cmd = "Quest",
+    key = "<leader>pa",
+  },
+  {
+    icon = "◆ ",
+    name = "Next quest step",
+    desc = "Continue this ticket",
+    cmd = "QuestNext",
+    key = "<leader>pn",
+  },
+  {
+    icon = "󰆋 ",
+    name = "Storage",
+    desc = "Inspect retention and create backups",
+    cmd = "YggStorage",
   },
   {
     icon = "󰮫 ",
@@ -518,6 +532,12 @@ M.ENTRIES = {
     cmd = "Copilot status",
   },
   { icon = "󰏗 ", name = "Lazy", desc = "Plugins: update, sync, profile", cmd = "Lazy" },
+  {
+    icon = "󰏗 ",
+    name = "Plugin audit",
+    desc = "Inspect installed plugin pins",
+    cmd = "YggPlugins",
+  },
   { icon = "󰣪 ", name = "Mason", desc = "Language servers and tools", cmd = "Mason" },
   {
     icon = "󰀦 ",

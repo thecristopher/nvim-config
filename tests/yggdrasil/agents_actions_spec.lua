@@ -66,3 +66,20 @@ describe("terminal observation", function()
     assert.equal(run, seen.run)
   end)
 end)
+
+describe("Agent observation filters", function()
+  it("separates reported and observed attention without changing records", function()
+    local history = {
+      { provider = "Claude", status = "confirmation requested", source = "hook" },
+      { provider = "Codex", status = "blocked", source = "reported" },
+      { provider = "Codex", status = "terminal opened", source = "editor" },
+    }
+    assert.equal(2, #actions.filter(history, "attention"))
+    assert.equal(1, #actions.filter(history, "reported"))
+    assert.equal(2, #actions.filter(history, "codex"))
+    assert.equal(1, #actions.filter(history, "claude"))
+    local filtered = actions.filter(history, "attention")
+    filtered[1].status = "completed"
+    assert.equal("confirmation requested", history[1].status)
+  end)
+end)

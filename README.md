@@ -8,7 +8,7 @@ Under the costume it is a full daily editor: native LSP, Snacks pickers, git and
 
 [Guía rápida en español](docs/guia.md) · [Keybindings](#keys) · [Commands](#commands)
 
-Open the HUD with `<leader>jh`. Elizabeth uses [Atlas](docs/modules/hud.md#atlas) with one expressive avatar. Elden Ring keeps the Roundtable and Resident Evil keeps its attaché case. Use `:YggHUD classic`, `:YggHUD atlas` or `:YggHUD command` to change the current franchise’s layout for this session.
+Open the HUD with `<leader>jh`. Elizabeth uses [Atlas](docs/modules/hud.md#atlas) with one expressive avatar. Elden Ring keeps the Roundtable and Resident Evil keeps its attaché case. Use `:YggHUD classic` or `:YggHUD atlas` to change the current franchise’s layout for this session.
 
 See the [roadmap guide](docs/modules/roadmap.md) for companion portraits, safer Git drafts, ticket workspaces, music and performance controls.
 
@@ -22,7 +22,8 @@ It used to be called Eldentree, a name that only spoke Elden Ring. The first sta
 
 | Command | What it opens |
 | --- | --- |
-| `:YggHUD command` | [Command Center](docs/modules/command_center.md): Today, Git, Tools, Recent, Messages and a project pane. |
+| `<leader>pa` / `<leader>pn` | [Campaign](docs/modules/campaign.md) tracks your part of a ticket, including handoffs and linked reviews. |
+| `:YggStorage` | Preview retention, check size and make a verified local backup. |
 | `:YggAgents` | [Agent activity](docs/modules/agents.md): Claude hooks and terminal observations, with reports labeled as such. |
 | `:YggTask` / `:YggTasks` | [Project tasks](docs/modules/tasks.md): choose a command, inspect output and request cancellation. |
 | `:YggWorkspaceProfile focus` | [Workspace settings](docs/modules/settings.md#workspace-profile) while the project is active. |
@@ -30,7 +31,7 @@ It used to be called Eldentree, a name that only spoke Elden Ring. The first sta
 | `:YggDialogue` | [Companion dialogue](docs/modules/voice.md) in compact, immersive or cinematic presentations. |
 | `:YggPerformance` | [Performance](docs/modules/performance.md): module timings, memory and runtime counters. |
 
-The Command Center shares the Atlas layout and falls back to the world's compact inventory when the window is small. The original HUDs stay available. [Companion declarations](docs/modules/characters.md) share expressions and wardrobe selection without resetting existing affinity.
+Atlas groups Home, Quests and Memories and falls back to the world's compact inventory when the window is small. The original HUDs stay available. [Companion declarations](docs/modules/characters.md) share expressions and wardrobe selection without resetting existing affinity.
 
 The commit and PR draft shortcuts, `<leader>pc` and `<leader>pp`, belong to Neovim's editor workflow. They are not requirements for external Claude or Codex CLI sessions. Agent observations do not authorize commands or award approval.
 
@@ -432,6 +433,9 @@ While several cursors are active, `n` / `N` add the next or previous match, `q` 
 
 | Key                         | Action                                                      |
 | --------------------------- | ----------------------------------------------------------- |
+| `<leader>pa` | Select a quest or open the skill catalogue |
+| `<leader>pn` | Continue the active quest |
+| `<leader>js` | Choose any skill |
 | `<leader>pc` | Preview staged hunks or files and draft a commit. Ctrl-S commits |
 | `<leader>pp` | Draft a PR. Ctrl-S creates or updates it |
 | `<leader>pr`                | The selected provider reviews a PR's diff                                  |
@@ -492,7 +496,10 @@ On macOS, F11 shows the desktop unless "Use F1, F2, etc. keys as standard functi
 | Command                                        | Action                                                                    |
 | ---------------------------------------------- | ------------------------------------------------------------------------- |
 | `:Franchise [elden_ring\|resident_evil]`       | Switch this week's franchise                                              |
-| `:YggHUD [atlas\|classic\|command]` | Open or switch the current franchise’s dashboard |
+| `:Quest [ticket role ref]` | Select a responsibility or search its history |
+| `:QuestNext` | Choose the next step for the active ticket |
+| `:YggStorage` | Inspect retention, preview cleanup or back up local history |
+| `:YggHUD [atlas\|classic]` | Open or switch the current franchise’s dashboard |
 | `:YggDialogue` | Choose a companion dialogue presentation |
 | `:YggAgents` | Inspect session agent activity |
 | `:YggTask` / `:YggTasks` | Run an explicit project task or inspect its history |
@@ -568,8 +575,9 @@ The GIFs and screenshots above are recorded with [vhs](https://github.com/charmb
 ./scripts/record.sh
 ./scripts/record.sh music hud
 ./scripts/record.sh btb btb_re
+./scripts/record.sh campaign dialogue
 ```
 
-The music tape needs a song playing in Apple Music or Cider while it records.
+The music tape needs a song playing in Apple Music or Cider while it records. The Campaign and dialogue tapes use the Elizabeth opt-in with local portrait previews, sound and voice disabled. Record them in a terminal that can display the local portraits (or with chafa installed).
 
 The landing page in `docs/` wears one region a day, like the editor. Its colors come from `docs/palettes.json`, which `./scripts/pages.sh` writes from the lore (franchises that need an opt in stay off it), and a spec fails when it falls behind a palette change.

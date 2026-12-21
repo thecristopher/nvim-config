@@ -66,6 +66,48 @@ function M.load(name)
   return ok, err
 end
 
+--- Stops an opted-in module, only after its cleanup succeeds.
+---@param name string
+---@return boolean, string?
+function M.stop(name)
+  local registry = require("yggdrasil.modules")
+  if not registry.MANAGED[name] then
+    return false, "Module requires an editor restart: " .. name
+  end
+  local status = M.modules[name]
+  if not status then
+    return true
+  end
+  if not status.ok then
+    return false, "Cannot stop a partially initialized module"
+  end
+  for dependent, info in pairs(M.modules) do
+    if info.ok and vim.tbl_contains(registry.dependencies(dependent), name) then
+      return false, "Still required by " .. dependent
+    end
+  end
+  local ok, err = xpcall(function()
+    local module = package.loaded["yggdrasil." .. name]
+    assert(module and type(module.teardown) == "function", "Missing teardown")
+    module.teardown()
+  end, debug.traceback)
+  if not ok then
+    return false, err
+  end
+  M.modules[name] = nil
+  return true
+end
+
+--- Starts a module that supports live lifecycle management.
+---@param name string
+---@return boolean, string?
+function M.start(name)
+  if not require("yggdrasil.modules").MANAGED[name] then
+    return false, "Module requires normal engine setup: " .. name
+  end
+  return M.load(name)
+end
+
 --- Returns setup state without loading a module or exposing mutable engine state.
 ---@return table<string, { ms: number, ok: boolean, error: string? }>
 function M.status()

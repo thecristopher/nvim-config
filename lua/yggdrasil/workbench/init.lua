@@ -32,11 +32,30 @@ function M.send(provider, prompt)
   require("yggdrasil.engine").emit("PromptPrepared", { provider = provider })
 end
 
-function M.ask(prompt, skill)
+function M.ask(prompt, skill, quest, dir)
   vim.ui.select({ "Codex", "Claude" }, { prompt = "Prepare a prompt in" }, function(choice)
     if choice then
-      if skill and choice == "Codex" then
-        local run = require("yggdrasil.workbench.results").request(skill)
+      if
+        quest
+        and (
+          dir ~= require("yggdrasil.git").repo()
+          or not require("yggdrasil.campaign").matches(dir, quest)
+        )
+      then
+        return vim.notify("Quest changed. Reopen the request.", vim.log.levels.WARN)
+      end
+      if skill and (choice == "Codex" or quest) then
+        local results = require("yggdrasil.workbench.results")
+        local run = results.request(skill, choice)
+        if quest then
+          require("yggdrasil.campaign").result(dir, quest, run)
+          if choice == "Claude" then
+            local win = require("yggdrasil.claude_panel").window()
+            if win then
+              results.watch(api.nvim_win_get_buf(win), nil, choice)
+            end
+          end
+        end
         prompt = prompt .. '\nInclude "run":"' .. run .. '" in the final compact YGG_RESULT JSON.'
       end
       M.send(choice, prompt)
@@ -44,8 +63,8 @@ function M.ask(prompt, skill)
   end)
 end
 
-function M.skill(name, args)
-  local root = require("yggdrasil.git").repo()
+function M.skill(name, args, quest, dir)
+  local root = dir or require("yggdrasil.git").repo()
   local names = M.skills()
   local function prepare(skill, value)
     if not value then
@@ -59,8 +78,10 @@ function M.skill(name, args)
         path,
         root,
         value
-      ),
-      skill
+      ) .. require("yggdrasil.campaign.actions").context(quest),
+      skill,
+      quest,
+      root
     )
   end
   local function pick(skill)
@@ -125,6 +146,7 @@ end
 
 function M.setup()
   require("yggdrasil.git.provider").setup()
+
   api.nvim_create_user_command("BossRush", function()
     require("yggdrasil.workbench.rush").open(true)
   end, { desc = "Project errors and warnings" })

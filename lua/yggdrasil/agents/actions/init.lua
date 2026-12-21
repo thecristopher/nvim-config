@@ -77,4 +77,34 @@ function M.record(history, entry, limit)
   return next_history
 end
 
+M.FILTERS = { "all", "claude", "codex", "reported", "attention" }
+
+local attention = {
+  ["confirmation requested"] = true,
+  blocked = true,
+  failed = true,
+  ["turn failed"] = true,
+  ["tool failed"] = true,
+}
+
+--- Filters latest observations, never treating a reported state as verified.
+---@param history table[]
+---@param filter string
+---@return table[]
+function M.filter(history, filter)
+  local rows = {}
+  for _, entry in ipairs(history) do
+    if
+      filter == "all"
+      or (filter == "reported" and entry.source == "reported")
+      or (filter == "attention" and attention[entry.status])
+      or (filter == "claude" and entry.provider == "Claude")
+      or (filter == "codex" and entry.provider == "Codex")
+    then
+      table.insert(rows, vim.deepcopy(entry))
+    end
+  end
+  return rows
+end
+
 return M

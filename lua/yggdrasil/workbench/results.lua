@@ -16,7 +16,7 @@ function M.request(skill, provider, scope)
   return key
 end
 
-function M.consume(line, scope)
+function M.consume(line, scope, provider)
   local result = skills.result(line)
   if not result or type(result.run) ~= "string" then
     return
@@ -24,6 +24,7 @@ function M.consume(line, scope)
   local run = pending[result.run]
   if
     not run
+    or (provider and provider ~= run.provider)
     or scope ~= run.scope
     or result.skill ~= run.skill
     or run.status == result.status
@@ -53,7 +54,7 @@ function M.consume(line, scope)
   }
 end
 
-function M.scan(lines, scope)
+function M.scan(lines, scope, provider)
   for id, run in pairs(pending) do
     if vim.uv.hrtime() - run.at > 7200e9 then
       pending[id] = nil
@@ -71,7 +72,7 @@ function M.scan(lines, scope)
       marker = nil
     end
     if marker and marker:sub(-1) == "}" then
-      local result = M.consume(marker, scope)
+      local result = M.consume(marker, scope, provider)
       if result then
         require("yggdrasil.engine").emit("SkillResult", result)
         vim.notify(
@@ -111,7 +112,7 @@ function M.watch(buf, scope, provider)
     local batches = queued
     queued = {}
     for _, batch in ipairs(batches) do
-      M.scan(batch, scope)
+      M.scan(batch, scope, provider)
     end
   end
   local attached = api.nvim_buf_attach(buf, false, {

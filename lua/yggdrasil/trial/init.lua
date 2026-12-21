@@ -22,6 +22,8 @@ function M.run()
     return notify("No test suite found in " .. root, vim.log.levels.WARN)
   end
 
+  local campaign = require("yggdrasil.campaign")
+  local quest = campaign.capture(root)
   local task = require("yggdrasil.progress").start({
     id = "yggdrasil_trial:" .. root,
     title = say("title"),
@@ -36,9 +38,21 @@ function M.run()
     vim.schedule_wrap(function(result)
       local output = (result.stdout or "") .. (result.stderr or "")
       local engine = require("yggdrasil.engine")
-      engine.duration("Trial", started, result.code ~= 0)
-      engine.emit(result.code == 0 and "TrialPassed" or "TrialFailed", { root = root })
-      if result.code == 0 then
+      local passed = result.code == 0 and (result.signal or 0) == 0
+      if
+        quest
+        and (quest.stage == "verify" or quest.stage == "commit")
+        and campaign.matches(root, quest)
+      then
+        campaign.git_event(
+          { root = root, branch = quest.branch, quest = quest },
+          passed and "tested" or "failed",
+          "Trial · historical run"
+        )
+      end
+      engine.duration("Trial", started, not passed)
+      engine.emit(passed and "TrialPassed" or "TrialFailed", { root = root })
+      if passed then
         task:done(say("passed"))
         require("yggdrasil.banner").show("felled", { subtitle = say("won") })
         require("yggdrasil.voice").say("trial_passed", { trial_root = root })

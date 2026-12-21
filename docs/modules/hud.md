@@ -8,7 +8,9 @@ Use `:YggHUD classic` or `:YggHUD atlas` to change the active franchise for
 this session. Setting `vim.g.yggdrasil_hud_classic` explicitly at startup
 chooses a global default. Leave it unset for each franchise’s own design.
 
-Atlas uses one expression portrait for Shadowheart or Triss, the region name,
+Atlas has three tabs. Home offers the next step and current activity. Quests tracks tickets. Memories shows [Campaign progress](campaign.md), companion moments and trophies.
+
+Atlas uses one expression portrait for Shadowheart, Triss or Magik, the region name,
 four diamonds for the bond stage and the latest line. Tab changes and new
 dialogue select a still. Each character keeps her last reaction in the session
 for up to five minutes. Longer lines leave the avatar in place. The compact

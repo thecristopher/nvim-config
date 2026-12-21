@@ -96,6 +96,7 @@ end
 
 local function committed(buf, ctx, msg)
   pending[buf] = nil
+  require("yggdrasil.campaign").git_event(ctx, "committed", msg:match("^[^\n]+"))
   require("yggdrasil.engine").emit("Committed", { root = ctx.root, branch = ctx.branch })
   local subject = msg:match("^([^\n]+)") or ""
   -- a commit pays its runes without the merchant, he only comes for the purse elsewhere
@@ -176,9 +177,10 @@ local function prepare(plan)
     end
     local diff = require("yggdrasil.git.actions").trim_diff(ctx.diff, MAX_DIFF)
     local log = ctx.log or ""
+    ctx.quest = plan.quest
     local branch = ctx.branch
 
-    vim.ui.input({ prompt = "Vibe? (optional, Enter to skip): " }, function(vibe)
+    require("yggdrasil.campaign").draft(ctx, "commit", function(vibe, context)
       if vibe == nil then
         return
       end -- user hit <Esc>
@@ -190,6 +192,7 @@ local function prepare(plan)
         diff = diff,
       })
 
+      prompt = prompt .. context
       draft_request(ctx, prompt, function(res)
         if res.code ~= 0 or not res.stdout or vim.trim(res.stdout) == "" then
           notify_err("Draft request failed: " .. vim.trim(res.stderr or "unknown error"))
@@ -226,10 +229,12 @@ end
 
 function M.open()
   local root = require("yggdrasil.git").repo()
+  local quest = require("yggdrasil.campaign").capture(root)
   index.request(index.selection, root, function(plan)
     if not plan then
       return notify_err("Could not inspect Git status. Check the repository and current branch.")
     end
+    plan.quest = quest
     local options = {}
     local staged = "Staged hunks only"
     local related = "All related changes (whole files)"

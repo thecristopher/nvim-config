@@ -15,7 +15,8 @@ See [Git](git.md) for recovery, branch checks and partial staging.
 | `<leader>pd` | Prepare a read-only local review. |
 | `<leader>pf` | Prepare a request to address review feedback. |
 | `<leader>pt` | Prepare a test plan. |
-| `<leader>pa` / `<leader>js` | Choose a skill and AI provider. |
+| `<leader>pa` / `<leader>pn` | Select a [quest](campaign.md) or continue it. |
+| `<leader>js` | Choose a skill and AI provider. |
 
 ## AI and tickets
 
