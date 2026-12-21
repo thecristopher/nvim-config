@@ -2,6 +2,7 @@
 local M = {}
 local api = vim.api
 local active
+local owner
 local last = -math.huge
 local pending, previous_face, visited
 local slot = "editor_face"
@@ -10,7 +11,24 @@ local function close()
     return
   end
   active = nil
+  owner = nil
   require("yggdrasil.hud.portrait").close(slot)
+end
+
+-- Float notifications also emit window events. Only changes to the editor's
+-- own geometry or viewport invalidate the empty corner we chose.
+local function frame(win)
+  local view = api.nvim_win_call(win, vim.fn.winsaveview)
+  return {
+    position = api.nvim_win_get_position(win),
+    width = api.nvim_win_get_width(win),
+    height = api.nvim_win_get_height(win),
+    winbar = vim.fn.getwininfo(win)[1].winbar,
+    topline = view.topline,
+    topfill = view.topfill,
+    leftcol = view.leftcol,
+    skipcol = view.skipcol,
+  }
 end
 
 --- Finds an empty corner inside the text area.
@@ -110,12 +128,13 @@ local function show(win, buf, face, important)
   pending = nil
   last = vim.uv.now()
   active = anchor
+  owner = { win = win, frame = frame(win) }
   require("yggdrasil.hud.portrait").show(win, path, anchor, slot)
   vim.defer_fn(function()
     if active == anchor then
       close()
     end
-  end, 2200)
+  end, 5000)
 end
 
 local faces =
@@ -211,19 +230,29 @@ function M.setup()
     end,
   })
   api.nvim_create_autocmd({
-    "CursorMoved",
     "InsertEnter",
     "WinLeave",
     "BufLeave",
-    "WinScrolled",
-    "WinResized",
-    "VimResized",
     "FocusLost",
     "CmdlineEnter",
   }, {
     group = group,
     callback = function()
       if active then
+        close()
+      end
+    end,
+  })
+  api.nvim_create_autocmd({ "WinScrolled", "WinResized", "VimResized" }, {
+    group = group,
+    callback = function()
+      if
+        owner
+        and (
+          not api.nvim_win_is_valid(owner.win)
+          or not vim.deep_equal(owner.frame, frame(owner.win))
+        )
+      then
         close()
       end
     end,

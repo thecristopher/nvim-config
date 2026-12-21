@@ -43,7 +43,9 @@ Enter uses an item, K inspects and C combines. Resident Evil keeps its command m
 In a normal editing window of at least 96 columns by 24 rows, saving a file or
 yanking at least five lines can briefly show a local portrait. It only appears
 in a clear right corner. Diagnostics influence the expression on save.
-It disappears after 2.2 seconds or on movement, with a 45-second cooldown.
+It stays visible for five seconds while the cursor moves, closing early when
+you start typing, scroll or leave the window, with a 45-second cooldown.
+Notification and diagnostic floats changing size do not dismiss it.
 Set `vim.g.yggdrasil_glances = false` to disable just these appearances.
 `:Yggdrasil avatars` toggles them together with HUD and dialogue expressions.
 These portraits use the existing PNG files and make no audio requests.
