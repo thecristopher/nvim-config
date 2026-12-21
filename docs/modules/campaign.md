@@ -10,7 +10,7 @@ Campaign tracks your part of a ticket across sessions. Open the project first. E
 | Space pn | Continue the active ticket and choose an action for its current stage. |
 | Space pc / Space pp | Prepare an editable commit or PR. Review it before submitting with Ctrl-S. |
 | Space js | Open the full skill catalogue independently. |
-| Space jh | Open Atlas in Elizabeth. Home shows the next step, Quests includes pending work and Memories shows campaign progress, the gallery and affinity. |
+| Space jh | Open the project HUD. Use `:YggHUD global` for [recent projects and active quests](hud.md#landing-screen). |
 
 Start with `:Quest DEV-42 implementation`. Choose **Analyze ticket**, check the prepared request in Claude or Codex and submit it there. After checking the result, use **Record analysis** to save the criteria you trust. Choose **Implement** to prepare ticket-implement. If HEAD changed, refresh the analysis and record it again. When changing branches use **Bind current branch** on the intended branch.
 

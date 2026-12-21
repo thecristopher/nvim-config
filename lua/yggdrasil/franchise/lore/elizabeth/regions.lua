@@ -6,6 +6,8 @@
 return {
   {
     name = "westview",
+    universe = "marvel",
+    atlas = { home = "Westview" },
     places = {
       "Yggsgard",
       "Tokyo 2099",
@@ -117,6 +119,7 @@ return {
   },
   {
     name = "separate_ways",
+    universe = "resident_evil",
     places = {
       "Salazar Castle",
       "The Village",
@@ -223,6 +226,7 @@ return {
   },
   {
     name = "moonrise_towers",
+    universe = "baldurs_gate_3",
     places = {
       "Moonrise Towers",
       "Last Light Inn",
@@ -354,6 +358,8 @@ return {
   },
   {
     name = "danger_room",
+    universe = "marvel",
+    atlas = { home = "Danger Room" },
     places = {
       "The Danger Room",
       "Xavier's Mansion",
@@ -466,6 +472,8 @@ return {
   },
   {
     name = "limbo",
+    universe = "marvel",
+    atlas = { home = "Limbo" },
     places = {
       "Limbo",
       "Belasco's Throne",
@@ -575,6 +583,7 @@ return {
   },
   {
     name = "limgrave",
+    universe = "elden_ring",
     places = {
       "Limgrave",
       "Church of Elleh",
@@ -694,6 +703,7 @@ return {
   },
   {
     name = "raccoon_city",
+    universe = "resident_evil",
     places = {
       "Raccoon City",
       "Clock Tower",
@@ -797,6 +807,7 @@ return {
   },
   {
     name = "haligtree",
+    universe = "elden_ring",
     places = {
       "Elphael",
       "Miquella's Haligtree",
@@ -912,6 +923,8 @@ return {
   },
   {
     name = "azarath",
+    universe = "dc",
+    atlas = { home = "Azarath" },
     places = {
       "Azarath",
       "Titans Tower",
@@ -1024,6 +1037,7 @@ return {
   },
   {
     name = "shiranui",
+    universe = "fatal_fury",
     places = {
       "Shiranui Dojo",
       "South Town",
@@ -1139,6 +1153,7 @@ return {
   },
   {
     name = "makai",
+    universe = "darkstalkers",
     places = {
       "Makai",
       "Aensland Castle",
@@ -1244,6 +1259,7 @@ return {
   },
   {
     name = "dispatch",
+    universe = "dispatch",
     places = {
       "SDN Headquarters",
       "The Dispatch Floor",

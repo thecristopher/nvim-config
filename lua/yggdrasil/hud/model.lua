@@ -230,8 +230,16 @@ end
 ---@return table
 function M.build(state, selected, avatar_only)
   clamp_cursor(state)
-  local quest_status = status()
-  gather_quest(state, quest_status)
+  local global = state.campaign and state.landing
+  local quest_status = global and {} or status()
+  if global then
+    state.quest = {}
+    if state.focus == "quest" then
+      state.focus = "items"
+    end
+  else
+    gather_quest(state, quest_status)
+  end
   local region = require("yggdrasil.themes").current()
   local words = require("yggdrasil.franchise").current().words
   local photo = not avatar_only and portrait_for(state, region) or nil

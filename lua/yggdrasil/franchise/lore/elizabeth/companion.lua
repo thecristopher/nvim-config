@@ -1,5 +1,7 @@
 return {
   Magik = {
+    campaign_return = "{other} saw you finish {ticket}. My turn.",
+    campaign_recovered = "{ticket}. {count} lost rounds, then a win with {other}. Good.",
     quest_delegated = "[dry] You gave them a key. Saves me cutting another door.",
     quest_reviewed = "[low] You checked both sides of the gate. Good.",
     quest_resolved = "[pleased] One less mystery in Limbo. Still too many stairs.",
@@ -30,6 +32,8 @@ return {
     returned = "[soft] A week up there. [break] Don't ask how long down here.",
   },
   Shadowheart = {
+    campaign_return = "{other} mentioned {ticket}. Quite the pair, you two.",
+    campaign_recovered = "{count} setbacks on {ticket}, then a pass. {other} must be relieved.",
     quest_delegated = "[warm] You left a map in the margin. How very like you.",
     quest_reviewed = "[dry] A second pair of eyes. Rather useful when the first pair is tired.",
     quest_resolved = "[pleased] The cause, the cure, and a little peace. Well done.",
@@ -66,6 +70,8 @@ return {
     returned = "[warm] Seven days at least. An observation, Cris. Certainly not a complaint.",
   },
   Triss = {
+    campaign_return = "You and {other} closed {ticket}? Save me the next one!",
+    campaign_recovered = "{count} misses on {ticket}, then you landed it with {other}!",
     quest_delegated = "[proud] Good pass! Let them take the next swing.",
     quest_reviewed = "[smug] Checked their guard? Good. My turn next.",
     quest_resolved = "[happy] You figured it out! Come on, tell me how.",

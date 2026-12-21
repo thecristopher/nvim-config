@@ -310,10 +310,12 @@ end
 --- picker asked for, opens that picker on arrival, and a first visit is announced once the screen clears.
 ---@param repo string
 ---@param picker? "files"|"grep"|"recent"
-function M.open(repo, picker)
+---@param context? string active ticket and step on the travel sign
+function M.open(repo, picker, context)
   local name = vim.fs.basename(repo)
   local first_visit = not actions.returning(read_json_list(visits_file), repo)
-  require("yggdrasil.fog").roll(name, {
+  require("yggdrasil.fog").roll(context and (name .. " · " .. context) or name, {
+    effect = require("yggdrasil.franchise.universe").current().travel,
     on_covered = function()
       arrive(repo, first_visit, picker)
     end,

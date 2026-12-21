@@ -171,6 +171,39 @@ def execute(db, folder, args, now):
     op = args["op"]
     if op in ("idle", "stats", "clean", "backup"):
         return storage(db, folder, args, now)
+    if op == "overview":
+        # Resolve only roots the editor already knows. Paths never cross this boundary.
+        projects = args["projects"]
+        if len(projects) > 12 or any(
+            not re.fullmatch("[0-9a-f]{64}", key) for key in projects
+        ):
+            raise ValueError("Invalid project list")
+        if not projects:
+            return dict(active=[], memory=False)
+        slots = ",".join("?" for _ in projects)
+        active = db.execute(
+            f"""SELECT q.project,q.ticket,q.stage,q.branch,q.role,q.id FROM active a
+          JOIN quests q ON q.id=a.quest WHERE a.project IN ({slots}) AND q.closed IS NULL
+          ORDER BY q.updated DESC,q.id DESC""",
+            projects,
+        )
+        # Look back only within the retention window. A recovery requires a later successful run.
+        last = db.execute(
+            f"""SELECT q.id,q.ticket,q.stage,r.hero,q.project FROM quests q
+            JOIN rewards r ON r.quest=q.id AND r.kind='published'
+            WHERE q.project IN ({slots}) AND q.closed>=? AND q.stage='delivered'
+            ORDER BY q.closed DESC,q.id DESC LIMIT 1""",
+            [*projects, now - 7 * DAY],
+        ).fetchone()
+        memory = False
+        if last:
+            failures = db.execute(
+                """SELECT count(*) FROM events WHERE quest=? AND kind='failed'
+                AND id<(SELECT max(id) FROM events WHERE quest=? AND kind='tested')""",
+                (last["id"], last["id"]),
+            ).fetchone()[0]
+            memory = dict(last, failures=failures)
+        return dict(active=[dict(q) for q in active], memory=memory)
     project = args["project"]
     if not re.fullmatch("[0-9a-f]{64}", project):
         raise ValueError("Invalid project")
@@ -409,6 +442,7 @@ def run(folder, args, now=None):
     try:
         with db:
             if args["op"] not in (
+                "overview",
                 "list",
                 "detail",
                 "stats",

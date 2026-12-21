@@ -104,7 +104,7 @@ function M.open(name, opts)
   current = state
   paint_groups(0)
   state.tween = motion.tween({
-    duration = actions.DURATION,
+    duration = opts.effect == "door" and 500 or actions.DURATION,
     easing = "linear",
     frame_ms = 40,
     on_frame = function(_, raw)

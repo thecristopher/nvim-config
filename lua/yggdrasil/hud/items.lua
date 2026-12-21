@@ -422,14 +422,16 @@ end
 
 --- The projects found by the repo scanner, with how many files each one has changed.
 ---@return table[]
-function M.projects()
+function M.projects(snapshot)
   local items = {}
   local here = require("yggdrasil.repos").root()
-  for index, repo in ipairs(require("yggdrasil.repos").list(12)) do
+  for index, repo in ipairs(snapshot and snapshot.paths or require("yggdrasil.repos").list(12)) do
+    local quest = snapshot and snapshot.by_path[repo]
     local branch = require("yggdrasil.repos").branch(repo) or "?"
     local count = changed[repo] and #changed[repo]
     table.insert(items, {
       repo = repo,
+      ticket = quest and quest.ticket,
       current = repo == here or nil,
       branch = branch,
       icon = "󰊢",
@@ -437,8 +439,15 @@ function M.projects()
       slot = vim.fs.basename(repo),
       key = index <= 9 and tostring(index) or nil,
       count = count and count > 0 and count or nil,
-      desc = vim.fn.fnamemodify(repo, ":~") .. " on " .. branch .. ".",
+      desc = (quest and (quest.ticket .. " · " .. quest.stage .. " · ") or "")
+        .. vim.fn.fnamemodify(repo, ":~")
+        .. " on "
+        .. branch
+        .. ".",
       use = function()
+        if snapshot then
+          return require("yggdrasil.campaign.overview").travel(repo, quest)
+        end
         require("yggdrasil.repos").open(repo)
       end,
       check = function()
@@ -777,11 +786,17 @@ function M.tabs(style)
   }, { title = words().sites, items = M.projects() }
 end
 
-function M.atlas_tabs()
+function M.atlas_tabs(snapshot)
+  local universe = require("yggdrasil.franchise.universe").current()
   local campaign = require("yggdrasil.campaign")
-  local quests = campaign.items()
-  local home = { campaign.next_item() }
-  vim.list_extend(home, M.today())
+  local home, quests
+  if snapshot then
+    home, quests = require("yggdrasil.campaign.overview").items(snapshot)
+  else
+    quests = campaign.items()
+    home = { campaign.next_item() }
+    vim.list_extend(home, M.today())
+  end
   local memories = {
     {
       icon = "◆",
@@ -806,10 +821,10 @@ function M.atlas_tabs()
   end
   vim.list_extend(memories, M.trophies())
   return {
-    { title = "Home", icon = "󰃭", items = home },
-    { title = "Quests", icon = "◆", items = quests },
-    { title = "Memories", icon = "✧", items = memories },
-  }, { title = "Projects", items = M.projects() }
+    { title = universe.home, icon = universe.symbol, items = home },
+    { title = universe.quests, icon = "◆", items = quests },
+    { title = universe.memories, icon = "✧", items = memories },
+  }, { title = universe.projects, items = M.projects(snapshot) }
 end
 
 return M

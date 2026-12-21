@@ -67,7 +67,7 @@ local function header(m, w)
     line(fit((space < 29 and m.date_short) or m.date or "", space), "YggHudDim"),
     line(fit(status.project or m.area or "Neovim", space), "YggHudName"),
     line(
-      fit(status.branch and (" " .. status.branch .. "   " .. info) or info, space),
+      fit(m.overview or status.branch and (" " .. status.branch .. "   " .. info) or info, space),
       "YggHudKey"
     ),
   }
@@ -90,7 +90,7 @@ local function rail(m, w)
     local active = m.tab == i
     local prefix = t.icon and vim.trim(t.icon) or tostring(i)
     local len = active and active_width or other
-    local text = active and size(t.title) + 4 <= len and prefix .. " " .. t.title or prefix
+    local text = size(t.title) + size(prefix) + 3 <= len and prefix .. " " .. t.title or prefix
     local chunks =
       hud.center(line(fit(text, len - 2), active and "YggHudActive" or "YggHudTab"), len - 1)
     local tab = hud.pad_chunks(chunks, len - 1)
@@ -111,6 +111,9 @@ local function entry(item, active, w)
     tail = tostring(item.count) .. "   " .. tail
   end
   tail = fit(tail, math.min(9, w - 12))
+  if item.ticket and w >= size(item.ticket) + 17 then
+    tail = item.ticket .. "  " .. (item.key or "")
+  end
   local prefix = active and "▎ " or "  "
   local icon = fit(vim.trim(item.git_code and "›" or item.icon or "·"), 2)
   local name = fit(item.name or item.slot or "", w - 8 - size(tail))
@@ -159,7 +162,7 @@ local function pane(m, w, h, grids)
   local tab = m.tabs[m.tab]
   local count = math.max(#tab.items, m.chest and #m.chest.items or 0)
   local details = h >= 19 and 4 or 3
-  local files = math.max(2, math.min(8, math.floor(h / 4)))
+  local files = m.overview and 0 or math.max(2, math.min(8, math.floor(h / 4)))
   local slots = math.min(math.max(3, count), h - files - details - 5)
   local out = { rail(m, w), {} }
   local left = m.chest and math.floor((w - 3) / 2) or w
@@ -191,6 +194,9 @@ local function pane(m, w, h, grids)
     )
   end
   table.insert(out, {})
+  if m.overview then
+    return out
+  end
   local remaining = h - #out - 1
   local quest = m.quest or {}
   local q = list(m, grids, "quest", parts.word(m, "quest"), quest, w, math.max(1, remaining))

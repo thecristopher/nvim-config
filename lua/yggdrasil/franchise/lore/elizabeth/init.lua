@@ -9,6 +9,7 @@ return {
   -- only played where vim.g.yggdrasil_opt_in names her, see lua/yggdrasil/options.lua
   opt_in = true,
 
+  universes = require("yggdrasil.franchise.lore.elizabeth.universes"),
   regions = require("yggdrasil.franchise.lore.elizabeth.regions"),
   skin = require("yggdrasil.franchise.lore.elizabeth.skin"),
   voices = require("yggdrasil.franchise.lore.elizabeth.voices"),

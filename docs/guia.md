@@ -6,7 +6,9 @@
 
 ## HUD y compañeras
 
-Abre `:Hud` o pulsa `Espacio jh`. Cada franquicia arranca con su propio diseño.
+Al ejecutar `nvim` sin archivos en Ghostty, Atlas abre una vista global en Elizabeth. Puedes pulsar `1` a `9` para entrar a un proyecto, `p` para buscar uno, `o` para elegir otra carpeta o Enter sobre una quest para viajar a su repositorio. La primera pestaña recomienda la quest activa más reciente que esté libre de bloqueos. La segunda muestra también las bloqueadas.
+
+Desde el proyecto, `:Hud` o `Espacio jh` abre la vista local con la rama y el diff. Vuelve al inicio con `:YggHUD global`. Al completar una quest en Atlas, `Espacio pn` te lleva una vez al inicio si el proyecto quedó sin quest activa. Usa `Espacio pa` para empezar otro ticket en el mismo proyecto.
 
 | Franquicia | Qué vas a encontrar |
 | --- | --- |
@@ -15,6 +17,14 @@ Abre `:Hud` o pulsa `Espacio jh`. Cada franquicia arranca con su propio diseño.
 | Resident Evil | Maletín, estado de salud, efecto CRT y menú EQUIP, CHECK y COMBN. |
 
 `:YggHUD classic` devuelve el camerino con fotos en Elizabeth. `:Portrait` permite elegir una y `:Portrait daily` vuelve a la rotación. `:YggHUD atlas` recupera la vista ligera. El cambio de diseño se recuerda por franquicia durante la sesión. Las fotos originales se conservan.
+
+| Compañera | Inicio | Pendientes | Recuerdos | Viaje |
+| --- | --- | --- | --- | --- |
+| Shadowheart | The Camp | Quests | Journal | Eclipse |
+| Magik | Limbo | Missions | Archives | Portal |
+| Triss | Site of Grace | Contracts | Remembrances | Niebla dorada |
+
+El inicio consulta las quests activas de hasta 12 proyectos recientes. Las pausadas se recuperan desde `Espacio pa` en su proyecto. Al cambiar de compañera, Atlas puede mencionar la última PR entregada en esos proyectos durante los últimos siete días. La frase se genera localmente a partir de eventos confirmados y aparece por escrito. Una reacción reciente tiene prioridad.
 
 | En el HUD | Para qué sirve |
 | --- | --- |
@@ -108,7 +118,7 @@ Abre el reproductor con `Espacio o` mientras suena una canción en una [fuente c
 3. Elige **Implement**, registra el resultado con **Record implementation** y verifica el plan. Ejecuta `:Trial` y revisa el diff.
 4. Con `Espacio pc` y `Espacio pp` prepara los borradores con el contexto de la quest. Revisa cada uno antes de confirmar con Ctrl-S.
 5. Si solo analizas para Hakim, arranca con `:Quest ABC-123 triage`. Después del análisis usa **Delegate**, asigna en Jira y registra el nombre con **Record confirmed assignment**. Esto cierra tu parte localmente. Desde el historial usa `r` para revisar su PR con el resumen, `f` para seguimiento o `l` para vincular otro proyecto.
-6. En Atlas, **Home** muestra el siguiente paso, **Quests** reúne pendientes y **Memories** guarda progreso y vínculos. `:YggStorage` muestra espacio, limpieza y respaldos. Consulta los [detalles de Campaign](modules/campaign.md).
+6. En Atlas, las tres pestañas conservan el orden de inicio, pendientes y recuerdos. Su nombre cambia con el universo. `:YggStorage` muestra espacio, limpieza y respaldos. Consulta los [detalles de Campaign](modules/campaign.md).
 
 Para guardar ventanas y posiciones usa `:YggWorkspace ABC-123`. Registra el proyecto con `a` y vuelve con `Espacio jW`. Los puntos de control omiten texto sin guardar y procesos.
 

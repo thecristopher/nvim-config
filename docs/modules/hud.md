@@ -8,7 +8,19 @@ Use `:YggHUD classic` or `:YggHUD atlas` to change the active franchise for
 this session. Setting `vim.g.yggdrasil_hud_classic` explicitly at startup
 chooses a global default. Leave it unset for each franchise’s own design.
 
-Atlas has three tabs. Home offers the next step and current activity. Quests tracks tickets. Memories shows [Campaign progress](campaign.md), companion moments and trophies.
+Atlas keeps three tabs in the same order across worlds. The first offers a next step, the second tracks tickets and the third shows [Campaign progress](campaign.md), companion moments and trophies.
+
+### Landing screen
+
+Launching without files or opening `:YggHUD global` brings up recent projects. One asynchronous SQLite request per project list reads active tickets and the latest delivery from up to 12 known roots. The editor maps the hashes back to local paths. No extra remote requests are made. Digits 1–9 keep their project bindings. Select a ticket to open its checkout through the normal session restore flow. Travel never checks out a branch. Use `<leader>pn` to inspect the current step or resolve a branch mismatch.
+
+Inside a repository, `:Hud` returns to the local view. After finishing a quest in Atlas, the next `<leader>pn` returns to the landing screen once if no quest is active. A new quest takes priority.
+
+### Universe configuration
+
+Elizabeth declares shared labels, symbols, victory wording and project travel effects in `lua/yggdrasil/franchise/lore/elizabeth/universes.lua`. In `regions.lua`, set `universe` to a key from this table and optionally set `atlas` to override individual fields. For example, Westview and Limbo share Marvel defaults and supply their own home names. Other franchises retain their own layouts. Missing fields fall back to the generic Atlas labels and franchise travel.
+
+Project travel uses eclipse, portal, grace or door effects at a nominal 500 ms when configured. Motion settings and the fog toggle still apply. The global greeting can refer to a confirmed delivery in the last week with a different companion. A recovery line requires multiple recorded failures followed by a passing Trial. The greeting stays local and uses the ticket key, previous companion and failure count. It never reads notes, PR contents or terminal text.
 
 Atlas uses one expression portrait for Shadowheart, Triss or Magik, the region name,
 four diamonds for the bond stage and the latest line. Tab changes and new

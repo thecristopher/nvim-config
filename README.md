@@ -31,7 +31,7 @@ It used to be called Eldentree, a name that only spoke Elden Ring. The first sta
 | `:YggDialogue` | [Companion dialogue](docs/modules/voice.md) in compact, immersive or cinematic presentations. |
 | `:YggPerformance` | [Performance](docs/modules/performance.md): module timings, memory and runtime counters. |
 
-Atlas groups Home, Quests and Memories and falls back to the world's compact inventory when the window is small. The original HUDs stay available. [Companion declarations](docs/modules/characters.md) share expressions and wardrobe selection without resetting existing affinity.
+Atlas opens on [recent projects and active quests](docs/modules/hud.md#landing-screen) at startup. Each universe names its three tabs. Atlas falls back to the world's compact inventory when the window is small. The original HUDs stay available. [Companion declarations](docs/modules/characters.md) share expressions and wardrobe selection without resetting existing affinity.
 
 The commit and PR draft shortcuts, `<leader>pc` and `<leader>pp`, belong to Neovim's editor workflow. They are not requirements for external Claude or Codex CLI sessions. Agent observations do not authorize commands or award approval.
 
@@ -499,7 +499,7 @@ On macOS, F11 shows the desktop unless "Use F1, F2, etc. keys as standard functi
 | `:Quest [ticket role ref]` | Select a responsibility or search its history |
 | `:QuestNext` | Choose the next step for the active ticket |
 | `:YggStorage` | Inspect retention, preview cleanup or back up local history |
-| `:YggHUD [atlas\|classic]` | Open or switch the current franchise’s dashboard |
+| `:YggHUD [atlas\|global\|classic]` | Open or switch the current franchise’s dashboard |
 | `:YggDialogue` | Choose a companion dialogue presentation |
 | `:YggAgents` | Inspect session agent activity |
 | `:YggTask` / `:YggTasks` | Run an explicit project task or inspect its history |

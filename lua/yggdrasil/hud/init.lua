@@ -110,7 +110,21 @@ function M.refresh(reload)
     state.style = style()
     state.campaign = full
     if full then
-      state.tabs, state.chest = items.atlas_tabs()
+      if
+        state.landing
+        and (
+          not state.snapshot
+          or not vim.deep_equal(state.snapshot.paths, require("yggdrasil.repos").list(12))
+        )
+      then
+        local owner = state
+        state.snapshot = require("yggdrasil.campaign.overview").load(function()
+          if state == owner and state.landing then
+            M.refresh(true)
+          end
+        end)
+      end
+      state.tabs, state.chest = items.atlas_tabs(state.landing and state.snapshot or nil)
     else
       state.tabs, state.chest = items.tabs(state.style)
     end
@@ -144,6 +158,11 @@ function M.refresh(reload)
   local face_file
   if full then
     renderer = require("yggdrasil.hud.views.atlas")
+    if state.landing then
+      data.overview = state.snapshot.summary
+      data.reaction =
+        require("yggdrasil.campaign.overview").reaction(state.snapshot.memory, data.character)
+    end
     local recent = reactions[data.character]
     local face = "neutral"
     if recent and vim.uv.now() - recent.at < 300000 then
@@ -497,6 +516,14 @@ local function use_key(key)
       return use(item)
     end
   end
+  -- Atlas leaves the tools tab out, but its direct keys should remain usable.
+  if state.atlas then
+    for _, item in ipairs(items.actions()) do
+      if item.key == key then
+        return use(item)
+      end
+    end
+  end
 end
 
 local function map_keys(buf)
@@ -666,8 +693,13 @@ function M.hide_portrait(hidden)
 end
 
 --- Opens the HUD in the current window, or the regular window under a focused float.
-function M.open()
+function M.open(global)
+  local landing = global == true or not require("yggdrasil.repos").root()
   if valid() then
+    if global == true or state.landing ~= landing then
+      state.tab, state.focus, state.cursor.items, state.offset.items = 1, "items", 1, 0
+    end
+    state.landing, state.snapshot = landing, nil
     return M.refresh(true)
   end
   cleanup()
@@ -686,6 +718,7 @@ function M.open()
   local tab, cursor = actions.resume_place(last_place, style())
   state = {
     buf = buf,
+    landing = landing,
     win = vim.api.nvim_get_current_win(),
     style = style(),
     tab = tab,
@@ -714,7 +747,7 @@ local function open_on_start()
   if vim.api.nvim_buf_get_name(buf) ~= "" or vim.api.nvim_buf_line_count(buf) > 1 then
     return
   end
-  M.open()
+  M.open(true)
 end
 
 function M.setup()
@@ -732,16 +765,19 @@ function M.setup()
     end,
   })
   vim.api.nvim_create_user_command("YggHUD", function(cmd)
-    if cmd.args == "classic" or cmd.args == "atlas" then
+    if cmd.args == "global" then
+      world.layout("atlas")
+      return M.open(true)
+    elseif cmd.args == "classic" or cmd.args == "atlas" then
       world.layout(cmd.args)
     elseif cmd.args ~= "" then
-      return vim.notify("Use :YggHUD atlas or classic")
+      return vim.notify("Use :YggHUD atlas, global or classic")
     end
     M.open()
   end, {
     nargs = "?",
     complete = function()
-      return { "atlas", "classic" }
+      return { "atlas", "global", "classic" }
     end,
     desc = "Open or switch HUD layout",
   })
@@ -752,6 +788,17 @@ function M.setup()
     end,
   })
   vim.api.nvim_create_autocmd("VimEnter", { group = group, callback = open_on_start })
+  vim.api.nvim_create_autocmd("DirChanged", {
+    group = group,
+    callback = function()
+      if state and state.landing and require("yggdrasil.repos").root() then
+        state.landing, state.snapshot = false, nil
+        vim.schedule(function()
+          M.refresh(true)
+        end)
+      end
+    end,
+  })
   vim.api.nvim_create_autocmd("ColorScheme", {
     group = group,
     callback = function()

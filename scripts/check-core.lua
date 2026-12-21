@@ -333,10 +333,17 @@ for _, kind in ipairs({ "analyzed", "implement", "implemented", "tested" }) do
     detail = "known criteria",
   }).current
 end
-campaign.refresh(dir)
+-- A new active quest takes precedence over the previous handoff.
+local next_prompt
+rawset(vim.ui, "select", function(_, opts, cb)
+  next_prompt = opts.prompt
+  cb(nil)
+end)
+campaign.next()
 assert(vim.wait(5000, function()
-  return campaign.capture(dir) ~= nil
+  return next_prompt and next_prompt:find("DEV-43", 1, true) ~= nil
 end))
+rawset(vim.ui, "select", select)
 local ctx = { root = dir, branch = quest.branch, quest = campaign.capture(dir) }
 local context
 campaign.draft(ctx, "commit", function(_, text)
@@ -354,4 +361,73 @@ assert(vim.wait(5000, function()
 end))
 assert(request({ op = "detail", id = quest.id }).stage == "delivered")
 rawset(repos, "branch", original_branch)
+-- Re-open the landing screen with a real database and a controlled recent project.
+local old_list, old_open = repos.list, repos.open
+rawset(repos, "list", function()
+  return { dir }
+end)
+campaign.next()
+assert(
+  vim.wait(5000, function()
+    return dashboard():find("0 active · 0 blocked", 1, true) ~= nil
+  end),
+  dashboard()
+)
+local trip
+rawset(repos, "open", function(path, _, context_label)
+  trip = { path, context_label }
+end)
+request({ op = "create", ticket = "DEV-88", role = "support", branch = "main", head = "abc" })
+vim.g.yggdrasil_region = "limbo"
+vim.cmd("YggHUD global")
+assert(
+  vim.wait(5000, function()
+    return dashboard():find("DEV-88", 1, true) ~= nil
+  end),
+  dashboard()
+)
+assert(dashboard():find("DIMENSIONS", 1, true), dashboard())
+assert(dashboard():find("DEV-43", 1, true), dashboard())
+local chosen = assert(hud.selected())
+assert(chosen.use)
+chosen.use()
+assert(trip and trip[1] == dir and trip[2] == "DEV-88 · support")
+vim.fn.maparg("1", "n", false, true).callback()
+assert(trip and trip[1] == dir)
+local pick, open_folder = repos.pick, repos.open_folder
+local picked
+rawset(repos, "pick", function()
+  picked = "pick"
+end)
+rawset(repos, "open_folder", function()
+  picked = "folder"
+end)
+vim.fn.maparg("p", "n", false, true).callback()
+assert(picked == "pick")
+vim.fn.maparg("o", "n", false, true).callback()
+assert(picked == "folder")
+rawset(repos, "pick", pick)
+rawset(repos, "open_folder", open_folder)
+rawset(repos, "list", old_list)
+rawset(repos, "open", old_open)
+vim.cmd("YggHUD atlas")
+assert(not dashboard():find("1 active · 0 blocked", 1, true))
+for _, motion in ipairs({ false, true }) do
+  vim.g.yggdrasil_motion = motion
+  for _, effect in ipairs({ "portal", "eclipse", "grace", "door" }) do
+    local arrivals, finished = 0, false
+    require("yggdrasil.fog").roll("Project · DEV-88", {
+      effect = effect,
+      on_covered = function()
+        arrivals = arrivals + 1
+      end,
+      on_done = function()
+        finished = true
+      end,
+    })
+    assert(vim.wait(2000, function()
+      return finished
+    end) and arrivals == 1, effect)
+  end
+end
 print("Core smoke passed")

@@ -5,6 +5,7 @@ local store = require("yggdrasil.campaign.store")
 local actions = require("yggdrasil.campaign.actions")
 local states, claims = {}, {}
 local foreground
+local completed = {}
 local function root()
   return require("yggdrasil.git").repo()
 end
@@ -36,6 +37,9 @@ local function update(dir, data)
     data.report = previous.report
   end
   data.bound = actions.matches(data.current, branch(dir))
+  if data.current then
+    completed[dir] = nil
+  end
   states[dir] = data
   if dir == root() then
     foreground = dir
@@ -123,9 +127,21 @@ local function event(dir, q, kind, detail, cb)
       branch = branch(dir),
     }, function(data)
       update(dir, data)
+      if data.xp > 0 and not data.current then
+        completed[dir] = true
+      end
       if data.xp > 0 and dir == root() then
         vim.notify(
-          ("%s · %s   +%d XP"):format(q.ticket, kind, data.xp),
+          ("%s · %s   +%d XP%s"):format(
+            q.ticket,
+            kind == "published" and require("yggdrasil.franchise.universe").current().victory
+              or kind,
+            data.xp,
+            completed[dir]
+                and require("yggdrasil.hud.world").layout() == "atlas"
+                and "   ·   <leader>pn  Projects"
+              or ""
+          ),
           vim.log.levels.INFO,
           { title = "Campaign", id = "quest_progress" }
         )
@@ -680,6 +696,9 @@ function M.next()
   M.refresh(dir, function(q)
     if q then
       M.advance(dir, q)
+    elseif completed[dir] and require("yggdrasil.hud.world").layout() == "atlas" then
+      completed[dir] = nil
+      require("yggdrasil.hud").open(true)
     else
       M.list()
     end
@@ -771,7 +790,13 @@ function M.setup()
       local dir = root()
       if foreground ~= dir or ev.event == "FocusGained" then
         foreground = dir
-        M.refresh(dir)
+        if
+          vim.bo.filetype ~= "yggdrasil_hud"
+          or require("yggdrasil.repos").root(dir)
+          or states[dir]
+        then
+          M.refresh(dir)
+        end
       elseif states[dir] and states[dir].current then
         states[dir].bound = actions.matches(states[dir].current, branch(dir))
       end

@@ -3,6 +3,7 @@
 -- flash going off. A float over the editor like the fog wall, the door and the curtain, where only
 -- the blades are solid and the opening is clear.
 local actions = require("yggdrasil.shutter.actions")
+local disc = require("yggdrasil.shutter.actions.disc")
 local motion = require("yggdrasil.motion")
 local signpost = require("yggdrasil.signpost")
 
@@ -13,10 +14,12 @@ local current
 
 -- the blades are dark metal whose edges catch the region's accent, so every role brings its own
 -- glint
-local function paint_groups()
+local function paint_groups(effect)
   local p = require("yggdrasil.themes").palette()
   local blend = require("yggdrasil.themes.actions").blend
-  local lit = blend(p.yellow, p.surface2, 0.45)
+  local lit = effect == "portal" and "#ffa343"
+    or effect == "eclipse" and "#c9a6ff"
+    or blend(p.yellow, p.surface2, 0.45)
   for shade = 1, actions.SHADES do
     local fg = blend(lit, p.crust, (shade - 1) / (actions.SHADES - 1))
     vim.api.nvim_set_hl(0, "YggShutterBlade" .. shade, { fg = fg, bg = p.crust })
@@ -93,7 +96,10 @@ local function draw(state, raw)
   local normals = actions.normals(actions.turn(cover))
   for row = 0, state.height - 1 do
     vim.api.nvim_buf_set_extmark(state.buf, ns, row, 0, {
-      virt_text = chunks(actions.row(state.width, state.height, row, apothem, normals)),
+      virt_text = chunks(
+        state.disc and disc.row(state.disc, state.width, state.height, row, cover, raw)
+          or actions.row(state.width, state.height, row, apothem, normals)
+      ),
       virt_text_win_col = 0,
       priority = 100,
     })
@@ -111,20 +117,23 @@ function M.open(name, opts)
     return signpost.finish(state)
   end
   close(current)
-  require("yggdrasil.sound").play("shutter")
+  if opts.effect == "portal" or opts.effect == "eclipse" then
+    state.disc = opts.effect
+  end
+  require("yggdrasil.sound").play(state.disc and "fog" or "shutter")
   state = vim.tbl_extend("force", open_float(), state)
   current = state
-  paint_groups()
+  paint_groups(state.disc)
   paint_flash(0)
   state.tween = motion.tween({
-    duration = actions.DURATION,
+    duration = state.disc and 500 or actions.DURATION,
     easing = "linear",
     frame_ms = 40,
     on_frame = function(_, raw)
       if not vim.api.nvim_win_is_valid(state.win) then
         return
       end
-      paint_flash(actions.flash(raw))
+      paint_flash(state.disc and 0 or actions.flash(raw))
       draw(state, raw)
       local sign = signpost.actions.alpha(raw, actions.SIGN.from, actions.SIGN.to)
       signpost.paint(sign)

@@ -104,6 +104,31 @@ class CampaignTest(unittest.TestCase):
             self.call("backup")
         self.assertEqual(len(list(self.dir.glob("snapshot-*.db"))), 3)
 
+    def test_global_landing(self):
+        q = self.start()
+        for kind in (
+            "analyzed",
+            "implement",
+            "implemented",
+            "failed",
+            "failed",
+            "tested",
+            "committed",
+            "published",
+        ):
+            q = self.event(q, kind, "private evidence")
+        self.start("support", ticket="DEV-99", project="b")
+        self.start("support", ticket="DEV-98", project="c")
+        snapshot = self.call("overview", projects=["a" * 64, "b" * 64])
+        self.assertEqual([r["ticket"] for r in snapshot["active"]], ["DEV-99"])
+        self.assertNotIn("private evidence", str(snapshot))
+        self.assertEqual(snapshot["memory"]["hero"], "Triss")
+        self.assertEqual(snapshot["memory"]["failures"], 2)
+        self.assertFalse(self.call("overview", projects=["c" * 64])["memory"])
+        self.now += 8 * campaign.DAY
+        self.assertFalse(self.call("overview", projects=["a" * 64])["memory"])
+        self.assertRaises(ValueError, self.call, "overview", projects=["a" * 64] * 13)
+
     def test_large_history(self):
         q = self.start()
         db = campaign.connect(self.dir)

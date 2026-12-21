@@ -10,13 +10,13 @@ local ns = vim.api.nvim_create_namespace("yggdrasil_fog")
 local current
 
 -- the milky gold of the game's fog walls, taken from the region so it never clashes
-local function fog_color()
+local function fog_color(golden)
   local p = require("yggdrasil.themes").palette()
-  return require("yggdrasil.themes.actions").blend(p.text, p.overlay1, 0.55)
+  return require("yggdrasil.themes.actions").blend(golden and p.yellow or p.text, p.overlay1, 0.55)
 end
 
-local function paint_groups(density)
-  local color = fog_color()
+local function paint_groups(density, golden)
+  local color = fog_color(golden)
   for level = 0, actions.LEVELS do
     vim.api.nvim_set_hl(
       0,
@@ -89,6 +89,7 @@ local function draw_clouds(state, raw)
 end
 
 ---@class TravelOpts
+---@field effect? string regional project transition
 ---@field on_covered? fun() runs once the screen is covered, the moment to load the new place
 ---@field on_done? fun() runs once the screen is clear again
 
@@ -100,6 +101,12 @@ end
 function M.roll(name, opts)
   opts = opts or {}
   local travel = require("yggdrasil.franchise").mechanic("travel")
+  local golden = opts.effect == "grace"
+  if golden then
+    travel = "fog"
+  elseif opts.effect == "door" then
+    travel = "door"
+  end
   if travel ~= "fog" then
     return require("yggdrasil." .. travel).open(name, opts)
   end
@@ -111,16 +118,16 @@ function M.roll(name, opts)
   require("yggdrasil.sound").play("fog")
   state = vim.tbl_extend("force", open_float(), state)
   current = state
-  paint_groups(0)
+  paint_groups(0, golden)
   state.tween = motion.tween({
-    duration = actions.DURATION,
+    duration = golden and 500 or actions.DURATION,
     easing = "linear",
     frame_ms = 40,
     on_frame = function(_, raw)
       if not vim.api.nvim_win_is_valid(state.win) then
         return
       end
-      paint_groups(actions.density_at(raw))
+      paint_groups(actions.density_at(raw), golden)
       draw_clouds(state, raw)
       local sign = signpost.actions.alpha(raw, actions.SIGN.from, actions.SIGN.to)
       signpost.paint(sign)
