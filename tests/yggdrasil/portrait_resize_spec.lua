@@ -19,7 +19,7 @@ describe("portrait resize recovery", function()
   end
 
   before_each(function()
-    terminal, snacks = package.loaded["yggdrasil.terminal"], _G.Snacks
+    terminal, snacks = package.loaded["yggdrasil.terminal"], Snacks
     package.loaded["yggdrasil.terminal"] = {
       awaiting_images = function()
         return false
@@ -29,7 +29,7 @@ describe("portrait resize recovery", function()
       end,
     }
     placements, images = {}, {}
-    _G.Snacks = {
+    Snacks = {
       image = {
         image = {
           new = function(path)
@@ -63,7 +63,7 @@ describe("portrait resize recovery", function()
     settle()
     api.nvim_del_augroup_by_name("yggdrasil_portrait")
     package.loaded["yggdrasil.hud.portrait"] = nil
-    package.loaded["yggdrasil.terminal"], _G.Snacks = terminal, snacks
+    package.loaded["yggdrasil.terminal"], Snacks = terminal, snacks
     vim.fn.delete(file)
   end)
 
