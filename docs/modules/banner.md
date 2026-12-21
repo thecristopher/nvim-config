@@ -1,9 +1,29 @@
 # Banners
 
-`lua/yggdrasil/banner/`: Elden Ring style banners (`:Banner felled|great|died|grace|cleansed`) fired by
-commits, PRs, `:Trial`, new Sites of Grace, region changes and long fights with errors. `died`
-crumbles the window behind it into cellular-automaton rain (`lua/plugins/fun.lua`) and closes it as
-the banner fades, `vim.g.yggdrasil_rain = false` turns that off. A lore's `banner_styles` can pick a
-`look`: `band` (default), `blackout` (RE's death, the screen sinks to black) or `clapper`
-(Elizabeth's CUT!, a slate that snaps shut). `geometry` keeps subtitles below drips, and `:Banner
-died` previews without a subtitle.
+`lua/yggdrasil/banner/`: confirmations for commits, PRs, `:Trial`, arrivals and long fights
+with errors. Preview with `:Banner felled|great|died|grace|cleansed`.
+
+The character's universe selects the words, frame and animation, including inside Elizabeth:
+
+| World | Victory | Presentation |
+| --- | --- | --- |
+| Elden Ring | ENEMY FELLED | Gold band, staggered letters and cinematic bars |
+| Resident Evil | THREAT NEUTRALIZED | Status report with a scan from left to right |
+| Baldur's Gate 3 | ENCOUNTER WON | Ornamental seal revealing from the center |
+| Marvel | VILLAIN DEFEATED | Comic panel with a quick entrance |
+| DC | THREAT CONTAINED | Comic panel with a slower entrance |
+| Fatal Fury | K.O. | Arena stripes and an immediate announcement |
+| Darkstalkers | PREY VANQUISHED | Crescent seal with a slow reveal |
+| Dispatch | CALL RESOLVED | Dispatch field report |
+
+Each world also supplies defeat, major victory, arrival and cleansing. Profiles live in
+`banner/actions/profiles.lua`. Unknown worlds keep their lore's `banners` and `banner_styles`.
+Per-call overrides still win. Region and zone titles retain their quiet presentation.
+
+Use `:Banner felled marvel`, `:Banner great baldurs_gate_3` or `:Banner died resident_evil`
+to preview a world without changing the active character or earning rewards.
+
+Elden Ring's defeat crumbles the code into cellular-automaton rain; `vim.g.yggdrasil_rain = false`
+disables it. Resident Evil's defeat fades to black with dripping letters. Elizabeth's fallback
+keeps its CUT! slate. Other worlds use their own frames without crumbling the code.
+Subtitles stay below drips; defeat previews have no subtitle. Motion and banner toggles still apply.

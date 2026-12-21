@@ -52,7 +52,7 @@ local function put_text(rows, row, col, text, group)
 end
 
 local function put_letters(rows, geometry, text, width)
-  local start = actions.center_col(width, #text)
+  local start = actions.center_col(width, vim.fn.strdisplaywidth(text))
   local letters = {}
   for offset, char in ipairs(split_chars(text)) do
     if char ~= " " and start + offset <= width then
@@ -73,7 +73,7 @@ local function put_drips(rows, geometry, letters)
 end
 
 local function put_rule(rows, geometry, text, width)
-  local length = math.min(width, #text + 16)
+  local length = math.min(width, vim.fn.strdisplaywidth(text) + 16)
   local rule_start = actions.center_col(width, length)
   for index = 1, length do
     local level = actions.quantize(actions.rule_alpha(index, length), actions.BAND_LEVELS)
@@ -91,8 +91,17 @@ local SLATE_GROUPS = {
 -- every cell in the float, as { char, group } rows
 local function layout(kind, subtitle, width, geometry)
   local rows = ground(kind, geometry, width)
-  local text = actions.spaced(kind.text)
+  local text = actions.title(kind, width)
   local letters = put_letters(rows, geometry, text, width)
+  local ornaments = {}
+  for _, piece in ipairs(actions.ornaments(kind, width, geometry)) do
+    local count = vim.fn.strchars(piece.text)
+    for index, char in ipairs(split_chars(piece.text)) do
+      local group = "YggBannerOrnament" .. index
+      put_text(rows, piece.row, piece.col + index - 1, char, group)
+      ornaments[index] = count
+    end
+  end
   if kind.drip then
     put_drips(rows, geometry, letters)
   end
@@ -100,7 +109,7 @@ local function layout(kind, subtitle, width, geometry)
     put_rule(rows, geometry, text, width)
   end
   if geometry.slate then
-    for _, piece in ipairs(actions.slate(#text, width)) do
+    for _, piece in ipairs(actions.slate(vim.fn.strdisplaywidth(text), width)) do
       put_text(rows, geometry.slate + piece.row, piece.col, piece.text, SLATE_GROUPS[piece.part])
     end
   end
@@ -114,7 +123,7 @@ local function layout(kind, subtitle, width, geometry)
       "YggBannerSub"
     )
   end
-  return rows, letters
+  return rows, letters, ornaments
 end
 
 -- writes the cells once, the animation only ever touches highlight definitions afterwards
@@ -181,10 +190,19 @@ local function update_groups(state, elapsed)
 
   for index = 1, #state.letters do
     vim.api.nvim_set_hl(0, "YggBannerL" .. index, {
-      fg = color.mix(band_int, target, actions.letter_alpha(index, elapsed, kind)),
+      fg = color.mix(band_int, target, actions.letter_alpha(index, elapsed, kind, #state.letters)),
       bg = band,
       blend = text_blend,
       bold = true,
+    })
+  end
+
+  for index, count in ipairs(state.ornaments) do
+    vim.api.nvim_set_hl(0, "YggBannerOrnament" .. index, {
+      fg = color.mix(band_int, target, actions.ornament_alpha(index, count, elapsed, kind)),
+      bg = band,
+      blend = text_blend,
+      bold = kind.look == "comic" or kind.look == "arena",
     })
   end
 
@@ -259,16 +277,17 @@ function M.show(name, opts)
     require("yggdrasil.sound").play(name)
   end
   require("yggdrasil.pixel").pop(name)
-  require("yggdrasil.cinema").banner(name, kind.duration)
-  if actions.rains(name, vim.bo.buftype, vim.g.yggdrasil_rain) then
+  require("yggdrasil.cinema").banner(name, kind.duration, kind)
+  if actions.rains(name, vim.bo.buftype, vim.g.yggdrasil_rain, kind) then
     crumble(kind.duration)
   end
 
   close(current)
   local width = vim.o.columns
   local geometry = actions.geometry(kind, vim.o.lines - vim.o.cmdheight - 1)
-  local rows, letters = layout(kind, opts.subtitle, width, geometry)
-  local state = { kind = kind, width = width, letters = letters, geometry = geometry }
+  local rows, letters, ornaments = layout(kind, opts.subtitle, width, geometry)
+  local state =
+    { kind = kind, width = width, letters = letters, ornaments = ornaments, geometry = geometry }
   update_groups(state, 0)
 
   state.buf = vim.api.nvim_create_buf(false, true)
@@ -362,15 +381,25 @@ function M.setup()
   watch_diagnostics()
   vim.api.nvim_create_user_command("Banner", function(cmd)
     -- a rehearsal, so no runes are won or lost
-    local name = cmd.args ~= "" and cmd.args or "felled"
+    local name = cmd.fargs[1] or "felled"
+    local world = cmd.fargs[2]
+    local kind
+    if world then
+      if not require("yggdrasil.banner.actions.profiles")[world] then
+        return vim.notify("Unknown banner world: " .. world, vim.log.levels.WARN)
+      end
+      kind = actions.resolve(name, require("yggdrasil.franchise").current(), { universe = world })
+    end
     local salute = require("yggdrasil.franchise").current().words.salute
-    M.show(name, { subtitle = actions.preview_subtitle(name, salute), reward = false })
+    M.show(name, { kind = kind, subtitle = actions.preview_subtitle(name, salute), reward = false })
   end, {
-    nargs = "?",
-    complete = function()
-      return vim.tbl_keys(actions.KINDS)
+    nargs = "*",
+    complete = function(_, line)
+      local words = vim.split(line, "%s+")
+      return #words <= 2 and vim.tbl_keys(actions.KINDS)
+        or vim.tbl_keys(require("yggdrasil.banner.actions.profiles"))
     end,
-    desc = "Show an Yggdrasil banner",
+    desc = "Preview a banner: :Banner [kind] [world]",
   })
 end
 
