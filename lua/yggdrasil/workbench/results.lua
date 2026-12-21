@@ -51,7 +51,8 @@ function M.consume(line, scope, provider)
     pr = result.pr and tostring(result.pr):sub(1, 20) or nil,
     verdict = verdict,
     priority = result.priority,
-  }
+  },
+    result.files
 end
 
 function M.scan(lines, scope, provider)
@@ -72,8 +73,12 @@ function M.scan(lines, scope, provider)
       marker = nil
     end
     if marker and marker:sub(-1) == "}" then
-      local result = M.consume(marker, scope, provider)
+      local result, files = M.consume(marker, scope, provider)
       if result then
+        local campaign = package.loaded["yggdrasil.campaign"]
+        if campaign and files then
+          campaign.remember(result, files)
+        end
         require("yggdrasil.engine").emit("SkillResult", result)
         vim.notify(
           result.skill .. " · " .. result.status,

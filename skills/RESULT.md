@@ -17,4 +17,6 @@ YGG_RESULT {"skill":"release-check","status":"completed","verdict":"hold"}
 
 For pr-review use approve, comment or request_changes. Priority uses a Jira priority name in English. Developer is an optional first name. Do not include secrets, user data, file contents or infrastructure identifiers.
 
+For interactive ticket-analyze and ticket-implement runs, optionally include a files array with up to eight verified repository-relative source or test paths. Limit each to 180 bytes. Exclude secrets, absolute paths, parent traversal and file contents. Keep the JSON under 2048 bytes.
+
 If the interactive picker supplies a run ID, include it unchanged in the JSON as the string field `run`. Omit it otherwise.

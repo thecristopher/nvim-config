@@ -105,6 +105,8 @@ return {
           -- ── Editor chrome ─────────────────────────────────────────
           -- Cursor line: very subtle accent tint (brightened in insert mode, see autocmds.lua)
           CursorLine = { bg = t.cursorline },
+          NeoTreeCursorLine = { bg = t.cursorline, bold = true },
+          SnacksIndentScope = { fg = c.overlay0 },
           CursorLineNr = { fg = c.yellow, style = { "bold" } },
           -- Cursor: bright gold block/bar for terminals that honor OSC-12 cursor color
           Cursor = { fg = c.base, bg = c.yellow, style = { "bold" } },

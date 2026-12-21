@@ -1,9 +1,9 @@
 // Elden Ring: a jump of the cursor leaves a trail of grace light in the cursor's own color, and
 // embers drift up from it while it fades. Typing and single line moves leave nothing behind.
 
-const float DURATION = 0.45; // seconds the trail lasts
-const float MIN_JUMP = 1.5; // in cursor heights
-const int EMBERS = 14;
+const float DURATION = 0.26; // seconds the trail lasts
+const float MIN_JUMP = 3.0; // in cursor heights
+const int EMBERS = 9;
 const vec3 EMBER = vec3(1.0, 0.62, 0.22);
 
 float hash(float n) {
@@ -58,7 +58,13 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   if (distance(from, to) < MIN_JUMP * size) {
     return;
   }
-  float fade = 1.0 - progress;
+  float strength = smoothstep(MIN_JUMP, 16.0, distance(from, to) / max(size, 0.001));
+  progress /= mix(0.55, 1.0, strength);
+  if (progress >= 1.0) {
+    fragColor = base;
+    return;
+  }
+  float fade = (1.0 - progress) * mix(0.28, 0.82, strength);
   vec3 light = iCurrentCursorColor.rgb * trail(fragCoord, from, to, size, progress) * 0.8;
   light += EMBER * embers(fragCoord, from, to, size, progress, iTimeCursorChange * 13.0);
   fragColor = vec4(base.rgb + light * fade, base.a);

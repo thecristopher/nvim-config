@@ -34,13 +34,23 @@ map("n", "<C-Left>", "<cmd>vertical resize -2<cr>", { desc = "Decrease width" })
 map("n", "<C-Right>", "<cmd>vertical resize +2<cr>", { desc = "Increase width" })
 
 -- ── Buffers ──────────────────────────────────────────────────────────────────
-map("n", "<S-h>", "<cmd>bprevious<cr>", { desc = "Prev buffer" })
-map("n", "<S-l>", "<cmd>bnext<cr>", { desc = "Next buffer" })
+for key, move in pairs({ H = "Prev", L = "Next" }) do
+  map("n", key, function()
+    if vim.fn.exists(":BufferLineCycle" .. move) == 2 then
+      vim.cmd("BufferLineCycle" .. move)
+    else
+      vim.cmd(move == "Prev" and "bprevious" or "bnext")
+    end
+  end, { desc = move .. " visible buffer" })
+end
+if not vim.g.vscode then
+  require("yggdrasil.editing").enable()
+end
 
 -- ── Editing ──────────────────────────────────────────────────────────────────
 -- no jk or kj escape: rolling fast across the home row lands j and k inside timeoutlen and drops insert
-map("v", "<", "<gv", { desc = "Indent left" })
-map("v", ">", ">gv", { desc = "Indent right" })
+map("x", "<", "<gv", { desc = "Indent left" })
+map("x", ">", ">gv", { desc = "Indent right" })
 
 -- moving lines and selections with Alt+hjkl is mini.move's, in plugins/editor.lua
 
@@ -50,7 +60,7 @@ map({ "n", "x" }, "x", '"_x', { desc = "Delete a character (keep clipboard)" })
 map({ "n", "x" }, "X", '"_X', { desc = "Delete back (keep clipboard)" })
 map({ "n", "x" }, "c", '"_c', { desc = "Change (keep clipboard)" })
 map({ "n", "x" }, "C", '"_C', { desc = "Change to the end (keep clipboard)" })
-map({ "n", "v" }, "<leader>d", '"_d', { desc = "Delete (no yank)" })
+map({ "n", "x" }, "<leader>d", '"_d', { desc = "Delete (no yank)" })
 
 -- Disable Ex mode
 map("n", "Q", "<nop>")

@@ -36,6 +36,15 @@ local function update(dir, data)
   then
     data.report = previous.report
   end
+  if
+    previous
+    and previous.current
+    and data.current
+    and previous.current.id == data.current.id
+    and previous.current.branch == data.current.branch
+  then
+    data.references = previous.references
+  end
   data.bound = actions.matches(data.current, branch(dir))
   if data.current then
     completed[dir] = nil
@@ -65,10 +74,19 @@ function M.active(dir, ref)
   end
 end
 
-function M.statusline()
+function M.label(dir)
+  local state = dir and states[dir]
+  if state and state.current and state.bound then
+    return state.current.ticket
+  end
+end
+function M.statusline(compact)
   local q = foreground and states[foreground] and states[foreground].current
   if not q then
     return ""
+  end
+  if compact then
+    return q.ticket .. (states[foreground].bound and "" or " ?")
   end
   return q.ticket .. " · " .. (states[foreground].bound and q.stage or "switch branch")
 end
@@ -192,6 +210,25 @@ function M.result(dir, q, run)
   claims[run] = { dir = dir, id = q.id, rev = q.rev, at = os.time() }
 end
 
+-- Keep paths out of public engine events and history.
+function M.remember(data, files)
+  local token = claims[data.run]
+  if
+    not token
+    or os.time() - token.at > 7200
+    or data.status ~= "completed"
+    or (data.skill ~= "ticket-analyze" and data.skill ~= "ticket-implement")
+  then
+    return
+  end
+  local q = M.active(token.dir)
+  if q and q.id == token.id and q.rev == token.rev and data.ticket == q.ticket then
+    states[token.dir].references = require("yggdrasil.workbench.context").references(files)
+  end
+end
+function M.references(dir)
+  return M.active(dir) and states[dir].references or {}
+end
 local function result(data)
   local token = claims[data.run]
   if not token or os.time() - token.at > 7200 then
@@ -652,6 +689,12 @@ function M.advance(dir, q)
           end
         end
       )
+    end,
+    ["Quest files"] = function()
+      require("yggdrasil.workbench.context").open()
+    end,
+    Workspace = function()
+      require("yggdrasil.workbench.workspace").open(q.ticket)
     end,
     ["Edit summary"] = function()
       note("summary", "Context for skills and drafts: ")

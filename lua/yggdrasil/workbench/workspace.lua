@@ -19,6 +19,29 @@ local function update(key, change)
     end
   end)
 end
+function M.files(key, root)
+  local task = stored()[key]
+  local files = {}
+  local function visit(node)
+    if type(node) ~= "table" then
+      return
+    end
+    if node.kind == "file" and type(node.path) == "string" then
+      table.insert(files, node.path)
+    end
+    for _, child in ipairs(node.children or {}) do
+      visit(child)
+    end
+  end
+  for _, entry in ipairs(task and task.repos or {}) do
+    if
+      entry.root == root and entry.branch == (require("yggdrasil.repos").branch(root) or "—")
+    then
+      visit(entry.layout)
+    end
+  end
+  return files
+end
 function M.open(key)
   local tasks = stored()
   if not key then

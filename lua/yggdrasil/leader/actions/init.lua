@@ -130,6 +130,10 @@ M.BINDINGS = {
   { key = "gr", desc = "PRs waiting on your review", call = "yggdrasil.reviews:pick" },
   { key = "gy", desc = "Draft the daily standup", call = "yggdrasil.standup:open" },
 
+  { key = "pq", desc = "Quest files", cmd = "QuestFiles" },
+  { key = "pl", desc = "Workspace layout", cmd = "YggLayout" },
+  { key = "bv", desc = "Preview file", cmd = "YggPreview" },
+  { key = "bk", desc = "Keep preview", cmd = "YggKeep" },
   { key = "pd", desc = "Review local changes", cmd = "YggSkill code-review working tree" },
   { key = "pf", desc = "Address PR feedback", cmd = "YggSkill pr-fix" },
   { key = "pt", desc = "Prepare test plan", cmd = "YggSkill test-plan" },

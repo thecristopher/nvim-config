@@ -115,7 +115,10 @@ return {
                 then
                   return ""
                 end
-                return chrome.fit_path(name, chrome.path_budget(vim.o.columns))
+                return chrome.fit_path(
+                  name,
+                  math.min(chrome.path_budget(vim.o.columns), math.floor(vim.o.columns * 0.32))
+                )
               end,
             },
             -- the buffer's own diagnostics, right beside the file they belong to
@@ -150,34 +153,6 @@ return {
                 require("yggdrasil.reviews").pick()
               end,
             },
-            -- the next back-to-basics exercise getting ready, small enough to not cover the statement
-            {
-              cond = wide("btb"),
-              function()
-                return require("yggdrasil.btb").statusline()
-              end,
-              color = function()
-                return { fg = palette().peach }
-              end,
-            },
-            {
-              cond = wide("music"),
-              function()
-                return require("yggdrasil.music").statusline()
-              end,
-              -- defined by yggdrasil/music, tinted by the album cover when one is known
-              color = "YggMusicLine",
-              on_click = function()
-                require("yggdrasil.music").open()
-              end,
-            },
-            -- the breathing grace, the health ECG, the heartbeat or the light meter, each with its own groups
-            {
-              cond = wide("status"),
-              function()
-                return require("yggdrasil.chrome").status()
-              end,
-            },
             {
               cond = wide("language"),
               language,
@@ -190,22 +165,10 @@ return {
             {
               function()
                 local campaign = package.loaded["yggdrasil.campaign"]
-                return campaign and campaign.statusline() or ""
+                return campaign and campaign.statusline(vim.o.columns < 110) or ""
               end,
-              cond = wide("approval"),
-            },
-            -- the character's approval and the next line of her arc, leaving with the branch
-            {
-              cond = wide("approval"),
-              function()
-                return require("yggdrasil.approval").statusline()
-              end,
-            },
-            -- your health against today's boss, only in a region with a week's ladder
-            {
-              cond = wide("ladder"),
-              function()
-                return require("yggdrasil.ladder").statusline()
+              cond = function()
+                return vim.o.columns >= 55 and vim.bo.filetype ~= "yggdrasil_hud"
               end,
             },
           },
@@ -231,7 +194,14 @@ return {
     event = "VeryLazy",
     dependencies = { "nvim-tree/nvim-web-devicons" },
     keys = {
-      { "<leader>bp", "<cmd>BufferLineTogglePin<cr>", desc = "Pin buffer" },
+      {
+        "<leader>bp",
+        function()
+          require("yggdrasil.workbench.preview").keep()
+          vim.cmd("BufferLineTogglePin")
+        end,
+        desc = "Pin buffer",
+      },
       { "<leader>bP", "<cmd>BufferLineGroupClose ungrouped<cr>", desc = "Close unpinned" },
       { "[b", "<cmd>BufferLineCyclePrev<cr>", desc = "Prev buffer" },
       { "]b", "<cmd>BufferLineCycleNext<cr>", desc = "Next buffer" },
@@ -240,6 +210,12 @@ return {
       return {
         options = {
           mode = "buffers",
+          name_formatter = function(buf)
+            if vim.b[buf.bufnr].ygg_preview then
+              return "◇ " .. buf.name
+            end
+            return buf.name
+          end,
           numbers = "none",
           close_command = function(n)
             Snacks.bufdelete(n)
@@ -247,10 +223,11 @@ return {
           right_mouse_command = function(n)
             Snacks.bufdelete(n)
           end,
-          indicator = { icon = "▎", style = "icon" },
+          indicator = { style = "underline" },
           buffer_close_icon = "󰅖",
           -- the relic a modified buffer carries, in the franchise of the day
-          modified_icon = require("yggdrasil.skin").current().combat.relic,
+          modified_icon = require("yggdrasil.franchise.universe").current().modified
+            or require("yggdrasil.skin").current().combat.relic,
           close_icon = "󰅙",
           left_trunc_marker = "󰁍",
           right_trunc_marker = "󰁔",
@@ -259,14 +236,10 @@ return {
           diagnostics_update_in_insert = false,
           diagnostics_indicator = function(_, _, diag)
             local skin = require("yggdrasil.skin")
-            local icons = { error = skin.icon("error") .. " ", warning = skin.icon("warn") .. " " }
-            local s = {}
-            for k, n in pairs(diag) do
-              if icons[k] then
-                table.insert(s, icons[k] .. n)
-              end
+            if (diag.error or 0) > 0 then
+              return skin.icon("error")
             end
-            return table.concat(s, " ")
+            return (diag.warning or 0) > 0 and skin.icon("warn") or ""
           end,
           offsets = {
             {
@@ -287,7 +260,8 @@ return {
           show_buffer_icons = true,
           show_buffer_close_icons = true,
           show_tab_indicators = true,
-          separator_style = require("yggdrasil.skin").current().tabs,
+          separator_style = require("yggdrasil.franchise.universe").current().tabs
+            or require("yggdrasil.skin").current().tabs,
           always_show_bufferline = false,
           -- tabs as wide as their names need, so more of them fit before the list is cut short
           tab_size = 12,
@@ -463,10 +437,25 @@ return {
       distance_stop_animating = 0.5,
       -- typing already moves one cell at a time, a trail there is just noise
       smear_insert_mode = false,
-      smear_between_buffers = true,
+      smear_terminal_mode = false,
+      smear_between_buffers = false,
+      filetypes_disabled = {
+        "neo-tree",
+        "snacks_picker_input",
+        "snacks_picker_list",
+        "snacks_picker_preview",
+        "sidekick_terminal",
+        "snacks_terminal",
+        "claudecode",
+        "terminal",
+        "bigfile",
+        "yggdrasil_hud",
+        "snacks_dashboard",
+        "lazy",
+        "mason",
+      },
       smear_between_neighbor_lines = false,
       scroll_buffer_space = true,
-      filetypes_disabled = { "bigfile", "snacks_dashboard", "yggdrasil_hud", "lazy", "mason" },
     },
     config = function(_, opts)
       local smear = require("smear_cursor")

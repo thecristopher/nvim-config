@@ -72,7 +72,10 @@ function M.steps(q, report)
       break
     end
   end
-  vim.list_extend(steps, { "Edit summary", "Add note", "History", "Pause", "Other quest" })
+  vim.list_extend(
+    steps,
+    { "Quest files", "Workspace", "Edit summary", "Add note", "History", "Pause", "Other quest" }
+  )
   return steps
 end
 return M

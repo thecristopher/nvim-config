@@ -60,6 +60,7 @@ return {
     "coder/claudecode.nvim",
     dependencies = { "folke/snacks.nvim" },
     opts = {
+      env = require("yggdrasil.editing").environment(),
       auto_start = true,
       track_selection = true, -- sends your cursor/visual selection as context
 
@@ -186,7 +187,10 @@ return {
       cli = {
         -- Inline output keeps the conversation in Neovim's terminal scrollback, like Claude.
         tools = {
-          codex = { cmd = { "codex", "--no-alt-screen" } },
+          codex = {
+            cmd = { "codex", "--no-alt-screen" },
+            env = require("yggdrasil.editing").environment(),
+          },
         },
         win = {
           layout = "right",

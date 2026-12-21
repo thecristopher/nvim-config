@@ -183,25 +183,36 @@ local function step(win, move)
   fit_all()
 end
 
-local function tree_width()
-  local ok, neotree = pcall(require, "neo-tree")
-  local width = ok and neotree.config and neotree.config.window and neotree.config.window.width
-  return type(width) == "number" and width or nil
-end
-
---- Puts the layout back: the tree and the Claude panel at their default widths, the rest equal.
-function M.reset()
-  local panel = require("yggdrasil.claude_panel")
-  local tree = tree_width()
+local function fit_tree(force)
+  local tree, count = nil, 0
   for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
-    local filetype = vim.bo[vim.api.nvim_win_get_buf(win)].filetype
-    if filetype == "neo-tree" and tree then
-      utils.set_width(win, tree)
-    elseif win == panel.window() then
-      utils.set_width(win, panel.default_width())
+    if vim.api.nvim_win_get_config(win).relative == "" then
+      if vim.bo[vim.api.nvim_win_get_buf(win)].filetype == "neo-tree" then
+        tree = win
+      else
+        count = count + 1
+      end
     end
   end
+  if not tree or require("yggdrasil.claude_panel").is_fullscreen() then
+    return
+  end
+  local last = vim.w[tree].ygg_tree_width
+  local width = require("yggdrasil.tree.index").width(vim.o.columns, count)
+  if force or not last or (last ~= width and vim.api.nvim_win_get_width(tree) == last) then
+    utils.set_width(tree, width)
+    vim.w[tree].ygg_tree_width = width
+  end
+end
+
+function M.reset()
+  local panel = require("yggdrasil.claude_panel")
   vim.cmd("wincmd =")
+  local agent = panel.codex_window() or (package.loaded["claudecode.terminal"] and panel.window())
+  if agent then
+    utils.set_width(agent, panel.default_width())
+  end
+  fit_tree(true)
   draw()
 end
 
@@ -316,6 +327,24 @@ function M.setup()
   define_highlights()
   local group = vim.api.nvim_create_augroup("yggdrasil_resize", { clear = true })
   vim.api.nvim_create_autocmd("ColorScheme", { group = group, callback = define_highlights })
+  local queued = false
+  local function adapt()
+    if queued then
+      return
+    end
+    queued = true
+    vim.schedule(function()
+      queued = false
+      if not bouncing then
+        fit_tree(false)
+      end
+    end)
+  end
+  vim.api.nvim_create_autocmd(
+    { "WinNew", "WinClosed", "TabEnter" },
+    { group = group, callback = adapt }
+  )
+  vim.api.nvim_create_autocmd("FileType", { group = group, pattern = "neo-tree", callback = adapt })
   steady = snapshot()
   vim.api.nvim_create_autocmd("WinResized", {
     group = group,

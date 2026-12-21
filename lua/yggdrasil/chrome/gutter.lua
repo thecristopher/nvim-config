@@ -32,7 +32,7 @@ local function follow_focus(on)
     if vim.bo.buftype ~= "" or vim.api.nvim_win_get_config(0).relative ~= "" then
       return
     end
-    vim.wo.cursorline = on
+    vim.wo.cursorline = on and vim.bo.filetype ~= "bigfile" and not vim.b.bigfile
   end
 end
 

@@ -4,6 +4,34 @@
 
 [HUD](#hud-y-compañeras) · [Movimiento](#movimiento-y-rendimiento) · [Voz](#voz-y-sonido) · [Música](#música) · [Git](#git-y-pull-requests) · [IA y tickets](#claude-codex-y-tickets) · [Trabajo paralelo](#trabajo-en-paralelo) · [Pruebas y progreso](#pruebas-y-progreso)
 
+## Selección y edición
+
+Arrastra con el mouse o mantén Shift y usa las flechas. **Backspace** y **Delete** borran la selección sin reemplazar el portapapeles. Puedes seguir escribiendo o escribir directamente sobre el texto seleccionado. Funciona en archivos, borradores de commit y PR, Forge y los borradores de agentes.
+
+- Con una selección puedes copiar con Ctrl-C y cortar con Ctrl-X. En modo Selección, Ctrl-V pega encima. Si Ghostty entrega las teclas a Neovim también funcionan Cmd-A, Cmd-C, Cmd-X, Cmd-V y Cmd-Z.
+- Si inicias con `v`, conservas los movimientos de Vim, `y` para copiar y `d` para cortar. Backspace o Delete borran y te devuelven al modo Normal.
+- En Claude o Codex enfoca la terminal y pulsa **F6**. Se abre un borrador vacío. **Ctrl-S** lo pega en la entrada del mismo agente, sin pulsar Enter. Para descartarlo pulsa Escape y luego `q`. También puedes usar `:PromptEdit` en modo Normal. Si la terminal se cerró, copia el borrador antes de salir.
+- Para modificar un prompt que ya está en la entrada, usa la acción de editor externo del agente si está disponible. En las terminales nuevas se configura un Neovim ligero mediante `EDITOR` y `VISUAL`. Ctrl-S guarda y regresa al programa que lo abrió. El agente decide qué hace al recuperar el texto. El historial de la terminal sigue disponible para seleccionar y copiar.
+- Para conservar tus ajustes anteriores puedes definir `vim.g.yggdrasil_desktop_editing = false` o `vim.g.yggdrasil_prompt_editor = false` antes de cargar los mapas. La segunda opción conserva el editor externo que ya tenías.
+
+## Archivos y vistas de trabajo
+
+| Teclas | Acción |
+| --- | --- |
+| `Espacio fe` / `Espacio fE` | Árbol en la raíz del proyecto o en la carpeta del archivo. El árbol se adapta a los paneles y marca la ruta activa. |
+| `l` / `h` en el árbol | Desplegar o previsualizar sin soltar el árbol, y cerrar una carpeta. Enter abre el archivo. `P` alterna la vista flotante y `L` le da el foco. |
+| `Espacio bv` / `Alt-v` | Buscar para previsualizar o previsualizar un resultado de Snacks que tenga archivo. |
+| `Espacio bk` / `Espacio bp` | Conservar la vista previa o fijar el archivo. Editar o guardar también lo conserva. Cada pestaña de Neovim tiene una vista reutilizable marcada con ◇. |
+| `H` / `L` | Recorrer archivos en el orden de la barra, igual que `[b` y `]b`. Dentro del árbol se mantienen sus teclas locales. |
+| `Espacio pq` | Abrir archivos de la quest activa en esta rama. Incluye hasta 300 entradas de Git, referencias opcionales de la última skill, el checkpoint y archivos abiertos del repo. Las etiquetas indican el origen. |
+| `Espacio pl` | Elegir Explore, Implement, Review o Restore. También puedes ejecutar `:YggLayout review`. |
+
+**Explore** abre el árbol. **Implement** lo oculta y deja tus divisiones de código y el agente que ya tengas abierto. **Review** abre Diffview en otra pestaña. **Restore** cierra esa revisión o recupera los anchos y el foco guardados en la pestaña actual. Sal primero de la pantalla completa del agente.
+
+Para retomar el ticket otro día, usa `Espacio pn` → Workspace y guarda con `a`. Recupera el checkpoint con `r`. Las referencias de las skills son temporales y dependen de que el resultado incluya rutas verificadas. Los cambios de Git y archivos abiertos pueden incluir trabajo ajeno al ticket.
+
+El árbol se actualiza al guardar, salir del modo Terminal o volver a Neovim. Usa `R` para actualizarlo a mano. Para vigilar las carpetas de forma continua puedes definir `vim.g.yggdrasil_tree_watch = true` antes de abrir el árbol.
+
 ## HUD y compañeras
 
 Al ejecutar `nvim` sin archivos en Ghostty, Atlas abre una vista global en Elizabeth. Puedes pulsar `1` a `9` para entrar a un proyecto, `p` para buscar uno, `o` para elegir otra carpeta o Enter sobre una quest para viajar a su repositorio. La primera pestaña recomienda la quest activa más reciente que esté libre de bloqueos. La segunda muestra también las bloqueadas.

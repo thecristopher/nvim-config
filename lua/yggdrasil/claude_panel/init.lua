@@ -50,6 +50,8 @@ local function codex_window()
   end
 end
 
+M.codex_window = codex_window
+
 --- Whether the panel has the whole editor right now.
 ---@return boolean
 function M.is_fullscreen()

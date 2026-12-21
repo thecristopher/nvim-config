@@ -11,8 +11,18 @@ return {
     },
     cmd = "Neotree",
     keys = {
-      { "<leader>fe", "<cmd>Neotree toggle<cr>", desc = "Explorer (root)" },
-      { "<leader>fE", "<cmd>Neotree toggle dir=%:p:h<cr>", desc = "Explorer (cwd)" },
+      {
+        "<leader>fe",
+        function()
+          require("neo-tree.command").execute({
+            source = "filesystem",
+            toggle = true,
+            dir = require("yggdrasil.git").repo(),
+          })
+        end,
+        desc = "Explorer (root)",
+      },
+      { "<leader>fE", "<cmd>Neotree toggle dir=%:p:h<cr>", desc = "Explorer (file directory)" },
       {
         "<leader>e",
         "<cmd>Neotree reveal<cr>",
@@ -41,6 +51,35 @@ return {
         open_files_do_not_replace_types = { "terminal", "Trouble", "trouble", "qf", "Outline" },
         filesystem = {
           bind_to_cwd = false,
+          group_empty_dirs = true,
+          window = {
+            mappings = {
+              ["<cr>"] = function(state)
+                local node = state.tree:get_node()
+                if not node then
+                  return
+                end
+                if node.type == "file" then
+                  local buf = vim.fn.bufnr(node.path)
+                  if buf > 0 then
+                    require("yggdrasil.workbench.preview").keep(buf)
+                  end
+                end
+                require("neo-tree.sources.filesystem.commands").open(state)
+              end,
+              ["l"] = function(state)
+                local node = state.tree:get_node()
+                if not node then
+                  return
+                end
+                if node.type == "file" then
+                  require("yggdrasil.workbench.preview").open(node.path, nil, true)
+                else
+                  require("neo-tree.sources.filesystem.commands").open(state)
+                end
+              end,
+            },
+          },
           -- guides and folders from skin.tree, the project's name on the root, the rooms
           -- of :Map on folders and the open threads and messages on files, see yggdrasil/tree
           components = tree.components(),
@@ -57,10 +96,6 @@ return {
                   { "clipboard", zindex = 10 },
                   -- the one mark a folder wears: errors or TODOs still left in its room
                   { "yggdrasil_room", zindex = 20, align = "right" },
-                  { "file_size", zindex = 10, align = "right" },
-                  { "type", zindex = 10, align = "right" },
-                  { "last_modified", zindex = 10, align = "right" },
-                  { "created", zindex = 10, align = "right" },
                 },
               },
             },
@@ -73,21 +108,16 @@ return {
                   { "name", zindex = 10 },
                   { "symlink_target", zindex = 10, highlight = "NeoTreeSymbolicLinkTarget" },
                   { "clipboard", zindex = 10 },
-                  { "bufnr", zindex = 10 },
                   { "yggdrasil_marks", zindex = 20, align = "right" },
                   { "modified", zindex = 20, align = "right" },
                   { "diagnostics", zindex = 20, align = "right" },
                   { "git_status", zindex = 10, align = "right" },
-                  { "file_size", zindex = 10, align = "right" },
-                  { "type", zindex = 10, align = "right" },
-                  { "last_modified", zindex = 10, align = "right" },
-                  { "created", zindex = 10, align = "right" },
                 },
               },
             },
           },
           follow_current_file = { enabled = true, leave_dirs_open = false },
-          use_libuv_file_watcher = true,
+          use_libuv_file_watcher = vim.g.yggdrasil_tree_watch == true,
           filtered_items = {
             visible = false,
             hide_dotfiles = false,
@@ -130,15 +160,11 @@ return {
               conflict = "󰀦",
             },
           },
-          file_size = { enabled = true, required_width = 64 },
-          type = { enabled = true, required_width = 122 },
-          last_modified = { enabled = true, required_width = 88 },
-          created = { enabled = true, required_width = 110 },
           symlink_target = { enabled = false },
         },
         window = {
           position = "left",
-          width = 34,
+          width = require("yggdrasil.tree.index").width(vim.o.columns, 1),
           mapping_options = { noremap = true, nowait = true },
           mappings = {
             ["<space>"] = { "toggle_node", nowait = false },
@@ -146,7 +172,8 @@ return {
             ["<cr>"] = "open",
             ["<esc>"] = "cancel",
             ["P"] = { "toggle_preview", config = { use_float = true, use_image_nvim = true } },
-            ["l"] = "focus_preview",
+            ["L"] = "focus_preview",
+            ["h"] = "close_node",
             ["S"] = "open_split",
             ["s"] = "open_vsplit",
             ["t"] = "open_tabnew",
