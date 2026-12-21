@@ -40,3 +40,6 @@ in place, so every module holding it reads the region's pieces, then wears the s
 `:Region` picker shows each region's frame while you scroll. Each character's pieces come from its
 lore: for Elizabeth's roles read the region's `coach_note` first (her Psylocke is Kwannon, her Triss
 is a Tarnished of his own).
+
+Borders must be supported by every plugin: `rounded`, `double`, `single`, `solid`, `shadow` or `none`.
+Franchise validation checks region borders too, since `nvim-ufo` rejects `bold`.

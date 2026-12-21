@@ -406,7 +406,7 @@ return {
         ["\u{F09FC}"] = "blade",
         ["\u{F04E5}"] = "blade",
       },
-      border = "bold",
+      border = "single",
       ornament = { "\u{F09FC} ", " \u{F09FC}" },
       glyphs = {
         prompt = "\u{F04E5} ",
@@ -520,7 +520,7 @@ return {
         ["\u{F05EE}"] = "disc",
         ["\u{F04E5}"] = "blade",
       },
-      border = "bold",
+      border = "single",
       ornament = { "\u{F05EE} ", " \u{F05EE}" },
       glyphs = {
         prompt = "\u{F1667} ",
