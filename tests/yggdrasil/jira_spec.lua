@@ -98,7 +98,11 @@ describe("Jira transport", function()
     system, calls, responses = vim.system, {}, {}
     rawset(vim, "system", function(command, opts, done)
       calls[#calls + 1] = { command = command, opts = opts }
-      done(table.remove(responses, 1))
+      local response = table.remove(responses, 1)
+      if command[1] == "curl" and response.code == 0 then
+        response.stdout = response.stdout .. "\n200"
+      end
+      done(response)
       return { kill = function() end }
     end)
   end)

@@ -254,6 +254,12 @@ M.ENTRIES = {
     cmd = "Reviews",
   },
   {
+    icon = "󰈈 ",
+    name = "Sync PR review",
+    desc = "Apply your latest published decision to Jira",
+    cmd = "ReviewSync",
+  },
+  {
     icon = "󰃰 ",
     name = "Standup",
     desc = "Draft the daily standup from git and gh",

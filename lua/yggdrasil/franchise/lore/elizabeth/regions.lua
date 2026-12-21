@@ -5,6 +5,26 @@
 -- figure is the whole photo, for the dressing room mirror, the portrait the crop everything else uses.
 local presentation = require("yggdrasil.franchise.lore.elizabeth.presentation")
 
+-- Keep the landscape separate from the light of Grace on Triss's equipment.
+local function limgrave(light, base, panel, line, gold)
+  local blend = require("yggdrasil.themes.actions").blend
+  return {
+    color = light,
+    palette = {
+      base = base,
+      mantle = blend("#000000", base, 0.18),
+      crust = blend("#000000", base, 0.35),
+      surface0 = panel,
+      surface1 = line,
+      surface2 = blend("#9DBB92", line, 0.09),
+      subtext0 = "#B2BEB5",
+      subtext1 = "#CDD4C8",
+      yellow = gold,
+      text = "#E9E5D8",
+    },
+  }
+end
+
 return {
   {
     name = "westview",
@@ -621,7 +641,7 @@ return {
     },
     character = "Triss",
     instinct = "Try a little shortcut.",
-    editor = { cursor = "peach", selection = "green", indent = "peach" },
+    editor = { cursor = "yellow", selection = "teal", indent = "green", use_surfaces = true },
     -- the name is shared with The Witcher's sorceress, btb has to know she is someone else
     coach_note = "Triss here is not Triss Merigold from The Witcher, nothing of that world belongs to her. She is the learner's own Elden Ring character, a Tarnished he created who starts in Limgrave: her world is the Lands Between, sites of grace, runes, Torrent, the fog gates, Margit and the Erdtree. She fights with the Dryleaf Arts, fists and kicks, never sorcery: blunt and cocky with every bug, the way Toph is, and soft and tender with him.",
     portrait = "elizabeth_triss.jpg",
@@ -677,32 +697,35 @@ return {
       },
       syntax = {
         keyword = {
-          color = "peach",
+          color = "teal",
           style = { "bold" },
         },
       },
     },
     tagline = "a Tarnished resting at the first grace",
-    -- at night: the first grace burns gold through the night
-    night = { color = "peach", palette = { yellow = "#E4AE5C" } },
+    dawn = limgrave("teal", "#131C1D", "#1B2828", "#233333", "#DFBF89"),
+    morning = limgrave("green", "#1A2420", "#222F29", "#2B3A32", "#EDD39A"),
+    noon = limgrave("teal", "#141918", "#1D2522", "#252F2A", "#EBC778"),
+    afternoon = limgrave("green", "#131816", "#1C2420", "#242D27", "#E7BA72"),
+    golden = limgrave("green", "#151713", "#20241D", "#2C2C21", "#F1B765"),
+    night = limgrave("blue", "#0E141D", "#18202C", "#202B39", "#E3C689"),
     palette = {
-      base = "#0D0A07",
-      mantle = "#090705",
-      crust = "#050403",
-      surface0 = "#1C1611",
-      surface1 = "#271E18",
-      surface2 = "#322720",
-      overlay0 = "#685C54",
-      overlay1 = "#7B6E65",
-      overlay2 = "#908074",
-      subtext0 = "#AEA198",
-      subtext1 = "#CAC0B9",
-      text = "#E9E2DD",
-      -- the bronze of her circlet is the accent, bandages and old leather around it
-      yellow = "#D49660",
-      peach = "#E8BE84",
-      green = "#A0C8A4",
-      teal = "#7CB8B0",
+      base = "#141918",
+      mantle = "#101514",
+      crust = "#0B100F",
+      surface0 = "#1D2522",
+      surface1 = "#252F2A",
+      surface2 = "#323E39",
+      overlay0 = "#62736C",
+      overlay1 = "#81948C",
+      overlay2 = "#95A79E",
+      subtext0 = "#B2BEB5",
+      subtext1 = "#CDD4C8",
+      text = "#E9E5D8",
+      yellow = "#EBC778",
+      peach = "#C58B60",
+      green = "#9DBB92",
+      teal = "#75BCB8",
       lavender = "#B0A6E8",
       mauve = "#C99AD8",
       red = "#F2666A",

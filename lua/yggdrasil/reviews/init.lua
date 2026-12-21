@@ -103,8 +103,7 @@ function M.list()
   return prs
 end
 
---- Lists the PRs waiting on your review: Enter opens one in the browser, <C-r> reviews it with
---- :Review.
+--- Opens GitHub and launches the Claude skill for an unreviewed revision.
 function M.pick()
   if not prs or #prs == 0 then
     vim.notify("No PR waits on your review", vim.log.levels.INFO, { title = "Reviews" })
@@ -122,18 +121,33 @@ function M.pick()
     confirm = function(picker, item)
       picker:close()
       if item then
-        vim.ui.open(item.pr.url)
+        require("yggdrasil.reviews.flow").open(item.pr.url, true)
       end
     end,
     actions = {
+      clicked_review = function(picker)
+        local mouse = vim.fn.getmousepos()
+        local list = picker.list
+        if mouse.winid ~= list.win.win or mouse.line < 1 then
+          return
+        end
+        local item = list:get(list:row2idx(mouse.line))
+        if item then
+          picker:close()
+          require("yggdrasil.reviews.flow").open(item.pr.url, true)
+        end
+      end,
       review = function(picker, item)
         picker:close()
         if item then
-          require("yggdrasil.review").review(item.pr.url)
+          require("yggdrasil.reviews.flow").open(item.pr.url, false)
         end
       end,
     },
-    win = { input = { keys = { ["<C-r>"] = { "review", mode = { "n", "i" } } } } },
+    win = {
+      input = { keys = { ["<C-r>"] = { "review", mode = { "n", "i" } } } },
+      list = { keys = { ["<LeftRelease>"] = "clicked_review", ["<C-r>"] = "review" } },
+    },
   })
 end
 
@@ -182,12 +196,32 @@ function M.setup()
     group = group,
     callback = function()
       focused = true
+      require("yggdrasil.reviews.flow").poll()
       if not asked_at or vim.uv.now() - asked_at >= M.FOCUS_AFTER_MS then
         M.check()
       end
     end,
   })
   vim.api.nvim_create_user_command("Reviews", M.pick, { desc = "PRs waiting on your review" })
+  vim.api.nvim_create_user_command("ReviewSync", function(cmd)
+    require("yggdrasil.reviews.flow").retry(cmd.args)
+  end, { nargs = "?", desc = "Sync your published GitHub decision to Jira" })
+  local review_timer = assert(vim.uv.new_timer())
+  review_timer:start(
+    60000,
+    60000,
+    vim.schedule_wrap(function()
+      if focused and enabled() then
+        require("yggdrasil.reviews.flow").poll()
+      end
+    end)
+  )
+  vim.api.nvim_create_autocmd("VimLeavePre", {
+    group = group,
+    callback = function()
+      review_timer:close()
+    end,
+  })
   timer = assert(vim.uv.new_timer())
   vim.defer_fn(M.check, 5000)
 end

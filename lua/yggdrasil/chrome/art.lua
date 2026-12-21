@@ -23,7 +23,7 @@ function M.groups(region)
   local t = colors.derive(p)
   local result = {
     Cursor = { fg = p.base, bg = cursor, bold = true },
-    CursorLine = { bg = blend(cursor, t.cursorline, 0.025) },
+    CursorLine = { bg = p.cursorline or blend(cursor, t.cursorline, 0.025) },
     Visual = { bg = blend(selection, p.base, 0.24) },
     VisualNOS = { link = "Visual" },
     Search = { bg = blend(t.search, p.base, 0.22), fg = p.text },
@@ -58,8 +58,9 @@ function M.groups(region)
 end
 
 local function paint()
-  local groups = M.groups(require("yggdrasil.themes").current())
-  accent = groups.Cursor.bg
+  local region = require("yggdrasil.themes").current()
+  local groups = M.groups(region)
+  accent = not region.palette.cursorline and groups.Cursor.bg or nil
   for name, attrs in pairs(groups) do
     vim.api.nvim_set_hl(0, name, attrs)
   end

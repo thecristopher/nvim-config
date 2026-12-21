@@ -11,6 +11,7 @@ Open this file from any project with `:YggGuide` or the command palette's User g
 - [Instinct](#instinct)
 - [Jira work queue](#jira-work-queue)
 - [Companions and RPG](#companions-and-rpg)
+- [Adding a character](#adding-a-character)
 - [Triss expression study](#triss-expression-study)
 - [Requirements](#requirements), [installation](#install), [keys](#keys), [commands](#commands)
 - [Module references](#module-references)
@@ -128,12 +129,12 @@ read as text. The helper is not executed. `security find-generic-password` retri
 token from macOS Keychain. Curl receives credentials over stdin. No token is added to
 process arguments, repository files, notifications or logs.
 
-The integration is read only. It uses Jira Cloud's enhanced search endpoint,
+The queue only reads data. [Review decisions](#reviews-reference) can update issues. The queue uses Jira Cloud’s enhanced search endpoint,
 [`/rest/api/3/search/jql`](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issue-search/),
 following `nextPageToken` until the search finishes. Failed requests or a pagination loop
 retain the last successful snapshot and show the failure. Refreshes occur on startup and
 focus return at most once per five minutes, or on explicit request. The HUD render never
-performs network or credential work. Issue snapshots stay in memory; only project mappings
+performs network or credential work. Issue snapshots stay in memory. Project mappings and confirmed review account mappings
 persist. Set `vim.g.yggdrasil_jira = false` to disable the integration. Keychain transport
 currently requires macOS; other platforms keep the editor usable without Jira refreshes.
 
@@ -146,16 +147,136 @@ plus a conflict repair or shipped fix permits the turn, and 200 opens devotion.
 Each role keeps its own record. Existing Triss, Shadowheart and Magik progress stays
 under its original state keys.
 
-`:Companion Scarlet Witch happy` accepts the full name. While her expression sheet is
-absent, dialogue uses her existing portrait. The other three characters retain their
-12 installed expressions. Scarlet Witch's distinct expression assets remain future art
-work, separate from her working approval and memory integration.
+`:Companion Scarlet Witch happy` previews one of Wanda's 12 expressions. Try
+`thinking` for ticket analysis, `smug` for a commit and `proud` for an opened PR.
+The Westview portrait stays available if an expression file is missing.
 
 `:Approval` shows the active role's week, affinity and unlocked memories.
 `:YggMemories` gathers remembered milestones. `:YggDialogue compact|immersive|cinematic`
 changes presentation. Triss's `:TrissOutfit classic|armor` keeps its existing 90 affinity
 requirement and saved selection. `:Yggdrasil avatars` toggles portraits; setting
 `vim.g.yggdrasil_glances = false` disables only editor corner reactions.
+
+## Adding a character
+
+**Goal.** A role should feel like the same person across the HUD, a failing test and a
+quiet moment in the editor. For Elizabeth, preserve her likeness while changing the
+costume, world and performance. Read the [voice notes](voices/elizabeth.md) and the
+existing region first. A name alone can point to the wrong interpretation. Triss here
+is a Tarnished who fights unarmed.
+
+### Write the brief before editing
+
+Copy this into the task. Fill it from the request and existing references. If a choice
+would change the identity or scope and the sources disagree, ask about that choice.
+Continue the independent work.
+
+```text
+Role and version of the character:
+Franchise / universe / region / display name / asset ID:
+Requested scope and reference companion:
+Keep unchanged (face, outfit, state keys, other roles):
+Visual references and signature details:
+Voice, relationship, vocabulary to avoid:
+One line for a failed test and one for a successful handoff:
+Progression, unlocks and voice source, if requested:
+Assets available, missing or awaiting review:
+```
+
+| Request | What to deliver |
+| --- | --- |
+| Add a region | World, palette, named places, portrait, editor appearance and region switch. |
+| Canonize like Magik, Shadowheart or Triss | Region plus original writing, story, choices, progression, memory and the full set of reactive expressions. Compare capabilities with the named reference. Keep her story, unlocks and wardrobe specific to her. |
+| Change one expression, outfit or line | Limit the diff to the requested item and its checks. Preserve the rest of the set. |
+
+Do not invent an outfit, a Fish voice ID, a romance, an unlock condition or a new
+global effect to fill a gap. Record any narrower scope the user explicitly chose.
+If art is missing, ship the useful independent work and describe the role as partial.
+
+### Build the role
+
+Paths in the first column are relative to `lua/yggdrasil/franchise/lore/elizabeth/`
+unless marked otherwise. For a different franchise start in its own lore.
+
+| Files | Decisions and checks |
+| --- | --- |
+| `regions.lua`, `universes.lua`, `init.lua` | Reuse the right universe. Override local names through the region atlas. Check places, enemies, HUD labels and travel. A Westview change must leave Limbo intact even though both use Marvel. |
+| `presentation.lua`, `regions.lua` | Define the palette, frame, motif, state labels and timing. Check tabs, tree, cursor, save feedback, banners, pickers and notifications. Keep shared renderers independent of character names. |
+| `companions.lua` | Register the stable asset ID, exact display name and any fallback portrait. Keep existing costume folders and unlock predicates. |
+| `voices.lua`, `script.lua`, role module such as `magik.lua` | Pair written reactions with spoken takes and stage direction. Use only variables supplied by the event. Preserve a written path when audio is unavailable. |
+| `companion.lua`, `scenes.lua`, `choices.lua`, `lua/yggdrasil/voice/story_registry.lua` | Connect the same display name to the director and region to its choices. Check chapter continuity, the weekly arc and persistent affinity. Add story partners only when the brief calls for them. |
+
+Write for the actual outcome. After analysis, the user may delegate to a teammate.
+Reserve praise for shipping until something shipped. For a failed test, a restrained
+Westview line could be “One thread slipped, Cris. Show me the first failure.”
+Read the line without the name. If it fits every role, revise it. Compare the first
+and final stages for earned changes in trust. Keep routine editing quiet.
+
+### Review the artwork
+
+1. Compare the role reference in `images/`, the HUD crop and figure in
+   `images/portraits/`, and the existing neutral expressions. Use the reference to
+   check Elizabeth's eyes, jaw, hairline and proportions. Keep costume and accessories
+   consistent with the chosen version.
+2. Establish a neutral portrait first. Review neutral, happy and smug side by side
+   before expanding the set. Keep the camera, lighting, eye line, scale and shoulders
+   steady. For smug, try an eyebrow and a small asymmetric smile. Watch for hollow
+   cheeks, a pushed jaw, missing headwear and clipped hair.
+3. Save one distinct PNG per expression in `images/companions/<id>/`. Follow
+   `M.faces` in `lua/yggdrasil/voice/characters.lua`. The current set is
+   `neutral`, `happy`, `smug`, `angry`, `thinking`, `worried`, `flustered`, `sleepy`,
+   `proud`, `affectionate`, `laughing` and `surprised`. Check each requested outfit
+   separately. Keep Triss's classic top and unlocked armor in their own sets.
+4. Review a labeled sheet at full size and in the small editor slot. Verify that a
+   change of expression keeps the same face in place. A still image can support
+   dialogue while art is pending. Duplicating it across filenames proves nothing.
+
+### Westview example
+
+The four identifiers serve different purposes. The region is `westview`, the world
+is `marvel`, the registered name is `Scarlet Witch` and the asset ID is
+`scarlet_witch`. Keep the progression key `elizabeth/westview`. The performance
+follows Marvel Rivals with occasional WandaVision references.
+
+Run these separately with Elizabeth selected and avatars enabled.
+
+```vim
+:Region westview
+:YggUiPreview
+:Companion Scarlet Witch neutral
+:Companion Scarlet Witch happy
+:lua print(require("yggdrasil.voice.avatar").file("Scarlet Witch", "happy"))
+:Approval
+:YggMemories
+```
+
+A path ending in `images/portraits/elizabeth_scarlet_witch.jpg` confirms the
+fallback. For a dedicated happy expression expect a readable
+`images/companions/scarlet_witch/happy.png`. Inspect the rendered result too.
+`tests/yggdrasil/characters_spec.lua` checks the twelve images and tests missing art
+separately. See [Companions and RPG](#companions-and-rpg) for preview commands.
+
+### Character acceptance checklist
+
+Mark each applicable item verified, pending or outside the requested scope. Report
+what you ran, what you saw and any missing evidence.
+
+- [ ] The brief identifies the version, reference files and scope. The diff leaves
+  unrelated roles, provider settings and state keys alone.
+- [ ] The HUD and `:YggUiPreview` read correctly at wide and narrow widths. Switch
+  away and back. Check for old colors, stale portraits and misplaced overlays.
+- [ ] Each requested expression resolves to its own readable asset and passes visual
+  review. Check with avatars and motion disabled as well.
+- [ ] In a disposable project, exercise analysis followed by delegation, then a
+  separate implementation through commit and PR previews. Use `<leader>pc` and
+  `<leader>pp`. Cancel before submitting. Check the dialogue and portrait placement.
+- [ ] Test failure, recovery and handoff with local events. Check written output
+  without Fish Audio. Report live audio separately if tested.
+- [ ] With isolated test state, switch roles, return and advance the week. Confirm
+  weekly and lifetime values independently. Never reset a real profile to test.
+- [ ] Extend the relevant specs for assets, story and presentation. Run
+  `./scripts/test.sh` and `./scripts/check-core.sh` from the repo root. Record visual
+  review separately from automated results.
 
 ## Triss expression study
 
@@ -1022,7 +1143,7 @@ flower strokes, hexes, diagonal blades, wings and embers. They shape notificatio
 panels, statusline separators and condition instruments, command popup placement and picker
 composition. Preview the current character with `:YggUiPreview`.
 
-Scarlet Witch is registered with her own story, approval arc and the existing Westview portrait.
+Scarlet Witch is registered with her own story, approval arc and twelve expressions.
 Names containing spaces are accepted by `:Companion`. See [Companions and RPG](guide.md#companions-and-rpg).
 
 ## Chrome reference
@@ -2021,8 +2142,41 @@ the layout.
 `gh search prs user-review-requested:@me --state=open` (only requests made to you, `--review-requested` would also count every team you are on) in the background every `POLL_MS` (5 minutes),
 never while nvim is unfocused, and again when the focus comes back if the last answer is older than
 `FOCUS_AFTER_MS`. The statusline shows the count beside the CI run (`label` in its actions, empty when
-nothing waits), a click or `:Reviews` / `<leader>gr` lists them in a picker: Enter opens the PR in
-the browser and `<C-r>` hands its url to `:Review`, so Claude analyzes its diff.
+nothing waits). Click it or use `:Reviews` or `<leader>gr` to list requests.
+
+Click a row or press Enter to open GitHub and start Claude's `/pr-review` for an open
+revision you have not reviewed. Ctrl-R skips the browser. This requires the Claude CLI
+and its installed pr-review skill. A running Claude conversation keeps its draft and
+the review gets a separate terminal. The standalone `:Review` command is unchanged.
+A new commit after a review requests a recheck against the last reviewed SHA.
+Other people's approvals do not count as yours. Claude asks before publishing.
+
+### Jira after a review
+
+For two hours after opening a PR here, Neovim checks GitHub on focus and once a minute
+while focused. Only a new published decision by the same signed in viewer on the same
+open revision can trigger a Jira write. Recommendations and plain comments do nothing.
+Reopen a changed PR to track its new revision.
+
+| GitHub decision | Jira Cloud REST action |
+| --- | --- |
+| Approve | Add feedback and move to Ready for Staging. Keep the assignee. |
+| Request changes | Assign to the PR author, add feedback and move to In Progress. |
+
+The branch and title must identify one ticket. The review URL, verdict, title, review
+body and up to five inline notes are copied into the Jira comment. Each paragraph is
+limited to 900 characters. Check that this material belongs on the ticket before publishing.
+The first return to a developer asks you to search assignable Jira users and select
+their account. The mapping is stored by site and GitHub username in
+`yggdrasil_review_accounts.json`. You can override it with `review_accounts = { login =
+"accountId" }` in your Jira configuration. Set `review_sync = false` there to disable writes.
+
+Missing or ambiguous transitions, closed tickets and cancelled account selection stop
+the sync. Assignment is a separate API call and can succeed before a transition fails.
+Use `:ReviewSync` for the last opened PR or `:ReviewSync https://github.com/owner/repo/pull/42`
+after restarting or missing a decision. This command **writes to Jira**. It rechecks
+GitHub, and a Jira issue property records the last synchronized review ID for each PR
+and viewer so sequential retries skip that decision.
 
 A request that was not in the last answer (`fresh`) makes the week's character speak
 `review_requested` (`{count}`), a companion moment in yggdrasil/voice: only the characters with
@@ -2518,7 +2672,7 @@ per-call banner fields win last. Region and zone announcements keep their quiet 
 unless named in `banners.kinds`. Preview a character with `:Region`, then `:Banner felled`.
 
 `presentation.surface` controls the visible character treatment. Elizabeth's roles declare
-one alongside their vocabulary. `motif` selects `scan`, `seal`, `bloom`, `hex`, `slash`,
+one alongside their vocabulary. `motif` selects `scan`, `seal`, `bloom`, `hex`, `rift`, `strike`, `slash`,
 `wings` or `ember`; `mark` is the character's glyph. `accent` and `secondary` name palette
 slots. Floating backgrounds take a small tint of the accent; titles and semantic colors
 are lifted toward the palette's text when needed for contrast.
@@ -2531,12 +2685,20 @@ ornament animates without concealing text, and links retain their correct rows.
 `command_row` is a screen percentage, `command_width` a minimum width in cells. The command
 popup gains breathing room except in tactical profiles and short terminals. `picker`
 selects `inventory`, `grace` or `vanity`; `picker_width`, `picker_height` and `preview_width`
-are fractions. Below 120 columns, pickers retain their vertical fallback.
+are fractions. The default vertical fallback starts below 120 columns.
 
 `states` may name `fine`, `changed`, `saved`, `warning` and `error`. The statusline draws a
 condition instrument with the character's motif, folds or drains it with diagnostics and
 fills it briefly after a save. Errors and warnings take precedence over save feedback.
-It appears from 100 columns, with a compact instrument below 130. Its colors retain severity.
+By default it appears from 100 columns, with a compact instrument below 130.
+
+Scarlet Witch, Shadowheart, Magik and Triss opt into compact layouts. Their symbols
+represent a hex, a seal, a dimensional rift and a strike. The statusline keeps the
+label from 100 columns, the instrument alone at 72 to 99 and a colored glyph at 48
+to 71. Below 48 it hides the indicator. Standard pickers keep their side preview
+from 96 columns. Narrower layouts stack the preview with a height chosen by the role.
+Keep `:YggUiPreview` open while switching these roles to compare their frames and
+status labels. Resizing the editor also updates the card.
 
 `:YggUiPreview` opens a live character card and sample notification. Configure these fields
 in the region's skin. Set `vim.g.yggdrasil_character_ui = false` before startup to retain
@@ -2853,6 +3015,11 @@ burns gold). After the light, `lift_to_floors` lifts any slot a leaning base san
 chroma, so HUD cards and brightened text stay in the page's tone. `validate.lua` checks each
 region's night the same way it checks the region. Catppuccin compiles per franchise, region and
 phase.
+
+With Elizabeth selected, `:Region limgrave` gives Triss a charcoal page, sage strings,
+teal keywords and a gold cursor. The morning mist gives way to amber highlights at
+sunset and blue slate at night. Her `editor.use_surfaces` setting uses `surface0`
+for panels, `surface1` for the active line and `surface2` while typing.
 
 `:Daylight` / `<leader>jl` (or `D` on the HUD) holds a phase until midnight instead of the hour's:
 `:Daylight dawn`, `morning`, `noon`, `afternoon`, `golden` or `night`, and `:Daylight auto`

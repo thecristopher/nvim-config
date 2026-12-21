@@ -174,7 +174,8 @@ return {
                 return require("yggdrasil.chrome").status()
               end,
               cond = function()
-                return vim.o.columns >= 100 and skin.presentation().surface ~= nil
+                local surface = skin.presentation().surface
+                return surface ~= nil and vim.o.columns >= (surface.compact and 48 or 100)
               end,
             },
             {

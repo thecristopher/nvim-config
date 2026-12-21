@@ -6,7 +6,9 @@ local discovered, helper_text
 local TTL = 5 * 60
 local state_file = vim.fn.stdpath("state") .. "/yggdrasil_jira_projects.json"
 
-local function connection()
+--- Resolves the Jira Cloud connection shared by the queue and PR reviews.
+---@return table?
+function M.connection()
   if vim.g.yggdrasil_jira == false then
     return
   end
@@ -30,7 +32,7 @@ end
 --- Refreshes assigned work asynchronously, retaining the last successful snapshot on failure.
 ---@param force? boolean
 function M.refresh(force)
-  local cfg = connection()
+  local cfg = M.connection()
   if not cfg or running or (not force and checked and os.time() - checked < TTL) then
     return
   end
@@ -56,7 +58,7 @@ end
 ---@param project string
 function M.project(project)
   local repos = require("yggdrasil.repos")
-  local cfg = connection() or {}
+  local cfg = M.connection() or {}
   local path = (cfg.projects or {})[project] or mappings()[project]
   if path and repos.is_repo(vim.fn.expand(path)) then
     return repos.open(vim.fn.expand(path))
@@ -96,7 +98,7 @@ function M.open()
       M.refresh(true)
     end,
     browse = function(issue)
-      local cfg = connection()
+      local cfg = M.connection()
       if cfg then
         vim.ui.open(cfg.site .. "/browse/" .. issue.key)
       end
@@ -107,7 +109,7 @@ end
 --- Returns cached metrics only, including a visible stale or error state.
 ---@return table?
 function M.hub_item()
-  if not connection() then
+  if not M.connection() then
     return
   end
   local counts = actions.metrics(issues or {}, os.date("%Y-%m-%d") --[[@as string]])

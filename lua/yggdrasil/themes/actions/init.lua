@@ -297,6 +297,11 @@ function M.daylight(region, phase)
   for slot, color in pairs(own.palette or {}) do
     lit.palette[slot] = color
   end
+  -- A hand painted surface ladder can replace the tints normally mixed from gold.
+  if region.editor and region.editor.use_surfaces then
+    local p = lit.palette
+    p.panel, p.cursorline, p.cursorline_insert = p.surface0, p.surface1, p.surface2
+  end
   M.lift_to_floors(lit.palette)
   return lit
 end
@@ -492,8 +497,8 @@ function M.derive(p)
     return M.blend(color, p.base, alpha)
   end
   local text_contrast = M.contrast(p.text, p.base)
-  local cursorline = tint(p.yellow, 0.06)
-  local cursorline_insert = tint(p.yellow, 0.16)
+  local cursorline = p.cursorline or tint(p.yellow, 0.06)
+  local cursorline_insert = p.cursorline_insert or tint(p.yellow, 0.16)
   return {
     -- the accent marks focus (the cursor number, the mode, the scope), the tokens get their own
     -- colors so a keyword never looks like an error in a red region
@@ -527,7 +532,7 @@ function M.derive(p)
     blame = tint(p.overlay1, 0.85),
     stopped_line = tint(p.yellow, 0.14),
     -- a whisper of the accent keeps side panels warm with the character instead of plain gray
-    panel = M.tint_to_contrast(M.blend(p.yellow, p.surface0, 0.12), p.base, 1.07),
+    panel = p.panel or M.tint_to_contrast(M.blend(p.yellow, p.surface0, 0.12), p.base, 1.07),
     separator = M.tint_to_contrast(p.yellow, p.base, 2.0),
   }
 end

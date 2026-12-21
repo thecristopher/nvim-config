@@ -60,11 +60,11 @@ M.VANITY = {
 ---The layout preset of the franchise in use, a stacked one on narrow screens.
 ---@return string
 function M.preset()
-  if vim.o.columns < 120 then
-    return "vertical"
-  end
   local skin = require("yggdrasil.skin")
   local surface = skin.presentation().surface or {}
+  if vim.o.columns < (surface.compact and 96 or 120) then
+    return "vertical"
+  end
   return surface.picker or skin.current().picker or "default"
 end
 
@@ -76,12 +76,24 @@ function M.frame(layout)
   local examine = require("yggdrasil.skin").chrome().examine
   local framed = actions.frame_layout(layout, skin.ornament or { "", "" }, examine)
   local surface = require("yggdrasil.skin").presentation().surface
-  if surface and vim.o.columns >= 120 then
-    framed.layout.width = surface.picker_width or framed.layout.width
-    framed.layout.height = surface.picker_height or framed.layout.height
-    for _, box in ipairs(framed.layout) do
-      if box.win == "preview" then
-        box.width = surface.preview_width or box.width
+  local box = framed.layout
+  if surface and surface.compact and vim.o.columns < 120 then
+    if box.box == "vertical" and box[3] and box[3].win == "preview" then
+      box[3].height = surface.compact.preview_height
+      box.title_pos = surface.align
+      box.border = surface.border
+    end
+    if box.box ~= "horizontal" or box.min_width ~= 120 then
+      return framed
+    end
+    box.min_width = vim.o.columns - 4
+  end
+  if surface and (surface.compact or vim.o.columns >= 120) then
+    box.width = surface.picker_width or box.width
+    box.height = surface.picker_height or box.height
+    for _, child in ipairs(box) do
+      if child.win == "preview" then
+        child.width = surface.preview_width or child.width
       end
     end
   end

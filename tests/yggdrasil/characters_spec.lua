@@ -57,9 +57,29 @@ describe("companion command names", function()
   it("completes expressions after the whole character name", function()
     assert.same(characters.faces, characters.complete("Scarlet Witch "))
   end)
-  it("uses the existing portrait while Scarlet Witch has no expression sheet", function()
-    local file = assert(require("yggdrasil.voice.avatar").file("Scarlet Witch", "happy"))
-    assert.is_truthy(file:find("/images/portraits/elizabeth_scarlet_witch.jpg", 1, true))
+  it("resolves every Scarlet Witch expression to a distinct PNG", function()
+    local avatar = require("yggdrasil.voice.avatar")
+    local seen = {}
+    assert.equal(12, #characters.faces)
+    for _, face in ipairs(characters.faces) do
+      local file = assert(avatar.file("Scarlet Witch", face))
+      assert.is_truthy(vim.endswith(file, "/images/companions/scarlet_witch/" .. face .. ".png"))
+      local content = table.concat(vim.fn.readfile(file, "b"), "\n")
+      assert.is_true(vim.startswith(content, "\137PNG\r\n\26\n"))
+      local digest = vim.fn.sha256(content)
+      assert.is_nil(seen[digest], face)
+      seen[digest] = face
+    end
+  end)
+
+  it("keeps Claire's portrait available when her expression is missing", function()
+    assert.is_true(characters.register({
+      id = "claire_redfield",
+      name = "Claire Redfield",
+      portrait = "claire.jpg",
+    }))
+    local file = assert(require("yggdrasil.voice.avatar").file("Claire Redfield", "happy"))
+    assert.is_true(vim.endswith(file, "/images/portraits/claire.jpg"))
     assert.equal(1, vim.fn.filereadable(file))
   end)
 end)

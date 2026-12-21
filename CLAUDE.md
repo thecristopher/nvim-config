@@ -3,6 +3,9 @@
 This is Cristopher's personal Neovim configuration. The my-style guide is always active for
 every session in this repo (see the style section below).
 
+Before adding, canonizing or changing a character, follow
+[Adding a character](docs/guide.md#adding-a-character), including its brief and acceptance checks.
+
 ---
 
 ## Project context

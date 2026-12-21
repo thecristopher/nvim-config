@@ -18,7 +18,11 @@ function M.statusline()
     vim.bo.modified,
     saved == vim.api.nvim_get_current_buf()
   )
-  local text, group = actions.instrument(surface, state, progress or 1, vim.o.columns < 130)
+  local compact = vim.o.columns < (surface.compact and 100 or 130)
+  local text, group = actions.instrument(surface, state, progress or 1, compact)
+  if surface.compact and vim.o.columns < 72 then
+    text = surface.mark
+  end
   return "%#" .. group .. "#" .. text .. "%*"
 end
 
