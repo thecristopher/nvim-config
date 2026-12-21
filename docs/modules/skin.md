@@ -73,3 +73,29 @@ kept beside it for warnings and errors. The shared motion switch and pace still 
 `banners.style` dresses celebrations; `banners.kinds` overrides individual kinds. Explicit
 per-call banner fields win last. Region and zone announcements keep their quiet timings
 unless named in `banners.kinds`. Preview a character with `:Region`, then `:Banner felled`.
+
+`presentation.surface` controls the visible character treatment. Elizabeth's roles declare
+one alongside their vocabulary. `motif` selects `scan`, `seal`, `bloom`, `hex`, `slash`,
+`wings` or `ember`; `mark` is the character's glyph. `accent` and `secondary` name palette
+slots. Floating backgrounds take a small tint of the accent; titles and semantic colors
+are lifted toward the palette's text when needed for contrast.
+
+`border` names a supported native border. `separators` selects `flat`, `round`, `pointed`
+or `slant` statusline sections. `enter_ms` controls panel entrances and notification
+ornaments. Notifications retain their complete message below two masthead rows; the
+ornament animates without concealing text, and links retain their correct rows.
+
+`command_row` is a screen percentage, `command_width` a minimum width in cells. The command
+popup gains breathing room except in tactical profiles and short terminals. `picker`
+selects `inventory`, `grace` or `vanity`; `picker_width`, `picker_height` and `preview_width`
+are fractions. Below 120 columns, pickers retain their vertical fallback.
+
+`states` may name `fine`, `changed`, `saved`, `warning` and `error`. The statusline draws a
+condition instrument with the character's motif, folds or drains it with diagnostics and
+fills it briefly after a save. Errors and warnings take precedence over save feedback.
+It appears from 100 columns, with a compact instrument below 130. Its colors retain severity.
+
+`:YggUiPreview` opens a live character card and sample notification. Configure these fields
+in the region's skin. Set `vim.g.yggdrasil_character_ui = false` before startup to retain
+the earlier geometry and state mechanics. `:Motion` stills entrances and ornaments at their
+finished frame. Other franchises keep their current surfaces unless they opt in with a profile.

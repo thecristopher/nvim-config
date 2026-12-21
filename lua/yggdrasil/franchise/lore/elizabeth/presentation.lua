@@ -1,6 +1,29 @@
 -- Each role gives the shared chrome its own words, rhythm and celebration.
 return {
   westview = {
+    surface = {
+      states = {
+        fine = "STABLE",
+        changed = "WEAVING",
+        saved = "SEALED",
+        warning = "UNSTABLE",
+        error = "FRACTURE",
+      },
+      motif = "hex",
+      separators = "pointed",
+      mark = "\u{F01A5}",
+      accent = "yellow",
+      secondary = "red",
+      border = "double",
+      align = "center",
+      enter_ms = 620,
+      command_row = 35,
+      command_width = 64,
+      picker = "grace",
+      picker_width = 0.9,
+      picker_height = 0.84,
+      preview_width = 0.48,
+    },
     chrome = {
       modes = {
         normal = "REALITY",
@@ -36,6 +59,29 @@ return {
     },
   },
   separate_ways = {
+    surface = {
+      states = {
+        fine = "HIDDEN",
+        changed = "TRACING",
+        saved = "FILED",
+        warning = "EXPOSED",
+        error = "BURNED",
+      },
+      motif = "scan",
+      separators = "flat",
+      mark = "\u{F1589}",
+      accent = "yellow",
+      secondary = "red",
+      border = "single",
+      align = "left",
+      enter_ms = 240,
+      command_row = 24,
+      command_width = 70,
+      picker = "inventory",
+      picker_width = 0.86,
+      picker_height = 0.78,
+      preview_width = 0.58,
+    },
     chrome = {
       modes = {
         normal = "COVER",
@@ -70,6 +116,29 @@ return {
     },
   },
   moonrise_towers = {
+    surface = {
+      states = {
+        fine = "VIGIL",
+        changed = "SCRIBE",
+        saved = "BLESSED",
+        warning = "OMEN",
+        error = "OATHLOST",
+      },
+      motif = "seal",
+      separators = "pointed",
+      mark = "\u{F0F64}",
+      accent = "mauve",
+      secondary = "yellow",
+      border = "double",
+      align = "center",
+      enter_ms = 720,
+      command_row = 44,
+      command_width = 58,
+      picker = "vanity",
+      picker_width = 0.84,
+      picker_height = 0.88,
+      preview_width = 0.56,
+    },
     chrome = {
       modes = {
         normal = "VIGIL",
@@ -105,6 +174,29 @@ return {
     },
   },
   danger_room = {
+    surface = {
+      states = {
+        fine = "FOCUSED",
+        changed = "CUTTING",
+        saved = "CLEAR",
+        warning = "DISTURB",
+        error = "RUPTURE",
+      },
+      motif = "slash",
+      separators = "slant",
+      mark = "\u{F09FC}",
+      accent = "mauve",
+      secondary = "pink",
+      border = "single",
+      align = "right",
+      enter_ms = 180,
+      command_row = 32,
+      command_width = 66,
+      picker = "inventory",
+      picker_width = 0.9,
+      picker_height = 0.82,
+      preview_width = 0.62,
+    },
     chrome = {
       modes = {
         normal = "STILL",
@@ -140,6 +232,29 @@ return {
     },
   },
   limbo = {
+    surface = {
+      states = {
+        fine = "WARDED",
+        changed = "TEMPER",
+        saved = "SEALED",
+        warning = "BREACH",
+        error = "RIFT",
+      },
+      motif = "hex",
+      separators = "pointed",
+      mark = "\u{F05EE}",
+      accent = "peach",
+      secondary = "yellow",
+      border = "single",
+      align = "left",
+      enter_ms = 280,
+      command_row = 32,
+      command_width = 64,
+      picker = "grace",
+      picker_width = 0.9,
+      picker_height = 0.86,
+      preview_width = 0.46,
+    },
     chrome = {
       modes = {
         normal = "WARD",
@@ -175,6 +290,29 @@ return {
     },
   },
   limgrave = {
+    surface = {
+      states = {
+        fine = "STEADY",
+        changed = "STRIKE",
+        saved = "GRACE",
+        warning = "STAGGER",
+        error = "BROKEN",
+      },
+      motif = "seal",
+      separators = "pointed",
+      mark = "\u{F0AE2}",
+      accent = "yellow",
+      secondary = "green",
+      border = "rounded",
+      align = "center",
+      enter_ms = 320,
+      command_row = 42,
+      command_width = 54,
+      picker = "grace",
+      picker_width = 0.82,
+      picker_height = 0.8,
+      preview_width = 0.5,
+    },
     chrome = {
       modes = {
         normal = "STANCE",
@@ -207,6 +345,29 @@ return {
     } },
   },
   raccoon_city = {
+    surface = {
+      states = {
+        fine = "FINE",
+        changed = "RELOAD",
+        saved = "SECURED",
+        warning = "CAUTION",
+        error = "DANGER",
+      },
+      motif = "scan",
+      separators = "flat",
+      mark = "\u{F04CE}",
+      accent = "yellow",
+      secondary = "blue",
+      border = "single",
+      align = "left",
+      enter_ms = 200,
+      command_row = 24,
+      command_width = 72,
+      picker = "inventory",
+      picker_width = 0.88,
+      picker_height = 0.8,
+      preview_width = 0.6,
+    },
     chrome = {
       modes = {
         normal = "READY",
@@ -241,6 +402,29 @@ return {
     },
   },
   haligtree = {
+    surface = {
+      states = {
+        fine = "POISED",
+        changed = "DANCE",
+        saved = "BLOOM",
+        warning = "ROT",
+        error = "WITHERED",
+      },
+      motif = "bloom",
+      separators = "round",
+      mark = "\u{F0D08}",
+      accent = "yellow",
+      secondary = "peach",
+      border = "rounded",
+      align = "center",
+      enter_ms = 780,
+      command_row = 46,
+      command_width = 58,
+      picker = "vanity",
+      picker_width = 0.86,
+      picker_height = 0.88,
+      preview_width = 0.58,
+    },
     chrome = {
       modes = {
         normal = "POISE",
@@ -276,6 +460,29 @@ return {
     },
   },
   azarath = {
+    surface = {
+      states = {
+        fine = "CALM",
+        changed = "CHANNEL",
+        saved = "BALANCED",
+        warning = "SHADOW",
+        error = "CONTROL",
+      },
+      motif = "wings",
+      separators = "round",
+      mark = "\u{F01C8}",
+      accent = "mauve",
+      secondary = "blue",
+      border = "double",
+      align = "center",
+      enter_ms = 740,
+      command_row = 44,
+      command_width = 56,
+      picker = "vanity",
+      picker_width = 0.82,
+      picker_height = 0.88,
+      preview_width = 0.58,
+    },
     chrome = {
       modes = {
         normal = "CALM",
@@ -311,6 +518,29 @@ return {
     },
   },
   shiranui = {
+    surface = {
+      states = {
+        fine = "GUARD",
+        changed = "COMBO",
+        saved = "PERFECT",
+        warning = "OPENING",
+        error = "K.O.",
+      },
+      motif = "slash",
+      separators = "slant",
+      mark = "\u{F0210}",
+      accent = "peach",
+      secondary = "yellow",
+      border = "single",
+      align = "right",
+      enter_ms = 150,
+      command_row = 30,
+      command_width = 68,
+      picker = "grace",
+      picker_width = 0.92,
+      picker_height = 0.78,
+      preview_width = 0.46,
+    },
     chrome = {
       modes = {
         normal = "GUARD",
@@ -343,6 +573,29 @@ return {
     } },
   },
   makai = {
+    surface = {
+      states = {
+        fine = "LUCID",
+        changed = "CHARM",
+        saved = "RESTORED",
+        warning = "UNEASE",
+        error = "NIGHTMARE",
+      },
+      motif = "wings",
+      separators = "round",
+      mark = "\u{F0B5F}",
+      accent = "mauve",
+      secondary = "pink",
+      border = "rounded",
+      align = "center",
+      enter_ms = 820,
+      command_row = 46,
+      command_width = 60,
+      picker = "vanity",
+      picker_width = 0.86,
+      picker_height = 0.88,
+      preview_width = 0.6,
+    },
     chrome = {
       modes = {
         normal = "LURK",
@@ -378,6 +631,29 @@ return {
     },
   },
   dispatch = {
+    surface = {
+      states = {
+        fine = "STANDBY",
+        changed = "DEPLOY",
+        saved = "RESOLVED",
+        warning = "ESCALATE",
+        error = "UNIT DOWN",
+      },
+      motif = "ember",
+      separators = "flat",
+      mark = "\u{F0C6F}",
+      accent = "peach",
+      secondary = "red",
+      border = "single",
+      align = "left",
+      enter_ms = 300,
+      command_row = 26,
+      command_width = 72,
+      picker = "inventory",
+      picker_width = 0.9,
+      picker_height = 0.8,
+      preview_width = 0.58,
+    },
     chrome = {
       modes = {
         normal = "STANDBY",

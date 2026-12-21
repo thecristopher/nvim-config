@@ -134,7 +134,7 @@ describe("character chrome integration", function()
     assert.equal("left", ctx.opts.title_pos)
     assert.is_truthy(ctx.opts.title[1][1]:find("All clear", 1, true))
     assert.equal(" S.T.A.R.S. ", ctx.opts.footer[1][1])
-    assert.same({ "Claire cleared the room" }, vim.api.nvim_buf_get_lines(buf, 0, -1, false))
+    assert.same({ "Claire cleared the room" }, vim.api.nvim_buf_get_lines(buf, 2, -1, false))
     vim.api.nvim_buf_delete(buf, { force = true })
   end)
 

@@ -28,3 +28,8 @@ expression sheets. Elizabeth's twelve roles each declare chrome vocabulary, popu
 mode and save timing, and banner details in `franchise/lore/elizabeth/presentation.lua`.
 They combine with the existing palette, syntax signature, frame, glyphs and terminal effects.
 See [Skin](skin.md) for the fields and a configuration example.
+
+The same profiles now declare visible surfaces: tactical scan reports, central seals,
+flower strokes, hexes, diagonal blades, wings and embers. They shape notifications, shared
+panels, statusline separators and condition instruments, command popup placement and picker
+composition. Preview the current character with `:YggUiPreview`.

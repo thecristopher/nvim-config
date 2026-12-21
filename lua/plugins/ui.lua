@@ -171,6 +171,14 @@ return {
           lualine_y = {
             {
               function()
+                return require("yggdrasil.chrome").status()
+              end,
+              cond = function()
+                return vim.o.columns >= 100 and skin.presentation().surface ~= nil
+              end,
+            },
+            {
+              function()
                 local campaign = package.loaded["yggdrasil.campaign"]
                 return campaign and campaign.statusline(vim.o.columns < 110) or ""
               end,
@@ -337,14 +345,7 @@ return {
         lsp_doc_border = true,
       },
       views = {
-        cmdline_popup = {
-          position = { row = "40%", col = "50%" },
-          size = { min_width = 60, width = "auto" },
-          border = { style = require("yggdrasil.skin").border(), padding = { 0, 1 } },
-          win_options = {
-            winhighlight = "NormalFloat:NoiceCmdlinePopup,FloatBorder:NoiceCmdlinePopupBorder",
-          },
-        },
+        cmdline_popup = require("yggdrasil.chrome.cmdline").view(),
         mini = {
           win_options = { winblend = 0 },
           position = { row = -1, col = "100%" },

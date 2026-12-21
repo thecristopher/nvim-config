@@ -12,6 +12,9 @@ end
 ---meter, each painted with its own groups.
 ---@return string
 function M.status()
+  if require("yggdrasil.skin").presentation().surface then
+    return require("yggdrasil.chrome.condition").statusline()
+  end
   local mechanic = require("yggdrasil.franchise").mechanic("status")
   return require(require("yggdrasil.chrome.actions").status_module(mechanic)).statusline()
 end
@@ -19,6 +22,9 @@ end
 function M.setup()
   local group = vim.api.nvim_create_augroup("yggdrasil_chrome", { clear = true })
   require("yggdrasil.chrome.art").setup(group)
+  require("yggdrasil.chrome.surface").setup(group)
+  require("yggdrasil.chrome.condition").setup(group)
+  require("yggdrasil.chrome.preview").setup()
   require("yggdrasil.chrome.pulse").setup(group)
   require("yggdrasil.chrome.modes").setup(group)
   require("yggdrasil.chrome.gutter").setup(group)

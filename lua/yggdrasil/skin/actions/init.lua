@@ -13,6 +13,26 @@ function M.presentation(skin)
   }, skin.presentation)
 end
 
+local SECTIONS = {
+  pointed = { left = "\u{E0B0}", right = "\u{E0B2}" },
+  round = { left = "\u{E0B4}", right = "\u{E0B6}" },
+  slant = { left = "\u{E0BC}", right = "\u{E0BA}" },
+  flat = { left = "│", right = "│" },
+}
+
+--- Shapes the statusline from a character's surface without changing its component colors.
+---@param skin table changed in place
+---@param enabled boolean
+---@return table
+function M.shaped(skin, enabled)
+  local surface = (skin.presentation or {}).surface or {}
+  local section = enabled and SECTIONS[surface.separators]
+  if section then
+    skin.statusline = M.for_region(skin.statusline or {}, { section = section })
+  end
+  return skin
+end
+
 --- Returns the toggleterm name for a border, which calls rounded "curved".
 ---@param border string
 ---@return string

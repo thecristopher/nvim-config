@@ -12,3 +12,8 @@ without a float, tiny-inline-diagnostic already writes the message beside the li
 Shared read only panels fit their decorated title and footer in terminal cells both
 when opened and when the editor resizes. Body rows keep their original text and
 remain scrollable.
+
+A character with `skin.presentation.surface` tints the opaque floating surface from its palette
+and gives it an accent edge. Its native border follows the profile. Shared read only panels
+also follow the profile's entrance geometry, without changing body rows or keyboard actions.
+Their destination is reset on resize, and closing or disabling motion stops pending frames.

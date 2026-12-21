@@ -63,7 +63,9 @@ function M.preset()
   if vim.o.columns < 120 then
     return "vertical"
   end
-  return require("yggdrasil.skin").current().picker or "default"
+  local skin = require("yggdrasil.skin")
+  local surface = skin.presentation().surface or {}
+  return surface.picker or skin.current().picker or "default"
 end
 
 ---Frames whatever layout a picker resolved to in the franchise's ornaments.
@@ -71,8 +73,19 @@ end
 ---@return table
 function M.frame(layout)
   local skin = require("yggdrasil.skin").current()
-  local examine = require("yggdrasil.franchise").current().chrome.examine
-  return actions.frame_layout(layout, skin.ornament or { "", "" }, examine)
+  local examine = require("yggdrasil.skin").chrome().examine
+  local framed = actions.frame_layout(layout, skin.ornament or { "", "" }, examine)
+  local surface = require("yggdrasil.skin").presentation().surface
+  if surface and vim.o.columns >= 120 then
+    framed.layout.width = surface.picker_width or framed.layout.width
+    framed.layout.height = surface.picker_height or framed.layout.height
+    for _, box in ipairs(framed.layout) do
+      if box.win == "preview" then
+        box.width = surface.preview_width or box.width
+      end
+    end
+  end
+  return framed
 end
 
 return M

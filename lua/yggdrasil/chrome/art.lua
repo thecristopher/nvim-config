@@ -46,6 +46,14 @@ function M.groups(region)
   for severity, color in pairs({ Error = p.red, Warn = p.peach, Info = p.blue, Hint = p.teal }) do
     result["DiagnosticUnderline" .. severity] = { undercurl = true, sp = color }
   end
+  local surface = ((region.skin or {}).presentation or {}).surface
+  if surface and vim.g.yggdrasil_character_ui ~= false then
+    result = vim.tbl_extend(
+      "force",
+      result,
+      require("yggdrasil.chrome.actions.surface").groups(p, surface)
+    )
+  end
   return result
 end
 

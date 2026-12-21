@@ -10,6 +10,32 @@ local function skin_icons()
   return require("yggdrasil.skin").current().icons
 end
 
+local function surface_lines(lines, caption, ctx, level)
+  local surface = require("yggdrasil.skin").presentation().surface
+  if not surface or vim.o.columns < 40 or vim.o.lines < 12 then
+    return lines
+  end
+  local actions_surface = require("yggdrasil.chrome.actions.surface")
+  local maximum = ctx.notifier and ctx.notifier.opts.width.max or 0.4
+  local width = actions_surface.width(lines, caption, vim.o.columns, maximum)
+  local semantic = ({ error = "YggSurfaceError", warn = "YggSurfaceWarn" })[level]
+    or "YggSurfaceInfo"
+  ctx.opts.wo = ctx.opts.wo or {}
+  ctx.opts.wo.winblend = 0
+  ctx.opts.wo.winhighlight = table.concat({
+    "Normal:YggSurfaceBody",
+    "NormalNC:YggSurfaceBody",
+    "FloatBorder:" .. semantic,
+    "FloatTitle:" .. semantic,
+    "FloatFooter:YggSurfaceFooter",
+  }, ",")
+  ctx.opts.title[1][2] = semantic
+  if ctx.opts.footer then
+    ctx.opts.footer[1][2] = "YggSurfaceFooter"
+  end
+  return actions_surface.lines(lines, caption, width, surface), surface, width
+end
+
 ---A snacks.notifier style.
 ---@param buf integer
 ---@param notif table snacks.notifier.Notif
@@ -31,7 +57,13 @@ function M.style(buf, notif, ctx)
     ctx.opts.footer_pos = "right"
   end
   local lines = vim.split(notif.msg, "\n")
+  require("yggdrasil.chrome.surface").clear(buf, true)
+  local surface, width
+  lines, surface, width = surface_lines(lines, presentation.caption, ctx, level)
   vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
+  if surface and width then
+    require("yggdrasil.chrome.surface").decorate(buf, surface, width)
+  end
   -- yggdrasil/links hides the notification whose link was clicked
   vim.b[buf].yggdrasil_notif_id = notif.id
   M.link_urls(buf, lines)

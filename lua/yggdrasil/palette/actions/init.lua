@@ -12,6 +12,12 @@ local M = {}
 ---@type PaletteEntry[]
 M.ENTRIES = {
   {
+    icon = "\u{F06D0}",
+    name = "Character UI",
+    desc = "Preview the character's editor surfaces",
+    cmd = "YggUiPreview",
+  },
+  {
     icon = "󰓅 ",
     name = "Spirit Operations",
     desc = "Monitor and compare worktrees across projects",
