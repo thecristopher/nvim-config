@@ -208,14 +208,14 @@ function M.refresh(reload)
   end
   life.draw_scanlines(state)
   local face = drawn.anchors.face
-  local images = require("yggdrasil.hud.portrait")
+  local images = require("yggdrasil.voice.motion.player")
   if
     face
     and face_file
     and not portrait_hidden
     and (not state.cascade or state.cascade > face.row)
   then
-    images.show(state.win, face_file, face, "hud_face")
+    images.show(state.win, face_file, face, "hud_face", { hero = data.character })
   else
     images.close("hud_face")
   end
@@ -616,7 +616,7 @@ local function cleanup()
   if state.ambient then
     state.ambient:stop()
   end
-  require("yggdrasil.hud.portrait").close("hud_face")
+  require("yggdrasil.voice.motion.player").close("hud_face")
   require("yggdrasil.hud.portrait").close()
   require("yggdrasil.hub").stop()
   last_place = not state.campaign
@@ -633,7 +633,7 @@ local function watch(buf)
     buffer = buf,
     callback = function()
       require("yggdrasil.hud.portrait").close()
-      require("yggdrasil.hud.portrait").close("hud_face")
+      require("yggdrasil.voice.motion.player").close("hud_face")
       -- quitting nvim is not closing the inventory, and an item that took you away already sounded
       if vim.v.exiting == vim.NIL and not left_by_use then
         sound("hud_close")

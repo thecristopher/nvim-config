@@ -2,6 +2,36 @@
 -- stage of her arc and by scene (yggdrasil/approval). Each answer moves her approval by its delta
 -- and she replies with a written line. Answered once a week, closing the menu answers nothing.
 return {
+  westview = {
+    thawing = {
+      doubting = {
+        {
+          answer = "We can fix one seam at a time.",
+          delta = 5,
+          reply = "One seam. I can begin there.",
+        },
+        {
+          answer = "You don't need to hold every thread.",
+          delta = 3,
+          reply = "Stay beside me while I try letting go.",
+        },
+      },
+    },
+    turned = {
+      turned = {
+        {
+          answer = "Leave the window open. I'll make coffee.",
+          delta = 5,
+          reply = "An ordinary morning. I think I'd like that.",
+        },
+        {
+          answer = "Let's read the next change together.",
+          delta = 3,
+          reply = "Your pace, Cris. I'm here.",
+        },
+      },
+    },
+  },
   limbo = {
     guarded = {
       last_call = {

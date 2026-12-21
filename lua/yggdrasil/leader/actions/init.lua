@@ -69,6 +69,7 @@ M.GROUPS = {
 
 ---@type LeaderBinding[]
 M.BINDINGS = {
+  { key = "jJ", desc = "Jira assigned work", call = "yggdrasil.jira:open" },
   -- one key, the moves made a hundred times a day
   { key = "<leader>", desc = "Command palette", call = "yggdrasil.palette:open" },
   { key = "w", desc = "Save", cmd = "write" },

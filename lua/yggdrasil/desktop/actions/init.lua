@@ -127,16 +127,19 @@ end
 
 -- how long after Claude's last hook event the hooks still count as running, so the terminal's
 -- own notification is left to them
-M.HOOK_FRESH_S = 15 * 60
+M.HOOK_FRESH_S = 90
 
 local CLAUDE_TITLE = "Claude Code"
 
 --- The desktop notification a terminal program asked for (OSC 777 notify), nil for any other
 --- sequence. The title and the body come apart at the first semicolon, the body keeps the rest.
----@param sequence string|nil like "\27]777;notify;Claude Code · repo;Done"
+---@param sequence any like "\27]777;notify;Claude Code · repo;Done"
 ---@return { title: string, body: string }|nil
 function M.terminal_note(sequence)
-  local title, body = (sequence or ""):match("^\27%]777;notify;([^;]*);(.*)$")
+  if type(sequence) ~= "string" then
+    return nil
+  end
+  local title, body = sequence:match("^\27%]777;notify;([^;]*);(.*)$")
   if not title then
     return nil
   end
@@ -149,7 +152,7 @@ end
 ---@param note { title: string, body: string }|nil
 ---@return { moment: string }|nil
 function M.claude_moment(note)
-  if not note or not vim.startswith(note.title, CLAUDE_TITLE) then
+  if not note or not (note.title == CLAUDE_TITLE or note.title:match("^Claude Code [%s·%-]")) then
     return nil
   end
   if note.body:lower():find("permission", 1, true) then
@@ -163,7 +166,25 @@ end
 ---@param now integer epoch seconds
 ---@return boolean
 function M.hooks_alive(last_hook_at, now)
-  return last_hook_at ~= nil and now - last_hook_at < M.HOOK_FRESH_S
+  return last_hook_at ~= nil and now >= last_hook_at and now - last_hook_at < M.HOOK_FRESH_S
+end
+
+--- Reads the terminal's launch directory without depending on the editor's current project.
+---@param name string
+---@return string?
+function M.terminal_cwd(name)
+  return name:match("^term://(.-)//%d+:")
+end
+
+--- Suppresses a fallback only after a matching outcome in the same project.
+---@param receipts table
+---@param cwd string?
+---@param moment string
+---@param now integer
+---@return boolean
+function M.received(receipts, cwd, moment, now)
+  local project = cwd and receipts[cwd]
+  return project ~= nil and M.hooks_alive(project[moment], now)
 end
 
 ---@class YggDesktopDiagnosis

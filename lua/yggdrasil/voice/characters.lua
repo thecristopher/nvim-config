@@ -33,6 +33,22 @@ local function folder(value)
   return true
 end
 
+local function valid_motion(options)
+  if options == nil then
+    return true
+  end
+  if type(options) ~= "table" then
+    return false
+  end
+  local known = { blink = true, breath = true, rest = true }
+  for key, value in pairs(options) do
+    if not known[key] or type(value) ~= "number" or not (value >= 0.5 and value <= 2) then
+      return false
+    end
+  end
+  return true
+end
+
 --- Adds a character's declarative portrait sheet to the registry.
 ---@param spec table
 ---@return boolean, string?
@@ -44,6 +60,9 @@ function M.register(spec)
     or spec.name == ""
   then
     return false, "A companion needs an ID and name"
+  end
+  if not valid_motion(spec.motion) then
+    return false, "Motion multipliers for blink, breath and rest must be between 0.5 and 2"
   end
   if cast[spec.name] then
     return false, "Companion already registered"
@@ -92,6 +111,34 @@ end
 ---@return string[]
 function M.names()
   return vim.fn.sort(vim.tbl_keys(cast))
+end
+
+--- Resolves names containing spaces before treating the final word as an expression.
+---@param text string
+---@param fallback? string
+---@return string?, string
+function M.parse(text, fallback)
+  text = vim.trim(text)
+  if text == "" then
+    return fallback, "neutral"
+  end
+  if cast[text] then
+    return text, "neutral"
+  end
+  local name, face = text:match("^(.-)%s+(%S+)$")
+  return name or text, face or "neutral"
+end
+
+--- Completes full character names and their expression arguments.
+---@param text string
+---@return string[]
+function M.complete(text)
+  for name, spec in pairs(cast) do
+    if vim.startswith(text, name .. " ") then
+      return vim.deepcopy(spec.faces)
+    end
+  end
+  return M.names()
 end
 
 --- Returns the portrait directory for an unlocked outfit or the default sheet.

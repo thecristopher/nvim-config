@@ -69,6 +69,7 @@ end
 local writing = require("yggdrasil.franchise.lore.elizabeth.companion")
 local scenes = require("yggdrasil.franchise.lore.elizabeth.scenes")
 for _, spec in ipairs({
+  { name = "Scarlet Witch", chapters = true },
   { name = "Shadowheart", chapters = true, margin_from = "Triss" },
   { name = "Triss", chapters = true, margin_from = "Shadowheart" },
   { name = "Magik", chapters = true, handoff_suffix = "_limbo" },

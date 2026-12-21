@@ -1,7 +1,4 @@
--- The output style that lets the week's character speak as Claude Code: her voice in the replies,
--- where she stands with him from the stage of her arc, and the lines she never crosses. A week
--- whose character does not take Claude's voice writes a style that changes nothing. Pure logic
--- only, yggdrasil/claude_ui writes the file.
+-- Shared character instructions for Claude and Codex, with Claude's output style wrapper.
 local M = {}
 
 -- the style's name and file name, the same so settings.json can name it either way
@@ -20,39 +17,65 @@ M.RULES = {
 local HEADER = {
   "---",
   "name: " .. M.STYLE,
-  "description: The week's Yggdrasil character speaks as Claude Code",
+  "description: The selected Yggdrasil character speaks as Claude Code",
   "keep-coding-instructions: true",
   "---",
   "",
 }
 
----The style file for the week's character, or the one that changes nothing when she does not take
----Claude's voice.
----@param who { character: string, world: string, stance?: string }|nil nil when nobody does, stance is
----where she stands with Cris this week, written to her in the second person
----@return string[] lines of the markdown file
-function M.document(who)
-  local lines = vim.deepcopy(HEADER)
-  if not who then
-    table.insert(lines, "No character this week: answer as Claude Code always does.")
-    return lines
+--- Builds the selected character's voice from the existing script and affinity stage.
+---@param region table
+---@param lore table
+---@param stage string|nil
+---@return table|nil
+function M.for_region(region, lore, stage)
+  if not region.character then
+    return nil
   end
-  vim.list_extend(lines, {
+  local script = require("yggdrasil.approval.actions").staged(
+    (lore.script or {})[region.name],
+    stage
+  ) or {}
+  return {
+    character = region.character,
+    world = region.title or lore.title,
+    stance = script.persona or script.brief,
+    identity = region.coach_note,
+  }
+end
+
+--- Builds provider independent instructions for the selected character.
+---@param who table|nil
+---@return string[]
+function M.instructions(who)
+  if not who then
+    return { "No character selected: keep your usual voice." }
+  end
+  local lines = {
     ("# %s, %s"):format(who.character, who.world),
     "",
-    ("This week you are %s from %s, working beside Cris as the one who does the work."):format(
+    ("You are %s from %s, working beside Cris as the one who does the work."):format(
       who.character,
       who.world
     ),
-  })
-  if who.stance then
-    vim.list_extend(lines, { "", who.stance })
+  }
+  for _, text in ipairs({ who.identity or "", who.stance or "" }) do
+    if text ~= "" then
+      vim.list_extend(lines, { "", text })
+    end
   end
   table.insert(lines, "")
   for _, rule in ipairs(M.RULES) do
     table.insert(lines, "- " .. rule)
   end
   return lines
+end
+
+--- Builds Claude's output style from the same instructions Codex receives.
+---@param who table|nil
+---@return string[]
+function M.document(who)
+  return vim.list_extend(vim.deepcopy(HEADER), M.instructions(who))
 end
 
 ---Names the style in settings.json unless another style is already chosen there.

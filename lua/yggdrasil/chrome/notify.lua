@@ -50,7 +50,11 @@ function M.style(buf, notif, ctx)
   ctx.opts.title_pos = presentation.title_pos
   ctx.opts.border = require("yggdrasil.skin").border()
   local level = actions.level_name(notif.level)
-  local footer = actions.notify_footer(level, notif.added, presentation.caption)
+  local has_surface = require("yggdrasil.skin").presentation().surface
+    and vim.o.columns >= 40
+    and vim.o.lines >= 12
+  local footer =
+    actions.notify_footer(level, notif.added, has_surface and "" or presentation.caption)
   ctx.opts.footer = nil
   if footer ~= "" then
     ctx.opts.footer = { { " " .. footer .. " ", ctx.hl.footer } }

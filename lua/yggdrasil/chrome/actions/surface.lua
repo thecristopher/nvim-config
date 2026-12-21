@@ -19,6 +19,8 @@ local MOTIFS = {
     line = "━",
     reveal = "center",
   },
+  rift = { left = "╱ ", center = "╱", right = " ╱╱", line = "━", reveal = "right" },
+  strike = { left = "╶─ ", center = "✦", right = " ━╸", line = "─", reveal = "left" },
   slash = { left = "╱╱ ", center = "╱", right = " ╱╱", line = "━", reveal = "right" },
   wings = { left = "╲╲ ", center = "◇", right = " ╱╱", line = "─", reveal = "center" },
   ember = {
@@ -102,7 +104,8 @@ function M.entrance(target, surface, progress, columns, rows)
     place.col = target.col + math.floor((target.width - place.width) / 2)
   else
     place.col = target.col + math.floor(5 * remaining)
-    place.row = target.row + math.floor((motif == "slash" and 2 or 0) * remaining)
+    place.row = target.row
+      + math.floor(((motif == "slash" or motif == "rift") and 2 or 0) * remaining)
   end
   place.col = math.max(0, math.min(place.col, columns - place.width - 2))
   place.row = math.max(0, math.min(place.row, rows - place.height - 2))
@@ -145,7 +148,7 @@ function M.groups(palette, surface)
   local colors = require("yggdrasil.themes.actions")
   local primary = palette[surface.accent] or palette.yellow
   local secondary = palette[surface.secondary] or primary
-  local bg = colors.blend(primary, palette.mantle, 0.065)
+  local bg = palette.panel or colors.blend(primary, palette.mantle, 0.065)
   local accent = readable(primary, bg, palette.text, 4.5)
   local quiet = readable(secondary, bg, palette.text, 3)
   local result = {
@@ -216,6 +219,8 @@ function M.instrument(surface, state, progress, compact)
     seal = "╴" .. ("─"):rep(arm) .. mark .. ("─"):rep(arm) .. "╶",
     bloom = "╰" .. ("─"):rep(arm) .. mark .. ("─"):rep(arm) .. "╯",
     hex = "╲" .. ("━"):rep(arm) .. mark .. ("━"):rep(arm) .. "╱",
+    rift = ("╱"):rep(arm) .. mark .. ("╱"):rep(arm),
+    strike = mark .. ("━"):rep(fill) .. "╸",
     slash = ("╱"):rep(fill),
     wings = ("╲"):rep(arm) .. " " .. mark .. " " .. ("╱"):rep(arm),
     ember = "┗" .. ("━"):rep(fill) .. "┛",

@@ -7,6 +7,7 @@ local M = {}
 M.SOURCES = {
   "yggdrasil.logins",
   "yggdrasil.reviews",
+  "yggdrasil.jira",
   "yggdrasil.ci",
   "yggdrasil.standup",
   "yggdrasil.approval",

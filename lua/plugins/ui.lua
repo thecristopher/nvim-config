@@ -141,6 +141,16 @@ return {
             },
           },
           lualine_x = {
+            {
+              function()
+                return require("yggdrasil.music").statusline()
+              end,
+              cond = wide("music"),
+              color = "YggMusicLine",
+              on_click = function()
+                require("yggdrasil.music").open()
+              end,
+            },
             -- the focus block counting down while the world stays quiet
             {
               function()
@@ -174,7 +184,17 @@ return {
                 return require("yggdrasil.chrome").status()
               end,
               cond = function()
-                return vim.o.columns >= 100 and skin.presentation().surface ~= nil
+                local surface = skin.presentation().surface
+                return surface ~= nil and vim.o.columns >= (surface.compact and 48 or 100)
+              end,
+            },
+            {
+              function()
+                return require("yggdrasil.approval").statusline()
+              end,
+              cond = wide("approval"),
+              on_click = function()
+                require("yggdrasil.approval").show()
               end,
             },
             {
@@ -183,7 +203,7 @@ return {
                 return campaign and campaign.statusline(vim.o.columns < 110) or ""
               end,
               cond = function()
-                return vim.o.columns >= 55 and vim.bo.filetype ~= "yggdrasil_hud"
+                return vim.o.columns >= 170 and vim.bo.filetype ~= "yggdrasil_hud"
               end,
             },
           },

@@ -1,0 +1,102 @@
+local animation = require("yggdrasil.voice.animation")
+describe("finite companion expression study", function()
+  local saved, tick, stopped, draws, timing
+  local names =
+    { "yggdrasil.voice.avatar", "yggdrasil.hud.portrait", "yggdrasil.motion", "yggdrasil.ui.panel" }
+  before_each(function()
+    saved, draws, stopped = {}, {}, 0
+    for _, name in ipairs(names) do
+      saved[name] = package.loaded[name]
+    end
+    package.loaded[names[1]] = {
+      available = function(hero, face)
+        return hero .. "/" .. face
+      end,
+    }
+    package.loaded[names[2]] = {
+      show = function(_, file)
+        draws[#draws + 1] = file
+      end,
+      close = function() end,
+    }
+    package.loaded[names[3]] = {
+      enabled = function()
+        return true
+      end,
+      loop = function(opts)
+        timing = opts
+        tick = opts.on_tick
+        return {
+          stop = function()
+            stopped = stopped + 1
+          end,
+        }
+      end,
+    }
+    package.loaded[names[4]] = {
+      open = function()
+        local buf = vim.api.nvim_create_buf(false, true)
+        vim.bo[buf].bufhidden = "wipe"
+        return vim.api.nvim_open_win(
+          buf,
+          false,
+          { relative = "editor", row = 1, col = 1, width = 28, height = 14, style = "minimal" }
+        )
+      end,
+    }
+    animation.setup()
+  end)
+  after_each(function()
+    animation.stop()
+    for _, name in ipairs(names) do
+      package.loaded[name] = saved[name]
+    end
+  end)
+  it("holds Claire's first expression for a full beat regardless of the shared clock", function()
+    animation.preview("Claire")
+    assert.is_true(timing.from_start)
+    assert.equal(650, timing.interval)
+    assert.is_true(tick(649))
+    assert.same({ "Claire/neutral" }, draws)
+    assert.is_true(tick(650))
+    assert.equal("Claire/thinking", draws[2])
+  end)
+  it("plays each held expression once and stops the finite loop", function()
+    animation.preview("Triss")
+    assert.same({ "Triss/neutral" }, draws)
+    assert.is_true(tick(100))
+    assert.equal(1, #draws)
+    assert.is_true(tick(650))
+    assert.equal("Triss/thinking", draws[2])
+    assert.is_true(tick(1300))
+    assert.equal("Triss/happy", draws[3])
+    assert.is_true(tick(1950))
+    assert.equal("Triss/neutral", draws[4])
+    assert.is_false(tick(2600))
+    assert.equal(4, #draws)
+  end)
+  it("releases the loop on focus loss and rejects late frames", function()
+    animation.preview("Triss")
+    vim.api.nvim_exec_autocmds("FocusLost", { group = "YggCompanionMotion" })
+    assert.equal(1, stopped)
+    assert.is_false(tick(650))
+    assert.equal(1, #draws)
+  end)
+  it("cancels an older study before starting another", function()
+    animation.preview("Triss")
+    local old = tick
+    animation.preview("Triss")
+    assert.equal(1, stopped)
+    assert.is_false(old(650))
+    assert.equal(2, #draws)
+  end)
+  it("holds a static portrait when motion is disabled", function()
+    package.loaded["yggdrasil.motion"].enabled = function()
+      return false
+    end
+    tick = nil
+    animation.preview("Triss")
+    assert.same({ "Triss/neutral" }, draws)
+    assert.is_nil(tick)
+  end)
+end)

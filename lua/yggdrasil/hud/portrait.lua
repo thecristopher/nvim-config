@@ -178,16 +178,20 @@ local function forget_stale_copies(file)
   end)
 end
 
--- file -> the image's mtime the last time this nvim handed it to snacks
+-- A reload also drops images that are currently off screen. Resend those on demand.
 local handed = {}
+local generation = 0
 
 -- snacks also keeps every image it loaded for the whole session, so a portrait recropped while nvim
 -- runs is converted and sent to the terminal again instead of showing the pixels loaded before
-local function reload_if_changed(file)
+local function reload_if_changed(file, fresh)
   local now = mtime(file)
   local before = handed[file]
-  handed[file] = now
-  if before == nil or before == now then
+  handed[file] = { mtime = now, generation = generation }
+  if not before or before.mtime == now then
+    if fresh or (before and before.generation ~= generation) then
+      send_again(file)
+    end
     return
   end
   pcall(function()
@@ -216,14 +220,11 @@ local function draw_with_pixels(view, file, anchor, fresh, slot)
   if not (Snacks and Snacks.image and Snacks.image.placement) then
     return false
   end
-  if slot == "companion" then
+  if slot == "companion" or vim.startswith(slot, "gesture_companion_") then
     file = dialogue_source(file)
   end
   forget_stale_copies(file)
-  reload_if_changed(file)
-  if fresh then
-    send_again(file)
-  end
+  reload_if_changed(file, fresh)
   local blank = {}
   for row = 1, anchor.height do
     blank[row] = (" "):rep(anchor.width)
@@ -235,10 +236,24 @@ local function draw_with_pixels(view, file, anchor, fresh, slot)
     width = anchor.width,
     height = anchor.height,
   })
-  if ok then
-    view.placement = placement
+  if not ok or not placement then
+    return false
   end
-  return ok
+  view.placement = placement
+  return true
+end
+
+local avatar_slots =
+  { hud_face = true, editor_face = true, companion = true, expression_study = true }
+
+-- Transparent pixels expose the portrait window. Match the surface beneath it.
+local function avatar_background(parent)
+  local float = vim.api.nvim_win_get_config(parent).relative ~= ""
+  local mappings = "," .. vim.wo[parent].winhighlight
+  local group = mappings:match(",Normal:([^,]+)")
+    or (float and (mappings:match(",NormalFloat:([^,]+)") or "NormalFloat"))
+    or "Normal"
+  return ("Normal:%s,NormalNC:%s,NormalFloat:%s"):format(group, group, group)
 end
 
 local function open_view(parent, anchor, key, slot)
@@ -247,6 +262,9 @@ local function open_view(parent, anchor, key, slot)
   view.win = open_float(parent, anchor, view.buf)
   -- snacks encodes which image goes in each cell in its color, any blend scrambles it into black
   vim.wo[view.win].winblend = 0
+  if avatar_slots[slot] or slot == "companion_studio" or vim.startswith(slot, "gesture_") then
+    vim.wo[view.win].winhighlight = avatar_background(parent)
+  end
   vim.wo[view.win].wrap = false
   views[slot] = view
   return view
@@ -256,6 +274,57 @@ local function still_current(view, slot)
   return views[slot] == view
     and vim.api.nvim_buf_is_valid(view.buf)
     and vim.api.nvim_win_is_valid(view.win)
+end
+
+-- Ghostty can lose the first transfer while the window settles. Replay the HUD
+-- once after the last resize, keeping the floats and their animation order intact.
+local pending_pixels = {}
+local replay_timer
+
+local function replay_pixels(slot, view)
+  if not still_current(view, slot) or vim.api.nvim_win_get_buf(view.win) ~= view.buf then
+    return
+  end
+  local placement = view.placement
+  if placement.closed or not vim.api.nvim_win_is_valid(view.drawn.parent) then
+    return
+  end
+  -- Snacks caches both the transfer and the placement geometry. An unchanged
+  -- grid would otherwise suppress the placement request even after a new send.
+  placement.img.sent = false
+  placement._state = nil
+  placement:update()
+end
+
+local function queue_replay(slot, view)
+  if slot ~= "hud" and slot ~= "hud_face" and not vim.startswith(slot, "gesture_hud_face_") then
+    return false
+  end
+  local terminal = require("yggdrasil.terminal")
+  if not terminal.name or terminal.name() ~= "ghostty" then
+    return false
+  end
+  if not view.placement.img or not view.placement.update then
+    return false
+  end
+  pending_pixels[slot] = view
+  if replay_timer and not replay_timer:is_closing() then
+    replay_timer:close()
+  end
+  local timer
+  timer = vim.defer_fn(function()
+    if replay_timer ~= timer then
+      return
+    end
+    replay_timer = nil
+    local batch = pending_pixels
+    pending_pixels = {}
+    for name, pending in pairs(batch) do
+      replay_pixels(name, pending)
+    end
+  end, 500)
+  replay_timer = timer
+  return true
 end
 
 --- Shows an image at an anchor inside a window, unless the same one is already there.
@@ -302,6 +371,7 @@ function M.show(parent, file, anchor, slot, opts)
     and draw_with_pixels(view, file, anchor, opts.fresh, slot)
   then
     view.pixels = true
+    queue_replay(slot, view)
     return
   end
   if vim.fn.executable("chafa") == 0 then
@@ -315,8 +385,22 @@ function M.show(parent, file, anchor, slot, opts)
   draw_with_chafa(view, file, anchor, slot)
 end
 
+--- Moves a prepared portrait across the panel without rebuilding its buffer.
+---@param slot string
+---@param zindex integer
+function M.layer(slot, zindex)
+  local view = views[slot]
+  if view and still_current(view, slot) then
+    view.drawn.anchor.zindex = zindex
+    vim.api.nvim_win_set_config(view.win, { zindex = zindex })
+  elseif waiting[slot] then
+    waiting[slot][3].zindex = zindex
+  end
+end
+
 -- a terminal reload can drop the pictures it was showing, so every pixel image is drawn again
 local function redraw_pixels()
+  generation = generation + 1
   local slots = {}
   for slot, view in pairs(views) do
     if view.pixels then
@@ -330,6 +414,23 @@ local function redraw_pixels()
   end
 end
 
+-- Snacks hides a placement if the file finishes loading in another tab.
+local function restore_tab()
+  local tab = vim.api.nvim_get_current_tabpage()
+  for slot, view in pairs(views) do
+    local placement = view.placement
+    if
+      placement
+      and placement.hidden
+      and placement.show
+      and still_current(view, slot)
+      and vim.api.nvim_win_get_tabpage(view.win) == tab
+    then
+      placement:show()
+    end
+  end
+end
+
 -- the images asked for while the terminal had not answered are drawn now that it has
 local function draw_waiting()
   local pending = waiting
@@ -339,7 +440,42 @@ local function draw_waiting()
   end
 end
 
+local resized = {}
+local resize_pending = false
+local function redraw_resized(ev)
+  local windows = vim.v.event.windows or { tonumber(ev.match) }
+  for slot, view in pairs(views) do
+    if
+      view.pixels
+      and (ev.event == "VimResized" or vim.tbl_contains(windows, view.drawn.parent))
+    then
+      resized[slot] = true
+    end
+  end
+  if resize_pending or not next(resized) then
+    return
+  end
+  resize_pending = true
+  -- HUD and dialogue callbacks choose the new anchors before pixel placements are rebuilt.
+  vim.schedule(function()
+    local pending = resized
+    resized, resize_pending = {}, false
+    for slot in pairs(pending) do
+      local view = views[slot]
+      if view and view.pixels and not queue_replay(slot, view) then
+        local drawn = view.drawn
+        M.show(drawn.parent, drawn.file, drawn.anchor, slot, { fresh = true })
+      end
+    end
+  end)
+end
+
 local group = vim.api.nvim_create_augroup("yggdrasil_portrait", { clear = true })
+vim.api.nvim_create_autocmd("TabEnter", { group = group, callback = restore_tab })
+vim.api.nvim_create_autocmd({ "VimResized", "WinResized" }, {
+  group = group,
+  callback = redraw_resized,
+})
 vim.api.nvim_create_autocmd("User", {
   group = group,
   pattern = "YggdrasilTerminalSettled",

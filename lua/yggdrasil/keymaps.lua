@@ -45,6 +45,9 @@ for key, move in pairs({ H = "Prev", L = "Next" }) do
 end
 if not vim.g.vscode then
   require("yggdrasil.editing").enable()
+  map("n", "<C-p>", function()
+    Snacks.picker.smart({ title = "Files", filter = { cwd = true } })
+  end, { desc = "Quick open project files" })
 end
 
 -- ── Editing ──────────────────────────────────────────────────────────────────

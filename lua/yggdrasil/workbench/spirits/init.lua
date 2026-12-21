@@ -76,7 +76,9 @@ local function terminal(item)
     end
     return vim.cmd.startinsert()
   end
-  local argv = item.provider == "Codex" and { "codex", "--no-alt-screen" } or { "claude" }
+  local persona = require("yggdrasil.agent_persona")
+  local argv = item.provider == "Codex" and persona.codex_command()
+    or vim.list_extend({ "claude" }, persona.claude_args())
   if vim.fn.executable(argv[1]) ~= 1 then
     return warn("Cannot find " .. argv[1])
   end

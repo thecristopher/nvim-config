@@ -55,3 +55,44 @@ describe("quest file hints", function()
     assert.equals("Git  M · test  tests/a.lua", rows[1].label)
   end)
 end)
+
+local workbench = require("yggdrasil.workbench")
+describe("repository navigation", function()
+  local snacks, git
+  before_each(function()
+    snacks, git = Snacks, package.loaded["yggdrasil.git"]
+    package.loaded["yggdrasil.git"] = {
+      repo = function()
+        return "/haligtree/anniversary"
+      end,
+    }
+  end)
+  after_each(function()
+    Snacks, package.loaded["yggdrasil.git"] = snacks, git
+  end)
+  it("opens changes with a diff preview and no restore shortcut", function()
+    local options
+    Snacks = {
+      picker = {
+        git_status = function(opts)
+          options = opts
+        end,
+      },
+    }
+    workbench.status()
+    assert.equal("/haligtree/anniversary", options.cwd)
+    assert.equal("Changes · anniversary", options.title)
+    assert.is_false(options.win.input.keys["<C-r>"])
+  end)
+  it("opens searchable commit history in the active repository", function()
+    local options
+    Snacks = { picker = {
+      git_log = function(opts)
+        options = opts
+      end,
+    } }
+    workbench.history()
+    assert.equal("/haligtree/anniversary", options.cwd)
+    assert.equal("History · anniversary", options.title)
+  end)
+end)

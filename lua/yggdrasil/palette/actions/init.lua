@@ -12,6 +12,37 @@ local M = {}
 ---@type PaletteEntry[]
 M.ENTRIES = {
   {
+    icon = "󰈙",
+    name = "User guide",
+    desc = "Daily workflows, keys and module reference",
+    cmd = "YggGuide",
+  },
+  {
+    icon = "󰐊",
+    name = "Companion motion",
+    desc = "Finite expression study, starting with Triss",
+    cmd = "CompanionMotion",
+  },
+  {
+    icon = "󰐊",
+    name = "Companion Studio",
+    desc = "Inspect expressions, frames and timing",
+    cmd = "CompanionStudio",
+  },
+  {
+    icon = "󰐊",
+    name = "Night owl",
+    desc = "Preview blinking and breathing in terminal cells",
+    cmd = "CompanionOwl",
+  },
+  {
+    icon = "󰓎",
+    name = "Jira",
+    desc = "Assigned issues and project travel",
+    key = "<leader>jJ",
+    cmd = "Jira",
+  },
+  {
     icon = "\u{F06D0}",
     name = "Character UI",
     desc = "Preview the character's editor surfaces",
@@ -233,6 +264,12 @@ M.ENTRIES = {
     desc = "PRs waiting on your review",
     key = "<leader>gr",
     cmd = "Reviews",
+  },
+  {
+    icon = "󰈈 ",
+    name = "Sync PR review",
+    desc = "Apply your latest published decision to Jira",
+    cmd = "ReviewSync",
   },
   {
     icon = "󰃰 ",

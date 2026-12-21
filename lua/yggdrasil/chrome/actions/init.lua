@@ -307,9 +307,9 @@ end
 -- the narrowest editor each statusline piece still shows in, in three tiers: everything from 170
 -- columns, a working bar from 120 (mode, branch, path, diagnostics, language, approval, position,
 -- plus CI, threads, reviews and the diff as room allows) and a minimal one below 120 (mode, path,
--- diagnostics, position). Pieces leave in order instead of lualine cutting the whole bar short with "<"
+-- diagnostics, position, with music and approval from 100). Pieces leave in order instead of lualine cutting the whole bar short with "<"
 M.STATUSLINE_MIN = {
-  music = 170,
+  music = 100,
   btb = 170,
   ladder = 170,
   status = 150,
@@ -319,7 +319,7 @@ M.STATUSLINE_MIN = {
   reviews = 130,
   language = 120,
   branch = 120,
-  approval = 120,
+  approval = 100,
 }
 
 -- the module drawing each franchise's status piece, every one with a statusline()
@@ -398,6 +398,9 @@ end
 
 -- Let the file breathe while typing and keep Git information prominent in a draft.
 function M.in_context(piece, kind, ft, mode)
+  if piece == "music" or piece == "approval" then
+    return true
+  end
   if kind == "acwrite" or ft == "diff" then
     return piece == "branch" or piece == "diff" or piece == "threads" or piece == "ci"
   end

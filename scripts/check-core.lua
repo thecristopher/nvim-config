@@ -20,6 +20,7 @@ for _, flag in ipairs({
   "threads",
   "reviews",
   "logins",
+  "jira",
 }) do
   vim.g["yggdrasil_" .. flag] = false
 end
@@ -34,7 +35,8 @@ vim.fn.writefile(
   { vim.json.encode({ version = 1, profiles = { [profile_key] = "focus" } }) },
   settings.WORKSPACE_FILE
 )
-local modules = { "settings", "sound", "voice", "campaign", "workbench", "music", "hud", "map" }
+local modules =
+  { "settings", "sound", "voice", "campaign", "workbench", "music", "hud", "map", "jira" }
 local setup_started = vim.uv.hrtime()
 require("yggdrasil").setup({ only = modules })
 local setup_ms = (vim.uv.hrtime() - setup_started) / 1e6
@@ -54,8 +56,54 @@ local engine = require("yggdrasil.engine")
 for _, name in ipairs(modules) do
   assert(engine.modules[name].ok, name)
 end
-for _, command in ipairs({ "YggMixer", "YggProvider", "YggMemories", "YggPerformance", "Map" }) do
+for _, command in ipairs({
+  "YggMixer",
+  "YggProvider",
+  "YggMemories",
+  "YggPerformance",
+  "Map",
+  "Jira",
+  "CompanionMotion",
+  "YggGuide",
+}) do
   assert(vim.fn.exists(":" .. command) == 2, command)
+end
+-- Loading a long queue must resize the existing float and preserve its selected issue.
+do
+  local panel = require("yggdrasil.jira.panel")
+  local latest, selected_project
+  local win, buf = panel.open(nil, {
+    running = true,
+    snapshot = function()
+      return latest, { fetched = os.time() }
+    end,
+    project = function(project)
+      selected_project = project
+    end,
+    refresh = function() end,
+    browse = function() end,
+  })
+  assert(vim.api.nvim_win_get_height(win) == 4)
+  latest = {}
+  for i = 1, 37 do
+    latest[i] = { key = "HAL-" .. i, project = "HAL", status = "To do", summary = "Playlist " .. i }
+  end
+  vim.api.nvim_exec_autocmds("User", { pattern = "YggdrasilJiraChanged" })
+  assert(vim.api.nvim_win_get_height(win) == 24)
+  local _, rows = panel.content(latest, {})
+  local selected_row
+  for row, issue in pairs(rows) do
+    if issue.key == "HAL-20" then
+      selected_row = row
+    end
+  end
+  vim.api.nvim_win_set_cursor(win, { assert(selected_row), 0 })
+  table.remove(latest, 1)
+  vim.api.nvim_exec_autocmds("User", { pattern = "YggdrasilJiraChanged" })
+  assert(vim.api.nvim_get_current_line():find("HAL-20", 1, true))
+  vim.fn.maparg("1", "n", false, true).callback()
+  assert(selected_project == "HAL" and not vim.api.nvim_win_is_valid(win))
+  assert(not vim.api.nvim_buf_is_valid(buf))
 end
 assert(vim.g.yggdrasil_banners == false)
 vim.cmd("YggWorkspaceProfile off")

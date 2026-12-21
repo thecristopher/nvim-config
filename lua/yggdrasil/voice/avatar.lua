@@ -1,4 +1,4 @@
--- Expression sheets are unpacked once. Event and direction select a local static portrait.
+-- Expression sheets are unpacked once. Event and direction select a local portrait.
 local M = {}
 local characters = require("yggdrasil.voice.characters")
 local wardrobe = require("yggdrasil.voice.wardrobe")
@@ -86,7 +86,7 @@ M.layout = require("yggdrasil.voice.actions").avatar_place
 function M.close()
   local portrait = package.loaded["yggdrasil.hud.portrait"]
   if portrait then
-    portrait.close("companion")
+    require("yggdrasil.voice.motion.player").close("companion")
   end
 end
 
@@ -100,11 +100,12 @@ function M.file(character, face)
     return
   end
   local directory = characters.directory(spec, wardrobe.current(spec))
-  return ("%s/images/companions/%s/%s.png"):format(
-    require("yggdrasil.utils").root(),
-    directory,
-    face
-  )
+  local root = require("yggdrasil.utils").root()
+  local file = ("%s/images/companions/%s/%s.png"):format(root, directory, face)
+  if vim.fn.filereadable(file) == 0 and spec.portrait then
+    return root .. "/images/portraits/" .. spec.portrait
+  end
+  return file
 end
 
 function M.available(character, face)
@@ -118,7 +119,7 @@ function M.available(character, face)
   end
 end
 
-function M.show(win, place, file)
+function M.show(win, place, file, hero)
   if not file or not place.anchor then
     return M.close()
   end
@@ -129,7 +130,7 @@ function M.show(win, place, file)
     col = place.col + 1 + place.anchor.col,
     relative = "editor",
   })
-  require("yggdrasil.hud.portrait").show(win, file, anchor, "companion")
+  require("yggdrasil.voice.motion.player").show(win, file, anchor, "companion", { hero = hero })
 end
 
 function M.setup()
@@ -144,10 +145,12 @@ function M.setup()
     end,
   })
   vim.api.nvim_create_user_command("Companion", function(cmd)
-    local name = cmd.fargs[1] or require("yggdrasil.themes").current().character
-    local face = cmd.fargs[2] or "neutral"
-    local spec = characters.get(name)
-    if not spec or not vim.tbl_contains(spec.faces, face) or #cmd.fargs > 2 then
+    local name, face = require("yggdrasil.voice.characters").parse(
+      cmd.args,
+      require("yggdrasil.themes").current().character
+    )
+    local spec = name and characters.get(name)
+    if not spec or not vim.tbl_contains(spec.faces, face) then
       return vim.notify(
         "Use :Companion <" .. table.concat(characters.names(), "|") .. "> <expression>",
         vim.log.levels.WARN
@@ -158,13 +161,9 @@ function M.setup()
     nargs = "*",
     desc = "Preview a companion expression locally",
     complete = function(_, line)
-      local words = vim.split(line, "%s+")
-      if #words <= 2 then
-        return characters.names()
-      end
-      local spec = characters.get(words[2])
-      return spec and spec.faces or M.faces
+      return characters.complete(line:gsub("^%s*Companion%s*", ""))
     end,
   })
+  require("yggdrasil.voice.animation").setup()
 end
 return M

@@ -223,8 +223,9 @@ describe("shows", function()
     assert.is_true(actions.shows("music", 200))
   end)
 
-  it("lets the music go first when Claire splits the screen in half", function()
-    assert.is_false(actions.shows("music", 125))
+  it("keeps Claire's music and approval on a working screen", function()
+    assert.is_true(actions.shows("music", 125))
+    assert.is_true(actions.shows("approval", 100))
     assert.is_true(actions.shows("language", 125))
   end)
 
@@ -234,18 +235,18 @@ describe("shows", function()
 
   it("drops pieces from the least needed to the most", function()
     local min = actions.STATUSLINE_MIN
-    assert.is_true(min.music >= min.ladder and min.ladder > min.status and min.status > min.diff)
+    assert.is_true(min.ladder > min.status and min.status > min.diff)
     assert.is_true(min.diff > min.ci and min.ci > min.language)
   end)
 
-  it("lets Malenia's approval leave with the branch, never before it", function()
+  it("keeps Malenia's approval longer than the branch", function()
     local min = actions.STATUSLINE_MIN
-    assert.equal(min.branch, min.approval)
+    assert.is_true(min.branch > min.approval)
   end)
 
-  it("keeps only mode, path, diagnostics and position below 120 columns", function()
+  it("keeps music and approval until Claire has fewer than 100 columns", function()
     for piece in pairs(actions.STATUSLINE_MIN) do
-      assert.is_false(actions.shows(piece, 119))
+      assert.is_false(actions.shows(piece, 99))
     end
     assert.is_true(actions.shows("diagnostics", 80))
   end)

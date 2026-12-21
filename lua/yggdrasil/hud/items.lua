@@ -792,6 +792,10 @@ function M.atlas_tabs(snapshot)
   local home, quests
   if snapshot then
     home, quests = require("yggdrasil.campaign.overview").items(snapshot)
+    local jira = require("yggdrasil.jira").hub_item()
+    if jira then
+      vim.list_extend(home, as_kind({ jira }, "today"))
+    end
   else
     quests = campaign.items()
     home = { campaign.next_item() }

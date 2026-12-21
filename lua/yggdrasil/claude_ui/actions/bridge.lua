@@ -163,7 +163,8 @@ local PLAIN = {
 ---@return table|nil event nil for a hook the editor does not follow
 function M.payload(hook, data)
   data = type(data) == "table" and data or {}
-  local event = { hook = hook, session = data.session_id, mode = data.permission_mode }
+  local event =
+    { hook = hook, session = data.session_id, mode = data.permission_mode, cwd = data.cwd }
   if hook == "PreToolUse" or hook == "PostToolUse" then
     local tool = data.tool_name
     if not vim.tbl_contains(M.TOOLS, tool) then

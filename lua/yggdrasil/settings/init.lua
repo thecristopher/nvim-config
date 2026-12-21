@@ -48,6 +48,7 @@ local FOLLOW = {
   end,
   avatars = function()
     if vim.g.yggdrasil_avatars == false then
+      require("yggdrasil.voice.animation").stop()
       require("yggdrasil.voice.avatar").close()
       require("yggdrasil.voice.editor_avatar").close()
     end
