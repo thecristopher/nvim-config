@@ -57,6 +57,7 @@ M.ORDER = {
   "expedition",
   "ci",
   "reviews",
+  "jira",
   "standup",
   "logins",
   "threads",

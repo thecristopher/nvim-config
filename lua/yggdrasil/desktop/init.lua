@@ -26,15 +26,37 @@ function M.available()
     and not switched_off()
 end
 
---- The bundle id of the app in front, nil when macOS did not say.
----@return string|nil
-function M.front_app()
-  local ok, result = pcall(function()
-    return vim
-      .system({ "sh", "-c", 'lsappinfo info -only bundleid "$(lsappinfo front)"' }, { text = true })
-      :wait(PROBE_TIMEOUT_MS)
+--- Probes focus without blocking the editor's input loop.
+---@param done fun(bundle:string?)
+function M.probe(done)
+  vim.system(
+    { "lsappinfo", "front" },
+    { text = true, timeout = PROBE_TIMEOUT_MS },
+    vim.schedule_wrap(function(front)
+      local target = vim.trim(front.stdout or "")
+      if front.code ~= 0 or target == "" then
+        return done(nil)
+      end
+      vim.system(
+        { "lsappinfo", "info", "-only", "bundleid", target },
+        { text = true, timeout = PROBE_TIMEOUT_MS },
+        vim.schedule_wrap(function(result)
+          done(result.code == 0 and actions.bundle_of(result.stdout) or nil)
+        end)
+      )
+    end)
+  )
+end
+
+--- Checks foreground visibility asynchronously, failing quietly when macOS cannot answer.
+---@param done fun(away:boolean)
+function M.check_away(done)
+  if not M.available() then
+    return done(false)
+  end
+  M.probe(function(bundle)
+    done(bundle ~= nil and not actions.watching(bundle) and not switched_off())
   end)
-  return ok and actions.bundle_of(result.stdout) or nil
 end
 
 --- What macOS allows terminal-notifier to show, asked without posting, nil when it did not answer.
@@ -83,17 +105,12 @@ end
 ---@field cwd? string the folder Claude works in
 ---@field session_id? string
 ---@field quiet? boolean an expedition keeps everything quiet
+---@field wait? boolean keep a transient hook process alive until the focus probe finishes
 
 --- Opens a page in the browser without waiting for it.
 ---@param url string
 function M.open(url)
   pcall(vim.ui.open, url)
-end
-
---- Whether a note would reach you: this machine can post and you look at another app, not a terminal.
----@return boolean
-function M.away()
-  return M.available() and not actions.watching(M.front_app())
 end
 
 --- Calls you back for one of Claude's moments, unless it is not worth it, a terminal is already in
@@ -108,8 +125,17 @@ function M.moment(found, info)
   if page then
     return M.open(page)
   end
-  if M.away() then
-    M.post_moment(found, info)
+  local completed = false
+  M.check_away(function(away)
+    if away then
+      M.post_moment(found, info)
+    end
+    completed = true
+  end)
+  if info.wait then
+    vim.wait(2 * PROBE_TIMEOUT_MS + 100, function()
+      return completed
+    end, 10)
   end
 end
 

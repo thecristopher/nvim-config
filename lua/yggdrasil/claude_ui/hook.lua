@@ -100,6 +100,7 @@ local function call_back(found, data, ctx, said)
     cwd = data.cwd,
     session_id = data.session_id,
     quiet = expedition_on(ctx),
+    wait = true,
   })
 end
 

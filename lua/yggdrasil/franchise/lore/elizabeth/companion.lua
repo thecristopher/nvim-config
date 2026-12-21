@@ -1,4 +1,16 @@
 return {
+  ["Scarlet Witch"] = {
+    third = "[focused] Three failures. Keep this reality still. Start with the first error.",
+    fifth = "[firm] Five attempts. Isolate the test. One thread at a time.",
+    recovered = "[relieved] There. The same world, with one less thing broken.",
+    handoff = "[warm] She kept your place. I'll take it from here.",
+    returned = "[soft] I kept a little light here for you.",
+    quest_delegated = "[pleased] Another pair of hands. Let them carry their part.",
+    quest_reviewed = "[focused] Every seam checked. Now we can trust the shape.",
+    quest_resolved = "[warm] That thread is tied off. Breathe with me.",
+    review_guarded = "[focused] A promise is easy. Show me the diff.",
+    campaign_return = "{other} left a note about {ticket}. Let's read it together.",
+  },
   Magik = {
     campaign_return = "{other} saw you finish {ticket}. My turn.",
     campaign_recovered = "{ticket}. {count} lost rounds, then a win with {other}. Good.",

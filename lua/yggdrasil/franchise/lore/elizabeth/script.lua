@@ -161,7 +161,7 @@ return {
     },
   }),
   -- Scarlet Witch, as Marvel Rivals plays her: chaos magic holding a broken timestream together
-  westview = {
+  westview = require("yggdrasil.franchise.lore.elizabeth.scarlet").script({
     voice = "0dc74c8ebf83432290d6f454ff4e0db9",
     takes = {
       trial_started = {
@@ -313,7 +313,7 @@ return {
         "[warm] Done. Every scene in its place, love.",
       },
     },
-  },
+  }),
   -- Ada
   separate_ways = {
     voice = "a211b99d46894b6ca652f6ff2cee84f1",

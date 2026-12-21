@@ -31,7 +31,7 @@ function M.show()
   body[#body + 1] = "  :Region changes the character. :Motion stills the entrance."
   local lines = actions.lines(body, profile.notify.caption, width, surface)
   local win, buf = require("yggdrasil.ui.panel").open({
-    title = profile.notify.caption,
+    title = require("yggdrasil.themes").current().character or "Character UI",
     lines = lines,
     width = width,
     height = #lines,

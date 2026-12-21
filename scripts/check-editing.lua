@@ -182,7 +182,7 @@ require("yggdrasil.links").attach(buf)
 if %q=="Codex" then vim.b.sidekick_cli={name="codex"}
 else package.loaded["claudecode.terminal"]={get_active_terminal_bufnr=function() return buf end} end
 vim.cmd("%sFullscreen")
-vim.api.nvim_chan_send(chan,"docs/guia.md#instinct")
+vim.api.nvim_chan_send(chan,"docs/guide.md#instinct")
 ]]):format(agent, agent))
   vim.wait(150)
   run([[assert(require("yggdrasil.claude_panel").is_fullscreen() and vim.fn.mode()=="t")]])

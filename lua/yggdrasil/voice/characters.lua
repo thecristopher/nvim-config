@@ -94,6 +94,34 @@ function M.names()
   return vim.fn.sort(vim.tbl_keys(cast))
 end
 
+--- Resolves names containing spaces before treating the final word as an expression.
+---@param text string
+---@param fallback? string
+---@return string?, string
+function M.parse(text, fallback)
+  text = vim.trim(text)
+  if text == "" then
+    return fallback, "neutral"
+  end
+  if cast[text] then
+    return text, "neutral"
+  end
+  local name, face = text:match("^(.-)%s+(%S+)$")
+  return name or text, face or "neutral"
+end
+
+--- Completes full character names and their expression arguments.
+---@param text string
+---@return string[]
+function M.complete(text)
+  for name, spec in pairs(cast) do
+    if vim.startswith(text, name .. " ") then
+      return vim.deepcopy(spec.faces)
+    end
+  end
+  return M.names()
+end
+
 --- Returns the portrait directory for an unlocked outfit or the default sheet.
 ---@param spec table
 ---@param outfit? string

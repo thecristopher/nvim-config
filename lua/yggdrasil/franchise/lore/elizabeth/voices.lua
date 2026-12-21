@@ -1,7 +1,7 @@
 -- What Elizabeth says in each role when something happens, written from the voice sheet in
 -- docs/voices/elizabeth.md. {branch}, {boss} and {number} are filled in when the moment has them.
 return {
-  westview = {
+  westview = require("yggdrasil.franchise.lore.elizabeth.scarlet").written({
     trial_passed = {
       "Everything's green. Reality holds, and so do you.",
       "That's an MVP run, and I didn't even need my ult.",
@@ -64,7 +64,7 @@ return {
       "Awake? I didn't change a thing while you slept. Promise.",
       "Hi, sleepyhead. I had very unholy thoughts while you... Ahem. The queue waited for you.",
     },
-  },
+  }),
   separate_ways = {
     trial_passed = {
       "All green. Don't look so surprised, I wasn't.",

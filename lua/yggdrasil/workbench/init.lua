@@ -114,37 +114,29 @@ function M.diagnostics()
   require("yggdrasil.workbench.rush").open(false)
 end
 
-local function snapshot(title, args)
+--- Opens changed files with a diff preview and reversible staging on Tab.
+function M.status()
   local root = require("yggdrasil.git").repo()
-  local source, buf = api.nvim_get_current_win(), api.nvim_get_current_buf()
-  vim.system(
-    vim.list_extend({ "git", "--no-optional-locks" }, args),
-    { cwd = root, text = true },
-    vim.schedule_wrap(function(res)
-      if api.nvim_get_current_win() ~= source or api.nvim_get_current_buf() ~= buf then
-        return
-      end
-      if res.code ~= 0 then
-        return vim.notify(res.stderr or "Git failed", vim.log.levels.WARN)
-      end
-      local lines = vim.split(res.stdout or "", "\n", { plain = true, trimempty = true })
-      require("yggdrasil.ui.panel").open({
-        title = vim.fs.basename(root) .. " · " .. title,
-        width = 102,
-        lines = #lines > 0 and lines or { "No entries" },
-      })
-    end)
-  )
+  Snacks.picker.git_status({
+    cwd = root,
+    title = "Changes · " .. vim.fs.basename(root),
+    win = { input = { keys = { ["<C-r>"] = false } } },
+  })
 end
 
-function M.status()
-  snapshot("Status", { "status", "--short", "--branch" })
-end
+--- Opens searchable commit history with the selected patch alongside it.
 function M.history()
-  snapshot("History", { "log", "-50", "--no-color", "--format=%h  %as  %s" })
+  local root = require("yggdrasil.git").repo()
+  Snacks.picker.git_log({ cwd = root, title = "History · " .. vim.fs.basename(root) })
+end
+
+--- Opens the single user guide in a new tab, preserving the current workspace.
+function M.guide()
+  vim.cmd.tabnew(vim.fn.fnameescape(require("yggdrasil.utils").root() .. "/docs/guide.md"))
 end
 
 function M.setup()
+  api.nvim_create_user_command("YggGuide", M.guide, { desc = "Open the unified English guide" })
   require("yggdrasil.workbench.composer").install()
   require("yggdrasil.workbench.preview").install()
   require("yggdrasil.workbench.layout").install()

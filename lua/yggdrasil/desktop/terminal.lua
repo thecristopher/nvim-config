@@ -6,7 +6,7 @@ local actions = require("yggdrasil.desktop.actions")
 
 local M = {}
 
-local last_hook_at
+local receipts, pending, posted = {}, {}, {}
 -- when she last said a moment out loud here, so a calm moment waits its turn like in the hook
 local spoke_at
 
@@ -39,28 +39,63 @@ local function on_request(ev)
   local data = ev.data
   local sequence = type(data) == "table" and data.sequence or data
   local found = actions.claude_moment(actions.terminal_note(sequence))
-  if not found or actions.hooks_alive(last_hook_at, os.time()) then
+  local cwd = actions.terminal_cwd(vim.api.nvim_buf_get_name(ev.buf))
+  if not found or pending[ev.buf] or actions.received(receipts, cwd, found.moment, os.time()) then
     return
   end
   local desktop = require("yggdrasil.desktop")
-  if expedition_on() or not desktop.away() then
+  if expedition_on() or actions.hooks_alive(posted[ev.buf .. found.moment], os.time()) then
     return
   end
-  desktop.post_moment(found, {
-    said = speak(found),
-    cwd = vim.fn.getcwd(),
-    session_id = "term-" .. ev.buf,
-  })
+  pending[ev.buf] = true
+  desktop.check_away(function(away)
+    pending[ev.buf] = nil
+    if
+      not away
+      or expedition_on()
+      or not vim.api.nvim_buf_is_valid(ev.buf)
+      or actions.received(receipts, cwd, found.moment, os.time())
+    then
+      return
+    end
+    posted[ev.buf .. found.moment] = os.time()
+    desktop.post_moment(found, {
+      said = speak(found),
+      cwd = cwd,
+      session_id = "term-" .. ev.buf,
+    })
+  end)
 end
 
 ---@param group integer
 function M.setup(group)
+  receipts, pending, posted = {}, {}, {}
+  spoke_at = nil
   vim.api.nvim_create_autocmd("TermRequest", { group = group, callback = on_request })
   vim.api.nvim_create_autocmd("User", {
     group = group,
     pattern = "YggdrasilClaude",
-    callback = function()
-      last_hook_at = os.time()
+    callback = function(ev)
+      local event = ev.data and ev.data.event or {}
+      local moment = ({
+        Stop = "claude_wrapped",
+        StopFailure = "claude_failed",
+        Notification = "claude_waiting",
+        PermissionRequest = "claude_waiting",
+      })[event.hook]
+      if moment and type(event.cwd) == "string" then
+        receipts[event.cwd] = receipts[event.cwd] or {}
+        receipts[event.cwd][moment] = os.time()
+      end
+    end,
+  })
+  vim.api.nvim_create_autocmd("TermClose", {
+    group = group,
+    callback = function(ev)
+      pending[ev.buf] = nil
+      for moment in pairs(actions.WORTH) do
+        posted[ev.buf .. moment] = nil
+      end
     end,
   })
 end
