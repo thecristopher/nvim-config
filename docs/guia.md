@@ -2,7 +2,34 @@
 
 **La tecla líder es Espacio.** Para abrir el HUD, pulsa Espacio, luego `j` y luego `h` en modo Normal. Las mayúsculas importan. Pulsa Espacio dos veces para abrir la paleta de comandos desde el editor. Para ejecutar un comando que empieza por `:`, escríbelo y pulsa Enter.
 
-[HUD](#hud-y-compañeras) · [Movimiento](#movimiento-y-rendimiento) · [Voz](#voz-y-sonido) · [Música](#música) · [Git](#git-y-pull-requests) · [IA y tickets](#claude-codex-y-tickets) · [Trabajo paralelo](#trabajo-en-paralelo) · [Pruebas y progreso](#pruebas-y-progreso)
+[Instinct](#instinct) · [HUD](#hud-y-compañeras) · [Movimiento](#movimiento-y-rendimiento) · [Voz](#voz-y-sonido) · [Música](#música) · [Git](#git-y-pull-requests) · [IA y tickets](#claude-codex-y-tickets) · [Trabajo paralelo](#trabajo-en-paralelo) · [Pruebas y progreso](#pruebas-y-progreso)
+
+## Instinct
+
+Pulsa **F4** para ver los atajos del momento sin salir de la selección. En modo Normal también sirven `Espacio uh` y `:Instinct`. El símbolo ␣ representa Espacio. La ayuda aparece en una zona vacía junto al cursor y se retira al continuar. Si falta espacio, solo la consulta manual muestra un mensaje.
+
+| Al hacer esto | Qué puedes probar |
+| --- | --- |
+| Seleccionar con el mouse o Shift y flechas | `BS` para borrar, Ctrl-C para copiar, Ctrl-X para cortar y Ctrl-V para pegar. |
+| Seleccionar con `v` | `y` copia, `d` corta y `Espacio aos` envía la selección a Codex si está disponible. |
+| Copiar | `p` pega después del cursor y `P` antes. |
+| Cambiar código y salir de Insertar | `Espacio w` guarda, `u` deshace y `Espacio gd` muestra el diff de Git. |
+| Pausar en una función | Treesitter y el servidor de lenguaje determinan si hay definición, referencias, documentación o renombrado. |
+| Abrir Claude o Codex | `F4` recuerda cómo abrir un borrador con `F6` y consultar el historial. |
+| Recibir el resultado de una skill vinculada | `Espacio pn` muestra el siguiente paso de Campaign y `Espacio pq` abre los archivos de la quest. |
+| Completar un commit o publicar un PR desde Yggdrasil | `Espacio pp` prepara el PR cuando corresponde. Tras publicarlo, `Espacio pn` continúa el flujo. |
+
+Instinct solo sugiere. Cuando la skill termina un análisis, Campaign puede pedirte que registres los hallazgos. Después prioriza implementar, delegar o cerrar la investigación según tu responsabilidad. Si estás en una terminal, la sugerencia espera hasta un minuto para volver al código y comprueba el proyecto, rama y revisión de la quest.
+
+| Comando | Frecuencia |
+| --- | --- |
+| `:Instinct apprentice` | Más recordatorios mientras aprendes. |
+| `:Instinct experienced` | Predeterminado. Prioriza los atajos menos usados. |
+| `:Instinct master` | Solo eventos importantes de Campaign y Git. |
+| `:Instinct off` | Solo consultas manuales. |
+| `:Instinct reset` | Olvida los contadores y conserva el perfil. |
+
+Los perfiles de Yggdrasil `focus`, `battery` y `pairing` silencian los avisos automáticos. `:Yggdrasil instinct` alterna ese interruptor. La consulta manual sigue disponible. Instinct guarda el perfil y contadores locales de comandos conocidos en `yggdrasil_instinct.json` dentro del directorio de estado. No almacena texto ni secuencias de teclas. Las sugerencias ocasionales de la compañera utilizan frases locales y no llaman a Fish Audio.
 
 ## Selección y edición
 
@@ -153,6 +180,7 @@ Abre el reproductor con `Espacio o` mientras suena una canción en una [fuente c
 
 - `Espacio acc` abre Claude y `Espacio aoo` abre Codex. En Codex, `Espacio aob`, `Espacio aos` y `Espacio aol` envían el archivo, la selección o la función. `Espacio aoe` prepara una consulta sobre diagnósticos.
 - `Espacio aoF` o `:CodexFullscreen` abre Codex a pantalla completa. Repite en modo normal para volver al panel sin cerrar la conversación. En Claude usa `Espacio acF` o `:ClaudeFullscreen`.
+- Con Ctrl y clic sobre una ruta local en Codex o Claude vuelves a la vista dividida y el archivo recibe el foco. Puedes ir directo a una sección como `docs/guia.md#instinct` o a una posición como `init.lua:12:3`.
 - Para desplazarte en Codex usa la rueda o pulsa `Ctrl-\\` y luego `Ctrl-N`. Navega con los movimientos de Vim y vuelve a escribir con `i`. Reinicia las terminales que ya estaban abiertas antes del cambio de scroll.
 - `Espacio js` abre el selector de [20 skills](modules/skills.md). En modo Visual, `Espacio jA` incluye la selección.
 

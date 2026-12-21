@@ -95,6 +95,14 @@ local function end_fullscreen()
   require("yggdrasil.hud").hide_portrait(false)
 end
 
+--- Releases the focus guard before deliberate navigation to an editor window.
+function M.leave_fullscreen()
+  if saved then
+    end_fullscreen()
+    require("yggdrasil.resize").reset()
+  end
+end
+
 local function start_fullscreen(win)
   if saved then
     return
@@ -138,8 +146,7 @@ local function guard(win, opened)
   end
   local action = actions.on_focus(focus_target(win, opened))
   if action == "release" then
-    end_fullscreen()
-    return require("yggdrasil.resize").reset()
+    return M.leave_fullscreen()
   end
   if action == "back" then
     vim.api.nvim_set_current_win(panel)
@@ -197,8 +204,7 @@ function M.toggle_fullscreen()
   if not saved then
     return enter_arena(win)
   end
-  end_fullscreen()
-  require("yggdrasil.resize").reset()
+  M.leave_fullscreen()
 end
 
 function M.toggle_codex()

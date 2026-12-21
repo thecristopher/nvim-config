@@ -512,6 +512,13 @@ M.ENTRIES = {
   { icon = "󰋩 ", name = "Pixel", desc = "Preview the region's 8 bit sprite", cmd = "Pixel" },
   {
     icon = "󰌌 ",
+    name = "Instinct",
+    desc = "Show contextual hints",
+    cmd = "Instinct",
+    key = "<leader>uh",
+  },
+  {
+    icon = "󰌌 ",
     name = "Keymap inspector",
     desc = "Inspect effective mappings",
     cmd = "YggKeys",

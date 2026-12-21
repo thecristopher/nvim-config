@@ -30,6 +30,8 @@ function M.groups(region)
     CurSearch = { bg = t.search, fg = p.base, bold = true },
     YggIndentScope = { fg = blend(scope, p.base, 0.73) },
     SnacksIndent = { fg = blend(scope, p.base, 0.14) },
+    YggInstinct = { fg = p.subtext1, bg = p.surface0 },
+    YggInstinctKey = { fg = cursor, bg = p.surface0, bold = true },
     YggTreeQuiet = { fg = p.overlay2 },
     NeoTreeCursorLine = { bg = blend(scope, p.base, 0.15), bold = true },
     TreesitterContextBottom = { underline = true, sp = blend(scope, p.base, 0.32) },

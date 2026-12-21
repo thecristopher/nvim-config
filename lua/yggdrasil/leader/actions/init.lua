@@ -198,6 +198,7 @@ M.BINDINGS = {
   { key = "TT", desc = "Trial: run the whole suite", call = "yggdrasil.trial:run" },
 
   -- toggles
+  { key = "uh", desc = "Contextual hints", cmd = "Instinct" },
   { key = "um", desc = "Animations", call = "yggdrasil.motion:toggle" },
   { key = "uf", desc = "Fog walls", handler = "toggle_fog" },
   { key = "ub", desc = "Boss fights", call = "yggdrasil.boss:toggle" },

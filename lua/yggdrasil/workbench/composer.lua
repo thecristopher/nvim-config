@@ -23,6 +23,7 @@ function M.open()
   vim.cmd.stopinsert()
   local buf = api.nvim_create_buf(false, true)
   vim.b[buf].ygg_prompt = true
+  vim.b[buf].ygg_draft_agent = name
   vim.bo[buf].bufhidden = "wipe"
   vim.bo[buf].filetype = "markdown"
   local width = math.max(1, math.min(90, vim.o.columns - 6))
@@ -96,6 +97,9 @@ function M.install()
     local name = provider(buf)
     if name then
       signals.attach(buf, name)
+      if vim.fn.exists(":Instinct") == 2 then
+        vim.keymap.set("t", "<F4>", "<Cmd>Instinct<CR>", { buffer = buf, desc = "Agent shortcuts" })
+      end
       vim.keymap.set(
         "t",
         "<F6>",

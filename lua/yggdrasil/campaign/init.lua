@@ -25,6 +25,14 @@ local function revision(dir, cb)
   )
 end
 
+local function hint(dir, q)
+  api.nvim_exec_autocmds("User", {
+    pattern = "YggdrasilQuestHint",
+    modeline = false,
+    data = { root = dir, branch = q.branch, id = q.id, rev = q.rev },
+  })
+end
+
 local function update(dir, data)
   local previous = states[dir]
   if
@@ -145,6 +153,9 @@ local function event(dir, q, kind, detail, cb)
       branch = branch(dir),
     }, function(data)
       update(dir, data)
+      if data.current and data.current.stage ~= q.stage and kind ~= "committed" then
+        hint(dir, data.current)
+      end
       if data.xp > 0 and not data.current then
         completed[dir] = true
       end
@@ -256,6 +267,9 @@ local function result(data)
     and (not data.ticket or data.ticket == q.ticket)
   then
     s.report = data.skill .. " · " .. data.status .. " (reported)"
+    if data.status == "completed" then
+      hint(token.dir, q)
+    end
     require("yggdrasil.utils").refresh_statusline()
   end
   if data.status ~= "running" and data.status ~= "waiting_confirmation" then
@@ -759,6 +773,29 @@ function M.next()
       M.list()
     end
   end)
+end
+
+--- Returns the same first step shown in the menu for this branch.
+---@param dir string
+---@param ref? string
+---@return table|nil
+function M.hint(dir, ref)
+  local state = states[dir]
+  if not state then
+    return
+  end
+  local q = M.active(dir, ref)
+  if not q then
+    return
+  end
+  return {
+    id = q.id,
+    rev = q.rev,
+    ticket = q.ticket,
+    role = q.role,
+    stage = q.stage,
+    step = actions.steps(q, state.report)[1],
+  }
 end
 
 function M.next_item()

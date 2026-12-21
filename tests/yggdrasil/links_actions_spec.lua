@@ -31,6 +31,16 @@ describe("url_at", function()
 end)
 
 describe("link_at", function()
+  it("includes the Markdown section when Claire clicks the fragment", function()
+    local link = actions.link_at("(docs/guia.md#música)", 17)
+    assert.same({ path = "docs/guia.md", anchor = "música", first = 2, last = 21 }, link)
+  end)
+
+  it("keeps the fragment of a web link in the URL", function()
+    local url = "https://example.com/guide.md#instinct"
+    assert.equal(url, actions.link_at(url, #url).url)
+  end)
+
   it("tells where the link Ada hovers starts and ends", function()
     assert.same(
       { url = "http://localhost:5173/", first = 17, last = 38 },

@@ -34,17 +34,27 @@ local function editor_window()
   return vim.api.nvim_get_current_win()
 end
 
+local function heading_row(anchor)
+  for row, line in ipairs(vim.api.nvim_buf_get_lines(0, 0, -1, false)) do
+    local title = line:match("^%s*#+%s+(.+)")
+    if title then
+      local slug = vim.fn.tolower(vim.trim(title)):gsub("[^%w_%-%s\128-\255]", ""):gsub("%s+", "-")
+      if slug == anchor then
+        return row
+      end
+    end
+  end
+end
+
 local function open_file(link)
   vim.cmd.stopinsert()
+  require("yggdrasil.claude_panel").leave_fullscreen()
   vim.api.nvim_set_current_win(editor_window())
   vim.cmd.edit(vim.fn.fnameescape(link.file))
-  if link.row then
+  local row = link.row or (link.anchor and heading_row(link.anchor))
+  if row then
     local last = vim.api.nvim_buf_line_count(0)
-    pcall(
-      vim.api.nvim_win_set_cursor,
-      0,
-      { math.min(link.row, last), math.max((link.col or 1) - 1, 0) }
-    )
+    pcall(vim.api.nvim_win_set_cursor, 0, { math.min(row, last), math.max((link.col or 1) - 1, 0) })
     vim.cmd("normal! zz")
   end
 end

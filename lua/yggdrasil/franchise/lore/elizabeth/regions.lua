@@ -255,6 +255,7 @@ return {
       },
     },
     character = "Shadowheart",
+    instinct = "Ten steps? How ambitious.",
     editor = { cursor = "yellow", selection = "mauve", indent = "lavender" },
     portrait = "elizabeth_shadowheart.jpg",
     figure = "elizabeth_shadowheart_figure.jpg",
@@ -498,6 +499,7 @@ return {
       },
     },
     character = "Magik",
+    instinct = "You could have teleported.",
     editor = { cursor = "sky", selection = "blue", indent = "sapphire" },
     portrait = "elizabeth_magik.jpg",
     figure = "elizabeth_magik_figure.jpg",
@@ -611,6 +613,7 @@ return {
       },
     },
     character = "Triss",
+    instinct = "Try a little shortcut.",
     editor = { cursor = "peach", selection = "green", indent = "peach" },
     -- the name is shared with The Witcher's sorceress, btb has to know she is someone else
     coach_note = "Triss here is not Triss Merigold from The Witcher, nothing of that world belongs to her. She is the learner's own Elden Ring character, a Tarnished he created who starts in Limgrave: her world is the Lands Between, sites of grace, runes, Torrent, the fog gates, Margit and the Erdtree. She fights with the Dryleaf Arts, fists and kicks, never sorcery: blunt and cocky with every bug, the way Toph is, and soft and tender with him.",
