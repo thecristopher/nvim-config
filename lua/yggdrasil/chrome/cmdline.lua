@@ -7,7 +7,11 @@ local M = {}
 ---@return table<string, table>
 function M.formats()
   local lore = require("yggdrasil.franchise").current()
-  return actions.cmdline_formats(lore.chrome, lore.skin.cmdline, lore.skin.ornament or { "", "" })
+  return actions.cmdline_formats(
+    require("yggdrasil.skin").chrome(),
+    lore.skin.cmdline,
+    lore.skin.ornament or { "", "" }
+  )
 end
 
 -- noice expands its formats once at setup and its routes point at the same tables, so they are
@@ -34,10 +38,11 @@ local function apply()
 end
 
 function M.setup(group)
-  vim.api.nvim_create_autocmd(
-    "User",
-    { group = group, pattern = "YggdrasilFranchise", callback = apply }
-  )
+  vim.api.nvim_create_autocmd("User", {
+    group = group,
+    pattern = { "YggdrasilFranchise", "YggdrasilRegionSettled" },
+    callback = apply,
+  })
 end
 
 return M

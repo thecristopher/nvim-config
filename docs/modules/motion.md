@@ -18,3 +18,7 @@ in one quiet tone with only the scope in the accent and no scope animation, rain
 brackets, treesitter context at most 2 lines following the topline on the panel color with a thin
 underline instead of a separator row, blame a few spaces after the code after 1.5 s, and `o`/`O`
 never continuing a comment.
+
+`skin.presentation.motion` gives each character its own `mode_ms`, `fade_ms`, `save_ms` and
+mode reveal `easing`. Chrome passes those durations through the same tween and highlight fade
+APIs, so the global motion switch, pace and macro handling apply to every profile.

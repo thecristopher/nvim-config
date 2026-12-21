@@ -3,6 +3,8 @@
 -- lavender is types, green is strings. Every photo shares the same golden hour through the
 -- window, so peach stays warm on every stage while the accent changes with the costume. The
 -- figure is the whole photo, for the dressing room mirror, the portrait the crop everything else uses.
+local presentation = require("yggdrasil.franchise.lore.elizabeth.presentation")
+
 return {
   {
     name = "westview",
@@ -39,6 +41,7 @@ return {
     -- the region's own skin over the franchise's (yggdrasil/skin follow_region): Wanda: her tiara on
     -- every title, the chaos hex at the prompt and the parry, and a crown on cleared rooms
     skin = {
+      presentation = presentation.westview,
       -- in Ghostty and Neovide: chaos magic braids every jump, a sitcom's scanlines with the hex
       -- curling in
       terminal = {
@@ -150,6 +153,7 @@ return {
     -- the region's own skin over the franchise's (yggdrasil/skin follow_region): Ada: the butterfly on
     -- every title, her grappling hook at the command line and butterflies landing on cleared rooms
     skin = {
+      presentation = presentation.separate_ways,
       -- in Ghostty and Neovide: the grappling hook snaps to every jump, a laser grid and a red
       -- butterfly
       terminal = {
@@ -269,6 +273,7 @@ return {
     -- dark disc on every title, the moon turning through its phases while servers load, her shield
     -- for a parry and rooms going from new moon to full
     skin = {
+      presentation = presentation.moonrise_towers,
       -- in Ghostty and Neovide: Shar's dark moon opens where the cursor lands and over the towers,
       -- the solemn Xenon
       terminal = {
@@ -394,6 +399,7 @@ return {
     -- the Hand: her psychic katana on every title and at the prompt, a ninja at the command line
     -- and sharp corners closing on a symbol
     skin = {
+      presentation = presentation.danger_room,
       -- in Ghostty and Neovide: every jump a cut of the psychic katana with the butterfly at its
       -- end, the holographic floor, the sharp Neon
       terminal = {
@@ -508,6 +514,7 @@ return {
     -- on every title, Limbo's pentagram at the prompt and the soulsword at the command line and
     -- the parry
     skin = {
+      presentation = presentation.limbo,
       -- in Ghostty and Neovide: stepping discs close where the cursor left and open where it lands,
       -- Limbo's fire, the rigid Krypton
       terminal = {
@@ -628,6 +635,7 @@ return {
     -- Tarnished: the grace on every title, the Dryleaf Arts at the prompt and the parry, Torrent
     -- at the command line and the Erdtree on cleared rooms
     skin = {
+      presentation = presentation.limgrave,
       -- in Ghostty and Neovide: the grace's embers and the ring over the Lands Between, his own
       -- Tarnished's, in the Xenon of inscriptions
       terminal = {
@@ -741,6 +749,7 @@ return {
     -- unlocking, a key on every title and at the prompt, her pistol at the command line and the
     -- knife parry
     skin = {
+      presentation = presentation.raccoon_city,
       -- in Ghostty and Neovide: the S.T.A.R.S. laser sight and the rain over the city, in the
       -- typewriter's Krypton
       terminal = {
@@ -847,6 +856,7 @@ return {
     -- rot blooming on every title, her sword at the command line and the waterfowl's petals for a
     -- parry
     skin = {
+      presentation = presentation.haligtree,
       -- in Ghostty and Neovide: scarlet rot petals fall from every jump, the rot in bloom behind
       -- the code, the Xenon of inscriptions
       terminal = {
@@ -960,6 +970,7 @@ return {
     -- on every title, the raven at the prompt, the soul self's eye at the command line and a
     -- double frame like her cloak
     skin = {
+      presentation = presentation.azarath,
       -- in Ghostty and Neovide: dark feathers shed from her soul self, Azarath's violet glow, the
       -- quiet Neon
       terminal = {
@@ -1078,6 +1089,7 @@ return {
     -- on every title and at the parry, the fans' flames at the prompt and a kunoichi at the
     -- command line
     skin = {
+      presentation = presentation.shiranui,
       -- in Ghostty and Neovide: her fan's fire climbs from every jump, the dojo's red sun and the
       -- cherry blossoms
       terminal = {
@@ -1189,6 +1201,7 @@ return {
     -- on every title and at the parry, a flashing heart at the prompt and her castle at the
     -- command line
     skin = {
+      presentation = presentation.makai,
       -- in Ghostty and Neovide: hearts trailing the cursor, the full moon over Makai and its bats
       terminal = {
         shaders = { "elizabeth/cursor_hearts" },
@@ -1295,6 +1308,7 @@ return {
     -- horns on every title, the sword at the prompt and the parry, the dispatch headset at the
     -- command line
     skin = {
+      presentation = presentation.dispatch,
       -- in Ghostty and Neovide: hellfire trailing the cursor, the city at night with a red glow
       terminal = {
         shaders = { "elizabeth/cursor_flames" },

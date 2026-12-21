@@ -47,6 +47,19 @@ function M.reveal(label, t)
   return text .. (" "):rep(vim.api.nvim_strwidth(label) - vim.api.nvim_strwidth(text))
 end
 
+--- Signs a popup while keeping warning and error timestamps visible.
+---@param level string
+---@param added integer
+---@param signature string
+---@return string
+function M.notify_footer(level, added, signature)
+  if level ~= "warn" and level ~= "error" then
+    return signature
+  end
+  local time = os.date("%H:%M", added) --[[@as string]]
+  return signature ~= "" and (signature .. "  " .. time) or time
+end
+
 local LEVELS = { [0] = "trace", "debug", "info", "warn", "error" }
 
 ---The title a notification wears: its own when it has one, the franchise's word for its level otherwise.

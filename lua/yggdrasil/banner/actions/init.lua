@@ -99,27 +99,50 @@ function M.kind(name, overrides)
   return M.resolve(name, lore, region, overrides)
 end
 
+local function world_profile(name, lore, region)
+  local profiles = require("yggdrasil.banner.actions.profiles")
+  local profile = profiles[region.universe or lore.name]
+  return profile and profile.words[name] and profile or {}
+end
+
+local function lore_style(name, lore, region, profile)
+  if region.universe and profile.style then
+    return {}
+  end
+  return (lore.banner_styles or {})[name] or {}
+end
+
+local function personal_style(name, lore, region)
+  local skin = region.skin or (not region.universe and lore.skin) or {}
+  local personal = (skin.presentation or {}).banners or {}
+  local style = name ~= "zone" and name ~= "region" and personal.style or {}
+  return vim.tbl_extend("force", style or {}, (personal.kinds or {})[name] or {})
+end
+
+local function banner_text(name, profile, lore, base)
+  return (profile.words or {})[name] or (lore.banners or {})[name] or base.text or ""
+end
+
 --- Resolves a world's presentation without changing the shared lore or defaults.
+---@param name string
+---@param lore table
+---@param region table
+---@param overrides? table
+---@return table?
 function M.resolve(name, lore, region, overrides)
   local base = M.KINDS[name]
   if not base then
     return nil
   end
-  local profiles = require("yggdrasil.banner.actions.profiles")
-  local profile = profiles[region.universe or lore.name]
-  profile = profile and profile.words[name] and profile or {}
-  local style = (lore.banner_styles or {})[name] or {}
-  if region.universe and profile.style then
-    style = {}
-  end
-  local text = (profile.words or {})[name] or (lore.banners or {})[name] or base.text or ""
+  local profile = world_profile(name, lore, region)
   return vim.tbl_extend(
     "force",
     base,
-    style,
+    lore_style(name, lore, region, profile),
     profile.style or {},
     (profile.kinds or {})[name] or {},
-    { text = text },
+    { text = banner_text(name, profile, lore, base) },
+    personal_style(name, lore, region),
     overrides or {}
   )
 end

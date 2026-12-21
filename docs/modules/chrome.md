@@ -34,3 +34,10 @@ or any themed place, the rest of the editor already does. The status piece is dr
 only adds a row to `STATUS_MODULES`. The rune tally lives in the HUD's purse, not in the bar. The
 path is fitted by `fit_path` within `path_budget` and the branch cut by `short_branch`, so lualine
 never cuts with `<`.
+
+Mode labels, notifications and command line titles read `skin.chrome()`, so a character's
+`skin.presentation.chrome` can override the franchise's words. Popups use the profile's title
+alignment and footer caption; the notification's own title still wins. Warning and error
+colors keep their severity. Mode reveals, mode color fades and save glints use the profile's
+motion timings on the shared clock. Noice refreshes its cached formats when a region settles,
+including after a preview, so changing characters also changes the next command popup.

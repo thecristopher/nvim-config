@@ -27,3 +27,10 @@ Elden Ring's defeat crumbles the code into cellular-automaton rain; `vim.g.yggdr
 disables it. Resident Evil's defeat fades to black with dripping letters. Elizabeth's fallback
 keeps its CUT! slate. Other worlds use their own frames without crumbling the code.
 Subtitles stay below drips; defeat previews have no subtitle. Motion and banner toggles still apply.
+
+After the world profile, a character can add `skin.presentation.banners.style` and
+`skin.presentation.banners.kinds[kind]`. These can change the emblem, reveal, report label,
+color or timing while retaining the world's words and rendering engine. Per-call overrides
+still win. Elizabeth's profiles give Shadowheart a moon seal, Malenia a slower central bloom,
+Ada a covert report and Jill a S.T.A.R.S. report. Region and zone announcements ignore the
+shared personal style, keeping their quiet presentation.

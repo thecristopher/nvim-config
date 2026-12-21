@@ -1,6 +1,18 @@
 -- Turns a franchise skin into what each component expects. Pure logic only.
 local M = {}
 
+--- Resolves a character's presentation with shared timings and popup placement.
+---@param skin table
+---@return table
+function M.presentation(skin)
+  return M.for_region({
+    chrome = {},
+    motion = { mode_ms = 150, fade_ms = 220, save_ms = 740, easing = "out_cubic" },
+    notify = { title_pos = "center", caption = "" },
+    banners = {},
+  }, skin.presentation)
+end
+
 --- Returns the toggleterm name for a border, which calls rounded "curved".
 ---@param border string
 ---@return string

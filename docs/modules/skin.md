@@ -43,3 +43,33 @@ is a Tarnished of his own).
 
 Borders must be supported by every plugin: `rounded`, `double`, `single`, `solid`, `shadow` or `none`.
 Franchise validation checks region borders too, since `nvim-ufo` rejects `bold`.
+
+A region's `skin.presentation` dresses the shared UI with its character's words and timing.
+`skin.chrome()` merges `presentation.chrome` over the franchise's vocabulary, and
+`skin.presentation()` resolves the settings without changing the lore. Elizabeth's twelve
+roles declare their profiles in `franchise/lore/elizabeth/presentation.lua`, referenced by
+`regions.lua`. Other franchises keep their existing presentation unless they declare one.
+
+```lua
+skin = {
+  presentation = {
+    chrome = {
+      modes = { normal = "READY", insert = "ENGAGE" },
+      notify = { info = "All clear", error = "Critical condition" },
+      cmdline = "Radio command",
+      search = "Sweep the room",
+    },
+    motion = { mode_ms = 70, fade_ms = 110, save_ms = 480, easing = "out_cubic" },
+    notify = { title_pos = "left", caption = "S.T.A.R.S." },
+    banners = { style = { label = "S.T.A.R.S. / TACTICAL REPORT", letter_ms = 120 } },
+  },
+}
+```
+
+Every field is optional. Maps merge with the franchise's words; shared motion defaults are
+150 ms for the mode reveal, 220 ms for its color fade and 740 ms for the save glint.
+`title_pos` is `left`, `center` or `right`; the caption signs the popup footer, with the time
+kept beside it for warnings and errors. The shared motion switch and pace still apply.
+`banners.style` dresses celebrations; `banners.kinds` overrides individual kinds. Explicit
+per-call banner fields win last. Region and zone announcements keep their quiet timings
+unless named in `banners.kinds`. Preview a character with `:Region`, then `:Banner felled`.

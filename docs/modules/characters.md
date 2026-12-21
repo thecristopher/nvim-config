@@ -22,3 +22,9 @@ continuity and `margin_from` to name a particular story partner. A character
 may declare a `handoff_suffix` to select a special handoff line when another
 companion follows them. The original three roles keep their current writing,
 story links and memory keys. No approval or wardrobe data is migrated.
+
+The editor's visual identity belongs to the region's `skin.presentation`, independently of
+expression sheets. Elizabeth's twelve roles each declare chrome vocabulary, popup captions,
+mode and save timing, and banner details in `franchise/lore/elizabeth/presentation.lua`.
+They combine with the existing palette, syntax signature, frame, glyphs and terminal effects.
+See [Skin](skin.md) for the fields and a configuration example.

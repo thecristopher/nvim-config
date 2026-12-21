@@ -23,15 +23,15 @@ describe("editor avatar window lifecycle", function()
       package.loaded[name] = nil
     end
     timers, visible = {}, false
-    vim.defer_fn = function(fn, ms)
+    rawset(vim, "defer_fn", function(fn, ms)
       timers[#timers + 1] = { fn = fn, ms = ms }
-    end
-    vim.api.nvim_list_uis = function()
+    end)
+    rawset(vim.api, "nvim_list_uis", function()
       return { {} }
-    end
-    vim.fn.mode = function()
+    end)
+    rawset(vim.fn, "mode", function()
       return "n"
-    end
+    end)
     vim.g.yggdrasil_glances, vim.g.yggdrasil_avatars = true, true
     package.loaded["yggdrasil.themes"] = {
       current = function()
@@ -55,7 +55,7 @@ describe("editor avatar window lifecycle", function()
       show = function()
         visible = true
       end,
-      close = function()
+      close = function(_)
         visible = false
       end,
     }
@@ -68,9 +68,9 @@ describe("editor avatar window lifecycle", function()
     end
     vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
     avatar = require("yggdrasil.voice.editor_avatar")
-    avatar.room = function()
+    rawset(avatar, "room", function()
       return { row = 1, col = 30, width = 14, height = 7 }
-    end
+    end)
     avatar.setup()
     avatar.react("happy")
     timers[1].fn()

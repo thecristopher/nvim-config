@@ -15,16 +15,19 @@ end
 ---@param notif table snacks.notifier.Notif
 ---@param ctx table snacks.notifier.ctx
 function M.style(buf, notif, ctx)
-  local chrome = require("yggdrasil.franchise").current().chrome
+  local chrome = require("yggdrasil.skin").chrome()
   local title = actions.notify_title(notif.title, notif.level, chrome)
   local icon = require("yggdrasil.skin").icon(actions.level_name(notif.level), notif.icon)
   local label = vim.trim(icon .. " " .. title)
   ctx.opts.title = { { " " .. require("yggdrasil.skin").title(label) .. " ", ctx.hl.title } }
-  ctx.opts.title_pos = "center"
+  local presentation = require("yggdrasil.skin").presentation().notify
+  ctx.opts.title_pos = presentation.title_pos
   ctx.opts.border = require("yggdrasil.skin").border()
   local level = actions.level_name(notif.level)
-  if level == "warn" or level == "error" then
-    ctx.opts.footer = { { " " .. os.date("%H:%M", notif.added) .. " ", ctx.hl.footer } }
+  local footer = actions.notify_footer(level, notif.added, presentation.caption)
+  ctx.opts.footer = nil
+  if footer ~= "" then
+    ctx.opts.footer = { { " " .. footer .. " ", ctx.hl.footer } }
     ctx.opts.footer_pos = "right"
   end
   local lines = vim.split(notif.msg, "\n")
@@ -58,7 +61,7 @@ function M.show_history()
   if vim.bo.filetype == "snacks_notif_history" then
     return vim.cmd("close")
   end
-  local chrome = require("yggdrasil.franchise").current().chrome
+  local chrome = require("yggdrasil.skin").chrome()
   local lines, marks =
     actions.history_lines(Snacks.notifier.get_history({ reverse = true }), chrome, skin_icons())
   local win = Snacks.win({

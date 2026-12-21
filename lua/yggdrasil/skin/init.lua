@@ -11,6 +11,21 @@ function M.current()
   return require("yggdrasil.franchise").current().skin
 end
 
+--- Returns the active character's popup and animation settings.
+---@return table
+function M.presentation()
+  return actions.presentation(M.current())
+end
+
+--- Returns the franchise's chrome words with the character's own vocabulary.
+---@return table
+function M.chrome()
+  return actions.for_region(
+    require("yggdrasil.franchise").current().chrome,
+    M.presentation().chrome
+  )
+end
+
 --- Returns the border every float should wear.
 ---@return string
 function M.border()

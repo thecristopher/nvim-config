@@ -16,7 +16,7 @@ describe("world banners", function()
       dispatch = { "CALL RESOLVED", "monitor" },
     }
     for _, region in ipairs(elizabeth.regions) do
-      local kind = actions.resolve("felled", elizabeth, region)
+      local kind = assert(actions.resolve("felled", elizabeth, region))
       assert.is_truthy(profiles[region.universe], region.name)
       if expected[region.name] then
         assert.same(expected[region.name], { kind.text, kind.look }, region.name)
@@ -25,14 +25,14 @@ describe("world banners", function()
   end)
 
   it("does not inherit the film slate when a different world loses", function()
-    local er = actions.resolve("died", elizabeth, { universe = "elden_ring" })
+    local er = assert(actions.resolve("died", elizabeth, { universe = "elden_ring" }))
     assert.equal("YOU DIED", er.text)
     assert.equal("band", er.look)
     assert.equal(1400, er.letter_ms)
-    local re = actions.resolve("died", elizabeth, { universe = "resident_evil" })
+    local re = assert(actions.resolve("died", elizabeth, { universe = "resident_evil" }))
     assert.equal("blackout", re.look)
     assert.is_true(re.drip)
-    local bg = actions.resolve("died", elizabeth, { universe = "baldurs_gate_3" })
+    local bg = assert(actions.resolve("died", elizabeth, { universe = "baldurs_gate_3" }))
     assert.equal("PARTY DEFEATED", bg.text)
     assert.equal("sigil", bg.look)
   end)
@@ -40,11 +40,11 @@ describe("world banners", function()
   it("keeps custom lore and per-call titles usable without mutating defaults", function()
     local before = vim.deepcopy({ actions.KINDS, profiles, elizabeth.banner_styles })
     local custom = { name = "custom", banners = { felled = "DONE" } }
-    assert.equal("DONE", actions.resolve("felled", custom, {}).text)
-    assert.equal("clapper", actions.resolve("died", elizabeth, {}).look)
+    assert.equal("DONE", assert(actions.resolve("felled", custom, {})).text)
+    assert.equal("clapper", assert(actions.resolve("died", elizabeth, {})).look)
     assert.equal(
       "My quest",
-      actions.resolve("great", elizabeth, { universe = "marvel" }, { text = "My quest" }).text
+      assert(actions.resolve("great", elizabeth, { universe = "marvel" }, { text = "My quest" })).text
     )
     assert.same(before, { actions.KINDS, profiles, elizabeth.banner_styles })
   end)
@@ -52,7 +52,7 @@ describe("world banners", function()
   it("fits every world's title and ornaments in narrow and wide editors", function()
     for world in pairs(profiles) do
       for _, name in ipairs({ "felled", "great", "died", "grace", "cleansed" }) do
-        local kind = actions.resolve(name, elizabeth, { universe = world })
+        local kind = assert(actions.resolve(name, elizabeth, { universe = world }))
         local geometry = actions.geometry(kind, 40)
         assert.is_true(geometry.sub < geometry.height)
         if kind.drip then
@@ -71,10 +71,10 @@ describe("world banners", function()
   end)
 
   it("reveals BG3 from the center and scans RE from the left", function()
-    local bg = actions.resolve("felled", elizabeth, { universe = "baldurs_gate_3" })
+    local bg = assert(actions.resolve("felled", elizabeth, { universe = "baldurs_gate_3" }))
     assert.is_true(actions.letter_alpha(5, 300, bg, 9) > actions.letter_alpha(1, 300, bg, 9))
     assert.equal(actions.letter_alpha(1, 300, bg, 9), actions.letter_alpha(9, 300, bg, 9))
-    local re = actions.resolve("felled", elizabeth, { universe = "resident_evil" })
+    local re = assert(actions.resolve("felled", elizabeth, { universe = "resident_evil" }))
     assert.is_true(actions.ornament_alpha(1, 40, 200, re) > actions.ornament_alpha(40, 40, 200, re))
     assert.equal(0, actions.ornament_alpha(1, 40, re.duration, re))
   end)
@@ -82,8 +82,8 @@ describe("world banners", function()
   it("uses cinematic bars and crumbling code only where the world requests them", function()
     local cinema = require("yggdrasil.cinema.actions")
     for world in pairs(profiles) do
-      local won = actions.resolve("felled", elizabeth, { universe = world })
-      local died = actions.resolve("died", elizabeth, { universe = world })
+      local won = assert(actions.resolve("felled", elizabeth, { universe = world }))
+      local died = assert(actions.resolve("died", elizabeth, { universe = world }))
       assert.equal(world == "elden_ring", cinema.letterboxed("felled", won))
       assert.equal(world == "elden_ring", actions.rains("died", "", true, died))
       assert.is_false(actions.rains("died", "", false, died))
@@ -103,13 +103,13 @@ describe("world banner rendering", function()
       banners = vim.g.yggdrasil_banners,
     }
     vim.g.yggdrasil_cinema, vim.g.yggdrasil_pixels, vim.g.yggdrasil_banners = false, false, true
-    motion.enabled = function()
+    rawset(motion, "enabled", function()
       return true
-    end
-    motion.tween = function(opts)
+    end)
+    rawset(motion, "tween", function(opts)
       frame = opts
       return { stop = function() end }
-    end
+    end)
   end)
   after_each(function()
     if frame then
@@ -126,7 +126,8 @@ describe("world banner rendering", function()
     local windows = #vim.api.nvim_list_wins()
     for world in pairs(profiles) do
       for _, name in ipairs({ "felled", "great", "died", "grace", "cleansed" }) do
-        local kind = actions.resolve(name, elizabeth, { universe = world }, { rain = false })
+        local kind =
+          assert(actions.resolve(name, elizabeth, { universe = world }, { rain = false }))
         banner.show(name, { kind = kind, subtitle = "Preview", sound = false, reward = false })
         assert.is_true(banner.busy())
         assert.equal(current, vim.api.nvim_get_current_win())

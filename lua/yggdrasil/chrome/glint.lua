@@ -75,7 +75,7 @@ function M.play()
   local lights = actions.lights(require("yggdrasil.themes").palette())
   running_mode = mode
   running = motion.tween({
-    duration = actions.TOTAL_MS,
+    duration = require("yggdrasil.skin").presentation().motion.save_ms,
     easing = "linear",
     on_frame = function(_, raw)
       paint(entries, colors, lights, raw * actions.TOTAL_MS)
