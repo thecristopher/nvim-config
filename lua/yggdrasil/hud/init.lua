@@ -31,6 +31,11 @@ local function current()
   return state
 end
 
+-- a tab in front of the HUD's own, where its images would be painted over somebody else's text
+local function in_another_tab()
+  return vim.api.nvim_win_get_tabpage(state.win) ~= vim.api.nvim_get_current_tabpage()
+end
+
 -- the HUD lives in whichever window shows its buffer, so a split that moves on to another buffer
 -- or a closed zoom float hands it back instead of leaving the portrait behind
 local function valid()
@@ -67,6 +72,9 @@ local function frame_vertically(drawn, height)
   drawn.cursor.row = drawn.cursor.row + top
   for _, anchor in pairs(drawn.anchors) do
     anchor.row = anchor.row + top
+  end
+  for _, hit in ipairs(drawn.hits or {}) do
+    hit.row = hit.row + top
   end
   drawn.lines = lines
   return drawn
@@ -107,6 +115,14 @@ function M.refresh(reload)
   if not valid() then
     return
   end
+  -- it catches up when you come back to it. A new tab holds the HUD's buffer for an instant before its
+  -- own, enough for the portraits to follow it there, so they leave too
+  if in_another_tab() then
+    state.outdated = true
+    require("yggdrasil.voice.motion.player").close("hud_face")
+    require("yggdrasil.hud.portrait").close()
+    return
+  end
   -- a franchise switch repaints the colors before it announces itself, so the tabs may still belong
   -- to the other world: they are gathered again, from the first slot, whenever the style changed
   local layout = world.layout()
@@ -121,6 +137,8 @@ function M.refresh(reload)
     reload = true
   end
   if reload then
+    local before = state.tabs and state.tabs[state.tab]
+    local held = before and before.items[state.cursor.items]
     state.photo = nil
     state.style = style()
     state.campaign = full
@@ -142,6 +160,11 @@ function M.refresh(reload)
       state.tabs, state.chest = items.atlas_tabs(state.landing and state.snapshot or nil)
     else
       state.tabs, state.chest = items.tabs(state.style)
+    end
+    local tab = state.tabs[state.tab]
+    if held and held.id and tab then
+      state.cursor.items =
+        require("yggdrasil.hud.actions.today").place_of(tab.items, held.id, state.cursor.items)
     end
     state.stats = nil
   end
@@ -208,7 +231,7 @@ function M.refresh(reload)
     end
   end
   local drawn = frame_vertically(renderer.render(data), data.height)
-  state.grids, state.anchors = drawn.grids, drawn.anchors
+  state.grids, state.anchors, state.hits = drawn.grids, drawn.anchors, drawn.hits
   dim_the_room(drawn.anchors.tree ~= nil and drawn.anchors.tree.scene == true)
   for focus, grid in pairs(drawn.grids) do
     state.offset[focus] = grid.offset
@@ -396,8 +419,8 @@ local function move(direction)
   life.pulse_selection(state.atlas)
 end
 
-local function switch_tab(step)
-  state.tab = actions.cycle(state.tab, #state.tabs, step)
+local function open_tab(index)
+  state.tab = index
   state.focus, state.menu = "items", nil
   state.cursor.items, state.offset.items = 1, 0
   local character = require("yggdrasil.themes").current().character
@@ -407,6 +430,10 @@ local function switch_tab(step)
   sound("hud_tab", "hud_move")
   settle_selection()
   life.pulse_tab(state.atlas)
+end
+
+local function switch_tab(step)
+  open_tab(actions.cycle(state.tab, #state.tabs, step))
 end
 
 -- using items ----------------------------------------------------------------------------
@@ -523,6 +550,73 @@ local function escape()
   end
 end
 
+-- the mouse: a click selects, a second one on the same row uses it, so a stray click never starts
+-- anything. Clicks outside the HUD go through to nvim
+
+-- whether the mouse is over the HUD's text, and what is under it
+local function under_mouse()
+  local mouse = vim.fn.getmousepos()
+  if not state or mouse.winid ~= state.win or mouse.line == 0 then
+    return false
+  end
+  local col = mouse.wincol - 1 - vim.fn.getwininfo(state.win)[1].textoff
+  return true, actions.hit_at(state.hits, mouse.line - 1, col)
+end
+
+local function click(hit)
+  if hit.tab then
+    return hit.tab ~= state.tab and open_tab(hit.tab)
+  end
+  if state.focus == hit.focus and state.cursor[hit.focus] == hit.index then
+    return
+  end
+  state.focus, state.cursor[hit.focus] = hit.focus, hit.index
+  sound("hud_move")
+  settle_selection()
+  life.pulse_selection(state.atlas)
+end
+
+-- the first click already chose the row, so one that moved since is chosen again instead of used
+local function double_click(hit)
+  if hit.focus and state.focus == hit.focus and state.cursor[hit.focus] == hit.index then
+    return use(selected())
+  end
+  click(hit)
+end
+
+-- the wheel walks the list it is over, without leaving it
+local function scroll(hit, direction)
+  local grid = hit.focus and state.grids[hit.focus]
+  if not grid then
+    return
+  end
+  state.focus = hit.focus
+  local index = actions.grid_move(state.cursor[hit.focus] or 1, grid.count, grid.columns, direction)
+  if index then
+    state.cursor[hit.focus] = index
+    M.refresh()
+  end
+end
+
+---@param key string handed back to nvim when the mouse is elsewhere
+---@param act fun(hit: table)|nil nil swallows the key over the HUD
+local function on_mouse(key, act)
+  return function()
+    local over, hit = under_mouse()
+    if not over then
+      return key
+    end
+    if act and hit then
+      vim.schedule(function()
+        if valid() then
+          act(hit)
+        end
+      end)
+    end
+    return ""
+  end
+end
+
 -- direct keys: a hub key uses its action from anywhere, digits open the chest's projects
 local function use_key(key)
   for _, tab in ipairs(state.tabs) do
@@ -578,6 +672,22 @@ local function map_keys(buf)
   map("[", function()
     switch_tab(-1)
   end)
+  for key, act in pairs({
+    ["<LeftMouse>"] = click,
+    ["<2-LeftMouse>"] = double_click,
+    ["<ScrollWheelDown>"] = function(hit)
+      scroll(hit, "j")
+    end,
+    ["<ScrollWheelUp>"] = function(hit)
+      scroll(hit, "k")
+    end,
+  }) do
+    vim.keymap.set("n", key, on_mouse(key, act), { buffer = buf, expr = true, silent = true })
+  end
+  -- a fast hand's third click, never a visual selection over the HUD
+  for _, key in ipairs({ "<3-LeftMouse>", "<4-LeftMouse>", "<LeftDrag>" }) do
+    vim.keymap.set("n", key, on_mouse(key), { buffer = buf, expr = true, silent = true })
+  end
   map("<CR>", confirm)
   map("<Esc>", escape)
   map("K", function()
@@ -682,6 +792,20 @@ local function watch(buf)
       end
     end,
   })
+  vim.api.nvim_create_autocmd("TabEnter", {
+    group = group,
+    callback = vim.schedule_wrap(function()
+      if not valid() then
+        return
+      end
+      if in_another_tab() then
+        M.refresh()
+      elseif state.outdated then
+        state.outdated = nil
+        M.refresh(true)
+      end
+    end),
+  })
   vim.api.nvim_create_autocmd({ "VimResized", "WinResized" }, {
     group = group,
     callback = function()
@@ -722,6 +846,7 @@ function M.open(global)
       state.tab, state.focus, state.cursor.items, state.offset.items = 1, "items", 1, 0
     end
     state.landing, state.snapshot = landing, nil
+    vim.api.nvim_set_current_win(state.win)
     return M.refresh(true)
   end
   cleanup()

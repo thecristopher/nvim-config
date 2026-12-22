@@ -733,3 +733,50 @@ describe("HUD grid across terminal sizes", function()
     )
   end
 end)
+
+describe("room for the queue in Atlas", function()
+  local atlas = require("yggdrasil.hud.views.atlas")
+
+  local function letters(count)
+    local items = {}
+    for i = 1, count do
+      items[i] = item("Love letter " .. i)
+    end
+    return items
+  end
+
+  local function drawn(overrides)
+    local sheet = atlas.render(model(vim.tbl_extend("force", {
+      width = 180,
+      height = 52,
+      face = "claire.png",
+      tabs = { { title = "Next", items = letters(18) }, { title = "Campaign", items = {} } },
+    }, overrides or {})))
+    local rows = {}
+    for _, hit in ipairs(sheet.hits) do
+      if hit.focus then
+        rows[hit.focus] = rows[hit.focus] or { count = 0, width = hit.width }
+        rows[hit.focus].count = rows[hit.focus].count + 1
+      end
+    end
+    return rows, sheet
+  end
+
+  it("keeps the banner and Claire's portrait while a long queue shows", function()
+    local rows, sheet = drawn()
+    assert.is_true(rows.items.count >= 12)
+    assert.is_true(rows.items.width > rows.chest.width)
+    assert.is_true(sheet.anchors.tree.named)
+    assert.is_true(sheet.anchors.tree.height >= 17)
+    assert.is_true(sheet.anchors.face.width >= 30)
+    assert.is_true(#sheet.lines <= 52)
+  end)
+
+  it("never moves the banner when the queue grows", function()
+    local _, long = drawn()
+    local _, short = drawn({
+      tabs = { { title = "Next", items = letters(2) }, { title = "Campaign", items = {} } },
+    })
+    assert.equal(long.anchors.tree.height, short.anchors.tree.height)
+  end)
+end)

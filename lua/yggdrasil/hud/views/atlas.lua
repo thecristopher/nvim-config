@@ -136,6 +136,7 @@ local function rail(m, w)
         ch[2] = "YggHudActive"
       end
     end
+    tab[1].hit = { tab = i, width = len - 1 }
     vim.list_extend(row, tab)
     table.insert(row, { " " })
   end
@@ -189,6 +190,7 @@ local function list(m, grids, focus, title, items, w, h)
     local row = {}
     if item then
       row = entry(item, m.focus == focus and idx == offset + i, w)
+      row[1].hit = { focus = focus, index = offset + i, width = w }
     elseif i == 1 then
       row = line(fit(parts.word(m, focus == "chest" and "no_sites" or "empty"), w), "YggHudDim")
     end
@@ -197,14 +199,22 @@ local function list(m, grids, focus, title, items, w, h)
   return rows
 end
 
+-- the changed files take what the main list leaves, and never less than a glance
+local function files_room(changed, left)
+  return math.min(math.max(1, changed), math.max(3, math.min(8, left)))
+end
+
+-- the main list's share of the width beside the projects, whose names are short
+local MAIN = 0.64
+
 local function pane(m, w, h, grids)
   local tab = m.tabs[m.tab]
   local count = math.max(#tab.items, m.chest and #m.chest.items or 0)
   local details = h >= 19 and 4 or 3
-  local files = m.overview and 0 or math.max(2, math.min(8, math.floor(h / 4)))
+  local files = m.overview and 0 or files_room(#(m.quest or {}), h - details - 5 - count)
   local slots = math.min(math.max(3, count), h - files - details - 5)
   local out = { rail(m, w), {} }
-  local left = m.chest and math.floor((w - 3) / 2) or w
+  local left = m.chest and math.floor((w - 3) * MAIN) or w
   local lists = list(m, grids, "items", nil, tab.items, left, slots)
   if m.chest then
     local room = w - left - 3
@@ -259,12 +269,15 @@ end
 
 -- the rows the sheet keeps for itself, and the ones the tree needs over it: from `named` on it also
 -- carries the name on the water and the sheet drops its own logo
-local SHEET = { min = 23, max = 33, logo = 3 }
+-- `share` is the part of a tall window the lists get
+local SHEET = { min = 23, max = 40, share = 0.58, logo = 3, width = 156 }
 local SCENE = { min = 10, named = 17, max = 44 }
 
 -- how the window is shared between the tree's scene and the sheet under it
 local function share(height)
-  local free = height - 1 - math.max(SHEET.min, math.min(SHEET.max, math.floor(height * 0.46)))
+  local free = height
+    - 1
+    - math.max(SHEET.min, math.min(SHEET.max, math.floor(height * SHEET.share)))
   if free >= SCENE.named then
     return math.min(free, SCENE.max), true
   end
@@ -334,7 +347,7 @@ local function companion(m, w, h, planted)
 end
 
 function M.render(m)
-  local w = math.min(m.width - 4, 126)
+  local w = math.min(m.width - 4, SHEET.width)
   local roof, named = share(m.height)
   local h = m.height - roof - 1
   if roof == 0 then
@@ -368,7 +381,7 @@ function M.render(m)
     "YggHudDesc"
   )
   table.insert(rows, hud.center(hints, w))
-  local lines, marks, spots = hud.compose(
+  local lines, marks, spots, hits = hud.compose(
     vim.list_extend(clearing(m.width, roof), hud.indent(rows, math.floor((m.width - w) / 2)))
   )
   local cursor = spots.cursor or spots.fallback
@@ -384,6 +397,7 @@ function M.render(m)
   return {
     lines = lines,
     marks = marks,
+    hits = hits,
     anchors = anchors,
     grids = grids,
     cursor = { row = cursor.row + 1, col = cursor.col },

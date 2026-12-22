@@ -1,0 +1,452 @@
+local actions = require("yggdrasil.queue.actions")
+local feeds = require("yggdrasil.queue.actions.feeds")
+local today = require("yggdrasil.hud.actions.today")
+
+local NOW = assert(actions.epoch("2026-12-21T12:00:00Z"))
+local CLOCK = { now = NOW, today = "2026-12-21" }
+local INDE = "inde-1"
+
+local function issue(key, fields)
+  return vim.tbl_extend("force", {
+    key = key,
+    project = key:match("^(%w+)"),
+    summary = "Playlist for " .. key,
+    status = "To-Do",
+    category = "new",
+    priority = "P2 - Medium ",
+    updated = "2026-12-20T09:00:00.000-0500",
+  }, fields or {})
+end
+
+local function labels(rows)
+  return vim.tbl_map(function(row)
+    return row.label
+  end, rows)
+end
+
+describe("queue dates and priorities", function()
+  it("reads the same instant whatever offset it was written with", function()
+    assert.equal(0, actions.epoch("1970-01-01T00:00:00Z"))
+    assert.equal(1709208000, actions.epoch("2024-02-29T12:00:00.000+0000"))
+    assert.equal(
+      actions.epoch("2026-12-21T17:00:00Z"),
+      actions.epoch("2026-12-21T12:00:00.000-0500")
+    )
+    assert.is_nil(actions.epoch("Malenia's birthday"))
+  end)
+
+  it("ranks both ways Jira names a priority", function()
+    assert.equal(1, actions.priority("P1 - High "))
+    assert.equal(1, actions.priority("High"))
+    assert.is_true(actions.priority(nil) > actions.priority("P4 - Lowest"))
+  end)
+end)
+
+describe("the queue's order", function()
+  it("puts who waits on Inde first, then dates, work, decisions and the backlog", function()
+    local rows = actions.build({
+      issues = {
+        issue("HAL-1"),
+        issue("HAL-2", { category = "indeterminate", status = "In Progress" }),
+        issue("HAL-3", { due = "2026-12-21" }),
+      },
+      board = { issue("HAL-4"), issue("HAL-6") },
+      ready = { ["HAL-4"] = true },
+      mentions = {
+        {
+          key = "HAL-5",
+          summary = "Vows",
+          author = "Claire",
+          ask = "Which song?",
+          at = NOW,
+        },
+      },
+    }, CLOCK)
+    assert.same({ "HAL-5", "HAL-3", "HAL-2", "HAL-4", "HAL-1" }, labels(rows))
+  end)
+
+  it("joins everything about one ticket in one row led by the strongest reason", function()
+    local rows = actions.build({
+      issues = { issue("HAL-1", { category = "indeterminate", status = "Code Review" }) },
+      pulls = {
+        {
+          number = 7,
+          title = "Anniversary",
+          branch = "feature/HAL-1-letter",
+          repo = "haligtree/letters",
+          url = "https://github.com/haligtree/letters/pull/7",
+          ci = "failed",
+          updated = "2026-12-20T09:00:00Z",
+        },
+      },
+    }, CLOCK)
+    assert.equal(1, #rows)
+    assert.equal("ci", rows[1].move.kind)
+    assert.same({ "CI failed on #7", "Code Review" }, rows[1].why)
+    assert.equal("Playlist for HAL-1", rows[1].summary)
+  end)
+
+  it("sends work nobody touched in a month and blocked tickets to the backlog", function()
+    local rows = actions.build({
+      issues = {
+        issue("HAL-1", { status = "Blocked" }),
+        issue("HAL-2", {
+          category = "indeterminate",
+          status = "In Progress",
+          updated = "2026-10-01T00:00:00Z",
+        }),
+      },
+    }, CLOCK)
+    assert.equal(actions.NEXT, rows[1].lane)
+    assert.equal("HAL-2", rows[1].label)
+    assert.equal("In Progress, untouched for 81 days", rows[1].why[1])
+    assert.equal(actions.NEXT, rows[2].lane)
+  end)
+
+  it("keeps a review of a PR without a ticket under its repo and number", function()
+    local url = "https://github.com/terrasave/vows/pull/9"
+    local rows = actions.build({
+      reviews = {
+        { number = 9, title = "Love note", repo = "terrasave/vows", url = url, author = "claire" },
+      },
+    }, CLOCK)
+    assert.equal("vows#9", rows[1].label)
+    assert.same({ kind = "review", url = url }, rows[1].move)
+    assert.is_nil(rows[1].key)
+  end)
+
+  it("lets a person go before a robot", function()
+    local rows = actions.build({
+      reviews = {
+        { number = 1, title = "Docs", repo = "a/b", url = "u", author = "docs[bot]" },
+      },
+      mentions = {
+        { key = "HAL-1", summary = "", author = "svc-bell", bot = true, ask = "?", at = NOW },
+        { key = "HAL-2", summary = "", author = "Claire R", ask = "Roses?", at = NOW },
+      },
+    }, CLOCK)
+    assert.same({ "HAL-2", "b#1", "HAL-1" }, labels(rows))
+    assert.equal("Claire asked: Roses?", rows[1].why[1])
+  end)
+
+  it("offers the step of every reason, each once", function()
+    local url = "https://github.com/haligtree/letters/pull/7"
+    local rows = actions.build({
+      issues = { issue("HAL-1") },
+      mentions = {
+        { key = "HAL-1", author = "Claire", ask = "Review it?", review = url, at = NOW },
+      },
+      reviews = {
+        {
+          number = 7,
+          title = "HAL-1 vows",
+          repo = "haligtree/letters",
+          url = url,
+          author = "claire",
+        },
+      },
+    }, CLOCK)
+    local kinds = vim.tbl_map(function(move)
+      return move.kind
+    end, rows[1].moves)
+    assert.same({ "review", "analyze" }, kinds)
+    assert.equal("Review it?", rows[1].mention.ask)
+  end)
+
+  it("keeps the team's unowned tickets in a list of their own", function()
+    local board = { issue("HAL-1", { priority = "P3 - Low" }), issue("HAL-2"), issue("HAL-3") }
+    local ready = { ["HAL-3"] = true }
+    assert.same({ "HAL-3" }, labels(actions.build({ board = board, ready = ready }, CLOCK)))
+    assert.same({ "HAL-2", "HAL-1" }, labels(actions.unowned(board, ready)))
+  end)
+
+  it("asks for approval once the desk analyzed a ticket", function()
+    local rows = actions.build({
+      issues = { issue("HAL-1"), issue("HAL-2") },
+      ready = { ["HAL-1"] = true },
+    }, CLOCK)
+    assert.equal("HAL-1", rows[1].label)
+    assert.equal("approve", rows[1].move.kind)
+    assert.equal("analyze", rows[2].move.kind)
+  end)
+
+  it("leaves abandoned PRs out and counts the backlog it hides", function()
+    local issues = {}
+    for i = 1, actions.NEXT_LIMIT + 3 do
+      issues[i] = issue("HAL-" .. i)
+    end
+    local rows, hidden = actions.build({
+      issues = issues,
+      pulls = {
+        {
+          number = 1,
+          title = "Old vows",
+          branch = "old",
+          repo = "a/b",
+          url = "u",
+          review = "APPROVED",
+          updated = "2026-02-20T00:00:00Z",
+        },
+      },
+    }, CLOCK)
+    assert.equal(actions.NEXT_LIMIT, #rows)
+    assert.equal(3, hidden)
+  end)
+end)
+
+describe("mentions", function()
+  local function comment(id, author, created, words)
+    local content = {}
+    local people = { ["@inde"] = INDE, ["@leon"] = "leon" }
+    for _, word in ipairs(words) do
+      local person = people[word]
+      table.insert(
+        content,
+        person and { type = "mention", attrs = { id = person, text = word } }
+          or { type = "text", text = word .. " " }
+      )
+    end
+    return {
+      id = id,
+      created = created,
+      author = { accountId = author, displayName = author },
+      body = { type = "doc", content = { { type = "paragraph", content = content } } },
+    }
+  end
+
+  local function read(comments, assignee)
+    local fields = { summary = "Vows", comment = { comments = comments } }
+    fields.assignee = assignee and { accountId = assignee } or nil
+    local raw = { key = "HAL-1", fields = fields }
+    return feeds.mention(raw, INDE, NOW - 7 * 86400)
+  end
+
+  it("finds what Claire asked Inde", function()
+    local found = assert(read({
+      comment("1", "claire", "2026-12-20T09:00:00Z", { "@inde", "which song do we dance to?" }),
+    }))
+    assert.equal("which song do we dance to?", found.ask)
+    assert.equal("claire", found.author)
+    assert.is_false(found.bot)
+  end)
+
+  it("drops a comment that only names Inde", function()
+    local at = "2026-12-20T09:00:00Z"
+    for _, words in ipairs({
+      { "@inde", "I'll take this one." },
+      { "Merged and shipped.", "@inde" },
+      { "@inde", "just FYI, I start tomorrow. Let me know if you have doubts." },
+      { "@leon", "could you bring the roses? Thanks cc", "@inde" },
+      { "@leon", "which song? ", "@inde", "is right about the vows." },
+      { "Is that ok with you", "@leon", "? ", "@inde" },
+    }) do
+      assert.is_nil(read({ comment("1", "claire", at, words) }), table.concat(words, " "))
+    end
+  end)
+
+  it("hears every way of asking Inde for something", function()
+    local at = "2026-12-20T09:00:00Z"
+    for _, words in ipairs({
+      { "@inde", "please bring the roses" },
+      { "@leon", "@inde", "can we move the date" },
+      { "Who picks the song? ", "@leon", "@inde", "?" },
+      { "@leon", "the cake is yours. ", "@inde", "need your vows today" },
+    }) do
+      assert.is_table(read({ comment("1", "claire", at, words) }), table.concat(words, " "))
+    end
+  end)
+
+  it("keeps a question when a plain mention follows it", function()
+    local asked = comment("1", "claire", "2026-12-19T09:00:00Z", { "@inde", "roses?" })
+    local told = comment("2", "leon", "2026-12-20T09:00:00Z", { "@inde", "the cake is ready." })
+    assert.equal("1", assert(read({ asked, told })).comment)
+  end)
+
+  it("keeps the PR Malenia wants reviewed", function()
+    local url = "https://github.com/haligtree/letters/pull/7"
+    local words = { "@inde", "ready for your review: " .. url .. " thanks" }
+    assert.equal(
+      url,
+      assert(read({ comment("1", "malenia", "2026-12-20T09:00:00Z", words) })).review
+    )
+  end)
+
+  it("drops it once Inde answered, and brings back a later question", function()
+    local asked = comment("1", "claire", "2026-12-19T09:00:00Z", { "@inde", "roses?" })
+    local answered = comment("2", INDE, "2026-12-19T10:00:00Z", { "Always" })
+    assert.is_nil(read({ asked, answered }))
+    local again = comment("3", "malenia", "2026-12-20T09:00:00Z", { "@inde", "and gold?" })
+    assert.equal("3", assert(read({ asked, answered, again })).comment)
+  end)
+
+  it("ignores a copy and a mention older than the window", function()
+    assert.is_nil(read({
+      comment("1", "leon", "2026-12-20T09:00:00Z", { "Deployed. CC:", "@inde" }),
+    }))
+    assert.is_nil(read({ comment("1", "leon", "2026-11-01T09:00:00Z", { "@inde", "hey" }) }))
+  end)
+
+  it("minds the reminder robot only on Inde's own tickets", function()
+    local reminder =
+      { comment("1", "svc-roundtable", "2026-12-20T09:00:00Z", { "@inde", "progress?" }) }
+    assert.is_nil(read(reminder))
+    assert.is_nil(read(reminder, "leon"))
+    assert.is_true(assert(read(reminder, INDE)).bot)
+  end)
+end)
+
+describe("feeds", function()
+  it("reads open PRs, the ones without checks included", function()
+    local pulls = assert(feeds.pulls(vim.json.encode({
+      data = {
+        viewer = {
+          pullRequests = {
+            nodes = {
+              {
+                number = 7,
+                title = "Letter",
+                url = "u",
+                isDraft = false,
+                headRefName = "HAL-1",
+                reviewDecision = vim.NIL,
+                updatedAt = "2026-12-20T09:00:00Z",
+                repository = { nameWithOwner = "haligtree/letters" },
+                commits = { nodes = { { commit = { statusCheckRollup = vim.NIL } } } },
+              },
+            },
+          },
+        },
+      },
+    })))
+    assert.equal("haligtree/letters", pulls[1].repo)
+    assert.is_nil(pulls[1].ci)
+    assert.is_nil(pulls[1].review)
+    assert.is_nil(feeds.pulls("Wesker cut the line"))
+  end)
+
+  it("only counts fresh analyses still waiting", function()
+    assert.same(
+      { ["HAL-1"] = true },
+      feeds.ready({
+        { key = "HAL-1", status = "ready", stale = false },
+        { key = "HAL-2", status = "ready", stale = true },
+        { key = "HAL-3", status = "approved" },
+      })
+    )
+    assert.same({}, feeds.ready(nil))
+  end)
+end)
+
+describe("the HUD around the queue", function()
+  it("keeps the work and moves the company to the memories", function()
+    local work, company = today.split({
+      { name = "HAL-1" },
+      { name = "Margit", source = "yggdrasil.ladder" },
+      { name = "A song", source = "yggdrasil.music" },
+      { name = "Standup", source = "yggdrasil.standup" },
+    })
+    assert.equal(2, #work)
+    assert.equal("Margit", company[1].name)
+    assert.equal(1, #company)
+  end)
+
+  it("follows the selected row when a new one lands above it", function()
+    local items = { { id = "HAL-9" }, { id = "HAL-1" } }
+    assert.equal(2, today.place_of(items, "HAL-1", 1))
+    assert.equal(1, today.place_of(items, "gone", 1))
+  end)
+end)
+
+describe("the brief of a row", function()
+  local brief = require("yggdrasil.queue.actions.brief")
+  local row = {
+    id = "HAL-1",
+    key = "HAL-1",
+    label = "HAL-1",
+    summary = "Vows",
+    why = { "Claire asked: Which song?", "To-Do" },
+    mention = {
+      author = "Claire",
+      ask = "Which song?",
+      comment = "9",
+      at = NOW - 3 * 3600,
+      text = { "The hall is booked.", "Which song?" },
+    },
+  }
+
+  local function doc(text)
+    return {
+      type = "doc",
+      content = { { type = "paragraph", content = { { type = "text", text = text } } } },
+    }
+  end
+
+  local function at(page, text)
+    for index, line in ipairs(page.lines) do
+      if line:find(text, 1, true) then
+        return index
+      end
+    end
+  end
+
+  it("says what Claire asks before anything Inde can do about it", function()
+    local page = brief.page(row, { "Draft an answer", "Open the ticket" }, { loading = true }, NOW)
+    local asked, enter = assert(at(page, "Claire asks you, 3 hours ago")), assert(at(page, "Enter"))
+    assert.is_true(asked < at(page, "The hall is booked."))
+    assert.is_true(at(page, "Which song?") < enter)
+    assert.equal(1, page.steps[enter])
+    assert.equal(2, page.steps[enter + 1])
+    assert.is_truthy(at(page, "Reading the rest"))
+    assert.is_nil(at(page, "Claire asked"))
+  end)
+
+  it("tells the ticket and leaves out the comment already shown", function()
+    local ticket = brief.ticket({
+      fields = {
+        summary = "Vows under the Haligtree",
+        status = { name = "To-Do" },
+        assignee = { accountId = INDE, displayName = "Inde" },
+        reporter = { displayName = "Malenia" },
+        description = doc("Pick the song for the first dance."),
+        comment = {
+          comments = {
+            { id = "8", author = { displayName = "Leon" }, body = doc("I bring the cake.") },
+            { id = "9", author = { displayName = "Claire" }, body = doc("Which song?") },
+          },
+        },
+      },
+    }, INDE)
+    local page = brief.page(row, { "Draft an answer" }, { ticket = ticket }, NOW)
+    assert.is_truthy(at(page, "To-Do · yours · reported by Malenia"))
+    assert.is_truthy(at(page, "Pick the song"))
+    assert.is_truthy(at(page, "I bring the cake."))
+    assert.is_nil(at(page, " Claire,"))
+    assert.is_nil(brief.ticket(nil, INDE))
+  end)
+
+  it("tells what the reviewer wants and which checks failed", function()
+    local pull = assert(brief.pull(vim.json.encode({
+      number = 7,
+      title = "Letter",
+      author = { login = "inde" },
+      baseRefName = "main",
+      body = "A love letter",
+      statusCheckRollup = { { name = "tests", conclusion = "FAILURE" }, { name = "lint" } },
+      latestReviews = {
+        { state = "CHANGES_REQUESTED", author = { login = "malenia" }, body = "Sign it." },
+      },
+    })))
+    local mine = { label = "HAL-1", summary = "Letter", why = { "CI failed on #7" } }
+    local page = brief.page(mine, { "Open the failed run" }, { pull = pull }, NOW)
+    assert.is_truthy(at(page, "malenia wants changes"))
+    assert.is_truthy(at(page, "Sign it."))
+    assert.is_truthy(at(page, "Failed: tests"))
+    assert.is_nil(brief.pull("Wesker cut the line"))
+  end)
+
+  it("never runs wider than its page", function()
+    for _, line in ipairs(brief.wrap(("love "):rep(60) .. ("x"):rep(200), 40)) do
+      assert.is_true(vim.api.nvim_strwidth(line) <= 40)
+    end
+  end)
+end)

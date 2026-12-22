@@ -1,0 +1,213 @@
+-- One Claude per ticket, each in a tab of its own that takes the whole editor. Asking for a ticket
+-- that already has one goes back to it, and a Claude that ends cleanly closes its tab and returns you
+-- to where you were.
+local M = {}
+
+-- leaves Claude working and goes back, from terminal and normal mode alike
+M.BACK = "<C-q>"
+
+---@class ClaudeTab
+---@field buf integer
+---@field origin integer window it was opened from
+---@field title string
+---@field on_done? fun()
+---@field finished? boolean its work was done, so it was closed on purpose
+
+---@type table<string, ClaudeTab>
+local tabs = {}
+
+local function changed()
+  vim.api.nvim_exec_autocmds("User", { pattern = "YggdrasilTodayChanged", modeline = false })
+end
+
+local function notify(message)
+  vim.notify(message, vim.log.levels.WARN, { title = "Claude" })
+end
+
+--- Whether a clean goodbye ended Claude: its own exit, or Ctrl-C.
+---@param code integer
+---@return boolean
+function M.ended_well(code)
+  return code == 0 or code == 130
+end
+
+--- Whether Claude is still at work on something.
+---@param id string
+---@return boolean
+function M.alive(id)
+  return tabs[id] ~= nil and vim.api.nvim_buf_is_valid(tabs[id].buf)
+end
+
+-- the window it was opened from, or the HUD when that one is gone
+local function go_back(origin)
+  vim.cmd.stopinsert()
+  if vim.api.nvim_win_is_valid(origin) then
+    return vim.api.nvim_set_current_win(origin)
+  end
+  require("yggdrasil.hud").open()
+end
+
+local function dress(win, title)
+  vim.wo[win][0].winbar = (" %s%%=%s back, Claude keeps working "):format(
+    title:gsub("%%", "%%%%"),
+    M.BACK
+  )
+  vim.wo[win][0].number = false
+  vim.wo[win][0].relativenumber = false
+  vim.wo[win][0].signcolumn = "no"
+end
+
+--- Whether you are looking at a Claude right now.
+---@param id string
+---@return boolean
+function M.visible(id)
+  return M.alive(id) and vim.api.nvim_get_current_buf() == tabs[id].buf
+end
+
+--- Goes to the Claude already working on something, bringing its tab back if it was closed.
+---@param id string
+---@return boolean found
+function M.focus(id)
+  if not M.alive(id) then
+    return false
+  end
+  local tab = tabs[id]
+  local win = vim.fn.win_findbuf(tab.buf)[1]
+  if win then
+    vim.api.nvim_set_current_win(win)
+  else
+    tab.origin = vim.api.nvim_get_current_win()
+    vim.cmd("tab sbuffer " .. tab.buf)
+    vim.t.name = tab.title
+    dress(vim.api.nvim_get_current_win(), tab.title)
+  end
+  vim.cmd.startinsert()
+  return true
+end
+
+-- closes what Claude left, moving the focus only when you were still looking at it
+local function finish(id, code)
+  local tab = tabs[id]
+  tabs[id] = nil
+  if not tab or vim.v.exiting ~= vim.NIL then
+    return
+  end
+  if tab.on_done then
+    tab.on_done()
+  end
+  changed()
+  if not vim.api.nvim_buf_is_valid(tab.buf) then
+    return
+  end
+  if not (tab.finished or M.ended_well(code)) then
+    return notify(("%s ended with an error, its tab stays open"):format(tab.title))
+  end
+  local watching = vim.api.nvim_get_current_buf() == tab.buf
+  if watching then
+    go_back(tab.origin)
+  end
+  for _, win in ipairs(vim.fn.win_findbuf(tab.buf)) do
+    pcall(vim.api.nvim_win_close, win, true)
+  end
+  pcall(vim.api.nvim_buf_delete, tab.buf, { force = true })
+end
+
+--- Ends a Claude whose work is done, which closes its tab like any clean goodbye.
+---@param id string
+function M.finish(id)
+  if M.alive(id) then
+    tabs[id].finished = true
+    vim.fn.jobstop(vim.bo[tabs[id].buf].channel)
+  end
+end
+
+local function command(prompt, launcher)
+  local argv = launcher and vim.deepcopy(launcher) or { "claude" }
+  local settings = vim.fn.stdpath("config") .. "/claude-settings.json"
+  if vim.fn.filereadable(settings) == 1 then
+    vim.list_extend(argv, { "--settings", settings })
+  end
+  if prompt then
+    table.insert(argv, prompt)
+  end
+  return argv
+end
+
+--- Whether a tab can open at all.
+---@return boolean
+function M.available()
+  return vim.fn.executable("claude") == 1
+end
+
+-- runs the job in a buffer that is already in the current window, which gives the terminal its size
+local function launch(opts, buf, origin)
+  local env = require("yggdrasil.editing").environment()
+  vim.bo[buf].buflisted = false
+  tabs[opts.id] = { buf = buf, origin = origin, title = opts.title, on_done = opts.on_done }
+  vim.fn.jobstart(command(opts.prompt, opts.launcher), {
+    term = true,
+    cwd = opts.dir,
+    -- jobstart takes an empty table for a list and refuses it
+    env = next(env) and env or nil,
+    on_exit = vim.schedule_wrap(function(_, code)
+      finish(opts.id, code)
+    end),
+  })
+  vim.bo[buf].bufhidden = "hide"
+  vim.keymap.set({ "n", "t" }, M.BACK, function()
+    local tab = tabs[opts.id]
+    go_back(tab and tab.origin or origin)
+  end, { buffer = buf, desc = "Back, Claude keeps working" })
+  require("yggdrasil.links").attach(buf)
+end
+
+-- a hidden float as large as a tab stands in for the window, so Claude draws at its real size
+local function launch_hidden(opts)
+  local origin = vim.api.nvim_get_current_win()
+  local buf = vim.api.nvim_create_buf(false, true)
+  vim.bo[buf].bufhidden = "hide"
+  local win = vim.api.nvim_open_win(buf, false, {
+    relative = "editor",
+    row = 0,
+    col = 0,
+    width = vim.o.columns,
+    height = math.max(10, vim.o.lines - 4),
+    hide = true,
+    noautocmd = true,
+  })
+  vim.api.nvim_win_call(win, function()
+    launch(opts, buf, origin)
+  end)
+  vim.api.nvim_win_close(win, true)
+end
+
+--- Opens Claude on a prompt in its own tab, or goes to the one already working on the same thing.
+--- A launcher starts Claude its own way and brings its own prompt. A quiet one works off the screen
+--- until `focus` brings its tab.
+---@param opts { id: string, title: string, prompt?: string, launcher?: string[], dir: string, quiet?: boolean, on_done?: fun() }
+---@return boolean opened
+function M.open(opts)
+  if opts.quiet and M.alive(opts.id) or not opts.quiet and M.focus(opts.id) then
+    return true
+  end
+  if not M.available() then
+    notify("Claude's CLI is not installed")
+    return false
+  end
+  if opts.quiet then
+    launch_hidden(opts)
+    changed()
+    return true
+  end
+  local origin = vim.api.nvim_get_current_win()
+  vim.cmd.tabnew()
+  vim.cmd("silent tcd " .. vim.fn.fnameescape(opts.dir))
+  vim.t.name = opts.title
+  launch(opts, vim.api.nvim_get_current_buf(), origin)
+  dress(vim.api.nvim_get_current_win(), opts.title)
+  vim.cmd.startinsert()
+  changed()
+  return true
+end
+
+return M

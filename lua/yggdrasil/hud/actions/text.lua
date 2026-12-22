@@ -217,13 +217,17 @@ M.BG_PRIORITY = 150
 ---@return string[] lines
 ---@return table[] marks as { row, start_byte, end_byte, hl, priority } with zero based rows
 ---@return table<string, { row: integer, col: integer }> spots in zero based display cells
+---@return table[] hits what a click lands on, from the chunks that carry a `hit` with its `width`
 function M.compose(rows)
-  local lines, marks, spots = {}, {}, {}
+  local lines, marks, spots, hits = {}, {}, {}, {}
   for index, chunks in ipairs(rows) do
     local line, col = "", 0
     for _, chunk in ipairs(chunks) do
       if chunk.spot then
         spots[chunk.spot] = { row = index - 1, col = col }
+      end
+      if chunk.hit then
+        table.insert(hits, vim.tbl_extend("force", { row = index - 1, col = col }, chunk.hit))
       end
       if chunk[1] ~= "" then
         if chunk.bg then
@@ -238,7 +242,20 @@ function M.compose(rows)
     end
     lines[index] = line
   end
-  return lines, marks, spots
+  return lines, marks, spots, hits
+end
+
+--- What sits under a cell, nil on empty space.
+---@param hits { row: integer, col: integer, width: integer }[]|nil
+---@param row integer zero based
+---@param col integer zero based display cell
+---@return table|nil
+function M.hit_at(hits, row, col)
+  for _, hit in ipairs(hits or {}) do
+    if hit.row == row and col >= hit.col and col < hit.col + hit.width then
+      return hit
+    end
+  end
 end
 
 --- Centers a row of chunks inside a width.

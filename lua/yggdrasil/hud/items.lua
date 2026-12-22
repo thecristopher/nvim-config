@@ -716,13 +716,32 @@ local function loaded(name)
   return package.loaded[name]
 end
 
---- What the day holds, in one tab: reviews waiting, CI, the standup, the week's character, the
---- ladder, the focus block, Claude, the voice studio and the song, each from its module's
+-- the ranked queue, nil when its module or its switch is off
+local function leading_queue()
+  local module = loaded("yggdrasil.queue")
+  return module and module.enabled() and module or nil
+end
+
+-- the modules that still speak for themselves once the queue carries what waits on you
+local function sources(list)
+  local module = leading_queue()
+  if not module then
+    return list
+  end
+  return vim.tbl_filter(function(name)
+    return not module.COVERS[name]
+  end, list)
+end
+
+--- What the day holds, in one tab: the ranked queue first, then the standup, the week's character,
+--- the ladder, the focus block, Claude, the voice studio and the song, each from its module's
 --- `hub_item`. A quiet day still shows one item saying so.
 ---@return table[]
 function M.today()
   local found = require("yggdrasil.hud.actions.today")
-  local items = found.gather(found.SOURCES, loaded)
+  local module = leading_queue()
+  local items = module and module.items() or {}
+  vim.list_extend(items, found.gather(sources(found.SOURCES), loaded))
   if #items == 0 then
     local said = hud_lore().today_empty or {}
     items = {
@@ -790,19 +809,26 @@ function M.atlas_tabs(snapshot)
   local universe = require("yggdrasil.franchise.universe").current()
   local campaign = require("yggdrasil.campaign")
   local home, quests
+  local company = {}
   if snapshot then
-    home, quests = require("yggdrasil.campaign.overview").items(snapshot)
+    local module = leading_queue()
+    home, quests = require("yggdrasil.campaign.overview").items(snapshot, module ~= nil)
+    if module then
+      home = vim.list_extend(as_kind(module.items(snapshot.active), "today"), home)
+    end
     local jira = require("yggdrasil.jira").hub_item()
     if jira then
       vim.list_extend(home, as_kind({ jira }, "today"))
     end
   else
     quests = campaign.items()
-    -- the player under the lists already shows the song
-    home = vim.tbl_filter(function(item)
-      return item.source ~= "yggdrasil.music"
-    end, M.today())
-    table.insert(home, 1, campaign.next_item())
+    home, company = require("yggdrasil.hud.actions.today").split(M.today())
+    -- the queue already holds the active quest, without one this is where a ticket is picked
+    if not leading_queue() then
+      table.insert(home, 1, campaign.next_item())
+    elseif not campaign.active(require("yggdrasil.git").repo()) then
+      table.insert(home, campaign.next_item())
+    end
   end
   local memories = {
     {
@@ -826,6 +852,7 @@ function M.atlas_tabs(snapshot)
   if bond then
     table.insert(memories, bond)
   end
+  vim.list_extend(memories, company)
   vim.list_extend(memories, M.trophies())
   return {
     { title = universe.home, icon = universe.symbol, items = home },

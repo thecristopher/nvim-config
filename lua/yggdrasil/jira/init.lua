@@ -50,6 +50,21 @@ function M.refresh(force)
   end)
 end
 
+--- The assigned issues from the last answer, nil before the first one.
+---@return table[]|nil
+function M.list()
+  return issues
+end
+
+--- Opens an issue in the browser.
+---@param key string
+function M.browse(key)
+  local cfg = M.connection()
+  if cfg then
+    vim.ui.open(cfg.site .. "/browse/" .. key)
+  end
+end
+
 local function mappings()
   return require("yggdrasil.utils").read_json_state(state_file) or {}
 end
@@ -98,10 +113,7 @@ function M.open()
       M.refresh(true)
     end,
     browse = function(issue)
-      local cfg = M.connection()
-      if cfg then
-        vim.ui.open(cfg.site .. "/browse/" .. issue.key)
-      end
+      M.browse(issue.key)
     end,
   })
 end

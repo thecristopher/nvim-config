@@ -42,4 +42,44 @@ function M.gather(sources, load)
   return items
 end
 
+-- what keeps you company while you work, never a next step. The bond has its own row beside them and
+-- the player under the lists already shows the song
+M.COMPANY = {
+  ["yggdrasil.ladder"] = true,
+  ["yggdrasil.expedition"] = true,
+  ["yggdrasil.voice.studio"] = true,
+}
+M.ELSEWHERE = { ["yggdrasil.approval"] = true, ["yggdrasil.music"] = true }
+
+--- Splits Today for a HUD with a tab for memories: the work stays, the company moves there.
+---@param items table[]
+---@return table[] work
+---@return table[] company
+function M.split(items)
+  local work, company = {}, {}
+  for _, item in ipairs(items) do
+    if M.COMPANY[item.source] then
+      table.insert(company, item)
+    elseif not M.ELSEWHERE[item.source] then
+      table.insert(work, item)
+    end
+  end
+  return work, company
+end
+
+--- Where an item went after its tab was gathered again, so an answer landing in the background never
+--- slides another item under the cursor.
+---@param items table[]
+---@param id string|nil
+---@param index integer where the cursor was
+---@return integer
+function M.place_of(items, id, index)
+  for i, item in ipairs(items) do
+    if id and item.id == id then
+      return i
+    end
+  end
+  return index
+end
+
 return M

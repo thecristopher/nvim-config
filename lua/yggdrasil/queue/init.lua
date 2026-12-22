@@ -1,0 +1,207 @@
+-- The day's queue on the HUD's first tab: Jira, GitHub, the quests and the desk in one ranked list,
+-- each row saying why it is there and what its next step is. Built from cached answers only.
+local actions = require("yggdrasil.queue.actions")
+local feeds = require("yggdrasil.queue.feeds")
+
+local M = {}
+
+-- the Today sources whose news the rows already carry
+M.COVERS = { ["yggdrasil.reviews"] = true, ["yggdrasil.ci"] = true }
+
+local LANE_COLORS = {
+  [actions.BLOCKING] = "YggHudDanger",
+  [actions.DUE] = "YggHudCaution",
+  [actions.ACTIVE] = "YggHudFine",
+  [actions.DECIDE] = "YggHudKey",
+  [actions.NEXT] = "YggHudDim",
+}
+
+local ICONS = {
+  ci = "󰅖",
+  changes = "󰏫",
+  merge = "󰄬",
+  review = "󰈈",
+  reply = "󰏫",
+  quest = "◆",
+  work = "󰓎",
+  analyze = "󰍉",
+  approve = "󰄬",
+}
+
+--- Whether the queue leads the HUD.
+---@return boolean
+function M.enabled()
+  return vim.g.yggdrasil_queue ~= false
+end
+
+-- modules left out by vim.g.yggdrasil_modules are never loaded, so they bring nothing
+local function from(name, read)
+  local module = package.loaded["yggdrasil." .. name]
+  return module and module[read] and module[read]() or nil
+end
+
+local function current_quests()
+  local campaign = package.loaded["yggdrasil.campaign"]
+  local quest = campaign and campaign.active(require("yggdrasil.git").repo())
+  return quest and { quest } or {}
+end
+
+local function rows(quests)
+  return actions.build({
+    issues = from("jira", "list"),
+    reviews = from("reviews", "list"),
+    run = from("ci", "latest"),
+    quests = quests or current_quests(),
+    board = feeds.get("board"),
+    mentions = feeds.get("mentions"),
+    pulls = feeds.get("pulls"),
+    ready = feeds.ready(),
+  }, {
+    now = os.time(),
+    today = os.date("%Y-%m-%d") --[[@as string]],
+  })
+end
+
+local function details(row)
+  local lines = { row.label, "", row.summary, "" }
+  for _, why in ipairs(row.why) do
+    table.insert(lines, "·  " .. why)
+  end
+  return vim.list_extend(lines, {
+    "",
+    "Use      read what is asked and choose the next step",
+    "Combine  open it in the browser",
+  })
+end
+
+local function item(row)
+  local moves = require("yggdrasil.queue.moves")
+  local working = moves.working(row)
+  return {
+    id = row.id,
+    icon = working and "󰚩" or ICONS[row.move.kind],
+    icon_hl = working and "YggHudFine" or LANE_COLORS[row.lane],
+    name = row.label .. "  " .. (working and "Claude is on it" or row.why[1]),
+    slot = "Queue",
+    desc = table.concat(vim.list_extend({ row.summary }, row.why), "  ·  "),
+    use = function()
+      moves.run(row)
+    end,
+    check = function()
+      return details(row)
+    end,
+    combine = function()
+      moves.browse(row)
+    end,
+  }
+end
+
+local function refresh_item(name, desc)
+  return {
+    id = "queue:state",
+    icon = "󰑮",
+    name = name,
+    slot = "Queue",
+    desc = desc,
+    use = function()
+      M.refresh(true)
+    end,
+  }
+end
+
+--- The queue as HUD items, the most pressing first. A source that failed says so on the first row,
+--- since a missing row could hide something that waits.
+---@param quests? table[] the open quests across projects, the current project's when omitted
+---@return table[]
+function M.items(quests)
+  if not M.enabled() then
+    return {}
+  end
+  local found, hidden = rows(quests)
+  local items = vim.tbl_map(item, found)
+  if require("yggdrasil.desk.sync").waiting() then
+    table.insert(items, 1, {
+      id = "queue:desk",
+      icon = "󰄬",
+      icon_hl = "YggHudDanger",
+      name = "Desk  Ready to save, needs your yes",
+      slot = "Queue",
+      desc = "Today's sync read everything. Enter opens it so you approve the write.",
+      use = function()
+        require("yggdrasil.desk.sync").run()
+      end,
+    })
+  end
+  local problems = feeds.problems()
+  if #problems > 0 then
+    local said = table.concat(problems, " · ") .. " · Enter asks again"
+    table.insert(items, 1, refresh_item("The queue may be incomplete", said))
+  elseif feeds.loading() then
+    table.insert(items, refresh_item("Reading Jira and GitHub…", "The rest of the day is coming"))
+  end
+  local unowned = actions.unowned(feeds.get("board"), feeds.ready())
+  if #unowned > 0 then
+    table.insert(items, {
+      id = "queue:board",
+      icon = "󰍉",
+      icon_hl = "YggHudDim",
+      name = ("%d of the team without an owner"):format(#unowned),
+      slot = "Queue",
+      desc = "Tickets nobody has yet. Enter lists them, by priority.",
+      use = function()
+        require("yggdrasil.queue.moves").pick(unowned)
+      end,
+    })
+  end
+  if hidden > 0 then
+    table.insert(items, {
+      id = "queue:more",
+      icon = "󰓎",
+      icon_hl = "YggHudDim",
+      name = ("%d more in the backlog"):format(hidden),
+      slot = "Queue",
+      desc = "Blocked, untouched or further down. Enter opens every ticket assigned to you.",
+      use = function()
+        require("yggdrasil.jira").open()
+      end,
+    })
+  end
+  return items
+end
+
+--- Asks every source again, only the old answers unless forced.
+---@param force? boolean
+function M.refresh(force)
+  if not M.enabled() then
+    return
+  end
+  feeds.refresh(force)
+  if force then
+    local jira, reviews = package.loaded["yggdrasil.jira"], package.loaded["yggdrasil.reviews"]
+    if jira then
+      jira.refresh(true)
+    end
+    if reviews then
+      reviews.check()
+    end
+  end
+end
+
+function M.setup()
+  vim.api.nvim_create_user_command("Queue", function()
+    M.refresh(true)
+    require("yggdrasil.hud").open()
+  end, { desc = "Ask Jira and GitHub again and open the day's queue" })
+  vim.api.nvim_create_autocmd({ "VimEnter", "FocusGained" }, {
+    group = vim.api.nvim_create_augroup("yggdrasil_queue", { clear = true }),
+    callback = function()
+      if #vim.api.nvim_list_uis() > 0 then
+        vim.schedule(function()
+          M.refresh()
+        end)
+      end
+    end,
+  })
+end
+
+return M

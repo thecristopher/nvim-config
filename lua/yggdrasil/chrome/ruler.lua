@@ -43,7 +43,7 @@ function M.setup(group)
   vim.o.colorcolumn = ""
   define_highlights()
   vim.api.nvim_create_autocmd("ColorScheme", { group = group, callback = define_highlights })
-  vim.api.nvim_create_autocmd({ "BufWinEnter", "WinNew", "FileType" }, {
+  vim.api.nvim_create_autocmd({ "BufWinEnter", "WinNew", "FileType", "TermOpen" }, {
     group = group,
     callback = function()
       M.draw(vim.api.nvim_get_current_win())

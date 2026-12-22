@@ -27,7 +27,7 @@ Uppercase letters matter. Type a command beginning with `:` and press Enter to r
 | Find an action | Space twice opens the command palette. |
 | Find a file | Ctrl-P or `<leader>ff` searches project files, recent files and open buffers. |
 | Explore folders | `<leader>fe` opens the project tree. |
-| See today's work | `<leader>jh` opens the HUD. Use its Today item for Jira. |
+| See today's work | `<leader>jh` opens the HUD on [the day's queue](#queue-reference). Enter takes the next step of a row. |
 | Review changes | `<leader>ps` opens changed files with their diff. Tab toggles staging. |
 | Search history | `<leader>ph` opens commits with a patch preview. |
 | Open Jira | `:Jira` or `<leader>jJ`. `:Jira!` forces a refresh. |
@@ -837,6 +837,7 @@ On macOS, F11 shows the desktop unless "Use F1, F2, etc. keys as standard functi
 | `:Quest [ticket role ref]` | Select a responsibility or search its history |
 | `:QuestNext` | Choose the next step for the active ticket |
 | `:YggGuide` | Open this unified guide in a new tab |
+| `:Queue` | Ask Jira and GitHub again and open the [day's queue](#queue-reference) |
 | `:Jira[!]` | Assigned issues, cached metrics and local project shortcuts; ! forces refresh |
 | `:Companion <name> [expression]` | Preview a companion, including names with spaces |
 | `:CompanionStudio coverage` | Audit portraits and motion by character and outfit |
@@ -963,6 +964,7 @@ The landing page in `docs/` wears one region a day, like the editor. Its colors 
 - [Progress](#progress-reference)
 - [Repos](#repos-reference)
 - [Resize](#resize-reference)
+- [Queue](#queue-reference)
 - [Reviews](#reviews-reference)
 - [Roadmap](#roadmap-reference)
 - [Settings](#settings-reference)
@@ -1490,7 +1492,7 @@ in a private config (`~/.claude/skills/desk/config.json`, or `vim.g.yggdrasil_de
 nothing company specific lands in this repo.
 
 Nothing runs on a timer. Work starts when the state folder's `wake` file changes (`state_dir` in
-the config, nvim's `yggdrasil_desk/` by default): opening the desk and `:Desk sync` write it, and
+the config, nvim's `yggdrasil_desk/` by default): opening the desk writes it, and
 so does every Sync and action on the page when it runs in the Claude app, through the local MCP
 server `desk-sync/scripts/mcp.mjs` the page reaches as `host:desk`. A launchd agent runs
 `desk-sync/scripts/work.sh` when `wake` or `work.json` changes, and it starts a `/desk-sync work`
@@ -1499,10 +1501,20 @@ while a session runs starts the next one when that session writes `work.json`. N
 analyzed unless Cristopher sends it from the page. The desk's session never rings: the sound hook
 skips the session id in `work.lock` (`yggdrasil.desk.session_ids`).
 
+`:Desk sync` runs the same session in a [Claude tab](#queue-reference) of its own
+(`work.sh --attended`), where you approve each write to the desk's database, since Claude Code denies
+those writes to a session nobody watches. The skill joins them in as few calls as it can. When
+`work.json` lands with nothing failed the tab closes itself and you are back where you were, and when
+something failed it stays open with the reason. The first nvim of the day starts it by itself
+(`desk/sync.lua`), off the screen: it reads everything and only when it needs your yes a notification
+and the first row of the [queue](#queue-reference) say so, and Enter there or `:Desk sync` opens it. An
+nvim closed before the end leaves it for the next one, an nvim left open overnight starts it when you
+come back, and `vim.g.yggdrasil_desk_daily = false` turns the daily one off. While it runs no background session starts.
+
 Implement and review requests land as files in `inbox/`, written by the bridge on a click or by the
 work session for requests queued from the browser. nvim watches the folder with
 `vim.uv.new_fs_event` (each nvim claims a file with a rename so only one opens it). Implement
-opens a tab with `claude "/ticket-implement KEY"` (`:DeskImplement KEY [repo]`). Review finds the
+opens the ticket's own [Claude tab](#queue-reference) with `/ticket-implement KEY` (`:DeskImplement KEY [repo]`). Review finds the
 ticket's open PR with `gh search prs` in `github_org`, and when no PR mentions the key it scans the
 clones for a branch named after it and asks `gh pr list --head` in that repo, then runs
 `yggdrasil/review` from the clone (`:DeskReview KEY`). What nvim did (the tab it opened, no PR found, a
@@ -1831,7 +1843,9 @@ world's scene stands in her place where space allows.
 On a window of about 36 rows or more the [world of the week](#opening-the-scene-of-each-world) becomes a
 scene across the whole window, its sky, its light and its water, with the rest of the HUD on the dark under it. From about 43 rows on
 the world's name is carved on the water with the day under it, and the block logo steps aside
-(`share` in `hud/views/atlas.lua`). There a companion without a portrait gives her column to the
+(`share` in `hud/views/atlas.lua`). The lists get a bit more than half of a tall window (`SHEET`),
+the main list takes about two thirds of the width beside the projects, and the changed files shrink
+to three rows when the queue is long, so the day's work shows without scrolling. There a companion without a portrait gives her column to the
 lists, and her line goes under the name. The name of the world is the only place the sheet says it: the block logo of a smaller window
 writes it too, the tab over the main list is that list's title, the changed files are counted by their
 own list, a count of zero stays out, the song lives in the player and the statusline keeps only the
@@ -1851,7 +1865,10 @@ None of it redraws the buffer. The classic weather loops stay off in Atlas. Use
 
 Tab and Shift-Tab move between categories. Use hjkl or the arrow keys for
 items and projects. Moving down past the last item reaches changed files.
-Enter uses an item, K inspects and C combines.
+Enter uses an item, K inspects and C combines. In Atlas a click selects an item or opens a tab, a
+double click uses the item and the wheel walks the list under it. The views tag what can be clicked
+with a `hit` on its first chunk, so a layout without them ignores the mouse. While another tab is in
+front the HUD draws nothing and catches up when you return.
 
 In a normal editing window of at least 96 columns by 24 rows, saving a file or
 yanking at least five lines can briefly show a local portrait. It only appears
@@ -1961,7 +1978,10 @@ left out by `vim.g.yggdrasil_modules` never shows. A `hub_item` returns one HUD 
 `name`, `slot`, `desc`, maybe `count`, `use` and `check`) built from what the module already
 cached, never from a process, or nil when it has nothing to say. `gather` keeps the order of
 `SOURCES` and skips a source that fails, so one broken module never empties the tab, and a quiet
-day shows the lore's `today_empty`. A module whose item changed fires `User YggdrasilTodayChanged`
+day shows the lore's `today_empty`. The [queue](#queue-reference) leads the tab, and while it does the
+sources in its `COVERS` (reviews, CI) stay quiet since its rows already carry them. Atlas moves the
+company (`COMPANY`: the ladder, the focus block, the voice studio) to its memories tab. An item with
+an `id` keeps the cursor when the tab is gathered again (`place_of`). A module whose item changed fires `User YggdrasilTodayChanged`
 and an open HUD gathers its tabs again. The inventory's plates show only the run around the open
 one when they outgrow the column (`visible_tabs`), with an arrow on each side that hides some.
 
@@ -2361,6 +2381,62 @@ way (the Claude panel at the edge squashed to one and grown back wider). So when
 where it started, the splits go back to the sizes they had before (kept on `WinResized`, `WinNew`,
 `WinClosed` and `TabEnter`) as long as they are the same windows, and only a real new size resets
 the layout.
+
+## Queue reference
+
+`lua/yggdrasil/queue/`: what to do next, on the HUD's first tab. Jira, GitHub, the quests and the desk
+become one ranked list with a row per ticket, so a ticket with a broken PR and a question on it shows
+once. Each row says why it is there, and the order comes from fixed rules (`build` in its actions):
+
+| Lane | What lands in it |
+| --- | --- |
+| Blocking | CI failed on your PR or this branch, changes requested, a review a person asked you for, a comment where a person asks you something and has no answer from you |
+| Due | Tickets due today or overdue |
+| Active | The current quest, your approved PRs, tickets in progress |
+| To decide | Analyses that wait on your approval, reviews asked by a robot, automatic progress reminders on your own tickets |
+| Next | The rest by Jira priority, with blocked tickets and work untouched for `STALE_DAYS` (30) at the end. Only `NEXT_LIMIT` (8) show, the last row opens the others |
+
+Within a lane the kind of reason goes first, then the priority, then whoever has waited longest.
+
+| Key | Action |
+| --- | --- |
+| Click, wheel | Select a row, walk the list |
+| Enter, double click | Open the row's brief |
+| K | Every reason it is there |
+| C | Open the ticket or the PR in the browser |
+
+Being named is not work. A comment counts only when its words to you ask for something, a question or
+a request like "please" or "can you" (`actions/asks.lua`). It is cut where it turns to somebody else, so
+a question for a teammate stays theirs, and quotes, code and a "cc" never count. The rules are plain
+words, so an odd phrasing can slip by either way. The team's unassigned tickets stay out of the ranking
+too: one row counts them and Enter lists them.
+
+The brief comes before any step (`brief.lua`): who asks you and their whole comment, or why the row is
+there, then what you can do about it, then the ticket (status, owner, description, latest comments) and
+the PR (size, description, failed checks, what the reviewer wants). It opens at once with what the queue
+knows and fills in as Jira and GitHub answer. Enter takes the first step, a number or Enter on its line
+any other, and `q` goes back with nothing started.
+
+Claude always opens in a tab of its own, named after the ticket and as wide as the editor
+(`yggdrasil/claude_panel/tab.lua`), so your side panel and its draft stay untouched. There is one per
+ticket: while it works its row says so and Enter goes back to it, without the brief. `<C-q>` returns to the HUD and leaves
+it working. When Claude ends, its tab closes, you are back where you were and the queue asks its
+sources again. If you had already moved to another tab you stay there, and a Claude that ended with an
+error keeps its tab so you can read it. A review started here does not open the browser, `C` does.
+
+The queue writes nothing in Jira by itself. `ticket-reply` posts only after a yes, and the brief offers
+analyzing apart from analyzing and taking the ticket, which assigns it to you and moves it to Planning. The sync after a published [review](#jira-after-a-review) is separate.
+
+Assigned tickets and reviews come from their own modules. `feeds.lua` asks for the rest in the
+background, on startup and when the focus returns, at most every five minutes (`TTL`): the team's
+board, the comments of the last `MENTION_DAYS` (7) that mention you, and your open PRs in one GraphQL
+request. Answers stay in memory. When a
+source fails its last answer stays and the first row says the queue may be incomplete.
+
+The board needs `team_jql` in the [desk's](#desk-reference) private config. Analyses are read from
+`analyses.json` in the desk's state folder, written at the end of each work session, so an approval
+shows after the next one. `vim.g.yggdrasil_queue = false`, or its switch in `:Yggdrasil`, turns the
+queue off.
 
 ## Reviews reference
 

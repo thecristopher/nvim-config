@@ -238,6 +238,12 @@ M.ENTRIES = {
     cmd = "Review",
   },
   {
+    icon = "󰓎 ",
+    name = "Queue",
+    desc = "Ask Jira and GitHub again, then show what comes next",
+    cmd = "Queue",
+  },
+  {
     icon = "󰃭 ",
     name = "Desk",
     desc = "Open the manager desk artifact",

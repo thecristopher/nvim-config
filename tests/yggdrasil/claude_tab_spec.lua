@@ -1,0 +1,118 @@
+local tab = require("yggdrasil.claude_panel.tab")
+
+describe("a Claude tab per ticket", function()
+  local path, bin, done
+  before_each(function()
+    path, bin, done = vim.env.PATH, vim.fn.tempname(), 0
+    vim.fn.mkdir(bin, "p")
+    -- stands in for the CLI: waits for one line, then leaves with it as its exit code
+    vim.fn.writefile({ "#!/bin/sh", "read -r code", 'exit "$code"' }, bin .. "/claude")
+    vim.uv.fs_chmod(bin .. "/claude", 493)
+    vim.env.PATH = bin .. ":" .. path
+  end)
+  after_each(function()
+    vim.env.PATH = path
+    vim.cmd("silent! tabonly!")
+    vim.fn.delete(bin, "rf")
+  end)
+
+  local function open(id)
+    return tab.open({
+      id = id,
+      title = id .. " · Answer",
+      prompt = "Which song, Inde?",
+      dir = vim.fn.getcwd(),
+      on_done = function()
+        done = done + 1
+      end,
+    })
+  end
+
+  local function leave(buf, code)
+    vim.fn.chansend(vim.bo[buf].channel, code .. "\r")
+    assert.is_true(vim.wait(4000, function()
+      return done == 1
+    end, 10))
+  end
+
+  it("takes a whole tab named after the ticket", function()
+    local origin = vim.api.nvim_get_current_win()
+    assert.is_true(open("HAL-1"))
+    assert.equal(2, #vim.api.nvim_list_tabpages())
+    assert.equal("HAL-1 · Answer", vim.t.name)
+    assert.is_true(tab.alive("HAL-1"))
+    leave(vim.api.nvim_get_current_buf(), 0)
+    assert.equal(1, #vim.api.nvim_list_tabpages())
+    assert.equal(origin, vim.api.nvim_get_current_win())
+    assert.is_false(tab.alive("HAL-1"))
+  end)
+
+  it("goes back to the Claude already on the ticket, even with its tab closed", function()
+    open("HAL-2")
+    local buf = vim.api.nvim_get_current_buf()
+    vim.cmd.tabclose()
+    assert.is_true(open("HAL-2"))
+    assert.equal(buf, vim.api.nvim_get_current_buf())
+    leave(buf, 0)
+    assert.is_false(vim.api.nvim_buf_is_valid(buf))
+  end)
+
+  it("never pulls Malenia away from another tab when it ends", function()
+    open("HAL-3")
+    local buf = vim.api.nvim_get_current_buf()
+    vim.cmd.tabfirst()
+    vim.cmd.tabnew()
+    local here = vim.api.nvim_get_current_win()
+    leave(buf, 0)
+    assert.equal(here, vim.api.nvim_get_current_win())
+    assert.equal(2, #vim.api.nvim_list_tabpages())
+  end)
+
+  it("keeps the tab of a Claude that broke, so its error can be read", function()
+    open("HAL-4")
+    local buf = vim.api.nvim_get_current_buf()
+    leave(buf, 3)
+    assert.is_true(vim.api.nvim_buf_is_valid(buf))
+    assert.is_false(tab.alive("HAL-4"))
+    vim.api.nvim_buf_delete(buf, { force = true })
+  end)
+
+  it("closes a Claude whose work is done, started by its own launcher", function()
+    local opened = tab.open({
+      id = "sync",
+      title = "Desk",
+      launcher = { bin .. "/claude" },
+      dir = vim.fn.getcwd(),
+      on_done = function()
+        done = done + 1
+      end,
+    })
+    assert.is_true(opened)
+    tab.finish("sync")
+    assert.is_true(vim.wait(4000, function()
+      return done == 1 and #vim.api.nvim_list_tabpages() == 1
+    end, 10))
+  end)
+
+  it("works out of Inde's sight until it is asked for", function()
+    local here = vim.api.nvim_get_current_win()
+    tab.open({
+      id = "quiet",
+      title = "Desk",
+      prompt = "roses?",
+      dir = vim.fn.getcwd(),
+      quiet = true,
+      on_done = function()
+        done = done + 1
+      end,
+    })
+    assert.equal(here, vim.api.nvim_get_current_win())
+    assert.equal(1, #vim.api.nvim_list_tabpages())
+    assert.is_true(tab.alive("quiet"))
+    assert.is_false(tab.visible("quiet"))
+    assert.is_true(tab.focus("quiet"))
+    assert.is_true(tab.visible("quiet"))
+    leave(vim.api.nvim_get_current_buf(), 0)
+    assert.equal(here, vim.api.nvim_get_current_win())
+  end)
+end)
