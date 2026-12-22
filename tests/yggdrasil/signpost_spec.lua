@@ -98,7 +98,7 @@ describe("a travel", function()
     signpost.finish(state)
   end)
 
-  it("takes as long into Inde's project as into Claude's fullscreen", function()
+  it("gives Inde's project the time it asks for and every other travel the same", function()
     local real, lengths = signpost.play, {}
     rawset(signpost, "play", function(_, opts)
       lengths[#lengths + 1] = opts.duration
@@ -108,9 +108,38 @@ describe("a travel", function()
       local travel = require("yggdrasil." .. way)
       local go = travel.roll or travel.open
       go("anniversary-playlist", { effect = way })
+      go("anniversary-playlist", { effect = way, duration = signpost.actions.PROJECT_MS })
     end
     signpost.play = real
-    local long = signpost.actions.DURATION
-    assert.same({ long, long, long }, lengths)
+    local short, long = signpost.actions.DURATION, signpost.actions.PROJECT_MS
+    assert.is_true(long > short)
+    assert.same({ short, long, short, long, short, long }, lengths)
+  end)
+
+  it("keeps covering the screen when the session of Inde's project closes every float", function()
+    for _, way in ipairs({ "fog", "door", "portal" }) do
+      tweens = {}
+      local before = #vim.api.nvim_list_wins()
+      local travel = require("yggdrasil." .. way)
+      local go = travel.roll or travel.open
+      go("anniversary-playlist", {
+        effect = way,
+        on_covered = function()
+          vim.cmd("silent only")
+        end,
+      })
+      assert.equal(before + 1, #vim.api.nvim_list_wins())
+      tweens[1].on_done()
+      assert.is_true(next_leg(2))
+      assert.equal(before + 1, #vim.api.nvim_list_wins(), way .. " lost its cover")
+      tweens[2].on_frame(0.5, 0.5)
+      tweens[2].on_done()
+      assert.equal(before, #vim.api.nvim_list_wins())
+    end
+  end)
+
+  it("never lets a busy editor skip part of the way to Claire", function()
+    play()
+    assert.equal(signpost.actions.MAX_STEP_MS, tweens[1].max_step)
   end)
 end)

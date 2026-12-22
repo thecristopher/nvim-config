@@ -44,6 +44,17 @@ GOOD: Roles existed in the DB, but nobody was checking them
 
 ---
 
+## 🚨 HARD STOP 4: Jira writes go through the REST API
+
+Every write to Jira (comments, assignee, fields, transitions, comment deletes) goes through
+`~/.claude/skills/ticket-analyze/scripts/jira_rest.sh METHOD PATH [BODY.json]`, which uses Cristopher's own token.
+
+- Never use the Atlassian MCP write tools. They stamp the change as "Claude with Cristopher Cervantes". The MCP is fine for reads.
+- This holds in every project and task, even when no ticket skill is loaded. The steps are in "Writing to Jira" in `~/.claude/skills/ticket-analyze/SKILL.md`.
+- If the token is missing or Jira answers 401, stop and ask. Never fall back to the MCP.
+
+---
+
 ## Stay in scope, stick to facts
 
 - Never assume things outside the scope of the request.
@@ -244,6 +255,7 @@ Before saying a change is done, verify every item and fix anything that fails:
 - [ ] No em dashes, no hyphen glued compounds in prose
 - [ ] No AI fingerprints anywhere
 - [ ] Nothing committed, pushed or opened as a PR without permission
+- [ ] Any Jira write went through `jira_rest.sh`, not the MCP
 
 ---
 

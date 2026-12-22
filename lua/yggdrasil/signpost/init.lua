@@ -104,6 +104,18 @@ function M.arrive(state)
   end
 end
 
+--- Gives a travel its float back when something closed it: the session of the project you arrive at
+--- runs `:only`, which takes every float with it.
+---@param state table the travel, with its `win`
+---@param open_float fun(): table opens the travel's float and returns its window, buffer and size
+function M.keep_cover(state, open_float)
+  if vim.api.nvim_win_is_valid(state.win) then
+    return
+  end
+  local float = open_float()
+  state.win, state.buf, state.width, state.height = float.win, float.buf, float.width, float.height
+end
+
 local function announce(pattern)
   vim.api.nvim_exec_autocmds("User", { pattern = pattern, modeline = false })
 end
@@ -145,6 +157,7 @@ function M.play(state, opts)
       duration = math.floor(opts.duration * (to - from)),
       easing = "linear",
       frame_ms = actions.FRAME_MS,
+      max_step = actions.MAX_STEP_MS,
       on_frame = function(_, raw)
         opts.frame(from + (to - from) * raw)
       end,
@@ -172,6 +185,10 @@ function M.play(state, opts)
       local ok, err = pcall(M.arrive, state)
       if not ok then
         vim.notify(tostring(err), vim.log.levels.ERROR, { title = "Travel" })
+      end
+      -- the load may have closed the cover, drawn again here the new project never flashes through
+      if not state.closed then
+        opts.frame(load_at)
       end
       vim.defer_fn(open, SETTLE_MS)
     end)

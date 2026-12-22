@@ -1082,12 +1082,16 @@ at zero. `current` adds it once when it starts the week over and keeps it in `he
 
 Some scenes ask for an answer (`choices` in the lore, by region, stage and scene, Elizabeth's in
 `lore/elizabeth/choices.lua`): Shadowheart, Aelith and Magik ask it on `last_call` (guarded and thawing)
-and on `doubting`. Magik also offers a choice on `turned`. Once her line starts (`voice.last()` names the scene, or after
-`ANSWER_WAIT_MS` when it never does) a `vim.ui.select` titled by `yggdrasil.skin.title` offers
-two or three answers. The one picked moves her approval by its `delta` (`choose`, never below
+and on `doubting`. Magik also offers a choice on `turned`. Once her line is over (`on_over` in `voice.say`, or after
+`ANSWER_WAIT_MS` when it never plays) a panel says she is waiting for your answer, with her words over
+two or three answers (`approval/question.lua`). It only opens in normal mode with no float in front.
+The one picked moves her approval by its `delta` (`choose`, never below
 `FLOOR`), is kept in `chose` so each scene is answered once a week (`can_choose`), and she says
-her `reply` as a written line in the dialogue box. An answer that crosses a line plays that scene
-(`settle`). Closing the menu answers nothing and changes nothing.
+her `reply` out loud like any other line (the `answered` moment), written when Fish Audio cannot. The
+replies are voiced while she speaks (`prepare` in the studio), within the daily budget. An answer
+that crosses a line plays that scene right after (`settle`). Closing the panel keeps the question
+open (`pending`): the statusline shows a question mark by her approval and `a` in `:Approval` asks again,
+until the week is sealed or she moves to a stage without answers for it.
 
 `hub_item()` gives the HUD her stage, meter and what she waits for as one item, read from the
 saved state only, `use` opens `:Approval` and `check` lists the same report.
@@ -1850,7 +1854,7 @@ Inside a repository, `:Hud` returns to the local view. After finishing a quest i
 
 Elizabeth declares shared labels, symbols, victory wording and project travel effects in `lua/yggdrasil/franchise/lore/elizabeth/universes.lua`. In `regions.lua`, set `universe` to a key from this table and optionally set `atlas` to override individual fields. For example, Limbo overrides the home name of the X-Men world. Other franchises retain their own layouts. Missing fields fall back to the generic Atlas labels and franchise travel.
 
-Project travel uses the world's `travel` (`eclipse`, `grace`, `disc`, `portal`, `flame`, `fog` or `door`) and lasts as long as every other travel (2.2 seconds) plus whatever the project takes to load. Motion settings and the fog toggle still apply. The global greeting can refer to a confirmed delivery in the last week with a different companion. A recovery line requires multiple recorded failures followed by a passing Trial. The greeting stays local and uses the ticket key, previous companion and failure count. It never reads notes, PR contents or terminal text.
+Project travel uses the world's `travel` (`eclipse`, `grace`, `disc`, `portal`, `flame`, `fog` or `door`) and lasts 4 seconds (`PROJECT_MS`) plus whatever the project takes to load, while branches and Claude's fullscreen take 2.2. Motion settings and the fog toggle still apply. The global greeting can refer to a confirmed delivery in the last week with a different companion. A recovery line requires multiple recorded failures followed by a passing Trial. The greeting stays local and uses the ticket key, previous companion and failure count. It never reads notes, PR contents or terminal text.
 
 Atlas uses one expression portrait for Shadowheart, Aelith or Magik with her name,
 four diamonds for the bond stage and the latest line. Tab changes and new
@@ -2899,14 +2903,17 @@ skins still only name glyphs the Nerd Font has. yggdrasil/terminal maps the rang
 
 `lua/yggdrasil/signpost/`: the sign every travel shows, the same for fog, door and portal: the project
 or branch you arrive at in spaced capitals between two gold rules on a dark plate that fades at its
-edges, solid behind the letters so it reads over anything. Every travel lasts `DURATION` from
-`yggdrasil/signpost/actions`, into a project too, names when the screen is `COVERED` and its
+edges, solid behind the letters so it reads over anything. A travel lasts `DURATION` from
+`yggdrasil/signpost/actions`, or `PROJECT_MS` into a project (`duration` in its opts), names when the screen is `COVERED` and its
 `SIGN` window, and takes `{ on_covered, on_done }`: `yggdrasil/repos` swaps the session behind the cover and the `grace` banner of a
 first visit waits for `on_done`, `yggdrasil/git` checks out the branch behind it. Without motion both
 callbacks run at once.
 
 `signpost.play` is the road they share. It covers the screen, loads the next place once its name is in
 sight (`load_at`) and starts opening only when that is over, so a slow project never eats the way out.
+One frame moves it `MAX_STEP_MS` at most (`max_step` in yggdrasil/motion's tween), so an editor still busy
+with the new project pauses the travel instead of skipping part of it. Loading a session runs `:only`,
+which closes every float, so each frame takes the travel's float back when it is gone (`keep_cover`).
 A travel is drawn over banners, toasts and the dialogue box (`ZINDEX`). While `signpost.traveling()`
 is true the characters hold their lines, the dialogue box waits and the newest banner is kept, and
 `User YggdrasilTravelOver` lets them go.
@@ -2921,7 +2928,7 @@ that answers how lit each cell is, nil where the page still shows:
 | Limbo | `disc` | A stepping disc opens on the floor and rises through the page, its runes turn around the name and it sinks back |
 
 A new one is a function there and a row in `KINDS` (`yggdrasil/portal/actions`), with its palette slots
-and, when it has one, its `sound`. Branches and Claude's fullscreen last the same, but take the
+and, when it has one, its `sound`. Branches and Claude's fullscreen are shorter and take the
 world's own way of traveling, which is the fog in Limgrave.
 
 ## Skills reference
@@ -3451,7 +3458,7 @@ copies `template/voices.lua` too. A region without lines stays quiet, `vim.g.ygg
 false` silences all. `MOMENTS` also has `committed` ({branch}), `pr_opened` ({number}),
 `region_arrived` (a region picked with an announce), `morning`, `conflicts_cleared` and `woke`
 (waking from rest). `M.setup()` greets on the first nvim of the day (`yggdrasil_morning` in state).
-A boss cast in the lore's `foes` speaks under its own name with `say(moment, vars, { as = name })`, and `next` chains a moment right after another ([ladder](#ladder-reference)). A new PR is celebrated with `shipped_<kind>` and `{deed}` by the characters who have words for it ([deed](#deed-reference)). A character with an arc speaks from the stage her approval reached ([approval](#approval-reference)): her entries in `voices.lua` and `script.lua` keep a table per stage under `stages`, and each stage is its own role in the studio. A region's `spoken` in `voices.lua` maps moments to clips in `sounds/<franchise>/voices/<region>/`
+A boss cast in the lore's `foes` speaks under its own name with `say(moment, vars, { as = name })`, and `next` chains a moment right after another ([ladder](#ladder-reference)): it never goes stale or loses its place, an urgent moment that comes meanwhile speaks after it, and once the line before was heard it speaks out of focus too, since a new PR opens the browser halfway. A line that stayed written keeps the box until it can be read. A new PR is celebrated with `shipped_<kind>` and `{deed}` by the characters who have words for it ([deed](#deed-reference)). A character with an arc speaks from the stage her approval reached ([approval](#approval-reference)): her entries in `voices.lua` and `script.lua` keep a table per stage under `stages`, and each stage is its own role in the studio. A region's `spoken` in `voices.lua` maps moments to clips in `sounds/<franchise>/voices/<region>/`
 (file name without extension to the words it says, brought in with `scripts/sounds.py --voice`), and
 `say` plays one out loud on the voice channel of `yggdrasil/sound` (`speak`, over the moments and the
 HUD) with its words in the dialogue box, falling back to the written line when sound is off, nvim

@@ -11,11 +11,11 @@ local receipts, pending, posted = {}, {}, {}
 local spoke_at
 
 -- she says the moment with a take that already has audio, giving back its words, nil when she
--- stays quiet: no take for it, the calm since her last word, or sound off
+-- stays quiet: no take for it, the calm since her last word, a voice already speaking, or sound off
 local function speak(found)
   local moments = require("yggdrasil.summon.actions.moments")
   local now = vim.uv.now()
-  if not moments.speaks(found.moment, spoke_at, now) then
+  if require("yggdrasil.sound").speaking() or not moments.speaks(found.moment, spoke_at, now) then
     return nil
   end
   local region = require("yggdrasil.themes").current()

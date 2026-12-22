@@ -105,8 +105,9 @@ local function subscribe(sub)
   return handle_for(sub)
 end
 
---- Runs on_frame(eased, raw) from 0 to 1 over duration ms, then on_done.
----@param opts { duration?: integer, easing?: string, frame_ms?: integer, on_frame: fun(eased: number, raw: number), on_done?: fun() }
+--- Runs on_frame(eased, raw) from 0 to 1 over duration ms, then on_done. `max_step` is the most ms
+--- one tick may count, for an animation that has to be seen whole while the editor is busy.
+---@param opts { duration?: integer, easing?: string, frame_ms?: integer, max_step?: integer, on_frame: fun(eased: number, raw: number), on_done?: fun() }
 ---@return table handle with stop() and running()
 function M.tween(opts)
   local duration = actions.paced(opts.duration or 300, vim.g.yggdrasil_motion_pace)
@@ -121,6 +122,7 @@ function M.tween(opts)
   end
 
   local started = vim.uv.now()
+  local last, elapsed = started, 0
   local frame_ms = opts.frame_ms or M.FRAME_MS
   opts.on_frame(actions.ease(easing, 0), 0)
 
@@ -128,7 +130,9 @@ function M.tween(opts)
     interval = frame_ms,
     due = actions.next_beat(started, clock.epoch, frame_ms),
     step = function(now)
-      local raw = actions.progress(now - started, duration)
+      elapsed = actions.advance(elapsed, now - last, opts.max_step)
+      last = now
+      local raw = actions.progress(elapsed, duration)
       opts.on_frame(actions.ease(easing, raw), raw)
       if raw < 1 then
         return true

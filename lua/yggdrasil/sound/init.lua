@@ -171,9 +171,10 @@ end
 
 ---Whether a spoken line would be heard right now: sound is on, a screen is attached, nvim has
 ---focus and no other nvim was used after it.
+---@param opts? { force?: boolean } force asks about a line that speaks out of focus too
 ---@return boolean
-function M.audible()
-  return not voice_silenced()
+function M.audible(opts)
+  return not voice_silenced(opts)
 end
 
 ---Whether a character's spoken line is still playing.

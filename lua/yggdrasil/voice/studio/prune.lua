@@ -23,6 +23,19 @@ local function mark_live(names, sources)
   end
 end
 
+-- what a character answers back to every choice of her scenes, as takes
+local function replies(choices)
+  local takes = {}
+  for _, scenes in pairs(choices or {}) do
+    for _, list in pairs(scenes) do
+      for _, choice in ipairs(list) do
+        table.insert(takes, choice.reply)
+      end
+    end
+  end
+  return takes
+end
+
 -- every cache name a cast role can still say, by voice, across every franchise with a script
 local function live_names()
   local franchises = require("yggdrasil.franchise.actions")
@@ -32,6 +45,8 @@ local function live_names()
     for region, script in pairs(franchises.lore(name).script or {}) do
       if script.voice then
         live[script.voice] = live[script.voice] or {}
+        local choices = franchises.lore(name).choices or {}
+        mark_live(live[script.voice], { { replies(choices[region]) } })
         if name == "elizabeth" then
           local hero = ({ limbo = "Magik", shadowfell = "Shadowheart", limgrave = "Aelith" })[region]
           if hero then

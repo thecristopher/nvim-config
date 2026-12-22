@@ -138,3 +138,16 @@ describe("paced", function()
     assert.equal(80, actions.paced(320, 0.01))
   end)
 end)
+
+describe("a tween's clock", function()
+  local advance = require("yggdrasil.motion.actions").advance
+
+  it("follows the clock for Claire's quick fades", function()
+    assert.equal(950, advance(50, 900))
+  end)
+
+  it("pauses Malenia's journey while the editor is busy", function()
+    assert.equal(150, advance(50, 900, 100))
+    assert.equal(83, advance(50, 33, 100))
+  end)
+end)

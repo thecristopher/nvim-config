@@ -1,6 +1,6 @@
 -- The answers Cris may give when a character with an arc plays one of her scenes, by region, by the
 -- stage of her arc and by scene (yggdrasil/approval). Each answer moves her approval by its delta
--- and she replies with a written line. Answered once a week, closing the menu answers nothing.
+-- and she says her reply out loud. Answered once a week, closing the question leaves it open.
 return {
   westview = {
     thawing = {

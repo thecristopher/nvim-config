@@ -481,6 +481,38 @@ describe("choices", function()
   end)
 end)
 
+describe("a question left open", function()
+  local road = { doubt_at = 30, turn_at = 60, devoted_at = 90 }
+  local list = { { answer = "Stay for the playlist.", delta = 3, reply = "One song." } }
+  local lore = { haligtree = { thawing = { doubting = list, last_call = list } } }
+
+  local function thawing(extra)
+    return vim.tbl_extend("force", { points = 35, doubted = true }, extra or {})
+  end
+
+  it("waits for Claire's answer once Malenia asked", function()
+    local scene, choices = actions.pending(thawing(), road, lore, "haligtree")
+    assert.equal("doubting", scene)
+    assert.same(list, choices)
+  end)
+
+  it("asks nothing before the scene plays", function()
+    assert.is_nil(actions.pending({ points = 35 }, road, lore, "haligtree"))
+  end)
+
+  it("asks nothing once Claire answered or the week was sealed", function()
+    local chose = { doubting = { index = 1 } }
+    assert.is_nil(actions.pending(thawing({ chose = chose }), road, lore, "haligtree"))
+    assert.is_nil(actions.pending(thawing({ fate = "sealed" }), road, lore, "haligtree"))
+  end)
+
+  it("finds the scene that just played even when an older one still waits", function()
+    local state = thawing({ warned = true })
+    assert.equal("last_call", (actions.pending(state, road, lore, "haligtree")))
+    assert.equal("doubting", (actions.pending(state, road, lore, "haligtree", "doubting")))
+  end)
+end)
+
 describe("the lore's choices", function()
   local lore = require("yggdrasil.franchise.actions").lore("elizabeth")
 
