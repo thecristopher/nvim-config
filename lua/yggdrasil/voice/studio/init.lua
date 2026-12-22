@@ -305,8 +305,8 @@ end
 
 -- plays a take's audio and says whether it started, or lets the words go at once when there is
 -- nothing to play
-local function play(path, on_done, on_start)
-  if path and require("yggdrasil.sound").speak(path, on_done) then
+local function play(path, on_done, on_start, aloud)
+  if path and require("yggdrasil.sound").speak(path, on_done, { force = aloud }) then
     return on_start(true)
   end
   on_start(false)
@@ -316,7 +316,7 @@ end
 -- voices a take on the spot and plays it only if it arrives while its moment still matters and
 -- still holds the voice, a late one stays cached for the next time and its words go without
 -- a voice
-local function voice_now(role, take, on_done, on_start, current)
+local function voice_now(role, take, on_done, on_start, current, aloud)
   local started = vim.uv.hrtime()
   local asked_at = vim.uv.now()
   local resolved = false
@@ -327,7 +327,7 @@ local function voice_now(role, take, on_done, on_start, current)
     resolved = true
     require("yggdrasil.engine").duration("voice.live", started, not path)
     if path and enabled() and actions.on_time(vim.uv.now() - asked_at, not current()) then
-      return play(path, on_done, on_start)
+      return play(path, on_done, on_start, aloud)
     end
     on_start(false)
     vim.schedule(on_done)
@@ -362,15 +362,16 @@ end
 ---that arrives once its moment no longer holds the voice stays quiet
 ---@param as? string a boss speaking instead of the region's character
 ---@param directed? string contextual line with direction
+---@param aloud? boolean speaks out of focus too, for a line that follows one already heard
 ---@return string|nil, string?
-function M.perform(region, moment, vars, on_done, on_start, current, as, directed)
+function M.perform(region, moment, vars, on_done, on_start, current, as, directed, aloud)
   on_done = on_done or function() end
   on_start = on_start or function() end
   current = current or function()
     return true
   end
   local role = enabled() and speaker(region, as)
-  if not (role and role.voice and require("yggdrasil.sound").audible()) then
+  if not (role and role.voice and require("yggdrasil.sound").audible({ force = aloud })) then
     return nil
   end
   local lines, eventful, origin, cached = lines_for(role, moment, vars)
@@ -399,10 +400,10 @@ function M.perform(region, moment, vars, on_done, on_start, current, as, directe
   end
   if voice_first then
     tally("voiced_live")
-    voice_now(role, take, on_done, on_start, current)
+    voice_now(role, take, on_done, on_start, current, aloud)
   else
     tally("from_cache")
-    play(cached[take], on_done, on_start)
+    play(cached[take], on_done, on_start, aloud)
   end
   return actions.plain(take), take
 end

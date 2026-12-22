@@ -307,6 +307,7 @@ describe("still_fresh", function()
   it("drops a moment that waited too long for Claire to finish", function()
     assert.is_true(actions.still_fresh(0, actions.QUEUE_TTL_MS))
     assert.is_false(actions.still_fresh(0, actions.QUEUE_TTL_MS + 1))
+    assert.is_true(actions.still_fresh(0, actions.QUEUE_TTL_MS + 1, true))
   end)
 end)
 

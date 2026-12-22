@@ -200,11 +200,17 @@ function M.admit(speaking, moment)
   return "queue"
 end
 
----The moment that waits for the voice: the newest, unless the one already waiting is louder.
----@param waiting { moment: string }|nil the moment waiting now
+---The moment that waits for the voice: the newest, unless the one already waiting is louder or
+---chained to the voice speaking, which never loses its place.
+---@param waiting { moment: string, chained?: boolean }|nil the moment waiting now
 ---@param incoming { moment: string } the new one
----@return { moment: string }
+---@return { moment: string } next the one that speaks after the voice
+---@return { moment: string }|nil after an urgent one that found the place taken by a chain, to say
+---once the chain is over
 function M.enqueue(waiting, incoming)
+  if waiting and waiting.chained then
+    return waiting, M.priority(incoming.moment) == M.URGENT and incoming or nil
+  end
   if waiting and M.priority(waiting.moment) > M.priority(incoming.moment) then
     return waiting
   end
@@ -224,12 +230,14 @@ function M.hold(held, incoming)
   return kept
 end
 
----Whether a moment that waited is still worth saying.
+---Whether a moment that waited is still worth saying. One chained to the voice before it always is,
+---however long that voice took.
 ---@param queued_at number when it started waiting, in ms
 ---@param now number in ms
+---@param chained? boolean
 ---@return boolean
-function M.still_fresh(queued_at, now)
-  return now - queued_at <= M.QUEUE_TTL_MS
+function M.still_fresh(queued_at, now, chained)
+  return chained == true or now - queued_at <= M.QUEUE_TTL_MS
 end
 
 -- lines kept in memory per moment, so a line comes back only after the others had their turn
