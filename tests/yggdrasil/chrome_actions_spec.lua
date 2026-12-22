@@ -235,7 +235,7 @@ describe("shows", function()
 
   it("drops pieces from the least needed to the most", function()
     local min = actions.STATUSLINE_MIN
-    assert.is_true(min.ladder > min.status and min.status > min.diff)
+    assert.is_true(min.status > min.ladder and min.ladder > min.diff)
     assert.is_true(min.diff > min.ci and min.ci > min.language)
   end)
 

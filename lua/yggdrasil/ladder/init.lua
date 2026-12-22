@@ -10,6 +10,9 @@ local M = {}
 -- the statusline's own groups carry its background, the HUD has one for each condition
 local HUD_LOOK = { fine = "YggHudFine", hurt = "YggHudCaution", danger = "YggHudDanger" }
 
+-- the bar has room for the boss's name from here on, under it only for the health
+local NAMED_FROM = 170
+
 local state_file = vim.fn.stdpath("state") .. "/yggdrasil_ladder.json"
 
 local function today()
@@ -106,16 +109,19 @@ local function enter()
   boss_says("boss_entered", { as = boss })
 end
 
----The statusline piece: your health in its condition's color, and today's deaths. Empty for a
----region without a ladder.
+---The statusline piece: today's boss where it fits, your health in its condition's color and today's
+---deaths. Empty for a region without a ladder.
+---@param columns? integer how wide the editor is
 ---@return string
-function M.statusline()
-  if not ladder_of() then
+function M.statusline(columns)
+  local boss = M.boss()
+  if not boss then
     return ""
   end
   local state = load()
   local condition = actions.condition(state.health)
-  local text = ("%%#YggLadder%s#󰋑 %d"):format(condition, state.health)
+  local name = (columns or 0) >= NAMED_FROM and boss .. " " or ""
+  local text = ("%%#YggLadder%s#%s󰋑 %d"):format(condition, name, state.health)
   if state.deaths > 0 then
     text = text .. (" ×%d"):format(state.deaths)
   end

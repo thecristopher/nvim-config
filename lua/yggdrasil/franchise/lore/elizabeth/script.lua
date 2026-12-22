@@ -793,6 +793,7 @@ return {
           trial_failed = {
             "[gently] That one failed. Leave it open. I thought I saw something.",
             "[wry] Red again. Read me the part that surprised you.",
+            "[wry] Red. You were so sure of yourself a minute ago. I rather liked it.",
           },
           committing = {
             "[thoughtful] I'm writing your commit. Funny, I used to only write prayers.",
@@ -833,6 +834,7 @@ return {
           conflicts_cleared = {
             "[impressed] Conflicts cleared without bloodshed. Lae'zel would be disappointed.",
             "[thoughtful] Both sides wanted the last word. You gave them a rather good ending.",
+            "[dry] Both sides yielded. You're persuasive when you take your time. I'll be careful.",
           },
           lesson_started = {
             "[warmer] A lesson. Sit closer, I won't bite. Usually.",
@@ -841,6 +843,7 @@ return {
           solved = {
             "[pleased] Correct. Look at you.",
             "[half smile] That's right. You're full of surprises.",
+            "[wry] Right again. You do keep finding the spot I'd have hidden.",
           },
           solved_twice = {
             "[teasing] Twice. Careful, I might start to like you.",
@@ -2106,6 +2109,7 @@ return {
           trial_failed = {
             "[eager] Red again? Good. I was starting to think this thing had no fight left in it.",
             "[grinning] That one slipped your guard. Slow it down. Show me where.",
+            "[grinning] Down already? Up. I like it better when it lasts a few rounds.",
           },
           committing = {
             "[thoughtful] Writing your commit. I used to only take orders. Now I'm writing things.",
@@ -2146,6 +2150,7 @@ return {
           conflicts_cleared = {
             "[impressed] Both sides made it through the merge. Dane used to make us try that on a log.",
             "[laughing] No more conflicts. You got those two to shake hands. Teach me that trick.",
+            "[half grin] You pinned them both. Nobody's pinned me yet. Just saying.",
           },
           lesson_started = {
             "[warmer] A lesson. Sit closer. I won't hit you. Probably. Maybe a little.",
@@ -2154,6 +2159,7 @@ return {
           solved = {
             "[pleased] Landed. Look at you.",
             "[half grin] That's a hit. You're full of surprises, Tarnished.",
+            "[smug] Right on the mark. Go again. I'm not tired if you're not.",
           },
           solved_twice = {
             "[teasing] Two. Careful, Tarnished. I might start to like you.",

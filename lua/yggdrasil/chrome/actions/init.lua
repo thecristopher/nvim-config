@@ -289,7 +289,7 @@ end
 M.STATUSLINE_MIN = {
   music = 100,
   btb = 170,
-  ladder = 170,
+  ladder = 145,
   status = 150,
   diff = 140,
   ci = 130,

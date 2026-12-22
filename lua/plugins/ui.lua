@@ -197,6 +197,16 @@ return {
                 require("yggdrasil.approval").show()
               end,
             },
+            -- today's boss and the health it leaves you, a click opens the week's ladder
+            {
+              function()
+                return require("yggdrasil.ladder").statusline(vim.o.columns)
+              end,
+              cond = wide("ladder"),
+              on_click = function()
+                require("yggdrasil.ladder").show()
+              end,
+            },
             {
               function()
                 local campaign = package.loaded["yggdrasil.campaign"]

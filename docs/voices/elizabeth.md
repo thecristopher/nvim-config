@@ -168,6 +168,7 @@ Lo que nunca dirían: nada tierno con él, nada que no sea amenaza o burla. Sus 
 ### Cómo habla
 - Frases cortas, sarcásticas, con imágenes de demonios, discos y el filo de la espada.
 - Le quita peso a lo terrible ("he salido de peores lugares").
+- El doble sentido crece con la llave (`bold` en `magik.lua`): en guarded ninguno, en thawing apenas un asomo que ella misma corta ("I know the feeling. Don't repeat that."), en turned lo dice a la cara y con calma, y en devoted ya no lo disimula ("Let them read every line. I already know how you end."). Siempre se lee inocente de primeras, sale del poder que tiene (la puerta, la llave, el trono, la espada) y nunca nombra nada. Una línea por momento, sumada a las suyas.
 
 ### Lo que nunca diría
 - Nada ingenuo sobre la oscuridad. Nada empalagoso sin un filo de ironía.

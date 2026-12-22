@@ -46,6 +46,19 @@ describe("Magik in Limbo", function()
       )
     end
   end)
+  it("says more between the lines the more she trusts, and nothing while guarded", function()
+    local function said(stage, moment)
+      return #approval.staged(lore.script.limbo, stage).takes[moment]
+    end
+    assert.equal(said("guarded", "hint") + 1, said("thawing", "hint"))
+    assert.equal(said("guarded", "pushed"), said("thawing", "pushed"))
+    assert.equal(said("guarded", "pushed") + 1, said("turned", "pushed"))
+    assert.equal(said("guarded", "pushed") + 1, said("devoted", "pushed"))
+  end)
+  it("writes the same bold line she speaks, without its tags", function()
+    local written = approval.staged(lore.voices.limbo, "devoted").pr_opened
+    assert.equal("Let them read every line. I already know how you end.", written[#written])
+  end)
   it("renders each stage with a distinct morning in voice and text", function()
     local seen = {}
     for _, stage in ipairs(approval.STAGES) do

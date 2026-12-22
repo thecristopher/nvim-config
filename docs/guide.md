@@ -1297,7 +1297,7 @@ titled `chrome.cmdline` / `chrome.search` with the skin's `cmdline` glyphs, rena
 every switch. Words live in the lore's `chrome`, shapes in the skin, `:checkhealth` checks both.
 Statusline tiers in `STATUSLINE_MIN`, one key per piece: everything from 170 columns, from 120 the
 bar keeps mode, branch, path, diagnostics, language, the character's approval and position (CI,
-threads and reviews from 130, the diff from 140, the status piece from 150), below 120 only mode,
+threads and reviews from 130, your health against today's boss from 145, the diff from 140, the status piece from 150), below 120 only mode,
 path, diagnostics and position. Each piece sits by what it talks about: CI and threads beside the
 branch, diagnostics beside the file, the rest on the right. The status piece never names the region
 or any themed place, the rest of the editor already does. The status piece is drawn by the module
