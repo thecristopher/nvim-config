@@ -1,14 +1,14 @@
--- A finite expression study, using the existing portrait cache and shared motion clock.
+-- A repeating expression study, using the existing portrait cache and shared motion clock.
 local M = {}
 local active
 M.sequence = { "neutral", "thinking", "happy", "neutral" }
 M.FRAME_MS = 650
 
---- Selects a held expression without skipping outside the finite frame range.
+--- Selects the held expression within the current cycle.
 ---@param elapsed number milliseconds
 ---@return integer
 function M.frame(elapsed)
-  return math.min(#M.sequence, math.max(1, math.floor(elapsed / M.FRAME_MS) + 1))
+  return math.floor(math.max(0, elapsed) / M.FRAME_MS) % #M.sequence + 1
 end
 
 --- Stops the study and closes only its own portrait and panel.
@@ -31,7 +31,7 @@ function M.stop()
   end
 end
 
---- Plays four existing expressions once; no video decoding or continuous process is used.
+--- Repeats four existing expressions until the preview closes.
 ---@param hero? string defaults to Aelith
 function M.preview(hero)
   M.stop()
@@ -72,7 +72,7 @@ function M.preview(hero)
     if active ~= study or not vim.api.nvim_win_is_valid(win) then
       return false
     end
-    if study.index ~= index then
+    if files[study.index] ~= files[index] then
       study.index = index
       require("yggdrasil.hud.portrait").show(win, files[index], {
         row = 0,
@@ -92,10 +92,7 @@ function M.preview(hero)
     interval = M.FRAME_MS,
     from_start = true,
     on_tick = function(elapsed)
-      if not draw(M.frame(elapsed)) then
-        return false
-      end
-      return elapsed < #M.sequence * M.FRAME_MS
+      return draw(M.frame(elapsed))
     end,
   })
 end
@@ -152,11 +149,15 @@ local function complete(_, line, pos)
   return results
 end
 
-local function settle()
+local function settle(ev)
   M.stop()
   local player = package.loaded["yggdrasil.voice.motion.player"]
   if player then
-    player.settle()
+    if ev.event == "VimLeavePre" then
+      player.settle()
+    elseif ev.event == "User" then
+      player.sync()
+    end
   end
 end
 

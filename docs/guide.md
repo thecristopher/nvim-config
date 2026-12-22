@@ -325,9 +325,8 @@ what you ran, what you saw and any missing evidence.
 
 Run `:CompanionMotion Aelith` or choose **Companion motion** from the command palette.
 The preview runs only on request and uses the equipped outfit. Each expression
-lasts 650 ms. After 2.6 seconds the clock stops and the final neutral portrait
-stays until you close it. The sequence goes from neutral to thinking, happy and
-back to neutral. It uses the shared motion
+lasts 650 ms. The study repeats every 2.6 seconds, going from neutral to
+thinking, happy and back to neutral. It uses the shared motion
 clock and the portrait renderer's existing cache. It is an expression study, not a
 finished blink, breathing cycle, video or lip sync. No new illustration or voice request
 is made. With motion disabled, it holds one static expression.
@@ -346,8 +345,12 @@ The name alone in `:CompanionMotion Aelith` still plays the four expression stud
 
 | Key | Action |
 | --- | --- |
-| `h` / `l` | Previous or next expression |
-| `j` / `k` | Next or previous character |
+| `j` / `k` | Next or previous expression |
+| `h` / `l` | Previous or next character |
+| Space | Pause or resume |
+| `[` / `]` | Pause and step backward or forward one pose in the sequence |
+| `s` / `f` / `p` / `m` | Simulate a clean save, failing test, passing test or commit |
+| `v` | Switch preview sizes on narrow screens |
 | `o` | Cycle unlocked outfits in the preview |
 | `1` / `2` / `3` | Neutral, thinking or sleepy expression |
 | `t` | Compare the selected rhythm on a complete neutral portrait, then return |
@@ -356,6 +359,17 @@ The name alone in `:CompanionMotion Aelith` still plays the four expression stud
 | `c` | Replace the preview with the coverage report for all registered outfits |
 | `r` | Replay the selection |
 | `q` / Escape | Close the panel |
+
+At 62 columns or more, the expression list shows coverage alongside a large
+portrait and a synchronized 14 × 7 cell editor preview. In smaller terminals,
+press `v` to see the list and editor preview. The playback line shows the current
+step, pose, hold time in milliseconds and playback speed. A pose can appear
+several times in one cycle. The coverage count measures distinct image files.
+
+Simulations use the editor's expressions and return to neutral after five seconds
+at normal speed with motion enabled. They stay inside Studio and never save
+a file, run tests, create a commit or trigger dialogue. Press `r` to reload the
+art and restart playback.
 
 Run `:CompanionStudio coverage` directly for a text report, even with avatars
 or motion disabled. Use `j` and `k` to scroll and `q` to close. The report
@@ -377,8 +391,8 @@ available. **Timing on neutral** explicitly borrows the current outfit's neutral
 portrait to demonstrate timing. Changing faces exits this comparison.
 The preview never equips an outfit or changes affinity.
 
-Aelith has seven frames for each of the twelve expressions.
-Open `:CompanionStudio Aelith angry` and press `l` to switch to thinking.
+Aelith, Magik and Shadowheart each have seven frames for all twelve classic expressions.
+Open `:CompanionStudio Aelith angry` and press `j` to switch to thinking.
 Sleepy keeps her eyes closed with a slight nod. Laughing tightens her squint
 as she smiles.
 
@@ -387,10 +401,10 @@ to the selected expression. The example below uses one face for three rhythms.
 
 ![Three rhythms using one portrait](../images/demo/aelith-profiles.gif)
 
-The HUD, editor and dialogue play a complete expression once when it appears.
-The original face stays visible when its animation is incomplete or motion is off.
-Existing reaction durations still apply. Switching focus ends playback and frees
-temporary layers. Studio holds its layers for replay until you switch or close.
+The HUD, editor, dialogue and Studio loop each complete expression while visible.
+Refreshing the HUD preserves the current frame. A new expression replaces the
+previous one. The original face stays visible if poses are missing or motion is off.
+The shared clock pauses when Neovim loses focus. Studio closes on focus loss.
 Use `<leader>um` for motion and `:Yggdrasil avatars` for portraits. Studio needs
 at least 36 columns by 21 rows and either terminal image support or Chafa.
 
@@ -407,8 +421,8 @@ visually as a matching canvas alone cannot guarantee it.
 The twelve shared rhythms live in `lua/yggdrasil/voice/motion/profiles.lua`.
 A companion declaration may include `motion = { blink = 1.2, breath = 1, rest = 0.8 }`.
 Each multiplier scales the duration of that gesture in 75 ms beats, rounded to
-at least one beat. Values range from 0.5 to 2 and default to 1. The shared clock
-stops after each sequence and the Chafa cache is bounded at 32 entries and 4 MiB.
+at least one beat. Values range from 0.5 to 2 and default to 1. Each cycle reuses the same image layers.
+The Chafa cache is bounded at 32 entries and 4 MiB.
 
 ### Night owl preview
 
@@ -840,7 +854,7 @@ On macOS, F11 shows the desktop unless "Use F1, F2, etc. keys as standard functi
 | `:CompanionStudio coverage` | Audit portraits and motion by character and outfit |
 | `:CompanionStudio [name] [face]` | [Inspect portraits, timing and missing poses](#companion-studio) |
 | `:CompanionOwl` | Preview blinking and breathing, then replay with `r` |
-| `:CompanionMotion [name]` | Run the finite expression study, Aelith by default |
+| `:CompanionMotion [name]` | Loop the expression study, Aelith by default |
 | `:YggStorage` | Inspect retention, preview cleanup or back up local history |
 | `:YggHUD [atlas\|global\|classic]` | Open or switch the current franchise’s dashboard |
 | `:YggDialogue` | Choose a companion dialogue presentation |
@@ -1877,10 +1891,13 @@ with a `hit` on its first chunk, so a layout without them ignores the mouse. Whi
 front the HUD draws nothing and catches up when you return.
 
 In a normal editing window of at least 96 columns by 24 rows, saving a file or
-yanking at least five lines can briefly show a local portrait. It only appears
-in a clear right corner. Diagnostics influence the expression on save.
-It stays visible for five seconds while the cursor moves, closing early when
-you start typing, scroll or leave the window, with a 45-second cooldown.
+yanking at least five lines can show a local portrait in a clear right corner.
+Diagnostics influence the expression on save. Repeated saves or yanks with the
+same expression have a five second cooldown. Test failures, recoveries, commits
+and publication can replace a reaction immediately.
+After five seconds an animated neutral portrait takes over if available and motion
+is enabled. Otherwise the portrait closes. It steps aside when the cursor reaches
+it, the text changes, you start typing, scroll or leave the window.
 Notification and diagnostic floats changing size do not dismiss it.
 Set `vim.g.yggdrasil_glances = false` to disable just these appearances.
 `:Yggdrasil avatars` toggles them together with HUD and dialogue expressions.

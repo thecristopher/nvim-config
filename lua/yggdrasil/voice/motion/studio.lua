@@ -4,8 +4,8 @@ local api = vim.api
 local characters = require("yggdrasil.voice.characters")
 local assets = require("yggdrasil.voice.motion.assets")
 local profiles = require("yggdrasil.voice.motion.profiles")
-local player = require("yggdrasil.voice.motion.player")
-local slot = "companion_studio"
+local transport = require("yggdrasil.voice.motion.transport")
+local view = require("yggdrasil.voice.motion.studio_view")
 local speeds = { 0.5, 1, 1.5 }
 
 local function cycle(list, item, delta)
@@ -43,21 +43,6 @@ local function status(sheet, file, timing)
   return sheet.ready and "Animated" or "Static", true
 end
 
-local function captions(s, sheet, label)
-  local fit = require("yggdrasil.ui.text").fit
-  local lines = vim.fn["repeat"]({ "" }, s.height)
-  local function add(text)
-    table.insert(lines, fit(text, s.width))
-  end
-  add((" %s · %s · %s"):format(s.spec.name, s.outfit, s.face))
-  add((" %s · %d/7 · %gx"):format(label, sheet.count, speeds[s.speed]))
-  add(" h/l face   j/k cast   o outfit")
-  add(" t timing   +/- speed   r replay")
-  vim.bo[s.buf].modifiable = true
-  api.nvim_buf_set_lines(s.buf, 0, -1, false, lines)
-  vim.bo[s.buf].modifiable = false
-end
-
 local function inspect(s)
   local sheet = assets.inspect(assets.path(s.spec, s.face, s.outfit))
   local stats = require("yggdrasil.hud.portrait").stats()
@@ -75,12 +60,19 @@ local function inspect(s)
   )
 end
 
-local function draw(s)
-  local sheet = assets.inspect(assets.path(s.spec, s.face, s.outfit))
+local function selection(s)
+  local folder = characters.directory(s.spec, s.outfit)
+  if s.folder ~= folder then
+    s.folder, s.sheets = folder, {}
+    for _, face in ipairs(s.spec.faces) do
+      s.sheets[face] = assets.inspect(assets.path(s.spec, face, s.outfit))
+    end
+  end
+  local sheet = s.sheets[s.face]
   local target = sheet
   if s.timing and s.face ~= "neutral" then
-    local neutral = assets.inspect(assets.path(s.spec, "neutral", s.outfit))
-    if neutral.ready and profiles.has(s.face) then
+    local neutral = s.sheets.neutral
+    if neutral and neutral.ready and profiles.has(s.face) then
       target = neutral
     else
       s.timing = false
@@ -97,17 +89,38 @@ local function draw(s)
     s.timing = false
     label, drawable = status(sheet, sheet.file, false)
   end
-  captions(s, sheet, label)
-  if not drawable then
-    return player.close(slot)
+  s.label = label
+  return target, drawable
+end
+
+local function draw(s)
+  local target, drawable = selection(s)
+  view.show(s, target, drawable)
+  local enabled = require("yggdrasil.motion").enabled()
+  local finish
+  if s.event and enabled then
+    finish = function()
+      s.event, s.face = nil, "neutral"
+      draw(s)
+    end
   end
-  player.show(s.win, target.file, s.anchor, slot, {
-    hero = s.spec.name,
-    profile = s.face,
-    speed = speeds[s.speed],
-    sheet = target,
-    studio = true,
-  })
+  transport.start(
+    s.clock,
+    s.face,
+    s.spec.motion,
+    drawable and enabled and target.ready or false,
+    finish
+  )
+end
+
+local function simulate(s, event)
+  local face = require("yggdrasil.voice.editor_avatar").expressions[event]
+  if not s.sheets[face] or not s.sheets.neutral then
+    return
+  end
+  s.event, s.face, s.timing = event, face, false
+  s.clock.paused = false
+  draw(s)
 end
 
 local function select_cast(s, name)
@@ -122,46 +135,82 @@ local function select_cast(s, name)
   s.timing = false
 end
 
+local function navigate(s, key, delta)
+  if key == "+" or key == "-" then
+    s.speed = math.max(1, math.min(#speeds, s.speed + delta))
+    return transport.toggle(s.clock, speeds[s.speed])
+  end
+  if key == "[" or key == "]" then
+    return transport.step(s.clock, delta)
+  end
+  if key == "j" or key == "k" then
+    s.face = cycle(s.spec.faces, s.face, delta)
+  else
+    select_cast(s, cycle(characters.names(), s.spec.name, delta))
+  end
+  s.timing, s.event = false, nil
+  draw(s)
+end
+
 local function controls(s, stop)
   local keys = {
     q = stop,
+    ["<Esc>"] = stop,
     c = function()
       vim.cmd("CompanionStudio coverage")
     end,
     i = function()
       inspect(s)
     end,
-    ["<Esc>"] = stop,
+    ["<Space>"] = function()
+      transport.toggle(s.clock)
+    end,
     r = function()
+      s.folder, s.clock.paused = nil, false
       draw(s)
     end,
-  }
-  for key, delta in pairs({ h = -1, l = 1, j = 1, k = -1, ["+"] = 1, ["-"] = -1 }) do
-    keys[key] = function()
-      if key == "h" or key == "l" then
-        s.face = cycle(s.spec.faces, s.face, delta)
-        s.timing = false
-      elseif key == "j" or key == "k" then
-        select_cast(s, cycle(characters.names(), s.spec.name, delta))
-      else
-        s.speed = math.max(1, math.min(#speeds, s.speed + delta))
-      end
+    o = function()
+      s.outfit = cycle(outfits(s.spec), s.outfit, 1)
+      s.timing, s.event = false, nil
       draw(s)
+    end,
+    t = function()
+      s.event = nil
+      s.timing = s.face ~= "neutral" and not s.timing
+      draw(s)
+    end,
+    v = function()
+      if not s.wide then
+        s.compact = not s.compact
+        local target, drawable = selection(s)
+        view.show(s, target, drawable)
+        transport.toggle(s.clock, s.clock.speed)
+      end
+    end,
+  }
+  for key, event in pairs({ s = "save", f = "fail", p = "pass", m = "commit" }) do
+    keys[key] = function()
+      simulate(s, event)
     end
   end
-  keys.o = function()
-    s.outfit = cycle(outfits(s.spec), s.outfit, 1)
-    s.timing = false
-    draw(s)
-  end
-  keys.t = function()
-    s.timing = s.face ~= "neutral" and not s.timing
-    draw(s)
+  for key, delta in pairs({
+    h = -1,
+    l = 1,
+    j = 1,
+    k = -1,
+    ["+"] = 1,
+    ["-"] = -1,
+    ["["] = -1,
+    ["]"] = 1,
+  }) do
+    keys[key] = function()
+      navigate(s, key, delta)
+    end
   end
   for i = 1, 3 do
     keys[tostring(i)] = function()
       if vim.tbl_contains(s.spec.faces, profiles.order[i]) then
-        s.timing = false
+        s.timing, s.event = false, nil
         s.face = profiles.order[i]
         draw(s)
       end
@@ -194,7 +243,8 @@ function M.open(stop, args)
     )
     return
   end
-  local height = math.min(26, math.floor((vim.o.columns - 4) / 2), vim.o.lines - 9)
+  local s = view.layout(vim.o.columns, vim.o.lines)
+  local height = s.height
   if height < 12 or vim.o.columns < 36 then
     vim.notify(
       "Companion Studio needs at least 36 columns and 21 rows.",
@@ -203,7 +253,13 @@ function M.open(stop, args)
     )
     return
   end
-  local s = { height = height, width = math.max(32, height * 2), face = face, speed = 2 }
+  s.face, s.speed = face, 2
+  s.clock = {
+    speed = speeds[s.speed],
+    render = function(...)
+      view.render(s, ...)
+    end,
+  }
   select_cast(s, name)
   s.win, s.buf = require("yggdrasil.ui.panel").open({
     title = "Companion Studio",
@@ -214,15 +270,9 @@ function M.open(stop, args)
     keys = controls(s, stop),
   })
   vim.wo[s.win].cursorline = false
-  s.anchor = {
-    row = 0,
-    col = (s.width - height * 2) / 2,
-    width = height * 2,
-    height = height,
-    zindex = (api.nvim_win_get_config(s.win).zindex or 120) + 2,
-  }
   s.cleanup = function()
-    player.close(slot)
+    transport.stop(s.clock)
+    view.close()
   end
   if require("yggdrasil.terminal").awaiting_images() then
     api.nvim_create_autocmd("User", {

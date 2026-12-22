@@ -1,4 +1,4 @@
---- Shows brief silent reactions in unused screen cells.
+--- Shows silent reactions in unused screen cells.
 local M = {}
 local api = vim.api
 local active
@@ -6,6 +6,8 @@ local owner
 local last = -math.huge
 local pending, previous_face, visited
 local slot = "editor_face"
+M.duration = 5000
+M.expressions = { save = "happy", fail = "worried", pass = "happy", commit = "smug" }
 local function close()
   if not active then
     return
@@ -62,8 +64,7 @@ function M.room(w, h, empty)
 end
 
 local function available(win, buf)
-  return not active
-    and vim.g.yggdrasil_avatars ~= false
+  return vim.g.yggdrasil_avatars ~= false
     and vim.g.yggdrasil_glances ~= false
     and win == api.nvim_get_current_win()
     and buf == api.nvim_get_current_buf()
@@ -80,28 +81,15 @@ end
 ---@param repeated boolean
 ---@return integer
 function M.cooldown(important, repeated)
-  if important then
-    return 15000
+  if important or not repeated then
+    return 0
   end
-  return repeated and 90000 or 45000
+  return M.duration
 end
 
-local function show(win, buf, face, important)
-  if
-    not available(win, buf) or vim.uv.now() - last < M.cooldown(important, face == previous_face)
-  then
-    return
-  end
-  local hero = require("yggdrasil.themes").current().character
-  local path = require("yggdrasil.voice.avatar").file(hero, face)
-  if not path or vim.fn.filereadable(path) == 0 then
-    return
-  end
-  local terminal = require("yggdrasil.terminal")
-  if
-    terminal.awaiting_images() or not (terminal.can_draw(path) or vim.fn.executable("chafa") == 1)
-  then
-    return
+local function placement(win)
+  if owner and owner.win == win and vim.deep_equal(owner.frame, frame(win)) then
+    return active
   end
   local pos = api.nvim_win_get_position(win)
   local info = vim.fn.getwininfo(win)[1]
@@ -124,25 +112,69 @@ local function show(win, buf, face, important)
   anchor.relative = "editor"
   anchor.row = anchor.row + pos[1]
   anchor.col = anchor.col + pos[2]
+  return anchor
+end
+
+local function settle(request, hero)
+  if owner ~= request then
+    return
+  end
+  if not api.nvim_win_is_valid(request.win) or not require("yggdrasil.motion").enabled() then
+    return close()
+  end
+  local path = require("yggdrasil.voice.avatar").file(hero, "neutral")
+  local sheet = path and require("yggdrasil.voice.motion.assets").inspect(path)
+  if not sheet or not sheet.ready then
+    return close()
+  end
+  require("yggdrasil.voice.motion.player").show(request.win, path, active, slot, {
+    hero = hero,
+    sheet = sheet,
+  })
+end
+
+local function show(win, buf, face, important)
+  if
+    not available(win, buf) or vim.uv.now() - last < M.cooldown(important, face == previous_face)
+  then
+    return
+  end
+  local hero = require("yggdrasil.themes").current().character
+  local path = require("yggdrasil.voice.avatar").file(hero, face)
+  if not path or vim.fn.filereadable(path) == 0 then
+    return
+  end
+  local terminal = require("yggdrasil.terminal")
+  if
+    terminal.awaiting_images() or not (terminal.can_draw(path) or vim.fn.executable("chafa") == 1)
+  then
+    return
+  end
+  local anchor = placement(win)
+  if not anchor then
+    return
+  end
   previous_face = face
   pending = nil
   last = vim.uv.now()
   active = anchor
   owner = { win = win, frame = frame(win) }
-  local duration = 5000
+  local request = owner
   require("yggdrasil.voice.motion.player").show(win, path, anchor, slot, {
     hero = hero,
-    duration = duration,
+    duration = M.duration,
   })
   vim.defer_fn(function()
-    if active == anchor then
-      close()
-    end
-  end, duration)
+    settle(request, hero)
+  end, M.duration)
 end
 
-local faces =
-  { YggdrasilTrialPassed = "happy", YggdrasilCommitted = "smug", YggdrasilPublished = "proud" }
+local faces = {
+  YggdrasilTrialFailed = M.expressions.fail,
+  YggdrasilTrialPassed = M.expressions.pass,
+  YggdrasilCommitted = M.expressions.commit,
+  YggdrasilPublished = "proud",
+}
 local function deliver()
   if not pending then
     return
@@ -198,7 +230,27 @@ function M.setup()
   local group = api.nvim_create_augroup("YggdrasilGlance", { clear = true })
   api.nvim_create_autocmd("BufEnter", { group = group, callback = visit })
   visit({ buf = api.nvim_get_current_buf() })
-  api.nvim_create_autocmd("CursorHold", { group = group, callback = deliver })
+  api.nvim_create_autocmd({ "CursorHold", "InsertLeave", "BufWinEnter" }, {
+    group = group,
+    callback = function()
+      if pending then
+        vim.schedule(deliver)
+      end
+    end,
+  })
+  api.nvim_create_autocmd("CursorMoved", {
+    group = group,
+    callback = function()
+      if not active then
+        return
+      end
+      local row = vim.fn.screenrow() - 1 - active.row
+      local col = vim.fn.screencol() - 1 - active.col
+      if row >= 0 and row < active.height and col >= -2 and col < active.width + 2 then
+        close()
+      end
+    end,
+  })
   api.nvim_create_autocmd("User", {
     group = group,
     pattern = vim.tbl_keys(faces),
@@ -212,7 +264,6 @@ function M.setup()
       if
         vim.g.yggdrasil_glances == false
         or vim.g.yggdrasil_avatars == false
-        or vim.uv.now() - last < 45000
         or vim.bo[ev.buf].buftype ~= ""
       then
         return
@@ -222,7 +273,7 @@ function M.setup()
       if yank and (vim.v.event.operator ~= "y" or #(vim.v.event.regcontents or {}) < 5) then
         return
       end
-      local face = yank and "smug" or "happy"
+      local face = yank and "smug" or M.expressions.save
       if not yank and (vim.diagnostic.count(buf)[vim.diagnostic.severity.ERROR] or 0) > 0 then
         face = "thinking"
       end
@@ -235,6 +286,7 @@ function M.setup()
   })
   api.nvim_create_autocmd({
     "InsertEnter",
+    "TextChanged",
     "WinLeave",
     "BufLeave",
     "FocusLost",

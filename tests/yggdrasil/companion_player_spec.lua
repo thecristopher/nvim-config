@@ -76,8 +76,9 @@ describe("shared motion profiles", function()
   end)
 end)
 
-describe("a finite portrait player", function()
+describe("a looping portrait player", function()
   local portrait, motion, shown, ticks, stopped, enabled
+  local raised
   local anchor = { row = 0, col = 0, height = 8, width = 16 }
   local win = vim.api.nvim_get_current_win()
   local slot = "hud_face"
@@ -95,7 +96,10 @@ describe("a finite portrait player", function()
       close = function(id)
         shown[id] = nil
       end,
-      layer = function(id)
+      layer = function(id, z)
+        if z == 46 then
+          raised = id
+        end
         assert.is_truthy(shown[id])
       end,
     }
@@ -119,16 +123,49 @@ describe("a finite portrait player", function()
     package.loaded["yggdrasil.motion"] = motion
   end)
 
-  it("plays once across HUD refreshes and releases the extra layers", function()
+  it("keeps one clock and reuses layers across HUD refreshes and skipped cycles", function()
     player.show(win, file, anchor, slot)
     assert.equal(7, vim.tbl_count(shown))
     player.show(win, file, vim.deepcopy(anchor), slot)
     assert.equal(1, #ticks)
     assert.is_true(ticks[1](750))
-    assert.is_false(ticks[1](7200))
-    assert.same({ [slot] = file }, shown)
+    assert.equal("gesture_hud_face_closed", raised)
+    assert.is_true(ticks[1](7200))
+    assert.is_true(ticks[1](7200 * 20 + 675))
+    assert.equal("gesture_hud_face_lowered", raised)
+    assert.equal(7, vim.tbl_count(shown))
     player.show(win, file, anchor, slot)
     assert.equal(1, #ticks)
+  end)
+
+  it("restores the current expression when motion returns and ignores old ticks", function()
+    player.show(win, file, anchor, slot)
+    enabled = false
+    player.sync()
+    assert.same({ [slot] = file }, shown)
+    enabled = true
+    player.sync()
+    player.sync()
+    assert.equal(2, #ticks)
+    assert.is_false(ticks[1](675))
+    assert.is_true(ticks[2](750))
+    assert.equal("gesture_hud_face_closed", raised)
+  end)
+
+  it("wraps Studio timing with speed and personality applied", function()
+    local hero = "Shadowheart"
+    local timing = characters.get(hero).motion
+    player.show(win, file, anchor, slot, { studio = true, hero = hero, speed = 1.5 })
+    local cycle = profiles.length("neutral", timing) * 50
+    for beat = 0, 25 do
+      local pose = profiles.pose(beat * profiles.beat, "neutral", timing)
+      if pose ~= "neutral" then
+        assert.is_true(ticks[1](cycle * 3 + beat * 50))
+        assert.equal("gesture_hud_face_" .. pose, raised)
+        return
+      end
+    end
+    error("missing blink")
   end)
 
   it("cancels a late frame when an incomplete expression replaces the portrait", function()

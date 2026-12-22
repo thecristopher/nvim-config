@@ -1,5 +1,6 @@
 describe("editor avatar window lifecycle", function()
   local avatar, original, timers, visible, editor, buf, notice
+  local expression
   local modules = {
     "yggdrasil.voice.editor_avatar",
     "yggdrasil.themes",
@@ -7,6 +8,15 @@ describe("editor avatar window lifecycle", function()
     "yggdrasil.terminal",
     "yggdrasil.hud.portrait",
   }
+
+  local function latest_timer(ms)
+    for i = #timers, 1, -1 do
+      if timers[i].ms == ms then
+        return timers[i].fn
+      end
+    end
+    error("missing timer for " .. ms .. " ms")
+  end
 
   before_each(function()
     original = {
@@ -39,7 +49,8 @@ describe("editor avatar window lifecycle", function()
       end,
     }
     package.loaded["yggdrasil.voice.avatar"] = {
-      file = function()
+      file = function(_, face)
+        expression = face
         return "init.lua"
       end,
     }
@@ -73,7 +84,7 @@ describe("editor avatar window lifecycle", function()
     end)
     avatar.setup()
     avatar.react("happy")
-    timers[1].fn()
+    latest_timer(350)()
     assert.is_true(visible)
   end)
 
@@ -148,14 +159,43 @@ describe("editor avatar window lifecycle", function()
     vim.diagnostic.reset(ns, buf)
   end)
 
-  it("expires after five seconds even if notifications keep changing", function()
+  it("replaces a save with failure and recovery without waiting for dismissal", function()
+    local function emit(event)
+      vim.api.nvim_exec_autocmds("User", { group = "YggdrasilGlance", pattern = event })
+      latest_timer(350)()
+    end
+    local expire = latest_timer(5000)
+    emit("YggdrasilTrialFailed")
+    assert.equal("worried", expression)
+    emit("YggdrasilTrialPassed")
+    expire()
+    assert.equal("happy", expression)
+    assert.is_true(visible)
+    emit("YggdrasilCommitted")
+    assert.equal("smug", expression)
+    emit("YggdrasilPublished")
+    assert.equal("proud", expression)
+  end)
+
+  it("returns to a looping neutral face when the reaction ends", function()
+    local avatar_files = package.loaded["yggdrasil.voice.avatar"]
+    avatar_files.file = function(_, face)
+      expression = face
+      return "images/companions/aelith/" .. face .. ".png"
+    end
+    local renderer = package.loaded["yggdrasil.hud.portrait"]
+    renderer.layer = function() end
+    latest_timer(5000)()
+    assert.equal("neutral", expression)
+    assert.is_true(visible)
+    window_event("InsertEnter", editor)
+    assert.is_false(visible)
+  end)
+
+  it("expires static portraits after five seconds even if notifications keep changing", function()
     window_event("WinResized", editor)
     assert.is_true(visible)
-    for _, timer in ipairs(timers) do
-      if timer.ms == 5000 then
-        timer.fn()
-      end
-    end
+    latest_timer(5000)()
     assert.is_false(visible)
   end)
 end)

@@ -2,24 +2,6 @@
 local M = {}
 local profiles = require("yggdrasil.voice.motion.profiles")
 
-local function timeline(face, motion)
-  local holds = {}
-  local elapsed = 0
-  while true do
-    local pose, playing = profiles.pose(elapsed, face, motion)
-    if not playing then
-      return holds
-    end
-    local last = holds[#holds]
-    if last and last.pose == pose then
-      last.ms = last.ms + profiles.beat
-    else
-      table.insert(holds, { pose = pose, ms = profiles.beat })
-    end
-    elapsed = elapsed + profiles.beat
-  end
-end
-
 local function references(region)
   local files = {}
   if not region then
@@ -69,7 +51,7 @@ end
 function M.manifest(spec, role, region)
   local timing = {}
   for _, face in ipairs(spec.faces) do
-    timing[face] = timeline(face, spec.motion)
+    timing[face] = profiles.timeline(face, spec.motion)
   end
   return {
     version = 1,

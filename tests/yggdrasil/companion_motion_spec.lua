@@ -1,5 +1,23 @@
 local animation = require("yggdrasil.voice.animation")
-describe("finite companion expression study", function()
+
+describe("companion artwork", function()
+  local characters = require("yggdrasil.voice.characters")
+  local coverage = require("yggdrasil.voice.motion.coverage")
+
+  for _, name in ipairs({ "Aelith", "Magik", "Shadowheart" }) do
+    it("has seven compatible frames per classic expression for " .. name, function()
+      local classic = coverage.character(assert(characters.get(name))).outfits[1]
+      for _, face in ipairs(characters.faces) do
+        local sheet = assert(classic.faces[face], face)
+        assert.same({}, sheet.missing, face)
+        assert.is_true(sheet.ready, face)
+        assert.equal(7, sheet.count, face)
+      end
+    end)
+  end
+end)
+
+describe("looping companion expression study", function()
   local saved, tick, stopped, draws, timing
   local names =
     { "yggdrasil.voice.avatar", "yggdrasil.hud.portrait", "yggdrasil.motion", "yggdrasil.ui.panel" }
@@ -61,7 +79,7 @@ describe("finite companion expression study", function()
     assert.is_true(tick(650))
     assert.equal("Claire/thinking", draws[2])
   end)
-  it("plays each held expression once and stops the finite loop", function()
+  it("repeats the study without redrawing the shared neutral frame", function()
     animation.preview("Aelith")
     assert.same({ "Aelith/neutral" }, draws)
     assert.is_true(tick(100))
@@ -72,8 +90,10 @@ describe("finite companion expression study", function()
     assert.equal("Aelith/happy", draws[3])
     assert.is_true(tick(1950))
     assert.equal("Aelith/neutral", draws[4])
-    assert.is_false(tick(2600))
+    assert.is_true(tick(2600))
     assert.equal(4, #draws)
+    assert.is_true(tick(3250))
+    assert.equal("Aelith/thinking", draws[5])
   end)
   it("releases the loop on focus loss and rejects late frames", function()
     animation.preview("Aelith")
