@@ -170,3 +170,19 @@ describe("signed", function()
     assert.equal("◆", plain.tree.cleared)
   end)
 end)
+
+describe("the marks of Claire's worlds", function()
+  local lore = require("yggdrasil.franchise.lore.elizabeth")
+
+  it("wears the same glyph for a warning in the gutter, the tabs, the tree and the bar", function()
+    for level, glyph in pairs(lore.skin.signs) do
+      assert.equal(lore.skin.icons[level], glyph, level)
+    end
+  end)
+
+  it("never marks an unsaved letter with something that reads as close", function()
+    for name, world in pairs(lore.universes) do
+      assert.is_false(vim.tbl_contains({ "✕", "×", "󰅖" }, world.modified), name)
+    end
+  end)
+end)

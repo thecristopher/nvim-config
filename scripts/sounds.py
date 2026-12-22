@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Builds the synthesized franchise sounds into sounds/<franchise>/<event>.wav, and the music
-(scripts/score.py) into .m4a, since it is long and in stereo.
+(scripts/score.py, and scripts/worlds.py for each world's own) into .m4a, since it is long and in
+stereo.
 
 Tones and noise are synthesized here and ffmpeg adds the room (echo, filters). The clips from the
 games live next to them and are left alone. Only the standard library is needed, plus ffmpeg.
@@ -9,6 +10,7 @@ Usage:
     python3 scripts/sounds.py                 # every franchise
     python3 scripts/sounds.py elizabeth   # just one
     python3 scripts/sounds.py --music         # only the music, about a minute
+    python3 scripts/sounds.py --music limbo   # just one world's, or "yggdrasil" for the shared theme
     python3 scripts/sounds.py --clips         # finish the game clips listed in CLIPS
     python3 scripts/sounds.py --clips elizabeth   # just one franchise's clips
     python3 scripts/sounds.py --variants      # derive the VARIANTS of the frequent sounds again
@@ -18,6 +20,7 @@ Usage:
 """
 
 import array
+import concurrent.futures
 import glob
 import math
 import os
@@ -30,6 +33,7 @@ import tempfile
 import wave
 
 import score
+import worlds
 
 RATE = 44100
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "sounds")
@@ -388,6 +392,10 @@ RECIPES = {
 MUSIC = {"elizabeth": {"title": -21, "rest": -27}}
 # how long the hall rings and how much of it is heard over the orchestra
 HALL_SECONDS, HALL_SHARE = 2.8, 0.42
+# drums and guitars blur in a stone hall, so Limbo's fight stands closer
+CLOSER = {("limbo", "title"): 0.2}
+# the theme every world without its own music plays, and the journey before one is chosen
+SHARED = "yggdrasil"
 
 
 def write_stereo(path, left, right):
@@ -430,26 +438,51 @@ def ffmpeg_music(args):
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *args], check=True)
 
 
-def build_music(franchise, event, scratch):
-    """Plays one piece of the score in the hall and leaves it at its loudness."""
-    dry, hall, wet = (os.path.join(scratch, f"{event}_{name}.wav") for name in ("dry", "hall", "wet"))
-    stage = score.PIECES[event]()
-    write_stereo(dry, stage.left, stage.right)
-    write_hall(hall)
-    ffmpeg_music(["-i", dry, "-i", hall, "-lavfi", "[0:a][1:a]afir=gtype=none:irnorm=2", "-c:a", "pcm_f32le", wet])
-    # both evened out first, so the share of the hall means the same for every piece
-    gain = loudness_of(dry) - loudness_of(wet) + 20 * math.log10(HALL_SHARE)
-    room = os.path.join(scratch, f"{event}_room.wav")
-    ffmpeg_music(
-        ["-i", dry, "-i", wet, "-lavfi",
-         f"[1:a]volume={gain:.2f}dB[w];[0:a][w]amix=inputs=2:normalize=0,highpass=f=28", "-c:a", "pcm_f32le", room]
-    )
-    lift = MUSIC[franchise][event] - loudness_of(room)
-    ffmpeg_music(
-        ["-i", room, "-af", f"volume={lift:.2f}dB,alimiter=limit=0.7:level=false", "-c:a", "aac", "-b:a", "160k",
-         "-map_metadata", "-1", os.path.join(ROOT, franchise, event + ".m4a")]
-    )
-    print(f"{franchise}/{event}.m4a ok")
+def pieces(only=None):
+    """Lists the music as (world, event, what plays it), of one world when it is given."""
+    scores = {SHARED: score.PIECES, **worlds.PIECES}
+    if only and only not in scores:
+        sys.exit(f"no music for {only}, choose one of: {', '.join(scores)}")
+    return [(world, event, play) for world, events in scores.items() if only in (None, world) for event, play in events.items()]
+
+
+def music_path(franchise, world, event):
+    """Where a piece lives: beside the franchise's sounds, or in its world's own folder."""
+    folder = os.path.join(ROOT, franchise) if world == SHARED else os.path.join(ROOT, franchise, "worlds", world)
+    os.makedirs(folder, exist_ok=True)
+    return os.path.join(folder, event + ".m4a")
+
+
+def build_music(franchise, only=None):
+    """Plays every piece of the score, each on its own core since they take a while."""
+    with concurrent.futures.ProcessPoolExecutor() as cores:
+        jobs = [cores.submit(build_piece, franchise, *piece) for piece in pieces(only)]
+        for job in jobs:
+            print(f"{os.path.relpath(job.result(), ROOT)} ok")
+
+
+def build_piece(franchise, world, event, play):
+    """Plays one piece in the hall, leaves it at its loudness and returns its path."""
+    target = music_path(franchise, world, event)
+    with tempfile.TemporaryDirectory() as scratch:
+        dry, hall, wet, room = (os.path.join(scratch, f"{name}.wav") for name in ("dry", "hall", "wet", "room"))
+        stage = play()
+        write_stereo(dry, stage.left, stage.right)
+        write_hall(hall)
+        ffmpeg_music(["-i", dry, "-i", hall, "-lavfi", "[0:a][1:a]afir=gtype=none:irnorm=2", "-c:a", "pcm_f32le", wet])
+        # both evened out first, so the share of the hall means the same for every piece
+        share = CLOSER.get((world, event), HALL_SHARE)
+        gain = loudness_of(dry) - loudness_of(wet) + 20 * math.log10(share)
+        ffmpeg_music(
+            ["-i", dry, "-i", wet, "-lavfi",
+             f"[1:a]volume={gain:.2f}dB[w];[0:a][w]amix=inputs=2:normalize=0,highpass=f=28", "-c:a", "pcm_f32le", room]
+        )
+        lift = MUSIC[franchise][event] - loudness_of(room)
+        ffmpeg_music(
+            ["-i", room, "-af", f"volume={lift:.2f}dB,alimiter=limit=0.7:level=false", "-c:a", "aac", "-b:a", "160k",
+             "-map_metadata", "-1", target]
+        )
+    return target
 
 
 # ── clips ────────────────────────────────────────────────────────────────────────
@@ -725,9 +758,7 @@ def main():
     args = sys.argv[1:]
     with tempfile.TemporaryDirectory() as scratch:
         if args[:1] == ["--music"]:
-            for event in MUSIC["elizabeth"]:
-                build_music("elizabeth", event, scratch)
-            return None
+            return build_music("elizabeth", args[1] if args[1:] else None)
         if args[:1] == ["--clips"]:
             refine_clips(scratch, args[1:])
             return derive_variants(args[1:] or list(CLIPS))
@@ -752,8 +783,8 @@ def main():
             for event, recipe in RECIPES[franchise].items():
                 build(franchise, event, recipe, scratch)
                 print(f"{franchise}/{event}.wav ok")
-            for event in MUSIC.get(franchise, {}):
-                build_music(franchise, event, scratch)
+            if franchise in MUSIC:
+                build_music(franchise)
         derive_variants(args or list(RECIPES))
 
 

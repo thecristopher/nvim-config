@@ -569,3 +569,31 @@ describe("daylight_key", function()
     )
   end)
 end)
+
+describe("bufferline_highlights", function()
+  local palette = require("yggdrasil.franchise.lore.elizabeth.regions")[1].palette
+  local groups = actions.bufferline_highlights(palette)
+
+  it("gives every piece of Claire's open tab one background and one underline", function()
+    for name, attrs in pairs(groups) do
+      if name:find("_selected$") and not name:find("^tab") then
+        assert.equal(groups.buffer_selected.bg, attrs.bg, name)
+        assert.equal(palette.yellow, attrs.sp, name)
+      end
+    end
+  end)
+
+  it("keeps the tab Inde left for the tree without seams", function()
+    for name, attrs in pairs(groups) do
+      if name:find("_visible$") then
+        assert.equal(groups.buffer_visible.bg, attrs.bg, name)
+      end
+    end
+  end)
+
+  it("leaves the severity to the glyph, never to the name of Malenia's file", function()
+    assert.equal(groups.buffer_selected.fg, groups.warning_selected.fg)
+    assert.equal(palette.peach, groups.warning_diagnostic_selected.fg)
+    assert.equal(palette.red, groups.error_diagnostic.fg)
+  end)
+end)

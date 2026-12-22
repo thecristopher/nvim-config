@@ -1,4 +1,5 @@
--- Plays the franchise's sounds from sounds/<franchise>/<event>.wav (or mp3, aiff, m4a, ogg).
+-- Plays the franchise's sounds from sounds/<franchise>/<event>.wav (or mp3, aiff, m4a, ogg). A world
+-- brings its own in sounds/<franchise>/worlds/<region>/, which win while you are in it.
 -- On macOS a resident player (yggdrasil/sound/player.lua) plays them at once, afplay is the fallback.
 -- Sounds travel on two channels: the HUD's, where each sound replaces the last one, and the
 -- moments', where a bigger moment cuts a smaller one and a smaller one stays quiet. The character's
@@ -23,6 +24,19 @@ local sounds = 0
 
 local function folder()
   return require("yggdrasil.utils").root() .. "/sounds/" .. require("yggdrasil.franchise").name()
+end
+
+-- the file for an event: the region's own first, then the one every world shares
+local function find(event, shared)
+  local list = require("yggdrasil.utils").list_dir
+  local region = not shared and require("yggdrasil.themes").current().name
+  local places = actions.places(folder(), region or nil)
+  for _, place in ipairs(places) do
+    local file = actions.pick(list(place), event, math.random, last_file[event])
+    if file then
+      return file, place .. "/" .. file
+    end
+  end
 end
 
 local function executable(name)
@@ -91,8 +105,8 @@ end
 
 --- Plays the sound for an event, if the franchise has one and its channel lets it.
 ---@param event string one of actions.EVENTS
----@param opts? { force?: boolean, on_done?: fun() } force plays even while nvim is out of focus
----(previews), on_done is called once the sound is over, ended on its own or cut, never when it did
+---@param opts? { force?: boolean, shared?: boolean, on_done?: fun() } force plays even while nvim is
+---out of focus (previews), shared skips the world's own sound for the franchise's, on_done is called once the sound is over, ended on its own or cut, never when it did
 ---not start
 ---@return { kill: fun() }|nil playing cuts this sound short while it still plays
 function M.play(event, opts)
@@ -108,9 +122,7 @@ function M.play(event, opts)
   if not play then
     return
   end
-  local files = require("yggdrasil.utils").list_dir(folder())
-  local file = actions.pick(files, event, math.random, last_file[event])
-  local path = file and folder() .. "/" .. file
+  local file, path = find(event, opts.shared)
   local command = path and actions.command(path, executable, mixer.gain(event))
   if not path or not (player.ready() or command) then
     return

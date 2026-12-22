@@ -10,6 +10,7 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 
 import score
+import worlds
 
 
 def strength(samples, freq):
@@ -50,6 +51,24 @@ class ScoreTest(unittest.TestCase):
             times = source.read().split("M.TIMES = {")[1]
         rises = int(re.search(r"name = { from = (\d+)", times)[1]) / 1000
         self.assertLess(abs(score.NAME_AT - rises), 0.15)
+
+    def test_every_world_opens_and_rests(self):
+        for world, pieces in worlds.PIECES.items():
+            self.assertEqual(set(pieces), {"title", "rest"}, world)
+
+    def test_the_worlds_land_with_the_name(self):
+        self.assertEqual(worlds.SHADOWFELL[0][0], score.NAME_AT)
+        self.assertEqual(worlds.LIMGRAVE[0][0], score.NAME_AT)
+
+    def test_the_worlds_end_before_the_opening_leaves(self):
+        for bars in (worlds.SHADOWFELL, worlds.LIMGRAVE):
+            for (start, long, *_), following in zip(bars, bars[1:]):
+                self.assertAlmostEqual(start + long, following[0], places=2)
+            self.assertLessEqual(bars[-1][0] + bars[-1][1], worlds.OPENING_SECONDS)
+        self.assertLess(score.NAME_AT + len(worlds.LIMBO) * 4 * worlds.BEAT + 1.9, worlds.OPENING_SECONDS)
+
+    def test_inde_sings_every_note_until_the_next(self):
+        self.assertEqual(list(worlds.sung((("A4", 0.0), ("F5", 0.5)), 2.0)), [("A4", 0.0, 1.0), ("F5", 1.0, 1.0)])
 
 
 if __name__ == "__main__":

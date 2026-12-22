@@ -48,7 +48,7 @@ local function present(kind, quest, manual, milestone)
   })
   if #rows == 0 then
     if manual then
-      api.nvim_echo({ { "Instinct · No hay atajos para este contexto" } }, false, {})
+      api.nvim_echo({ { "Instinct · No shortcuts for this context" } }, false, {})
     end
     return false
   end

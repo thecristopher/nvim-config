@@ -42,6 +42,8 @@ local ALLOWED = {
   ["lua/plugins/snacks.lua:33"] = true,
   ["lua/plugins/snacks.lua:34"] = true,
   ["lua/plugins/snacks.lua:35"] = true,
+  -- the explorer says what changed in a file, and only a staged change says where it is
+  ["lua/plugins/neo-tree.lua:168"] = true,
 }
 
 local function holds_glyph(key)

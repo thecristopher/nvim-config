@@ -282,6 +282,42 @@ function M.terminal_title(bufname)
   return number and (title .. " #" .. number) or title
 end
 
+-- what git says about a file, the same glyphs in the statusline and the explorer. A change is a
+-- delta, the pencil already means a hint
+M.GIT = {
+  added = "󰐕",
+  modified = "󰇂",
+  removed = "󰍴",
+  renamed = "󰁕",
+  untracked = "󰎔",
+  staged = "󰄬",
+  unmerged = "󰘬",
+  ignored = "󰈉",
+  conflict = "󰀦",
+}
+
+local PANELS = { lazy = "Lazy", trouble = "Trouble" }
+
+---What the statusline calls a side panel, so the bar keeps its pieces while one has the focus.
+---@param filetype string
+---@param chrome table lore.chrome
+---@return string|nil nil when the buffer is no panel
+function M.panel_name(filetype, chrome)
+  if filetype == "neo-tree" then
+    return chrome.tree
+  end
+  return PANELS[filetype]
+end
+
+---The cursor's position behind its pin. The blanks that keep its width steady go before the pin,
+---never between the two.
+---@param position string lualine's location, like " 13:5 "
+---@return string
+function M.position(position)
+  local blanks, rest = position:match("^(%s*)(.*)$")
+  return blanks .. "󰍎 " .. rest
+end
+
 -- the narrowest editor each statusline piece still shows in, in three tiers: everything from 170
 -- columns, a working bar from 120 (mode, branch, path, diagnostics, language, approval, position,
 -- plus CI, threads, reviews and the diff as room allows) and a minimal one below 120 (mode, path,

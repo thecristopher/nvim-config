@@ -174,7 +174,7 @@ local function define_highlights()
   local p = require("yggdrasil.themes").palette()
   local colors = { fine = p.green, hurt = p.peach, danger = p.red }
   for condition, color in pairs(colors) do
-    vim.api.nvim_set_hl(0, "YggLadder" .. condition, { fg = color, bg = p.surface0, bold = true })
+    vim.api.nvim_set_hl(0, "YggLadder" .. condition, { fg = color, bg = p.surface1, bold = true })
   end
 end
 

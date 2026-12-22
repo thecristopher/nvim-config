@@ -50,6 +50,56 @@ describe("the scene over Claire's HUD", function()
     assert.is_true(places[2].arriving)
   end)
 
+  it("still rises when git counts Malenia's commits slower than the old clock runs", function()
+    local ticks, waiting, shown_at = {}, {}, nil
+    local loop, draw, now = motion.loop, tree.draw, vim.uv.now
+    local late = 0
+    rawset(motion, "loop", function(opts)
+      local entry = { tick = opts.on_tick }
+      ticks[#ticks + 1] = entry
+      return {
+        stop = function()
+          entry.stopped = true
+        end,
+      }
+    end)
+    rawset(tree, "plant", function(done, place)
+      kept.plant(function(grown)
+        waiting[#waiting + 1] = function()
+          done(grown)
+        end
+      end, place)
+    end)
+    rawset(tree, "draw", function(_, _, _, elapsed)
+      shown_at = elapsed
+    end)
+    rawset(vim.uv, "now", function()
+      return now() + late
+    end)
+
+    hud.show(buf, scene)
+    vim.wait(2000, function()
+      return #waiting == 1
+    end)
+    waiting[1]()
+    -- the opening played for a while over the HUD, and leaves
+    late = 20000
+    vim.api.nvim_exec_autocmds("User", { pattern = "YggdrasilOpeningOver" })
+    for _, entry in ipairs(vim.list_slice(ticks)) do
+      if not entry.stopped then
+        entry.tick()
+      end
+    end
+    vim.wait(2000, function()
+      return #waiting == 2
+    end)
+    waiting[2]()
+    rawset(vim.uv, "now", now)
+    motion.loop, tree.draw = loop, draw
+    -- past its last beat the curtain is down, and nothing would lift it again
+    assert.is_true(shown_at < 1000)
+  end)
+
   it("stays on the page in a companion's place", function()
     hud.show(buf, { row = 2, col = 0, width = 30, height = 12 })
     assert.is_true(places[1].page)

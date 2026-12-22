@@ -541,7 +541,7 @@ Every world answers the small things in its own way. F12 locks on to where it la
 | Module            | What it does                                                                                                                                                                                                                                                                                                                                                           |
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `yggdrasil/repos` | A background repo scanner, the Sites of Grace project picker (`<leader>fp`) and automatic project root. Traveling keeps the session of the repo you leave and restores the one you arrive at, files with unsaved changes are never closed (`vim.g.yggdrasil_project_sessions = false` turns it off). Switching branch with `<leader>gb` keeps a session per branch too |
-| `yggdrasil/fog`   | The fog wall that rolls over the editor when you travel, `:Fog` or `<leader>uf`. A world whose `travel` is `door` or `portal` goes through `yggdrasil/door` or `yggdrasil/portal`, whose rings close as a portal, an eclipse, a stepping disc or a wall of fire depending on the world                                                                                                |
+| `yggdrasil/fog`   | The fog wall that rolls over the editor when you travel, `:Fog` or `<leader>uf`. A world whose `travel` is `door` or `portal` goes through `yggdrasil/door` or `yggdrasil/portal`, and into a project each world crosses its own way: Shar's moon, the grace or a stepping disc                                                                                                |
 | `yggdrasil/find`  | The pickers that need more than one Snacks call: recent files per repo (`<C-a>` flips to everywhere) and branches with their sessions                                                                                                                                                                                                                                  |
 | `yggdrasil/dive`  | F12 family: go to definition, Glance peek, references and F2 rename. `K` hover docs arrive dressed as item descriptions                                                                                                                                                                                                                                                |
 | `yggdrasil/links` | Ctrl+click opens the link under the mouse in a terminal, `<leader>to` opens the last one any terminal printed, like the dev server's localhost                                                                                                                                                                                                                         |
@@ -669,9 +669,9 @@ Portraits in `images/portraits/` are 828x1008 crops of the originals in `images/
 
 ### Sounds
 
-Every sound is made from scratch by `python3 scripts/sounds.py` out of synthesized tones and noise, with ffmpeg for the echo. The music of the opening and the rest is written in `scripts/score.py`, and `--music` builds it alone. Run it again after tweaking a recipe, or pass a franchise to rebuild only that one. `:Sound died` previews any of them.
+Every sound is made from scratch by `python3 scripts/sounds.py` out of synthesized tones and noise, with ffmpeg for the echo. The music of the opening and the rest is written in `scripts/score.py` and each world's own in `scripts/worlds.py`, `--music` builds it alone and `--music limbo` only that world's. Run it again after tweaking a recipe, or pass a franchise to rebuild only that one. `:Sound died` previews any of them.
 
-To use your own instead, drop audio files into `sounds/elizabeth/` (or your franchise's folder), named after the moment they belong to: `title`, `door`, `fog`, `portal`, `rest`, `boss`, `merchant`, `felled`, `great`, `died`, `grace`, `cleansed`, `region`, `zone`, `phantom`, `continue`, `summon` (the spirit calling bell that opens back-to-basics' coach stage), `comfort`, `bought`, `welcome`, `weapon` (clips kept on disk, back-to-basics lessons no longer play them), `expedition` (the last sound before an expedition goes quiet), `trophy` (a feat unlocked, built here for every world), and the inventory HUD's `hud_open`, `hud_close`, `hud_move`, `hud_select`, `hud_back`. Variants like `died_2.wav` take turns. `python3 scripts/sounds.py --import ~/Downloads/clip.mp3 elizabeth bought` brings one in trimmed and leveled like the rest, and `--clips` finishes every clip again. Every sound plays at 60% volume (`VOLUME` in `yggdrasil/sound/actions`). Missing files stay quiet, `vim.g.yggdrasil_sound = false` silences everything.
+To use your own instead, drop audio files into `sounds/elizabeth/` (or your franchise's folder), or into `sounds/elizabeth/worlds/<region>/` for one world alone, named after the moment they belong to: `title`, `door`, `fog`, `portal`, `rest`, `boss`, `merchant`, `felled`, `great`, `died`, `grace`, `cleansed`, `region`, `zone`, `phantom`, `continue`, `summon` (the spirit calling bell that opens back-to-basics' coach stage), `comfort`, `bought`, `welcome`, `weapon` (clips kept on disk, back-to-basics lessons no longer play them), `expedition` (the last sound before an expedition goes quiet), `trophy` (a feat unlocked, built here for every world), and the inventory HUD's `hud_open`, `hud_close`, `hud_move`, `hud_select`, `hud_back`. Variants like `died_2.wav` take turns. `python3 scripts/sounds.py --import ~/Downloads/clip.mp3 elizabeth bought` brings one in trimmed and leveled like the rest, and `--clips` finishes every clip again. Every sound plays at 60% volume (`VOLUME` in `yggdrasil/sound/actions`). Missing files stay quiet, `vim.g.yggdrasil_sound = false` silences everything.
 
 ## Keys
 
@@ -1283,7 +1283,8 @@ selection), the statusline's language piece is the filetype icon plus the attach
 (`language_label`) and terminals are named by their shell (`terminal_title`), with no toggleterm
 extension so the bar stays the same everywhere, every statusline piece has a minimum editor width in
 `STATUSLINE_MIN` (music leaves first, the language last) so a narrow screen drops pieces instead of
-lualine cutting the bar with `<`, scratch screens like the HUD show neither a file name nor a
+lualine cutting the bar with `<`, side panels name themselves in the file's place (`panel_name`) instead
+of a lualine extension replacing the bar, scratch screens like the HUD show neither a file name nor a
 language (`names_itself`), bufferline tabs are sized to their names (`tab_size = 12`) and a new file
 opens beside the current one, the neo-tree root shows the project's name instead of its path and the
 tree drops the "(1 hidden item)" row, there is no colorcolumn: `yggdrasil/chrome/ruler.lua` tints only
@@ -1298,6 +1299,14 @@ private, pickers take the layout the skin names (`picker`: `grace`, `inventory` 
 titles between the ornaments and the preview called `chrome.examine`, and the noice command line is
 titled `chrome.cmdline` / `chrome.search` with the skin's `cmdline` glyphs, renamed in place on
 every switch. Words live in the lore's `chrome`, shapes in the skin, `:checkhealth` checks both.
+
+The gutter, the statusline, the tabs and the explorer say the same thing the same way. A level wears
+`skin.icon(level)` in all four and a warning is always peach, an unsaved buffer wears
+`skin.unsaved()`, and git's states wear `GIT` in chrome's actions. A tab keeps its name's color
+whatever its diagnostics, the glyph beside it says it (`bufferline_highlights`, where every piece of a
+tab shares one background). A statusline piece with its own highlight group carries its section's
+background, `surface1` beside the branch and the position and `surface0` in the middle.
+
 Statusline tiers in `STATUSLINE_MIN`, one key per piece: everything from 170 columns, from 120 the
 bar keeps mode, branch, path, diagnostics, language, the character's approval and position (CI,
 threads and reviews from 130, your health against today's boss from 145, the diff from 140, the status piece from 150), below 120 only mode,
@@ -1441,8 +1450,8 @@ the repo on the runtimepath too, since `nvim -l` only finds the lores there.
 - **Pickup**: a push slides a toast in at the bottom left in the lore's `pickup.obtained` line
 
 Closed folds wear one of the lore's `seal` glyphs (`seal_for` picks the same one for the same line,
-so a skin can cycle several), and bufferline marks a modified
-buffer with the lore's `relic`. `:checkhealth yggdrasil` asks every lore for its `skin.combat`.
+so a skin can cycle several), and an unsaved
+buffer wears its world's `modified` mark, the lore's `relic` when it has none (`skin.unsaved()`). `:checkhealth yggdrasil` asks every lore for its `skin.combat`.
 
 ## Completion reference
 
@@ -1831,7 +1840,7 @@ Inside a repository, `:Hud` returns to the local view. After finishing a quest i
 
 Elizabeth declares shared labels, symbols, victory wording and project travel effects in `lua/yggdrasil/franchise/lore/elizabeth/universes.lua`. In `regions.lua`, set `universe` to a key from this table and optionally set `atlas` to override individual fields. For example, Limbo overrides the home name of the X-Men world. Other franchises retain their own layouts. Missing fields fall back to the generic Atlas labels and franchise travel.
 
-Project travel uses eclipse, portal, grace or door effects at a nominal 500 ms when configured. Motion settings and the fog toggle still apply. The global greeting can refer to a confirmed delivery in the last week with a different companion. A recovery line requires multiple recorded failures followed by a passing Trial. The greeting stays local and uses the ticket key, previous companion and failure count. It never reads notes, PR contents or terminal text.
+Project travel uses the world's `travel` (`eclipse`, `grace`, `disc`, `portal`, `flame`, `fog` or `door`) and lasts a second plus whatever the project takes to load. Motion settings and the fog toggle still apply. The global greeting can refer to a confirmed delivery in the last week with a different companion. A recovery line requires multiple recorded failures followed by a passing Trial. The greeting stays local and uses the ticket key, previous companion and failure count. It never reads notes, PR contents or terminal text.
 
 Atlas uses one expression portrait for Shadowheart, Aelith or Magik with her name,
 four diamonds for the bond stage and the latest line. Tab changes and new
@@ -2878,10 +2887,29 @@ skins still only name glyphs the Nerd Font has. yggdrasil/terminal maps the rang
 `lua/yggdrasil/signpost/`: the sign every travel shows, the same for fog, door and portal: the project
 or branch you arrive at in spaced capitals between two gold rules on a dark plate that fades at its
 edges, solid behind the letters so it reads over anything. Every travel lasts `DURATION` from
-`yggdrasil/signpost/actions`, names when the screen is `COVERED` and its `SIGN` window, and takes `{
-on_covered, on_done }`: `yggdrasil/repos` swaps the session behind the cover and the `grace` banner of a
+`yggdrasil/signpost/actions` (`PROJECT_MS` into a project), names when the screen is `COVERED` and its
+`SIGN` window, and takes `{ on_covered, on_done }`: `yggdrasil/repos` swaps the session behind the cover and the `grace` banner of a
 first visit waits for `on_done`, `yggdrasil/git` checks out the branch behind it. Without motion both
 callbacks run at once.
+
+`signpost.play` is the road they share. It covers the screen, loads the next place once its name is in
+sight (`load_at`) and starts opening only when that is over, so a slow project never eats the way out.
+A travel is drawn over banners, toasts and the dialogue box (`ZINDEX`). While `signpost.traveling()`
+is true the characters hold their lines, the dialogue box waits and the newest banner is kept, and
+`User YggdrasilTravelOver` lets them go.
+
+The crossings into a project live in `yggdrasil/portal/actions/crossings.lua`, one function per world
+that answers how lit each cell is, nil where the page still shows:
+
+| World | `travel` | How it crosses |
+|---|---|---|
+| Shadowfell | `eclipse` | Shar's moon slides in from the right with a silver rim, its corona rings the name and it leaves by the left |
+| Limgrave | `grace` | Gold climbs from the ground in tongues, a ray of grace stands behind the name and it lifts off the page |
+| Limbo | `disc` | A stepping disc opens on the floor and rises through the page, its runes turn around the name and it sinks back |
+
+A new one is a function there and a row in `KINDS` (`yggdrasil/portal/actions`), with its palette slots
+and, when it has one, its `sound`. Branches and Claude's fullscreen keep the longer travel, which is the
+fog in Limgrave.
 
 ## Skills reference
 
@@ -3000,7 +3028,7 @@ slots. Floating backgrounds take a small tint of the accent; titles and semantic
 are lifted toward the palette's text when needed for contrast.
 
 `border` names a supported native border. `separators` selects `flat`, `round`, `pointed`
-or `slant` statusline sections. `enter_ms` controls panel entrances.
+or `slant` statusline sections, and the lines inside a section are cut at the same angle. `enter_ms` controls panel entrances.
 
 `command_row` is a screen percentage, `command_width` a minimum width in cells. The command
 popup gains breathing room except in tactical profiles and short terminals. `picker`
@@ -3057,8 +3085,22 @@ The music lives in `scripts/score.py`: a harp, strings, a choir, horns, a celest
 from the standard library, playing one theme (`THEME`). The opening follows the tree's `M.TIMES`: the
 ground hums, the harp quickens with the leaves, nine notes climb with the thread, one for each place on the tree,
 and the theme lands as the name rises (`NAME_AT`, a test keeps it on the beat). The rest plays it
-slowly for 80 seconds. `sounds.py --music` rebuilds both in about half a minute, plays them in a stone
-hall and levels them (`MUSIC`, in LUFS), as stereo `.m4a` since they are long.
+slowly for 80 seconds. `sounds.py --music` rebuilds every piece, each on its own core, plays them in a
+stone hall and levels them (`MUSIC`, in LUFS), as stereo `.m4a` since they are long.
+
+Every open world has an opening and a rest of its own, original pieces in the manner of its game,
+written in `scripts/worlds.py` and kept in `sounds/<franchise>/worlds/<region>/` (a spec fails when an
+open region lacks one):
+
+| World | Opening | Rest |
+|---|---|---|
+| Shadowfell | A lute, a bass that walks down while the moon is covered, one voice | The lute in six, a low string and later the voice, bells of moonlight |
+| Limgrave | Circling basses, a murmuring choir, then brass, timpani and the whole choir | A lone fiddle over open fifths, wind and a fire |
+| Limbo | A muted guitar and a drum that quicken, the Soulsword struck on the downbeat, the fight | A slow synthesizer, a far heartbeat, embers and small bells |
+
+`play` looks in the world's folder first (`places` in its actions), so any other event can get a file
+per world too, and falls back to the shared one. The journey plays the tree's own theme
+(`{ shared = true }`) until you arrive, and the world you chose opens with its music.
 
  The game clips are listed in `CLIPS` and finished by `--clips`
 (silence trimmed at both ends, a fade where one runs past its moment's `max`, evened out to the
@@ -3378,7 +3420,8 @@ TODOs left carries `skin.tree.left`, cleared rooms stay bare, and folders carry 
 diagnostics. Files carry their open review threads with a count (`yggdrasil.threads.open_threads`, `User
 YggdrasilThreads`) and their ground messages (`User YggdrasilMessages`), and the file just saved
 glows (`YggTreeFresh`). bufferline's offset is the explorer's one title (`chrome.tree` in the
-ornaments, `YggTreeTitle`), and the root row names the project.
+ornaments, `YggTreeTitle`, on the panel's own color), and the root row names the project. A file's
+git mark says what changed, and a check joins it only once it is staged.
 
 ## Voice reference
 

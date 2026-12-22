@@ -23,6 +23,19 @@ return {
         end
       end
 
+      -- gitsigns already counted the lines for the gutter, so both always agree
+      local function changed_lines()
+        local lines = vim.b.gitsigns_status_dict
+        return lines and { added = lines.added, modified = lines.changed, removed = lines.removed }
+      end
+
+      -- a group given by name would bring no background and leave a hole in the bar
+      local function ink(slot)
+        return function()
+          return { fg = palette()[slot] }
+        end
+      end
+
       local function language()
         if not chrome.names_itself(vim.bo.buftype) then
           return ""
@@ -56,7 +69,7 @@ return {
           lualine_b = {
             {
               "branch",
-              icon = "󰘬 ",
+              icon = "󰘬",
               cond = wide("branch"),
               -- a long branch never pushes the path off the bar
               fmt = function(name)
@@ -66,12 +79,13 @@ return {
             {
               cond = wide("diff"),
               "diff",
-              symbols = { added = "󰐖 ", modified = "󰏫 ", removed = "󰍴 " },
-              diff_color = {
-                added = "GitSignsAdd",
-                modified = "GitSignsChange",
-                removed = "GitSignsDelete",
+              source = changed_lines,
+              symbols = {
+                added = chrome.GIT.added .. " ",
+                modified = chrome.GIT.modified .. " ",
+                removed = chrome.GIT.removed .. " ",
               },
+              diff_color = { added = ink("green"), modified = ink("yellow"), removed = ink("red") },
             },
             -- the branch's CI run, each state carries its own highlight group
             {
@@ -98,11 +112,18 @@ return {
             {
               "filename",
               path = 1,
-              symbols = { modified = " ●", readonly = " 󰌾", unnamed = "[No Name]" },
+              symbols = { modified = skin.unsaved(), readonly = "󰌾", unnamed = "[No Name]" },
               -- the path fits its tier's room, dropping folders from the front, never a "<" cut
               shorting_target = 0,
               -- a terminal says which shell it runs, not its term:// address
               fmt = function(name)
+                local panel = chrome.panel_name(
+                  vim.bo.filetype,
+                  require("yggdrasil.franchise").current().chrome
+                )
+                if panel then
+                  return panel
+                end
                 if vim.bo.buftype == "terminal" then
                   if vim.b.ygg_agent then
                     return require("yggdrasil.workbench.signals").label(
@@ -146,7 +167,11 @@ return {
                 return require("yggdrasil.music").statusline()
               end,
               cond = wide("music"),
-              color = "YggMusicLine",
+              -- the album's color, on the bar's own background
+              color = function()
+                local line = vim.api.nvim_get_hl(0, { name = "YggMusicLine", link = false })
+                return line.fg and { fg = ("#%06x"):format(line.fg) } or nil
+              end,
               on_click = function()
                 require("yggdrasil.music").open()
               end,
@@ -223,15 +248,14 @@ return {
               cond = function()
                 return vim.bo.filetype ~= "yggdrasil_hud"
               end,
-              fmt = function(s)
-                return "󰍎 " .. s
-              end,
+              fmt = chrome.position,
             },
           },
         },
-        -- no toggleterm extension: with one global statusline it replaced the whole bar with the
-        -- terminal's name, and the mode badge already says the franchise's word for terminal mode
-        extensions = { "neo-tree", "lazy", "trouble" },
+        -- no extensions: with one global statusline each of them replaced the whole bar with a path
+        -- or a name, so moving to the tree changed everything under it. Panels name themselves in
+        -- the file's place instead, see panel_name
+        extensions = {},
       }
     end,
   },
@@ -274,8 +298,7 @@ return {
           indicator = { style = "underline" },
           buffer_close_icon = "󰅖",
           -- the relic a modified buffer carries, in the franchise of the day
-          modified_icon = require("yggdrasil.franchise.universe").current().modified
-            or require("yggdrasil.skin").current().combat.relic,
+          modified_icon = require("yggdrasil.skin").unsaved(),
           close_icon = "󰅙",
           left_trunc_marker = "󰁍",
           right_trunc_marker = "󰁔",

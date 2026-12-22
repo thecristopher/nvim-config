@@ -8,6 +8,8 @@ local M = {}
 
 local ns = vim.api.nvim_create_namespace("yggdrasil_banner")
 local current
+-- the banner that came while a travel had the screen, shown once it opens
+local delayed
 
 local function palette()
   return require("yggdrasil.themes").palette()
@@ -225,22 +227,7 @@ local function crumble(duration)
   end, duration)
 end
 
--- shows a banner by kind name ("felled", "great", "died", "grace", "cleansed", "region"),
--- opts.sound = false when another sound already speaks for it, opts.merchant = false pays the
--- runes without the merchant's visit
-function M.show(name, opts)
-  opts = opts or {}
-  local kind = actions.kind(name, opts.kind)
-  if not kind or kind.text == "" then
-    return
-  end
-  -- runes change hands even when the banner itself stays hidden
-  if opts.reward ~= false then
-    require("yggdrasil.runes").after_banner(name, { merchant = opts.merchant })
-  end
-  if not motion.enabled() or vim.g.yggdrasil_banners == false then
-    return
-  end
+local function present(name, kind, opts)
   if opts.sound ~= false then
     require("yggdrasil.sound").play(name)
   end
@@ -296,6 +283,29 @@ function M.show(name, opts)
   })
 end
 
+-- shows a banner by kind name ("felled", "great", "died", "grace", "cleansed", "region"),
+-- opts.sound = false when another sound already speaks for it, opts.merchant = false pays the
+-- runes without the merchant's visit
+function M.show(name, opts)
+  opts = opts or {}
+  local kind = actions.kind(name, opts.kind)
+  if not kind or kind.text == "" then
+    return
+  end
+  -- runes change hands even when the banner itself stays hidden
+  if opts.reward ~= false then
+    require("yggdrasil.runes").after_banner(name, { merchant = opts.merchant })
+  end
+  if not motion.enabled() or vim.g.yggdrasil_banners == false then
+    return
+  end
+  if require("yggdrasil.signpost").traveling() then
+    delayed = { name, kind, opts }
+    return
+  end
+  present(name, kind, opts)
+end
+
 --- Tells whether a banner is on screen, so quieter ones can wait their turn.
 ---@return boolean
 function M.busy()
@@ -345,8 +355,22 @@ local function watch_diagnostics()
   })
 end
 
+-- the arrival's own banner goes first, and one is enough
+local function show_delayed()
+  local waiting = delayed
+  delayed = nil
+  if waiting and not M.busy() then
+    present(unpack(waiting))
+  end
+end
+
 function M.setup()
   watch_diagnostics()
+  vim.api.nvim_create_autocmd("User", {
+    group = vim.api.nvim_create_augroup("yggdrasil_banner_travel", { clear = true }),
+    pattern = "YggdrasilTravelOver",
+    callback = show_delayed,
+  })
   vim.api.nvim_create_user_command("Banner", function(cmd)
     -- a rehearsal, so no runes are won or lost
     local name = cmd.fargs[1] or "felled"

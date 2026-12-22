@@ -27,6 +27,7 @@ local function close(state)
   if not state then
     return
   end
+  state.closed = true
   if state.tween then
     state.tween:stop()
   end
@@ -56,7 +57,7 @@ local function open_float()
     style = "minimal",
     border = "none",
     focusable = false,
-    zindex = 200,
+    zindex = signpost.ZINDEX,
     noautocmd = true,
   })
   vim.wo[win].winblend = 1
@@ -102,12 +103,10 @@ function M.open(name, opts)
   require("yggdrasil.sound").play("door")
   state = vim.tbl_extend("force", open_float(), state)
   current = state
-  paint_groups(0)
-  state.tween = motion.tween({
-    duration = opts.effect == "door" and 500 or actions.DURATION,
-    easing = "linear",
-    frame_ms = 40,
-    on_frame = function(_, raw)
+  signpost.play(state, {
+    duration = opts.effect and signpost.actions.PROJECT_MS or actions.DURATION,
+    covered = actions.COVERED,
+    frame = function(raw)
       if not vim.api.nvim_win_is_valid(state.win) then
         return
       end
@@ -116,18 +115,10 @@ function M.open(name, opts)
       local sign = signpost.actions.alpha(raw, actions.SIGN.from, actions.SIGN.to)
       signpost.paint(sign)
       signpost.draw(state, ns, sign)
-      if raw >= actions.COVERED and not state.covered then
-        vim.schedule(function()
-          signpost.arrive(state)
-        end)
-      end
     end,
-    on_done = function()
+    close = function()
       close(state)
-      if current == state then
-        current = nil
-      end
-      signpost.finish(state)
+      current = current ~= state and current or nil
     end,
   })
 end

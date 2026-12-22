@@ -20,7 +20,7 @@ end
 
 local function define_highlights()
   local p = require("yggdrasil.themes").palette()
-  vim.api.nvim_set_hl(0, "YggReviews", { fg = p.peach })
+  vim.api.nvim_set_hl(0, "YggReviews", { fg = p.peach, bg = p.surface0 })
 end
 
 local function settle(next_prs)

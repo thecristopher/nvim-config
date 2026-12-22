@@ -20,7 +20,15 @@ local SECTIONS = {
   flat = { left = "│", right = "│" },
 }
 
---- Shapes the statusline from a character's surface without changing its component colors.
+-- the thin line between two pieces of one section, cut at the same angle as the section's own edge
+local COMPONENTS = {
+  pointed = { left = "\u{E0B1}", right = "\u{E0B3}" },
+  round = { left = "\u{E0B5}", right = "\u{E0B7}" },
+  slant = { left = "\u{E0BD}", right = "\u{E0BB}" },
+  flat = { left = "│", right = "│" },
+}
+
+--- Shapes the statusline from a character's surface, its sections and the lines inside them alike.
 ---@param skin table changed in place
 ---@param enabled boolean
 ---@return table
@@ -28,7 +36,10 @@ function M.shaped(skin, enabled)
   local surface = (skin.presentation or {}).surface or {}
   local section = enabled and SECTIONS[surface.separators]
   if section then
-    skin.statusline = M.for_region(skin.statusline or {}, { section = section })
+    skin.statusline = M.for_region(
+      skin.statusline or {},
+      { section = section, component = COMPONENTS[surface.separators] }
+    )
   end
   return skin
 end

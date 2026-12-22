@@ -387,3 +387,38 @@ describe("url_marks", function()
     assert.are.same({}, actions.url_marks({ "Malenia saved the file" }))
   end)
 end)
+
+describe("panel_name", function()
+  it(
+    "keeps the bar whole while Claire walks the tree, which names itself in the world's words",
+    function()
+      assert.equal("World Tree", actions.panel_name("neo-tree", { tree = "World Tree" }))
+    end
+  )
+
+  it("leaves Inde's letters to their own path", function()
+    assert.is_nil(actions.panel_name("markdown", { tree = "World Tree" }))
+  end)
+end)
+
+describe("position", function()
+  it("keeps the pin beside the number, with the blanks outside", function()
+    assert.equal("  󰍎 5:1 ", actions.position("  5:1 "))
+    assert.equal("󰍎 113:15", actions.position("113:15"))
+  end)
+
+  it("never changes the badge's width while Malenia moves through her lines", function()
+    local width = vim.fn.strdisplaywidth
+    assert.equal(width(actions.position("  5:1 ")), width(actions.position("113:15")))
+  end)
+end)
+
+describe("GIT", function()
+  it("gives every state its own glyph, none of them the one a hint wears", function()
+    local seen = { [require("yggdrasil.franchise.lore.elizabeth.skin").icons.hint] = "hint" }
+    for state, glyph in pairs(actions.GIT) do
+      assert.is_nil(seen[glyph], state .. " looks like " .. tostring(seen[glyph]))
+      seen[glyph] = state
+    end
+  end)
+end)

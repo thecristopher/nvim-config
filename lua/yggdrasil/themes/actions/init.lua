@@ -716,35 +716,67 @@ function M.lualine_theme(p)
   }
 end
 
-function M.bufferline_highlights(p)
-  local bg, bg1, fg, dim, accent = p.base, p.surface0, p.text, p.overlay1, p.yellow
-  return {
-    fill = { bg = bg },
-    background = { fg = dim, bg = bg1 },
-    buffer_visible = { fg = dim, bg = bg1 },
-    buffer_selected = { fg = fg, bg = bg, bold = true },
-    indicator_selected = { fg = accent, bg = bg },
-    separator = { fg = bg, bg = bg1 },
-    separator_visible = { fg = bg, bg = bg1 },
-    separator_selected = { fg = bg, bg = bg },
-    modified = { fg = accent, bg = bg1 },
-    modified_selected = { fg = accent, bg = bg },
-    close_button = { fg = dim, bg = bg1 },
-    close_button_selected = { fg = dim, bg = bg },
-    numbers = { fg = dim, bg = bg1 },
-    numbers_selected = { fg = accent, bg = bg, bold = true },
-    diagnostic = { fg = dim, bg = bg1 },
-    diagnostic_selected = { fg = fg, bg = bg },
-    error = { fg = p.red, bg = bg1 },
-    error_selected = { fg = p.red, bg = bg, bold = true },
-    warning = { fg = p.peach, bg = bg1 },
-    warning_selected = { fg = p.peach, bg = bg, bold = true },
-    hint = { fg = p.teal, bg = bg1 },
-    hint_selected = { fg = p.teal, bg = bg },
-    tab = { fg = dim, bg = bg1 },
-    tab_selected = { fg = accent, bg = bg, bold = true },
-    tab_close = { fg = dim, bg = bg },
+-- the pieces of a tab bufferline paints on their own, each with the color it adds to the tab's
+local function tab_pieces(p)
+  local pieces = {
+    modified = p.yellow,
+    pick = p.red,
   }
+  for level, color in pairs({ error = p.red, warning = p.peach, info = p.blue, hint = p.teal }) do
+    pieces[level .. "_diagnostic"] = color
+  end
+  return pieces
+end
+
+-- the ones that wear the tab's own text color. A file with errors keeps its name's color too, the
+-- glyph beside it carries the severity
+local TAB_TEXT = {
+  "buffer",
+  "close_button",
+  "numbers",
+  "duplicate",
+  "diagnostic",
+  "error",
+  "warning",
+  "info",
+  "hint",
+}
+
+--- The tab line's colors: every piece of a tab shares its background and its underline, so no
+--- state of a tab shows seams.
+---@param p table region palette
+---@return table<string, table> bufferline highlights
+function M.bufferline_highlights(p)
+  local page, strip, accent = p.base, p.surface0, p.yellow
+  local looks = {
+    [""] = { fg = p.overlay1, bg = strip, italic = false },
+    -- the file on screen while a panel has the focus: still the open tab, without the underline
+    _visible = { fg = p.subtext0, bg = page, italic = false },
+    _selected = { fg = p.text, bg = page, sp = accent, bold = true, italic = false },
+  }
+  local groups = {
+    fill = { bg = page },
+    indicator_selected = { fg = accent, bg = page, sp = accent },
+    indicator_visible = { fg = page, bg = page },
+    trunc_marker = { fg = p.overlay1, bg = page },
+    tab = { fg = p.overlay1, bg = strip },
+    tab_selected = { fg = accent, bg = page, sp = accent, bold = true },
+    tab_separator = { fg = page, bg = strip },
+    tab_separator_selected = { fg = page, bg = page, sp = accent },
+    tab_close = { fg = p.overlay1, bg = page },
+  }
+  for state, look in pairs(looks) do
+    for _, piece in ipairs(TAB_TEXT) do
+      groups[piece .. state] = vim.deepcopy(look)
+    end
+    for piece, color in pairs(tab_pieces(p)) do
+      groups[piece .. state] = vim.tbl_extend("force", look, { fg = color })
+    end
+    groups["separator" .. state] = { fg = page, bg = look.bg, sp = look.sp }
+  end
+  -- bufferline calls a resting tab's own text "background"
+  groups.background, groups.buffer = groups.buffer, nil
+  return groups
 end
 
 return M

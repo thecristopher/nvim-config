@@ -67,8 +67,12 @@ function M.hide()
   shown.speaking = false
 end
 
--- puts a line in the box and returns the function that takes that one line away
+-- puts a line in the box. A travel has the screen to itself: a new line waits for it to open, and
+-- the one already there is covered by it
 local function draw(character, line, face)
+  if require("yggdrasil.signpost").traveling() then
+    return
+  end
   local mode = actions.dialogue_mode(vim.g.yggdrasil_dialogue_mode)
   local file = mode ~= "compact" and avatar.available(character, face) or nil
   local bottom = bottom_rows()
@@ -145,15 +149,20 @@ function M.speak(character, line, face)
 end
 
 local group = vim.api.nvim_create_augroup("yggdrasil_dialogue", { clear = true })
-vim.api.nvim_create_autocmd("VimResized", {
-  group = group,
-  callback = function()
-    local content = shown.content
-    if content then
-      draw(content.character, content.line, content.face)
-    end
-  end,
-})
+
+local function redraw()
+  local content = shown.content
+  if content then
+    draw(content.character, content.line, content.face)
+  end
+end
+
+vim.api.nvim_create_autocmd("VimResized", { group = group, callback = redraw })
+-- the line that came during a travel, if there is still time to read it
+vim.api.nvim_create_autocmd(
+  "User",
+  { group = group, pattern = "YggdrasilTravelOver", callback = redraw }
+)
 vim.api.nvim_create_autocmd("TabLeave", {
   group = group,
   callback = function()
@@ -165,10 +174,7 @@ vim.api.nvim_create_autocmd("TabLeave", {
 ---@param mode string
 function M.mode(mode)
   vim.g.yggdrasil_dialogue_mode = actions.dialogue_mode(mode)
-  local content = shown.content
-  if content then
-    draw(content.character, content.line, content.face)
-  end
+  redraw()
 end
 
 --- Adds an editor command for choosing the dialogue presentation.

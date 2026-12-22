@@ -54,7 +54,8 @@ return {
       "Sentinel",
     },
     tabs = "slope",
-    modified = "✕",
+    -- the stepping disc, a cross would read as the button that closes the tab
+    modified = "◉",
     home = "Krakoa",
     projects = "Dimensions",
     quests = "Missions",

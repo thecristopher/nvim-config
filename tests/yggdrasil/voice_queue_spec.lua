@@ -95,6 +95,22 @@ describe("voice queue", function()
     assert.are.same({ "title_shown", "region_arrived" }, moments())
   end)
 
+  it("keeps Claire quiet until the travel to Inde's project opens the screen", function()
+    local signpost = require("yggdrasil.signpost")
+    local traveling = signpost.traveling
+    rawset(signpost, "traveling", function()
+      return true
+    end)
+    voice.say("traveled")
+    assert.are.same({}, moments())
+    signpost.traveling = traveling
+    vim.api.nvim_exec_autocmds("User", { pattern = "YggdrasilTravelOver", modeline = false })
+    vim.wait(1000, function()
+      return #performed > 0
+    end)
+    assert.are.same({ "traveled" }, moments())
+  end)
+
   it("lets Malenia finish the commit before she tells Inde the trial failed", function()
     voice.say("committing")
     voice.say("trial_failed")

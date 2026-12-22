@@ -131,11 +131,11 @@ function M.groups(palette, surface)
     YggSurfaceAccent = { fg = accent, bg = bg, bold = true },
     YggSurfaceQuiet = { fg = quiet, bg = bg },
     YggSurfaceFooter = { fg = palette.subtext1, bg = bg, italic = true },
-    YggConditionFine = { fg = primary, bg = palette.surface0, bold = true },
-    YggConditionChanged = { fg = secondary, bg = palette.surface0, bold = true },
-    YggConditionSaved = { fg = palette.green, bg = palette.surface0, bold = true },
-    YggConditionWarning = { fg = palette.peach, bg = palette.surface0, bold = true },
-    YggConditionError = { fg = palette.red, bg = palette.surface0, bold = true },
+    YggConditionFine = { fg = primary, bg = palette.surface1, bold = true },
+    YggConditionChanged = { fg = secondary, bg = palette.surface1, bold = true },
+    YggConditionSaved = { fg = palette.green, bg = palette.surface1, bold = true },
+    YggConditionWarning = { fg = palette.peach, bg = palette.surface1, bold = true },
+    YggConditionError = { fg = palette.red, bg = palette.surface1, bold = true },
   }
   for level, color in pairs({ Error = palette.red, Warn = palette.peach, Info = primary }) do
     result["YggSurface" .. level] =

@@ -127,8 +127,8 @@ local function open(planted, trip)
   local buf, win = open_window(planted.columns, planted.lines)
   scene = { buf = buf, win = win, tree = planted, trip = trip, from = 0, elapsed = 0 }
   if trip then
-    -- the characters wait for the world's own opening to speak
-    scene.sound = require("yggdrasil.sound").play("title")
+    -- the tree has its own theme, the world's waits until you arrive, and so do the characters
+    scene.sound = require("yggdrasil.sound").play("title", { shared = true })
   else
     scene.words = tree.caption()
     scene.sound = require("yggdrasil.title").start_music()

@@ -265,3 +265,27 @@ describe("proves_use", function()
     assert.is_false(actions.proves_use("<MouseMove>"))
   end)
 end)
+
+describe("places", function()
+  it("looks in Malenia's world before the sounds every world shares", function()
+    assert.same({ "/s/worlds/limgrave", "/s" }, actions.places("/s", "limgrave"))
+  end)
+
+  it("leaves the worlds out while Claire still has none", function()
+    assert.same({ "/s" }, actions.places("/s", nil))
+  end)
+end)
+
+describe("the music of the worlds", function()
+  local folder = vim.fn.getcwd() .. "/sounds/elizabeth"
+
+  it("gives every world Inde can visit its own opening and its own rest", function()
+    local lore = require("yggdrasil.franchise.lore.elizabeth")
+    for _, region in ipairs(require("yggdrasil.franchise.universe").open_regions(lore)) do
+      local files = require("yggdrasil.utils").list_dir(actions.places(folder, region.name)[1])
+      for _, event in ipairs({ "title", "rest" }) do
+        assert.equal(1, #actions.candidates(files, event), region.name .. " has no " .. event)
+      end
+    end
+  end)
+end)

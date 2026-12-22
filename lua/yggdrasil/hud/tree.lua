@@ -129,6 +129,8 @@ local function grow(mine)
       return
     end
     mine.tree, mine.tick = planted, nil
+    -- it may have arrived while git counted, and a tree still told to arrive would play its curtain
+    planted.arriving, planted.grown = mine.arriving, not mine.arriving
     if mine.arriving then
       mine.since = vim.uv.now()
     end
@@ -174,7 +176,11 @@ vim.api.nvim_create_autocmd("User", {
   pattern = "YggdrasilOpeningOver",
   callback = function()
     if shown and shown.at.scene and motion().enabled() then
-      shown.arriving = true
+      -- the clock that ran under the opening would call the new tree arrived before it is planted
+      if shown.loop then
+        shown.loop:stop()
+      end
+      shown.arriving, shown.since = true, vim.uv.now()
       grow(shown)
     end
   end,

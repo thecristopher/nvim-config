@@ -370,7 +370,7 @@ local function define_highlights()
   local p = require("yggdrasil.themes").palette()
   local colors = { guarded = p.overlay1, thawing = p.peach, turned = p.pink, devoted = p.red }
   for stage, color in pairs(colors) do
-    vim.api.nvim_set_hl(0, "YggApproval" .. stage, { fg = color, bg = p.surface0, bold = true })
+    vim.api.nvim_set_hl(0, "YggApproval" .. stage, { fg = color, bg = p.surface1, bold = true })
   end
 end
 

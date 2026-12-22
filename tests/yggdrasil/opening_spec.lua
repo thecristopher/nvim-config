@@ -68,12 +68,15 @@ describe("opening window", function()
   end)
 
   describe("on the first start of the week", function()
-    local applied, due, music, themes, apply
+    local applied, due, music, themes, apply, shared
     before_each(function()
       opening.close()
       applied, due, music = nil, true, 0
       stub("yggdrasil.sound", {
-        play = function()
+        play = function(event, opts)
+          if event == "title" then
+            shared = opts and opts.shared
+          end
           return { kill = function() end }
         end,
       })
@@ -122,6 +125,11 @@ describe("opening window", function()
       assert.is_false(tick(12000 + 60000))
       assert.is_nil(float())
       assert.is_false(due)
+    end)
+
+    it("plays the tree's theme, not the last world's, while Claire chooses", function()
+      assert.is_true(shared)
+      assert.equal(0, music)
     end)
 
     it("keeps the week's world when Inde presses escape", function()

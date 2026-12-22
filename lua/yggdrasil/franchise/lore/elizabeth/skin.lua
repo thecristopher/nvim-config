@@ -30,8 +30,9 @@ return {
   },
   -- bufferline separator_style
   tabs = "slope",
-  signs = { error = "󰋔", warn = "▲", hint = "◆", info = "◇" },
-  -- statusline, tabs and notifications: a broken heart, a flame, her crown and a quill
+  -- the gutter wears the same marks as everything in icons, so a warning looks like one everywhere
+  signs = { error = "󰋔", warn = "󰈸", hint = "󰏫", info = "󰆥" },
+  -- statusline, tabs, tree and notifications: a broken heart, a flame, her crown and a quill
   icons = {
     error = "󰋔",
     warn = "󰈸",

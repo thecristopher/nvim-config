@@ -158,13 +158,24 @@ return {
           NeoTreeNormalNC = { fg = c.text, bg = t.panel },
           NeoTreeEndOfBuffer = { fg = t.panel, bg = t.panel },
           NeoTreeWinSeparator = { fg = t.separator, bg = c.base },
+          NeoTreeRootName = { fg = c.text, style = { "bold" } },
+          NeoTreeDirectoryName = { fg = c.subtext0 },
+          NeoTreeDirectoryIcon = { fg = t.border },
+          -- unsaved and git changes in the colors the tabs and the gutter give them
+          NeoTreeModified = { fg = c.yellow },
+          NeoTreeGitModified = { fg = c.yellow },
+          NeoTreeGitUnstaged = { fg = c.yellow },
+          NeoTreeGitUntracked = { fg = c.green },
           SnacksWinSeparator = { fg = t.separator, bg = c.base },
           -- Fold
           Folded = { fg = c.overlay1, bg = c.surface0, style = { "italic" } },
           -- the hidden line tally is a quiet note on the fold, not a bright pill on every closed one
           UfoFoldedEllipsis = { fg = c.overlay2, bg = c.surface0, style = { "italic" } },
           FoldColumn = { fg = c.overlay0, bg = c.base },
-          -- Diagnostics: styled with game colors
+          -- Diagnostics: styled with game colors. catppuccin warns in yellow, which is the accent here
+          DiagnosticWarn = { fg = c.peach },
+          DiagnosticSignWarn = { fg = c.peach },
+          DiagnosticFloatingWarn = { fg = c.peach },
           DiagnosticVirtualTextError = { fg = c.red, bg = t.diag_error_bg, style = { "italic" } },
           DiagnosticVirtualTextWarn = { fg = c.peach, bg = t.diag_warn_bg, style = { "italic" } },
           DiagnosticVirtualTextHint = { fg = c.teal, bg = t.diag_hint_bg, style = { "italic" } },
@@ -256,6 +267,8 @@ return {
           WinBar = { fg = c.subtext0, bg = c.base },
           WinBarNC = { fg = c.overlay0, bg = c.base },
           DropBarIconUISeparator = { fg = c.yellow },
+          DropBarIconKindFile = { fg = c.subtext0 },
+          DropBarIconKindFolder = { fg = c.subtext0 },
           DropBarMenuHoverEntry = { bg = c.surface1 },
           DropBarMenuCurrentContext = { bg = c.surface0 },
           -- Which-key
