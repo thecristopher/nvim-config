@@ -97,4 +97,20 @@ describe("a travel", function()
     assert.same({}, steps)
     signpost.finish(state)
   end)
+
+  it("takes as long into Inde's project as into Claude's fullscreen", function()
+    local real, lengths = signpost.play, {}
+    rawset(signpost, "play", function(_, opts)
+      lengths[#lengths + 1] = opts.duration
+      opts.close()
+    end)
+    for _, way in ipairs({ "fog", "door", "portal" }) do
+      local travel = require("yggdrasil." .. way)
+      local go = travel.roll or travel.open
+      go("anniversary-playlist", { effect = way })
+    end
+    signpost.play = real
+    local long = signpost.actions.DURATION
+    assert.same({ long, long, long }, lengths)
+  end)
 end)

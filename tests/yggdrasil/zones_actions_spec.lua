@@ -36,12 +36,9 @@ describe("zone_name", function()
 
   it("gives any other folder a place that never changes", function()
     assert.equal(actions.zone_name("lua/core"), actions.zone_name("lua/core"))
-    assert.is_truthy(
-      vim.tbl_contains(
-        require("yggdrasil.franchise").current().places,
-        actions.zone_name("lua/core")
-      )
-    )
+    local lore = require("yggdrasil.franchise").current()
+    local places = actions.places_of(lore, require("yggdrasil.themes").current())
+    assert.is_truthy(vim.tbl_contains(places, actions.zone_name("lua/core")))
   end)
 end)
 

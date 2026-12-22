@@ -4,10 +4,8 @@ local ease = require("yggdrasil.motion.actions")
 
 local M = {}
 
--- every travel lasts the same, so fog, door and portal feel like one gesture
+-- every travel lasts the same, into a project, a branch or Claude's fullscreen, so they feel like one gesture
 M.DURATION = 2200
--- crossing to a project happens many times a day, so it is quicker than the other moments
-M.PROJECT_MS = 1000
 M.FRAME_MS = 33
 -- share of the travel the sign takes to fade in or out
 M.FADE = 0.07

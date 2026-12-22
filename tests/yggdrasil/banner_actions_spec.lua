@@ -43,7 +43,10 @@ end)
 describe("letter_alpha", function()
   it("wakes the first letter before the last", function()
     local early = 100
-    assert.is_true(actions.letter_alpha(1, early, felled) > actions.letter_alpha(10, early, felled))
+    -- the world of the week may raise its words whole, so the stagger is the spec's own
+    local staggered = vim.tbl_extend("force", felled, { stagger = 40 })
+    local first = actions.letter_alpha(1, early, staggered)
+    assert.is_true(first > actions.letter_alpha(10, early, staggered))
   end)
 
   it("lets a banner without stagger rise as one word", function()

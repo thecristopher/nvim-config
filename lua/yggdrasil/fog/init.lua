@@ -122,7 +122,7 @@ function M.roll(name, opts)
   state = vim.tbl_extend("force", open_float(), state)
   current = state
   signpost.play(state, {
-    duration = opts.effect and signpost.actions.PROJECT_MS or actions.DURATION,
+    duration = actions.DURATION,
     covered = actions.COVERED,
     frame = function(raw)
       if not vim.api.nvim_win_is_valid(state.win) then
