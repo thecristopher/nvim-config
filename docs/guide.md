@@ -2915,7 +2915,10 @@ One frame moves it `MAX_STEP_MS` at most (`max_step` in yggdrasil/motion's tween
 with the new project pauses the travel instead of skipping part of it. Loading a session runs `:only`,
 which closes every float and would leave the page in sight while the rest loads, so
 `yggdrasil/repos/session` sources a copy of it that closes splits alone. If anything else closes the
-travel's float, the next frame takes it back (`keep_cover`).
+travel's float or moves to another tab, the next frame takes it back (`keep_cover`). A session comes
+back in a single tab (`one_tab`), since tools' tabs are saved empty, and one saved from the HUD or
+Claude's panel lands on the file used last instead of `[No Name]`. A project with nothing to bring
+back opens its HUD.
 A travel is drawn over banners, toasts and the dialogue box (`ZINDEX`). While `signpost.traveling()`
 is true the characters hold their lines, the dialogue box waits and the newest banner is kept, and
 `User YggdrasilTravelOver` lets them go.

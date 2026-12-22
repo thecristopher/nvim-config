@@ -261,6 +261,14 @@ function M.restore_branch_session()
   return true
 end
 
+-- a project with nothing to bring back opens its HUD instead of an empty [No Name]
+local function greet_blank_page()
+  local window = require("yggdrasil.hud.window")
+  if window.blank(window.regular()) then
+    require("yggdrasil.hud").open()
+  end
+end
+
 -- swaps the project behind the travel: keeps the old session, moves in and brings the new one back
 local function arrive(repo, first_visit, picker)
   local sessions = vim.g.yggdrasil_project_sessions ~= false and M.root() ~= repo
@@ -278,6 +286,8 @@ local function arrive(repo, first_visit, picker)
   local arrival = actions.after_travel(first_visit, picker)
   if arrival then
     picker_after_tree(repo, arrival)
+  else
+    greet_blank_page()
   end
   show_tree(repo)
 end

@@ -42,6 +42,27 @@ describe("repos session", function()
     assert.equal(file, vim.v.this_session)
   end)
 
+  it("lands on Inde's file when the session only kept empty tabs", function()
+    local root, cwd = vim.uv.fs_realpath(vim.fn.tempname():match(".*/")), vim.fn.getcwd()
+    local song = root .. "/moonlight.txt"
+    vim.fn.writefile({ "for Inde" }, song)
+    vim.fn.writefile({
+      "silent only",
+      "cd " .. root,
+      "badd +1 " .. song,
+      "tabnew +setlocal\\ bufhidden=wipe",
+      "tabrewind",
+      "tabnext",
+      "tabnext 2",
+    }, file)
+    session.load()
+    vim.fn.chdir(cwd)
+    assert.equal(1, #vim.api.nvim_list_tabpages())
+    assert.is_true(vim.api.nvim_win_is_valid(cover))
+    assert.equal(song, vim.api.nvim_buf_get_name(0))
+    vim.cmd("bwipeout!")
+  end)
+
   it("does nothing when Claire never saved a session there", function()
     session.load()
     assert.same({}, fired)

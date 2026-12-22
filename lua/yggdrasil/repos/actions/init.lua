@@ -293,4 +293,66 @@ function M.keep_floats(lines)
   end, lines)
 end
 
+local NEW_TAB = "^tabnew %+setlocal"
+
+local function shows_file(tab)
+  for _, line in ipairs(tab or {}) do
+    if vim.startswith(line, "edit ") then
+      return true
+    end
+  end
+  return false
+end
+
+-- the tab a session goes back to when it shows a file, else the first one that does
+local function best_tab(tabs, current)
+  if shows_file(tabs[current]) then
+    return tabs[current]
+  end
+  for _, tab in ipairs(tabs) do
+    if shows_file(tab) then
+      return tab
+    end
+  end
+  return tabs[1]
+end
+
+--- A session script with a single tab: a travel's float lives in one, so moving to another uncovers
+--- the page. The tabs left out are mostly tools' (Claude, a diff) and come back empty, and the files
+--- of any other stay open as buffers.
+---@param lines string[] the script `:mksession` wrote
+---@return string[]
+function M.one_tab(lines)
+  local head, tabs, tail = {}, nil, nil
+  local current = 1
+  for _, line in ipairs(lines) do
+    local target = line:match("^tabnext (%d+)$")
+    if tail then
+      table.insert(tail, line)
+    elseif target then
+      current, tail = tonumber(target) or 1, {}
+    elseif line == "tabrewind" then
+      tabs = { {} }
+    elseif tabs and line == "tabnext" then
+      table.insert(tabs, {})
+    elseif not line:find(NEW_TAB) then
+      table.insert(tabs and tabs[#tabs] or head, line)
+    end
+  end
+  if not (tabs and tail) then
+    return lines
+  end
+  return vim.list_extend(vim.list_extend(head, best_tab(tabs, current)), tail)
+end
+
+--- The file to land on when a session shows none: the one used last, else the last it lists.
+---@param files string[] the files the session brought back
+---@param used string[] every file by how recently it was used, like v:oldfiles
+---@return string|nil
+function M.landing_file(files, used)
+  return vim.iter(used):find(function(file)
+    return vim.tbl_contains(files, file)
+  end) or files[#files]
+end
+
 return M
