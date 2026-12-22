@@ -292,3 +292,47 @@ describe("worth_saving", function()
     }))
   end)
 end)
+
+describe("a session script", function()
+  local function script(first, second, current)
+    return {
+      "badd +1 claire.lua",
+      "tabnew +setlocal\\ bufhidden=wipe",
+      "tabrewind",
+      first,
+      "tabnext",
+      second,
+      "tabnext " .. current,
+      "nohlsearch",
+    }
+  end
+
+  it("keeps the tab Inde was in", function()
+    assert.same(
+      { "badd +1 claire.lua", "edit inde.lua", "nohlsearch" },
+      actions.one_tab(script("edit claire.lua", "edit inde.lua", 2))
+    )
+  end)
+
+  it("keeps the tab with Claire's file when the last one was a tool's", function()
+    assert.same(
+      { "badd +1 claire.lua", "edit claire.lua", "nohlsearch" },
+      actions.one_tab(script("edit claire.lua", "wincmd t", 2))
+    )
+  end)
+
+  it("leaves Malenia's single tab as it was", function()
+    local lines = { "edit malenia.lua", "tabnext 1", "nohlsearch" }
+    assert.same(lines, actions.one_tab(lines))
+  end)
+
+  it("lands on the file Inde used last, else the last one listed", function()
+    local files = { "claire.lua", "inde.lua", "malenia.lua" }
+    assert.equal(
+      "inde.lua",
+      actions.landing_file(files, { "wesker.lua", "inde.lua", "claire.lua" })
+    )
+    assert.equal("malenia.lua", actions.landing_file(files, {}))
+    assert.is_nil(actions.landing_file({}, { "wesker.lua" }))
+  end)
+end)

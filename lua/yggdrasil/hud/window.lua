@@ -64,6 +64,13 @@ local function blank_start(buf)
     and lines[1] == ""
 end
 
+--- Whether a window shows nothing but the blank buffer an empty start leaves.
+---@param win integer
+---@return boolean
+function M.blank(win)
+  return blank_start(vim.api.nvim_win_get_buf(win))
+end
+
 --- Wipes the blank buffer an empty start left, once no window shows it.
 ---@param buf integer
 function M.wipe_blank_start(buf)

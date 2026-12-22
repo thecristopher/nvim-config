@@ -138,6 +138,21 @@ describe("a travel", function()
     end
   end)
 
+  it("follows Claire to the tab her project opens in", function()
+    require("yggdrasil.portal").open("anniversary-playlist", {
+      effect = "portal",
+      on_covered = function()
+        vim.cmd.tabnew()
+      end,
+    })
+    tweens[1].on_done()
+    assert.is_true(next_leg(2))
+    assert.equal(2, #vim.api.nvim_tabpage_list_wins(0))
+    tweens[2].on_done()
+    assert.equal(1, #vim.api.nvim_tabpage_list_wins(0))
+    vim.cmd("tabclose")
+  end)
+
   it("never lets a busy editor skip part of the way to Claire", function()
     play()
     assert.equal(signpost.actions.MAX_STEP_MS, tweens[1].max_step)
