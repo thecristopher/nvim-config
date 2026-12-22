@@ -135,15 +135,6 @@ end
 
 function M.setup()
   require("yggdrasil.voice.editor_avatar").setup()
-  vim.api.nvim_create_user_command("TrissOutfit", function(cmd)
-    wardrobe.equip("Triss", cmd.args)
-  end, {
-    nargs = "?",
-    desc = "Show or equip Triss's outfit",
-    complete = function()
-      return { "classic", "armor" }
-    end,
-  })
   vim.api.nvim_create_user_command("Companion", function(cmd)
     local name, face = require("yggdrasil.voice.characters").parse(
       cmd.args,
@@ -153,7 +144,8 @@ function M.setup()
     if not spec or not vim.tbl_contains(spec.faces, face) then
       return vim.notify(
         "Use :Companion <" .. table.concat(characters.names(), "|") .. "> <expression>",
-        vim.log.levels.WARN
+        vim.log.levels.WARN,
+        { title = "Voice" }
       )
     end
     require("yggdrasil.voice.dialogue").write(name, name .. "  ·  " .. face, face)

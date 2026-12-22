@@ -15,7 +15,7 @@ local function update(key, change)
     if ok then
       M.open(key)
     else
-      vim.notify("Workspace could not be saved", vim.log.levels.ERROR)
+      vim.notify("Workspace could not be saved", vim.log.levels.ERROR, { title = "Workspace" })
     end
   end)
 end
@@ -83,7 +83,11 @@ function M.open(key)
   local function restore(row, close, shells)
     local entry = task.repos[row - 2]
     if not entry or not entry.layout or not repos.is_repo(entry.root) then
-      return vim.notify("Save a checkpoint with a first")
+      return vim.notify(
+        "Save a checkpoint with a first",
+        vim.log.levels.INFO,
+        { title = "Workspace" }
+      )
     end
     close()
     checkpoint.restore(entry.root, entry.layout, shells)
@@ -102,7 +106,7 @@ function M.open(key)
       end,
       a = function(_, close)
         if not repos.is_repo(root) then
-          return vim.notify("Open a repository first")
+          return vim.notify("Open a repository first", vim.log.levels.INFO, { title = "Workspace" })
         end
         close()
         local layout = checkpoint.capture(root)

@@ -1,5 +1,5 @@
--- The title screen: the franchise's name in big block letters, a shimmer, a drip or a marquee of
--- chasing bulbs running through it, the particles drifting around it, its subtitle's dressing and
+-- The title screen: the franchise's name in big block letters, a shimmer or a drip running
+-- through it, the particles drifting around it, its subtitle's dressing and
 -- the rule that it shows once a day per franchise. Pure logic only, times are milliseconds.
 local ease = require("yggdrasil.motion.actions")
 
@@ -13,11 +13,8 @@ M.DRIP_MS = 520
 -- the longest a title's music may hold the characters' lines, for a player that never says it ended
 M.MUSIC_MAX_MS = 15000
 M.SHIMMER = { period = 3200, band = 10 }
--- the marquee's bulbs: columns between them, how long each step of the chase lasts, and how many
--- bulbs make one lit and dark pattern
-M.MARQUEE = { spacing = 2, step_ms = 140, every = 3 }
--- nobody should be stuck behind a title, it lifts on its own after this long
-M.AUTO_CLOSE_MS = 9000
+-- nobody should be stuck behind a title, it lifts on its own once the last chord fades
+M.AUTO_CLOSE_MS = 10600
 
 -- five rows per letter, anything outside A to Z becomes a gap
 M.FONT = {
@@ -234,7 +231,7 @@ function M.flicker(elapsed)
 end
 
 --- Tells whether the title already showed today for this franchise.
----@param saved string|nil saved line like "2026-10-24 resident_evil"
+---@param saved string|nil saved line like "2026-10-24 elizabeth"
 ---@param day string today as YYYY-MM-DD
 ---@param franchise string
 ---@return boolean
@@ -287,60 +284,18 @@ function M.drip_length(depth, elapsed)
   return math.max(0, math.min(depth, running))
 end
 
---- Returns the bulbs framing a marquee around a box, in order around it so a chase can run
---- through them: along the top left to right, down the right side, back along the bottom and up
---- the left.
----@param width integer columns inside the frame
----@param height integer rows inside the frame
----@return { row: integer, col: integer }[] zero based, row -1 and col -2 sit on the frame itself
-function M.bulbs(width, height)
-  local spacing = M.MARQUEE.spacing
-  local left, right = -spacing, width + spacing - 1
-  local top, bottom = -1, height
-  local bulbs = {}
-  for col = left, right, spacing do
-    table.insert(bulbs, { row = top, col = col })
-  end
-  for row = top + 1, bottom - 1 do
-    table.insert(bulbs, { row = row, col = right })
-  end
-  for col = right, left, -spacing do
-    table.insert(bulbs, { row = bottom, col = col })
-  end
-  for row = bottom - 1, top + 1, -1 do
-    table.insert(bulbs, { row = row, col = left })
-  end
-  return bulbs
-end
-
---- Tells whether a bulb is lit at a moment, the lit ones stepping around the frame.
----@param index integer the bulb's place in the order from M.bulbs
----@param elapsed number
----@return boolean
-function M.bulb_lit(index, elapsed)
-  local step = math.floor(elapsed / M.MARQUEE.step_ms)
-  return (index - step) % M.MARQUEE.every == 0
-end
-
---- Which of the marquee's two colors a lit bulb wears, so the chase runs in two tones.
----@param index integer the bulb's place in the order from M.bulbs
----@return integer 1 or 2
-function M.bulb_tone(index)
-  return math.floor(index / M.MARQUEE.every) % 2 + 1
-end
-
---- The line a marquee bills under the name: who she plays tonight and where.
----@param character string|nil the region's character, like Triss
----@param place string|nil the region's title, like Limgrave
+--- The line under the name: who walks this world with you and which one of the route it is.
+---@param character string|nil the region's character, like Aelith
+---@param place string|nil the region's title, nil when the big letters over the line already say it
+---@param stop { at: integer, of: integer }|nil the world's place on the route
 ---@return string|nil nil when the region names nobody
-function M.billing(character, place)
+function M.billing(character, place, stop)
   if not character or character == "" then
     return nil
   end
-  if not place or place == "" then
-    return ("Tonight, as %s"):format(character)
-  end
-  return ("Tonight, as %s in %s"):format(character, place)
+  local here = place and place ~= "" and ("%s, with %s"):format(place, character)
+    or ("With %s"):format(character)
+  return stop and ("%s  ·  World %d of %d"):format(here, stop.at, stop.of) or here
 end
 
 -- the drifting particles -----------------------------------------------------------------------

@@ -2,21 +2,19 @@
 
 [![CI](https://github.com/thecristopher/nvim-config/actions/workflows/ci.yml/badge.svg)](https://github.com/thecristopher/nvim-config/actions/workflows/ci.yml)
 
-A Neovim config shaped like a tree whose branches are worlds. Every week it wakes up in a different one: the Lands Between, Raccoon City, or any franchise you add as a lore folder. The colors, the words, the sounds, the start screen, the way you travel and the way you rest all change with it.
+A Neovim config shaped like a tree whose branches are worlds. Elizabeth crosses them with you: every week you wake up together in another of its worlds, and in each one she lives as one of its own: Aelith in Limgrave, Shadowheart in the Shadowfell and Magik in Limbo. Any franchise you add as a lore folder joins the turns. The colors, the words, the sounds, the start screen, the way you travel and the way you rest all change with it.
 
-Under the costume it is a full daily editor: native LSP, Snacks pickers, git and PRs without leaving nvim, CI and review threads in the buffer, tests and debugging, Claude Code dressed to match, your music with its lyrics, and coached drills from [back-to-basics](https://github.com/thecristopher/back-to-basics).
+Under the adventure it is a full daily editor: native LSP, Snacks pickers, git and PRs without leaving nvim, CI and review threads in the buffer, tests and debugging, Claude Code dressed to match, your music with its lyrics, and coached drills from [back-to-basics](https://github.com/thecristopher/back-to-basics).
 
 [English guide](docs/guide.md) · [Keybindings](docs/guide.md#keys) · [Commands](docs/guide.md#commands)
 
-Open the HUD with `<leader>jh`. Elizabeth uses [Atlas](docs/guide.md#hud-atlas) with one expressive avatar. Elden Ring keeps the Roundtable and Resident Evil keeps its attaché case. Use `:YggHUD classic` or `:YggHUD atlas` to change the current franchise’s layout for this session.
+Open the HUD with `<leader>jh`. It opens [Atlas](docs/guide.md#hud-atlas), with the week's world alive over your projects. Use `:YggHUD classic` or `:YggHUD atlas` to change the layout for this session.
 
 See the [roadmap guide](docs/guide.md#roadmap-reference) for companion portraits, safer Git drafts, ticket workspaces, music and performance controls.
 
 Runs on macOS, Linux and Windows, and also inside Cursor and VS Code.
 
 It used to be called Eldentree, a name that only spoke Elden Ring. The first start after the rename moves everything the old name left behind (state, voices, snapshots, the Ghostty include, Claude Code's theme, the iTerm profiles and the sigils font), and old `vim.g.eldentree_*` switches keep working with a warning until you rename them.
-
-![Malenia](images/portraits/malenia.jpg)
 
 ## Daily workflow
 
@@ -37,17 +35,7 @@ The commit and PR draft shortcuts, `<leader>pc` and `<leader>pp`, belong to Neov
 
 ## A look around
 
-The title screen, once a day per franchise and on every switch.
-
-![Elden Ring title screen](images/demo/title.gif)
-
-The start screen is an inventory. Elden Ring opens the Roundtable Hold with its tabs, the item grid and your Sites of Grace.
-
-![Elden Ring HUD](images/demo/hud.gif)
-
-On Resident Evil days it is the STATUS screen, with Claire, her DATA and the COMMAND menu.
-
-![Resident Evil inventory](images/demo/hud_re.gif)
+The first start of the day builds the [world of the week](docs/guide.md#opening-reference) in your terminal, all of it text. In the Shadowfell, Shar's disc covers the moon over broken islands. In Limgrave the Erdtree grows over the hills. In Limbo a stepping disc opens and the Soulsword falls in front of it. The repo's name shapes each one, your commits fill it with leaves, souls or embers, and the days you worked leave their lights. The same scene stands over the start screen and keeps you company when you rest.
 
 Banners land on commits, PRs, test runs and felled bosses. When you die, the code crumbles into rain behind the banner and comes back as it fades.
 
@@ -69,17 +57,11 @@ Every on and off switch lives in one panel, `:Yggdrasil`. `<CR>` flips one on th
 
 ![The settings panel and the focus profile](images/demo/switches.gif)
 
-Daily drills come from back-to-basics, coached by the character of the week's region. Here Claire briefs the exercise, a Bedrock one here, and every name and place in it stays in Raccoon City.
-
-![Claire briefs a Bedrock exercise](images/demo/btb_re_coach.png)
-
-Then the fight opens by hand, with the statement beside it and completion off.
-
-![The Bedrock exercise beside its statement](images/demo/btb_re_exercise.png)
-
-On Elden Ring days it is Malenia, and the exercises live in the Lands Between.
+Daily drills come from back-to-basics, coached by the character of the week's region. Here Malenia briefs a Python exercise, and every name and place in it stays in her world.
 
 ![Malenia briefs a Python exercise](images/demo/btb_coach.png)
+
+Then the fight opens by hand, with the statement beside it and completion off.
 
 ![The Python exercise beside its statement](images/demo/btb_exercise.png)
 
@@ -91,5 +73,5 @@ live in the [unified English guide](docs/guide.md).
 - [Install](docs/guide.md#install) and [check requirements](docs/guide.md#requirements).
 - [Work with files and Git](docs/guide.md#files-and-workspaces).
 - [See assigned Jira work and jump to projects](docs/guide.md#jira-work-queue).
-- [Meet Scarlet Witch](docs/guide.md#companions-and-rpg) and [preview Triss motion](docs/guide.md#triss-expression-study).
+- [Meet the companions](docs/guide.md#companions-and-rpg) and [preview Aelith motion](docs/guide.md#aelith-expression-study).
 - [Run the checks](docs/guide.md#tests).

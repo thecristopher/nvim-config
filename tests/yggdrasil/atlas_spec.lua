@@ -6,7 +6,7 @@ local function scene(w, h)
     height = h,
     date = "Friday 22 June  ·  19:00",
     area = "Limgrave",
-    character = "Triss",
+    character = "Aelith",
     face = "happy",
     bond = "turned",
     portrait = true,
@@ -64,7 +64,7 @@ describe("Atlas dashboard", function()
       end
     end
   end)
-  it("renders the franchise heading at narrow and wide Atlas sizes", function()
+  it("renders the franchise heading on short windows at every width", function()
     for _, w in ipairs({ 76, 100, 174 }) do
       local m = scene(w, 32)
       local result = atlas.render(m)
@@ -73,6 +73,28 @@ describe("Atlas dashboard", function()
         assert.is_true(vim.api.nvim_strwidth(row) <= w)
       end
     end
+  end)
+  it("names the world once and never repeats what the sheet already counts", function()
+    local m = scene(150, 46)
+    m.status = { project = "One", branch = "love-notes", changes = { "a", "b" } }
+    local text = table.concat(atlas.render(m).lines, "\n")
+    assert.is_nil(text:find("Limgrave", 1, true))
+    assert.is_nil(text:find("2 changed", 1, true))
+    assert.is_nil(text:find(m.date, 1, true))
+    assert.is_nil(text:find("INVENTORY 1", 1, true))
+    assert.is_truthy(text:find("love-notes", 1, true))
+  end)
+  it("writes a long world's name whole when its letters leave no room", function()
+    local m = scene(76, 32)
+    m.area = "Shadowfell"
+    assert.is_truthy(table.concat(atlas.render(m).lines, "\n"):find("SHADOWFELL", 1, true))
+  end)
+  it("leaves out a count of nothing", function()
+    local m = scene(150, 46)
+    m.tabs[1].items = { { name = "Spirit Summons", count = 0 }, { name = "Reviews", count = 3 } }
+    local text = table.concat(atlas.render(m).lines, "\n")
+    assert.is_nil(text:match("Spirit Summons%s+0"))
+    assert.is_truthy(text:match("Reviews%s+3"))
   end)
   it("keeps a single avatar stable when a reaction changes length", function()
     local m = scene(128, 42)
@@ -84,7 +106,10 @@ describe("Atlas dashboard", function()
     assert.same(first.anchors, next_frame.anchors)
     assert.is_nil(table.concat(next_frame.lines):find(m.stats))
     m.face = nil
-    assert.same({}, atlas.render(m).anchors)
+    m.reaction = "Dinner is on me, Inde"
+    local alone = atlas.render(m)
+    assert.same({ "tree" }, vim.tbl_keys(alone.anchors))
+    assert.is_truthy(table.concat(alone.lines):find(m.reaction, 1, true))
   end)
   it("lights the center before the wings and restores all letters", function()
     local light = require("yggdrasil.hud.actions.ambient").marquee
@@ -107,7 +132,7 @@ describe("Atlas dashboard", function()
     m.chest = nil
     assert.is_truthy(table.concat(atlas.render(m).lines):find("EQUIP"))
   end)
-  it("retains an anchor for empty lists and replaces missing pictures with text", function()
+  it("retains an anchor for empty lists and gives a missing picture's place to the tree", function()
     local m = scene(132, 43)
     m.tabs[1].items = {}
     m.chest.items = {}
@@ -116,9 +141,8 @@ describe("Atlas dashboard", function()
     m.face = nil
     m.portrait = false
     local result = atlas.render(m)
-    assert.same({}, result.anchors)
-    assert.is_truthy(result.lines[result.cursor.row]:find("INVENTORY"))
-    assert.is_truthy(table.concat(result.lines):find("▂▃"))
+    assert.same({ "tree" }, vim.tbl_keys(result.anchors))
+    assert.is_truthy(result.lines[result.cursor.row]:find("─ 0", 1, true))
   end)
 end)
 describe("editor glances", function()

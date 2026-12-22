@@ -88,11 +88,42 @@ function M.implement_target(item, repos_dir, isdir)
   return repos_dir
 end
 
----Builds the command the implement terminal runs.
+---Writes 16 random bytes as a version 4 UUID, the form Claude wants for a session id.
+---@param bytes string
+---@return string
+function M.uuid(bytes)
+  local b = { bytes:byte(1, 16) }
+  b[7] = b[7] % 16 + 0x40
+  b[9] = b[9] % 64 + 0x80
+  return (("%02x"):rep(4) .. ("-" .. ("%02x"):rep(2)):rep(3) .. "-" .. ("%02x"):rep(6)):format(
+    unpack(b)
+  )
+end
+
+---Says how a sync went, from the result its session wrote.
+---@param work table
+---@return string message
+---@return boolean failed
+function M.sync_result(work)
+  local failed = type(work.failed) == "table" and work.failed or {}
+  if #failed == 0 then
+    local done = type(work.done) == "table" and #work.done or 0
+    return done == 0 and "The desk is up to date" or ("The desk is up to date, %d done"):format(
+      done
+    ),
+      false
+  end
+  local reasons = vim.tbl_map(function(item)
+    return ("%s: %s"):format(item.key or "sync", item.reason or "no reason given")
+  end, failed)
+  return table.concat(reasons, "\n"), true
+end
+
+---What the implement tab asks Claude.
 ---@param key string ticket key
----@return string[]
-function M.implement_cmd(key)
-  return { "claude", ("/ticket-implement %s"):format(key) }
+---@return string
+function M.implement_prompt(key)
+  return ("/ticket-implement %s"):format(key)
 end
 
 ---Command line that finds the open PRs mentioning a ticket in the org.

@@ -1,8 +1,7 @@
 -- What __title__ calls everything on the HUD: the hub keys, the tabs, every kind of item with its
 -- category and a line of flavor, the trophies' icons and the attributes under the plaque. The keys
--- follow skin.dashboard: "roundtable" and "wardrobe" read tabs, tab_icons and stats as written here,
--- "inventory" reads tabs { item, keys, box, file, map, exit } and stats { fine, caution, danger, ribbons },
--- and "wardrobe" reads stats { scene, cast, location, call }.
+-- follow skin.dashboard: "roundtable" reads tabs, tab_icons and stats as written here and "inventory"
+-- reads tabs { item, keys, box, file, map, exit } and stats { fine, caution, danger, ribbons }.
 return {
   -- every hub key: the name in the description, the short name on its tile, what it does and a line
   -- of flavor under it

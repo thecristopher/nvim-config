@@ -8,6 +8,8 @@ local M = {}
 
 local ns = vim.api.nvim_create_namespace("yggdrasil_banner")
 local current
+-- the banner that came while a travel had the screen, shown once it opens
+local delayed
 
 local function palette()
   return require("yggdrasil.themes").palette()
@@ -81,13 +83,6 @@ local function put_rule(rows, geometry, text, width)
   end
 end
 
-local SLATE_GROUPS = {
-  open = "YggBannerOpen",
-  hinge = "YggBannerOpen",
-  shut = "YggBannerShut",
-  slate = "YggBannerSlate",
-}
-
 -- every cell in the float, as { char, group } rows
 local function layout(kind, subtitle, width, geometry)
   local rows = ground(kind, geometry, width)
@@ -107,11 +102,6 @@ local function layout(kind, subtitle, width, geometry)
   end
   if kind.rule then
     put_rule(rows, geometry, text, width)
-  end
-  if geometry.slate then
-    for _, piece in ipairs(actions.slate(vim.fn.strdisplaywidth(text), width)) do
-      put_text(rows, geometry.slate + piece.row, piece.col, piece.text, SLATE_GROUPS[piece.part])
-    end
   end
   if subtitle and subtitle ~= "" then
     local chars = vim.fn.strcharpart(subtitle, 0, width - 8)
@@ -214,26 +204,6 @@ local function update_groups(state, elapsed)
     })
   end
 
-  if geometry.slate then
-    local open, shut = actions.clapper_alpha(elapsed, kind)
-    local chalk = color.to_int(p.text)
-    vim.api.nvim_set_hl(
-      0,
-      "YggBannerOpen",
-      { fg = color.mix(band_int, chalk, open), bg = band, blend = text_blend }
-    )
-    vim.api.nvim_set_hl(
-      0,
-      "YggBannerShut",
-      { fg = color.mix(band_int, chalk, shut), bg = band, blend = text_blend }
-    )
-    vim.api.nvim_set_hl(0, "YggBannerSlate", {
-      fg = color.mix(band_int, chalk, opacity * 0.85),
-      bg = band,
-      blend = text_blend,
-    })
-  end
-
   vim.api.nvim_set_hl(0, "YggBannerSub", {
     fg = color.mix(band_int, color.to_int(p.subtext0), opacity),
     bg = band,
@@ -257,22 +227,7 @@ local function crumble(duration)
   end, duration)
 end
 
--- shows a banner by kind name ("felled", "great", "died", "grace", "cleansed", "region"),
--- opts.sound = false when another sound already speaks for it, opts.merchant = false pays the
--- runes without the merchant's visit
-function M.show(name, opts)
-  opts = opts or {}
-  local kind = actions.kind(name, opts.kind)
-  if not kind or kind.text == "" then
-    return
-  end
-  -- runes change hands even when the banner itself stays hidden
-  if opts.reward ~= false then
-    require("yggdrasil.runes").after_banner(name, { merchant = opts.merchant })
-  end
-  if not motion.enabled() or vim.g.yggdrasil_banners == false then
-    return
-  end
+local function present(name, kind, opts)
   if opts.sound ~= false then
     require("yggdrasil.sound").play(name)
   end
@@ -328,6 +283,29 @@ function M.show(name, opts)
   })
 end
 
+-- shows a banner by kind name ("felled", "great", "died", "grace", "cleansed", "region"),
+-- opts.sound = false when another sound already speaks for it, opts.merchant = false pays the
+-- runes without the merchant's visit
+function M.show(name, opts)
+  opts = opts or {}
+  local kind = actions.kind(name, opts.kind)
+  if not kind or kind.text == "" then
+    return
+  end
+  -- runes change hands even when the banner itself stays hidden
+  if opts.reward ~= false then
+    require("yggdrasil.runes").after_banner(name, { merchant = opts.merchant })
+  end
+  if not motion.enabled() or vim.g.yggdrasil_banners == false then
+    return
+  end
+  if require("yggdrasil.signpost").traveling() then
+    delayed = { name, kind, opts }
+    return
+  end
+  present(name, kind, opts)
+end
+
 --- Tells whether a banner is on screen, so quieter ones can wait their turn.
 ---@return boolean
 function M.busy()
@@ -377,8 +355,22 @@ local function watch_diagnostics()
   })
 end
 
+-- the arrival's own banner goes first, and one is enough
+local function show_delayed()
+  local waiting = delayed
+  delayed = nil
+  if waiting and not M.busy() then
+    present(unpack(waiting))
+  end
+end
+
 function M.setup()
   watch_diagnostics()
+  vim.api.nvim_create_autocmd("User", {
+    group = vim.api.nvim_create_augroup("yggdrasil_banner_travel", { clear = true }),
+    pattern = "YggdrasilTravelOver",
+    callback = show_delayed,
+  })
   vim.api.nvim_create_user_command("Banner", function(cmd)
     -- a rehearsal, so no runes are won or lost
     local name = cmd.fargs[1] or "felled"
@@ -386,7 +378,11 @@ function M.setup()
     local kind
     if world then
       if not require("yggdrasil.banner.actions.profiles")[world] then
-        return vim.notify("Unknown banner world: " .. world, vim.log.levels.WARN)
+        return vim.notify(
+          "Unknown banner world: " .. world,
+          vim.log.levels.WARN,
+          { title = "Banner" }
+        )
       end
       kind = actions.resolve(name, require("yggdrasil.franchise").current(), { universe = world })
     end

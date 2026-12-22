@@ -76,45 +76,6 @@ describe("drip_length", function()
   end)
 end)
 
-describe("bulbs", function()
-  it("rings the title on every side", function()
-    local rows, cols = {}, {}
-    for _, bulb in ipairs(actions.bulbs(20, 5)) do
-      rows[bulb.row], cols[bulb.col] = true, true
-    end
-    assert.is_true(rows[-1] and rows[5])
-    assert.is_true(cols[-actions.MARQUEE.spacing] and cols[20 + actions.MARQUEE.spacing - 1])
-  end)
-
-  it("walks around the frame in order, so the chase runs like Claire's marquee", function()
-    local bulbs = actions.bulbs(20, 5)
-    assert.same({ row = -1, col = -actions.MARQUEE.spacing }, bulbs[1])
-    -- the last one sits right under the first, closing the ring
-    assert.same({ row = 0, col = -actions.MARQUEE.spacing }, bulbs[#bulbs])
-  end)
-
-  it("never puts a bulb inside the letters", function()
-    for _, bulb in ipairs(actions.bulbs(20, 5)) do
-      local inside = bulb.row >= 0 and bulb.row < 5 and bulb.col >= 0 and bulb.col < 20
-      assert.is_false(inside)
-    end
-  end)
-end)
-
-describe("bulb_lit", function()
-  it("lights one bulb in every few", function()
-    local lit = 0
-    for index = 1, 12 do
-      lit = lit + (actions.bulb_lit(index, 0) and 1 or 0)
-    end
-    assert.equal(12 / actions.MARQUEE.every, lit)
-  end)
-
-  it("moves the light one bulb along on the next step", function()
-    assert.equal(actions.bulb_lit(1, 0), actions.bulb_lit(2, actions.MARQUEE.step_ms))
-  end)
-end)
-
 describe("font_for", function()
   it("writes Malenia's world in thin strokes", function()
     assert.equal(actions.THIN, actions.font_for("shimmer"))
@@ -165,23 +126,30 @@ describe("flicker", function()
   end)
 end)
 
-describe("bulb_tone", function()
-  it("alternates the marquee's two colors along the chase", function()
-    local every = actions.MARQUEE.every
-    assert.are_not.equal(actions.bulb_tone(0), actions.bulb_tone(every))
-  end)
-end)
-
 describe("billing", function()
-  it("bills Malenia in Elphael on the marquee", function()
-    assert.equal("Tonight, as Malenia in Elphael", actions.billing("Malenia", "Elphael"))
+  it("tells which world of the route Claire walks into and with whom", function()
+    assert.equal(
+      "Elphael, with Malenia  ·  World 4 of 9",
+      actions.billing("Malenia", "Elphael", { at = 4, of = 9 })
+    )
   end)
 
-  it("bills only the role when the stage has no name", function()
-    assert.equal("Tonight, as Claire Redfield", actions.billing("Claire Redfield", nil))
+  it("leaves the world to the letters over it when they already name it", function()
+    assert.equal(
+      "With Malenia  ·  World 4 of 9",
+      actions.billing("Malenia", nil, { at = 4, of = 9 })
+    )
   end)
 
-  it("bills nobody when the region names no character", function()
+  it("leaves the count out where there is no route", function()
+    assert.equal("Elphael, with Malenia", actions.billing("Malenia", "Elphael"))
+  end)
+
+  it("names only the companion when the region has no name", function()
+    assert.equal("With Claire Redfield", actions.billing("Claire Redfield", nil))
+  end)
+
+  it("names nobody when the region has no character", function()
     assert.is_nil(actions.billing(nil, "Raccoon City"))
   end)
 end)

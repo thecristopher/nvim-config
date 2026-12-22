@@ -81,7 +81,11 @@ end
 
 local function show(title, entries)
   if #entries == 0 then
-    return vim.notify("No committed changes found for this range")
+    return vim.notify(
+      "No committed changes found for this range",
+      vim.log.levels.INFO,
+      { title = "Timeline" }
+    )
   end
   local labels = {}
   for i, entry in ipairs(entries) do
@@ -115,13 +119,17 @@ function M.open(first, last)
   local file = api.nvim_buf_get_name(buf)
   local root = vim.fs.root(buf, ".git")
   if not root or vim.bo[buf].buftype ~= "" or file == "" then
-    return vim.notify("Open a Git file first")
+    return vim.notify("Open a Git file first", vim.log.levels.INFO, { title = "Timeline" })
   end
   if
     vim.bo[buf].filetype == "bigfile"
     or api.nvim_buf_get_offset(buf, api.nvim_buf_line_count(buf)) > 2 * 1024 * 1024
   then
-    return vim.notify("Time Travel skips buffers larger than 2 MiB and bigfile buffers")
+    return vim.notify(
+      "Time Travel skips buffers larger than 2 MiB and bigfile buffers",
+      vim.log.levels.INFO,
+      { title = "Timeline" }
+    )
   end
   if not first then
     local ok, a, b = pcall(enclosing)
@@ -150,7 +158,8 @@ function M.open(first, last)
         if res.code ~= 0 then
           return vim.notify(
             vim.trim(res.stderr or "") ~= "" and vim.trim(res.stderr) or "Git history unavailable",
-            vim.log.levels.WARN
+            vim.log.levels.WARN,
+            { title = "Timeline" }
           )
         end
         done(res.stdout or "")
@@ -161,13 +170,19 @@ function M.open(first, last)
     local head = vim.trim(out)
     git({ "show", head .. ":" .. path }, function(old)
       if #old > 2 * 1024 * 1024 then
-        return vim.notify("The committed file exceeds 2 MiB")
+        return vim.notify(
+          "The committed file exceeds 2 MiB",
+          vim.log.levels.INFO,
+          { title = "Timeline" }
+        )
       end
       local current = table.concat(api.nvim_buf_get_lines(buf, 0, -1, false), "\n") .. "\n"
       local a, b = M.range(old:gsub("\n?$", "\n", 1), current, first, last)
       if not a or not b then
         return vim.notify(
-          "This range contains local edits. Select unchanged lines to trace their history."
+          "This range contains local edits. Select unchanged lines to trace their history.",
+          vim.log.levels.INFO,
+          { title = "Timeline" }
         )
       end
       local range = ("%d,%d:%s"):format(a, b, path)

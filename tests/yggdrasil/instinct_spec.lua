@@ -82,12 +82,12 @@ describe("Instinct and Campaign", function()
   local q = { id = 12, rev = 2, stage = "plan", role = "triage" }
   it("suggests delegating a triage ticket", function()
     local nextq = vim.tbl_extend("force", q, { step = campaign.steps(q)[1] })
-    assert.equals("Delegar", actions.quest(nextq)[1][2])
+    assert.equals("Delegate", actions.quest(nextq)[1][2])
   end)
   it("asks for confirmation when the agent reports completion", function()
     local quest = { role = "implementation", stage = "analyze" }
     quest.step = campaign.steps(quest, "ticket-analyze · completed (reported)")[1]
-    assert.equals("Registrar análisis", actions.quest(quest)[1][2])
+    assert.equals("Record analysis", actions.quest(quest)[1][2])
   end)
   it("checks project, branch and revision before revealing a hint", function()
     assert.equals("quest", actions.follow(event, event.root, event.branch, q))

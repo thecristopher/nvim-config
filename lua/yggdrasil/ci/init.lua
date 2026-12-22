@@ -143,6 +143,12 @@ function M.statusline()
   return ("%%#%s#%s%%*"):format(GROUPS[run.state], actions.label(run, words()))
 end
 
+--- The branch's latest run with the branch it belongs to, nil until gh answered with one.
+---@return table|nil
+function M.latest()
+  return run and vim.tbl_extend("force", run, { branch = branch or "" }) or nil
+end
+
 --- The HUD's Today item: the branch's latest run, nil until gh answered with one.
 ---@return table|nil
 function M.hub_item()

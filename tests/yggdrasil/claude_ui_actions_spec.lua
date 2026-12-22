@@ -3,9 +3,11 @@ local statusline = require("yggdrasil.claude_ui.actions.statusline")
 local settings = require("yggdrasil.claude_ui.actions.settings")
 local franchise = require("yggdrasil.franchise.actions")
 
-local elden = franchise.lore("elden_ring")
-local raccoon = franchise.lore("resident_evil")
-local haligtree = elden.regions[1]
+local elizabeth = franchise.lore("elizabeth")
+local haligtree = assert(vim.iter(elizabeth.regions):find(function(region)
+  ---@cast region { name: string } vim.iter in 0.13 drops the element type
+  return region.name == "haligtree"
+end))
 
 -- what the statusline shows once the colors are gone
 local function plain(text)
@@ -23,19 +25,19 @@ local MALENIA_SESSION = {
 
 describe("theme", function()
   it("paints Claude Code's accent with the region's gold", function()
-    local theme = actions.theme(haligtree, elden.title)
+    local theme = actions.theme(haligtree, elizabeth.title)
     assert.equal(haligtree.palette.yellow, theme.overrides.claude)
     assert.equal("dark", theme.base)
   end)
 
   it("names the theme after the franchise and the region", function()
-    local theme = actions.theme(haligtree, elden.title)
+    local theme = actions.theme(haligtree, elizabeth.title)
     assert.truthy(theme.name:find(haligtree.title, 1, true))
-    assert.truthy(theme.name:find("Elden Ring", 1, true))
+    assert.truthy(theme.name:find(elizabeth.title, 1, true))
   end)
 
   it("keeps the diff backgrounds dark enough to read code on", function()
-    local theme = actions.theme(haligtree, elden.title)
+    local theme = actions.theme(haligtree, elizabeth.title)
     assert.are_not.equal(haligtree.palette.green, theme.overrides.diffAdded)
   end)
 end)
@@ -76,21 +78,22 @@ describe("render", function()
   end
 
   it("puts the model beside the region's character under the franchise's mark", function()
-    local top = plain(statusline.render(MALENIA_SESSION, ctx(elden))[1])
-    assert.equal("󰚩 Opus 5.5  ◈ " .. elden.regions[1].character, top)
+    local top = plain(statusline.render(MALENIA_SESSION, ctx(elizabeth))[1])
+    assert.equal("󰚩 Opus 5.5  󰋑 " .. elizabeth.regions[1].character, top)
   end)
 
   it("names Inde's branch only when Claude runs outside nvim", function()
-    local outside =
-      plain(statusline.render(MALENIA_SESSION, ctx(elden, { branch = "feature/love-letter" }))[1])
+    local outside = plain(
+      statusline.render(MALENIA_SESSION, ctx(elizabeth, { branch = "feature/love-letter" }))[1]
+    )
     assert.truthy(outside:find("󰘬 feature/love-letter", 1, true))
-    local inside = plain(statusline.render(MALENIA_SESSION, ctx(elden))[1])
+    local inside = plain(statusline.render(MALENIA_SESSION, ctx(elizabeth))[1])
     assert.falsy(inside:find("󰘬", 1, true))
   end)
 
   it("leaves the song, the region and the runes to the editor's statusline", function()
     local extra = { song = "Inde · Shared Playlist" }
-    local top = plain(statusline.render(MALENIA_SESSION, ctx(elden, extra))[1])
+    local top = plain(statusline.render(MALENIA_SESSION, ctx(elizabeth, extra))[1])
     assert.falsy(top:find("Shared Playlist", 1, true))
     assert.falsy(top:find(haligtree.title, 1, true))
   end)
@@ -99,23 +102,9 @@ describe("render", function()
     local session = vim.tbl_extend("force", MALENIA_SESSION, {
       cost = { total_cost_usd = 1.5, total_duration_ms = 75 * 60000 },
     })
-    local bottom = plain(statusline.render(session, ctx(raccoon))[2])
+    local bottom = plain(statusline.render(session, ctx(elizabeth))[2])
     assert.truthy(bottom:find("$1.50", 1, true))
     assert.truthy(bottom:find("󰔛 1h 15m", 1, true))
-  end)
-
-  it("draws FP and stamina in the Lands Between, with no HP bar", function()
-    local bottom = plain(statusline.render(MALENIA_SESSION, ctx(elden))[2])
-    assert.truthy(bottom:find("FP ████░░░░░░  40%", 1, true))
-    assert.truthy(bottom:find("ST █████████░  88%", 1, true))
-    assert.falsy(bottom:find("HP", 1, true))
-  end)
-
-  it("draws Claire's AMMO and HERBS without CONDITION, the ECG stays in the editor", function()
-    local bottom = plain(statusline.render(MALENIA_SESSION, ctx(raccoon))[2])
-    assert.falsy(bottom:find("CONDITION", 1, true))
-    assert.truthy(bottom:find("AMMO", 1, true))
-    assert.truthy(bottom:find("HERBS", 1, true))
   end)
 
   it("draws Wanda's own HEX and CHAOS instead of the stage's bars", function()
@@ -127,7 +116,7 @@ describe("render", function()
   end)
 
   it("leaves out the bars a session does not report yet", function()
-    local rows = statusline.render({ model = { display_name = "Opus 5.5" } }, ctx(elden))
+    local rows = statusline.render({ model = { display_name = "Opus 5.5" } }, ctx(elizabeth))
     assert.equal(1, #rows)
   end)
 end)
@@ -333,7 +322,7 @@ describe("verbs_for", function()
   end)
 
   it("falls back to the franchise's verbs for a region without its own", function()
-    assert.same(elden.claude.verbs, settings.verbs_for(elden, haligtree))
+    assert.same(elizabeth.claude.verbs, settings.verbs_for(elizabeth, { name = "a_new_role" }))
   end)
 end)
 
@@ -357,9 +346,9 @@ end)
 describe("known_verbs", function()
   it("gathers every franchise's and every role's verbs without repeats", function()
     local wardrobe = franchise.lore("elizabeth")
-    local verbs = settings.known_verbs({ elden, raccoon, wardrobe, elden })
-    assert.truthy(vim.tbl_contains(verbs, elden.claude.verbs[1]))
-    assert.truthy(vim.tbl_contains(verbs, "Waiting on the bloom"))
+    local verbs = settings.known_verbs({ wardrobe, elizabeth })
+    assert.truthy(vim.tbl_contains(verbs, elizabeth.claude.verbs[1]))
+    assert.truthy(vim.tbl_contains(verbs, "Weaving a hex"))
     assert.equal(#verbs, #vim.tbl_keys(vim.iter(verbs):fold({}, function(seen, verb)
       seen[verb] = true
       return seen

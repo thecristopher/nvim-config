@@ -19,7 +19,7 @@ function M.choose(ctx, kind, done)
       done(true)
     else
       if value then
-        vim.notify("Unknown Git provider", vim.log.levels.ERROR)
+        vim.notify("Unknown Git provider", vim.log.levels.ERROR, { title = "Git" })
       end
       done(false)
     end
@@ -102,15 +102,16 @@ function M.setup()
           return
         end
         if not vim.tbl_contains(choices, name) then
-          return vim.notify("Choose claude, codex or ask", vim.log.levels.WARN)
+          return vim.notify("Choose claude, codex or ask", vim.log.levels.WARN, { title = "Git" })
         end
         overrides[kind] = name
-        vim.notify(kind .. " · " .. name)
+        vim.notify(kind .. " · " .. name, vim.log.levels.INFO, { title = "Git" })
       end
       if not vim.tbl_contains(kinds, kind) or #cmd.fargs > 2 then
         return vim.notify(
           "Use :YggProvider [commit|pr|review] [claude|codex|ask]",
-          vim.log.levels.WARN
+          vim.log.levels.WARN,
+          { title = "Git" }
         )
       end
       if cmd.fargs[2] then

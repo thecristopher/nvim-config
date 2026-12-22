@@ -6,7 +6,7 @@ local world = require("yggdrasil.hud.world")
 
 local M = {}
 
--- when this nvim started, the call time on the dressing room's call sheet
+-- when this nvim started, shown as the start of the session
 local session_start = tostring(os.date("%H:%M"))
 
 -- the review threads still open on the branch's PR, nil without one or before GitHub answered

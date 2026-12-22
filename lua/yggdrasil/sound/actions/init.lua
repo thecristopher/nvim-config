@@ -11,8 +11,7 @@ M.EVENTS = {
   "title",
   "door",
   "fog",
-  "curtain",
-  "shutter",
+  "portal",
   "rest",
   "boss",
   "merchant",
@@ -107,6 +106,14 @@ function M.pick(files, event, rand, last)
   return candidates[rand(#candidates)]
 end
 
+--- The folders a sound is looked for in, the world's own before the franchise's.
+---@param folder string the franchise's sounds
+---@param region string|nil the region in use, nil to leave the worlds out
+---@return string[]
+function M.places(folder, region)
+  return region and { folder .. "/worlds/" .. region, folder } or { folder }
+end
+
 -- how much a moment weighs: a bigger one cuts a smaller one short, a smaller one waits its turn
 -- by staying quiet. Anything not listed weighs 1
 M.WEIGHT = {
@@ -120,8 +127,7 @@ M.WEIGHT = {
   cleansed = 3,
   door = 3,
   fog = 3,
-  curtain = 3,
-  shutter = 3,
+  portal = 3,
   merchant = 2,
   welcome = 2,
   bought = 2,

@@ -69,8 +69,6 @@ end
 -- per row lists of { byte_start, byte_end, col, char } so drawing never re-parses lines
 -- any of these on a row means it crosses a panel or a slot
 local FRAME_EDGES = { "│", "║", "┃", "┌", "└", "┏", "┗", "╔", "╚" }
--- the hearts ringing the dressing room's mirror and sign, see yggdrasil/hud/views/wardrobe
-local HEART = require("yggdrasil.hud.views.wardrobe").HEART
 
 -- rows where the HUD painted a filled surface (a card, a panel), zero based
 local function surface_rows(buf)
@@ -118,7 +116,6 @@ local function index_buffer(buf)
       taken = actions.occupied(cells, TEXT_MARGIN),
       gilded = gilded,
       framed = framed,
-      hearts = line:find(HEART, 1, true) ~= nil,
     }
   end
   return rows
@@ -143,27 +140,6 @@ local function draw_shimmer(s, elapsed)
             vim.api.nvim_buf_set_extmark(s.buf, ns, row - 1, char[1], {
               end_col = char[2],
               hl_group = "YggShimmer" .. level,
-              priority = 300,
-            })
-          end
-        end
-      end
-    end
-  end
-end
-
--- the dressing room's hearts chase light around the mirror and the sign
-local function draw_hearts(s, elapsed)
-  for row, info in ipairs(s.rows) do
-    if info.hearts then
-      local index = 0
-      for _, char in ipairs(info.chars) do
-        if char[4] == HEART then
-          index = index + 1
-          if actions.heart_lit(index, row, elapsed) then
-            vim.api.nvim_buf_set_extmark(s.buf, ns, row - 1, char[1], {
-              end_col = char[2],
-              hl_group = "YggHudHeartLit",
               priority = 300,
             })
           end
@@ -262,7 +238,6 @@ local function tick(s, elapsed)
   vim.api.nvim_buf_clear_namespace(s.buf, ns, 0, -1)
   draw_quill(s, elapsed)
   draw_shimmer(s, elapsed)
-  draw_hearts(s, elapsed)
   draw_embers(s, dt)
 end
 

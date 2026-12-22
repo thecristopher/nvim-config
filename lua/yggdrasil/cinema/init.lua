@@ -35,7 +35,7 @@ function M.toggle_lantern()
   vim.notify(
     lantern.lit() and "Lantern lit" or "Lantern out",
     vim.log.levels.INFO,
-    { title = "Yggdrasil" }
+    { title = "Lantern" }
   )
 end
 

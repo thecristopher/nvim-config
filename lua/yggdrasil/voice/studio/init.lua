@@ -614,7 +614,7 @@ function M.set_mode(mode)
     return data
   end, function(ok)
     if not ok then
-      vim.notify("Could not save voice mode", vim.log.levels.ERROR)
+      vim.notify("Could not save voice mode", vim.log.levels.ERROR, { title = "Voice" })
     end
   end)
 end

@@ -50,12 +50,34 @@ end
 
 function M.travel(dir, q)
   if not repos.is_repo(dir) then
-    return vim.notify("Project unavailable · " .. dir, vim.log.levels.WARN)
+    return vim.notify("Project unavailable · " .. dir, vim.log.levels.WARN, { title = "Quests" })
   end
   repos.open(dir, nil, q and (q.ticket .. " · " .. q.stage) or nil)
 end
 
-function M.items(snapshot)
+--- The tickets open across every project, only the kinds that have some. The reviews count themselves
+--- in the list under it.
+---@param active integer
+---@param blocked integer
+---@return string empty when no ticket is open
+function M.summary(active, blocked)
+  local parts = {}
+  for _, part in ipairs({
+    { active, "active" },
+    { blocked, "blocked" },
+  }) do
+    if part[1] > 0 then
+      table.insert(parts, ("%d %s"):format(part[1], part[2]))
+    end
+  end
+  return table.concat(parts, "  ·  ")
+end
+
+--- The landing screen's items: what to open first, and every quest across projects.
+---@param snapshot table
+---@param queued? boolean true when the queue already leads with the quests and the reviews
+---@return table[] home, table[] quests
+function M.items(snapshot, queued)
   local home, quests = {}, {}
   local folder = {
     icon = "＋",
@@ -78,7 +100,7 @@ function M.items(snapshot)
     table.insert(quests, item)
     if q.stage == "blocked" then
       blocked = blocked + 1
-    elseif #home == 0 then
+    elseif #home == 0 and not queued then
       table.insert(home, item)
     end
   end
@@ -87,14 +109,11 @@ function M.items(snapshot)
     table.insert(quests, folder)
   end
   local reviews = package.loaded["yggdrasil.reviews"]
-  local inbox = reviews and reviews.hub_item()
+  local inbox = not queued and reviews and reviews.hub_item()
   if inbox then
     table.insert(home, inbox)
   end
-  snapshot.summary = ("%d active · %d blocked"):format(#snapshot.active - blocked, blocked)
-  if inbox then
-    snapshot.summary = snapshot.summary .. " · " .. inbox.count .. " reviews"
-  end
+  snapshot.summary = M.summary(#snapshot.active - blocked, blocked)
   return home, quests
 end
 return M

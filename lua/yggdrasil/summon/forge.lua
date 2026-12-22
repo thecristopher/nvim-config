@@ -23,7 +23,11 @@ local function send(buf, submit)
   end
   local chan = claude_channel()
   if not chan then
-    return vim.notify(require("yggdrasil.franchise").line("summon.no_claude"), vim.log.levels.WARN)
+    return vim.notify(
+      require("yggdrasil.franchise").line("summon.no_claude"),
+      vim.log.levels.WARN,
+      { title = "Summon" }
+    )
   end
   vim.fn.chansend(chan, paste)
   if submit then

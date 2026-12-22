@@ -37,13 +37,13 @@ local GLYPH_NAMES = {
 -- blank on purpose: "file:line" with a reason each
 local ALLOWED = {
   -- snacks' own notifier icons stay blank so the franchise's level glyph wins, see yggdrasil/chrome
-  ["lua/plugins/snacks.lua:26"] = true,
-  ["lua/plugins/snacks.lua:27"] = true,
-  ["lua/plugins/snacks.lua:28"] = true,
-  ["lua/plugins/snacks.lua:29"] = true,
-  ["lua/plugins/snacks.lua:30"] = true,
-  -- the Lands Between keep the gutter empty, tiny-inline-diagnostic speaks for the errors
-  ["lua/yggdrasil/franchise/lore/elden_ring/skin.lua:18"] = true,
+  ["lua/plugins/snacks.lua:31"] = true,
+  ["lua/plugins/snacks.lua:32"] = true,
+  ["lua/plugins/snacks.lua:33"] = true,
+  ["lua/plugins/snacks.lua:34"] = true,
+  ["lua/plugins/snacks.lua:35"] = true,
+  -- the explorer says what changed in a file, and only a staged change says where it is
+  ["lua/plugins/neo-tree.lua:168"] = true,
 }
 
 local function holds_glyph(key)

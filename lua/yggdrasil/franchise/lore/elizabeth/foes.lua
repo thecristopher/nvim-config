@@ -189,7 +189,7 @@ return {
       },
     },
   },
-  -- Triss's week, from the Stormhill gate to the Roundtable. Margit and Morgott are one man under
+  -- Aelith's week, from the Stormhill gate to the Roundtable. Margit and Morgott are one man under
   -- two names, so they share Ketheric's grave voice: the Fell Omen sneers, the Omen King grieves.
   -- Margit, the Fell Omen who guards Stormveil's gate, sneering and archaic, thee and thou
   ["Margit"] = {
@@ -287,13 +287,13 @@ return {
       },
     },
   },
-  -- Gideon Ofnir, the All-Knowing master of the Roundtable who kept Triss on the Fingers' leash,
+  -- Gideon Ofnir, the All-Knowing master of the Roundtable who kept Aelith on the Fingers' leash,
   -- smooth and condescending, he calls her a runaway
   ["Gideon Ofnir"] = {
     voice = "865ff17fa35b4fd5ba1933d65b6cd8ab",
     takes = {
       boss_entered = {
-        "[smooth, condescending] Friday, Triss. I know everything about you. The Fingers want their blade back, and their brawler.",
+        "[smooth, condescending] Friday, Aelith. I know everything about you. The Fingers want their blade back, and their brawler.",
         "[cold] The All-Knowing has come to settle accounts. Kneel to the Fingers, or kneel to me.",
         "[knowing] Only the Fingers decide your fate, coder. Or I do, in their name.",
       },

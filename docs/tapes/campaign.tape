@@ -2,7 +2,7 @@
 Output images/demo/campaign.gif
 Source docs/tapes/settings.tape
 Hide
-Type `cd "$DEMO_REPO" && clear && DEMO_FRANCHISE=elizabeth DEMO_REGION=moonrise_towers nvim --cmd "luafile $DEMO_LUA"`
+Type `cd "$DEMO_REPO" && clear && DEMO_FRANCHISE=elizabeth DEMO_REGION=shadowfell nvim --cmd "luafile $DEMO_LUA"`
 Enter
 Sleep 4s
 Type ":YggHUD atlas"

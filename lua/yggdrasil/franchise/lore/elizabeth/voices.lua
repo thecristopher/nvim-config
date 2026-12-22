@@ -130,7 +130,7 @@ return {
     },
   },
   -- Shadowheart speaks from the stage of her arc (yggdrasil/approval)
-  moonrise_towers = {
+  shadowfell = {
     stages = {
       guarded = {
         trial_passed = {
@@ -167,7 +167,7 @@ return {
         },
         region_arrived = {
           "Shadowheart, loyal servant of Shar. Don't ask about the artefact.",
-          "What do you want? Fine. Moonrise Towers it is.",
+          "What do you want? Fine. The Shadowfell it is.",
         },
         morning = {
           "You're up early. If this is about last night, I was at prayers.",
@@ -284,7 +284,7 @@ return {
         },
         region_arrived = {
           "You chose me again. I'm beginning to think you like me.",
-          "Moonrise Towers. I keep remembering things here.",
+          "The Shadowfell. I keep remembering things here.",
           "You're back. I missed your voice. And your hands. Ahem. Your help. I missed your help.",
         },
         morning = {
@@ -405,7 +405,7 @@ return {
         },
         region_arrived = {
           "Call me Jenevelle. Only you.",
-          "Moonrise Towers, silver now. Welcome back.",
+          "The Shadowfell, silver now. Welcome back.",
           "You came back. Good. I've thought about your hands all day, and not on the keyboard.",
         },
         morning = {
@@ -725,7 +725,7 @@ return {
       "I kept watch while you slept, sword in hand. You're welcome.",
     },
   }),
-  -- Triss speaks from the stage of her arc (yggdrasil/approval): sworn to the Two Fingers, then
+  -- Aelith speaks from the stage of her arc (yggdrasil/approval): sworn to the Two Fingers, then
   -- doubting them, then under the Dark Moon with him, then his for every age
   limgrave = {
     stages = {
@@ -763,7 +763,7 @@ return {
           "PR #{number}. Bold, showing your scars to the Roundtable like that.",
         },
         region_arrived = {
-          "Triss, sworn to the Two Fingers. Don't ask about the bundle.",
+          "Aelith, sworn to the Two Fingers. Don't ask about the bundle.",
           "What do you want? Fine. Limgrave it is. Keep up.",
         },
         morning = {
@@ -1345,70 +1345,6 @@ return {
       "The rot kept its distance while you rested.",
       "I watched the petals while you slept.",
       "Rise, love. Or stay, and I will lie down beside... Ahem. The dance goes on.",
-    },
-  },
-  azarath = {
-    trial_passed = {
-      "Fine. That was good.",
-      "I'm not smiling. Much.",
-      "A lightbulb just exploded. That's a compliment.",
-      "Stay. Lose the shi... Ahem. It's quiet. I like quiet with you.",
-    },
-    trial_failed = {
-      "Breathe. Emotions out, focus in.",
-      "Darkness passes. So will this.",
-      "We try again, calmly. I'm here.",
-      "That one stung. Let me heal it.",
-    },
-    ci_passed = {
-      "{branch} cleared CI and nobody needed to panic.",
-      "Peaceful. Finally. {branch} passed.",
-      "{branch} is green. Tea, and you. That's my evening.",
-    },
-    ci_failed = {
-      "{branch} failed. The pipeline has bad energy.",
-      "I'll read the logs for {branch}. Quietly.",
-      "{branch} went down. Last time I lost control we broke the headb... Ahem. Meditate, then fix it.",
-    },
-    pushed = {
-      "Let {branch} go.",
-      "Calm and deliberate. Good. {branch}'s pushed.",
-      "{branch} passed through the portal.",
-    },
-    boss_felled = {
-      "{boss} is banished. Back where it belongs.",
-      "{boss} is gone. The dark didn't win.",
-      "That was {boss}. I'm glad you were here.",
-    },
-    committed = {
-      "Fine. {branch}'s committed. That was good.",
-      "Saved on {branch}. Quietly.",
-      "Don't make a big deal out of it.",
-    },
-    pr_opened = {
-      "PR #{number}. I'll pretend I'm not nervous for you.",
-      "The reviewers' emotions about #{number} are... loud.",
-      "PR #{number}. You were gentle with it. I like gentle.",
-    },
-    region_arrived = {
-      "Raven. Azarath is calm today. Let's keep it that way.",
-      "Azarath Metrion Zinthos. Okay, let's work.",
-      "I'm here. Don't make it weird.",
-    },
-    morning = {
-      "The tea is ready. Don't talk too much.",
-      "You're back. I... noticed.",
-      "Quiet, please. It's morning.",
-    },
-    conflicts_cleared = {
-      "Balance restored.",
-      "Inner peace. Sort of.",
-      "No conflicts. That's... nice.",
-    },
-    woke = {
-      "You slept. It was quiet. I liked it.",
-      "Your dreams were loud.",
-      "I wanted to wake you the fun w... Ahem. Let's meditate on this bug.",
     },
   },
   shiranui = {

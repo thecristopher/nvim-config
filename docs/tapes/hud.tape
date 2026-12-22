@@ -1,4 +1,4 @@
-# The Elden Ring start screen: tabs, the inventory grid and the Sites of Grace
+# The start screen: the living tree, the week's world and the projects
 Output images/demo/hud.gif
 Source docs/tapes/settings.tape
 Hide

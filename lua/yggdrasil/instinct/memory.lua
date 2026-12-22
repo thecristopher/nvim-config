@@ -68,7 +68,11 @@ function M.flush(choice)
     return { profile = profile or M.profile, counts = counts }
   end, function(ok)
     if not ok and choice then
-      vim.notify("Instinct settings could not be saved", vim.log.levels.WARN)
+      vim.notify(
+        "Instinct settings could not be saved",
+        vim.log.levels.WARN,
+        { title = "Shortcuts" }
+      )
     end
   end)
 end

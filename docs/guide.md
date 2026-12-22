@@ -12,7 +12,7 @@ Open this file from any project with `:YggGuide` or the command palette's User g
 - [Jira work queue](#jira-work-queue)
 - [Companions and RPG](#companions-and-rpg)
 - [Adding a character](#adding-a-character)
-- [Triss expression study](#triss-expression-study)
+- [Aelith expression study](#aelith-expression-study)
 - [Companion Studio](#companion-studio)
 - [Requirements](#requirements), [installation](#install), [keys](#keys), [commands](#commands)
 - [Module references](#module-references)
@@ -27,7 +27,7 @@ Uppercase letters matter. Type a command beginning with `:` and press Enter to r
 | Find an action | Space twice opens the command palette. |
 | Find a file | Ctrl-P or `<leader>ff` searches project files, recent files and open buffers. |
 | Explore folders | `<leader>fe` opens the project tree. |
-| See today's work | `<leader>jh` opens the HUD. Use its Today item for Jira. |
+| See today's work | `<leader>jh` opens the HUD on [the day's queue](#queue-reference). Enter takes the next step of a row. |
 | Review changes | `<leader>ps` opens changed files with their diff. Tab toggles staging. |
 | Search history | `<leader>ph` opens commits with a patch preview. |
 | Open Jira | `:Jira` or `<leader>jJ`. `:Jira!` forces a refresh. |
@@ -141,11 +141,12 @@ currently requires macOS; other platforms keep the editor usable without Jira re
 
 ## Companions and RPG
 
-Select Elizabeth and `:Region westview` for Scarlet Witch. She now participates in the
+Scarlet Witch waits in Westview, a [sealed world](#franchise-the-worlds): pin it with
+`vim.g.yggdrasil_region = "westview"` to work on her. She participates in the
 same weekly approval, persistent affinity, choices, memories and companion director as
 the existing RPG cast. Her story values careful repairs: 30 approval opens doubt, 90
 plus a conflict repair or shipped fix permits the turn, and 200 opens devotion.
-Each role keeps its own record. Existing Triss, Shadowheart and Magik progress stays
+Each role keeps its own record. Existing Aelith, Shadowheart and Magik progress stays
 under its original state keys.
 
 `:Companion Scarlet Witch happy` previews one of Wanda's 12 expressions. Try
@@ -154,8 +155,7 @@ The Westview portrait stays available if an expression file is missing.
 
 `:Approval` shows the active role's week, affinity and unlocked memories.
 `:YggMemories` gathers remembered milestones. `:YggDialogue compact|immersive|cinematic`
-changes presentation. Triss's `:TrissOutfit classic|armor` keeps its existing 90 affinity
-requirement and saved selection. `:Yggdrasil avatars` toggles portraits; setting
+changes presentation. `:Yggdrasil avatars` toggles portraits; setting
 `vim.g.yggdrasil_glances = false` disables only editor corner reactions.
 
 ## Adding a character
@@ -163,8 +163,8 @@ requirement and saved selection. `:Yggdrasil avatars` toggles portraits; setting
 **Goal.** A role should feel like the same person across the HUD, a failing test and a
 quiet moment in the editor. For Elizabeth, preserve her likeness while changing the
 costume, world and performance. Read the [voice notes](voices/elizabeth.md) and the
-existing region first. A name alone can point to the wrong interpretation. Triss here
-is a Tarnished who fights unarmed.
+existing region first. A name alone can point to the wrong interpretation: Aelith is
+a Tarnished who fights unarmed and appears in no game or book.
 
 ### Write the brief before editing
 
@@ -187,7 +187,7 @@ Assets available, missing or awaiting review:
 | Request | What to deliver |
 | --- | --- |
 | Add a region | World, palette, named places, portrait, editor appearance and region switch. |
-| Canonize like Magik, Shadowheart or Triss | Region plus original writing, story, choices, progression, memory and the full set of reactive expressions. Compare capabilities with the named reference. Keep her story, unlocks and wardrobe specific to her. |
+| Canonize like Magik, Shadowheart or Aelith | Region plus original writing, story, choices, progression, memory and the full set of reactive expressions. Compare capabilities with the named reference. Keep her story, unlocks and wardrobe specific to her. |
 | Change one expression, outfit or line | Limit the diff to the requested item and its checks. Preserve the rest of the set. |
 
 Do not invent an outfit, a Fish voice ID, a romance, an unlock condition or a new
@@ -227,7 +227,7 @@ and final stages for earned changes in trust. Keep routine editing quiet.
    `M.faces` in `lua/yggdrasil/voice/characters.lua`. The current set is
    `neutral`, `happy`, `smug`, `angry`, `thinking`, `worried`, `flustered`, `sleepy`,
    `proud`, `affectionate`, `laughing` and `surprised`. Check each requested outfit
-   separately. Keep Triss's classic top and unlocked armor in their own sets.
+   separately.
 4. Review a labeled sheet at full size and in the small editor slot. Verify that a
    change of expression keeps the same face in place. A still image can support
    dialogue while art is pending. Duplicating it across filenames proves nothing.
@@ -251,10 +251,10 @@ that request. Exporting a ZIP only creates a local file.
 4. Run the exporter from the repo root. It needs Neovim and `zip` on PATH.
 
 ```sh
-nvim -u NONE -n -i NONE -l scripts/companion-pack.lua triss
+nvim -u NONE -n -i NONE -l scripts/companion-pack.lua aelith
 ```
 
-Omit `triss` to build a ZIP for every registered role. Use the asset ID
+Omit `aelith` to build a ZIP for every registered role. Use the asset ID
 (e.g. `scarlet_witch`) for a single role. Each run prints fresh paths in a
 temporary folder. Copy packages you want to keep before the OS cleans it up.
 The adjacent `coverage.txt` always covers the full cast.
@@ -279,10 +279,10 @@ is `marvel`, the registered name is `Scarlet Witch` and the asset ID is
 `scarlet_witch`. Keep the progression key `elizabeth/westview`. The performance
 follows Marvel Rivals with occasional WandaVision references.
 
-Run these separately with Elizabeth selected and avatars enabled.
+Westview is sealed, so start with `nvim --cmd 'let g:yggdrasil_region = "westview"'`, then run these
+separately with avatars enabled.
 
 ```vim
-:Region westview
 :YggUiPreview
 :Companion Scarlet Witch neutral
 :Companion Scarlet Witch happy
@@ -321,13 +321,12 @@ what you ran, what you saw and any missing evidence.
   `./scripts/test.sh` and `./scripts/check-core.sh` from the repo root. Record visual
   review separately from automated results.
 
-## Triss expression study
+## Aelith expression study
 
-Run `:CompanionMotion Triss` or choose **Companion motion** from the command palette.
+Run `:CompanionMotion Aelith` or choose **Companion motion** from the command palette.
 The preview runs only on request and uses the equipped outfit. Each expression
-lasts 650 ms. After 2.6 seconds the clock stops and the final neutral portrait
-stays until you close it. The sequence goes from neutral to thinking, happy and
-back to neutral. It uses the shared motion
+lasts 650 ms. The study repeats every 2.6 seconds, going from neutral to
+thinking, happy and back to neutral. It uses the shared motion
 clock and the portrait renderer's existing cache. It is an expression study, not a
 finished blink, breathing cycle, video or lip sync. No new illustration or voice request
 is made. With motion disabled, it holds one static expression.
@@ -340,14 +339,18 @@ A terminal of at least 40 columns by 22 rows is required.
 ### Companion Studio
 
 Run `:CompanionStudio` from an editing window or the palette. It opens the
-current companion when available. Try `:CompanionStudio Triss angry` to see
-the original angry portrait. `:CompanionMotion Triss angry` opens the same view.
-The name alone in `:CompanionMotion Triss` still plays the four expression study.
+current companion when available. Try `:CompanionStudio Aelith angry` to see
+the original angry portrait. `:CompanionMotion Aelith angry` opens the same view.
+The name alone in `:CompanionMotion Aelith` still plays the four expression study.
 
 | Key | Action |
 | --- | --- |
-| `h` / `l` | Previous or next expression |
-| `j` / `k` | Next or previous character |
+| `j` / `k` | Next or previous expression |
+| `h` / `l` | Previous or next character |
+| Space | Pause or resume |
+| `[` / `]` | Pause and step backward or forward one pose in the sequence |
+| `s` / `f` / `p` / `m` | Simulate a clean save, failing test, passing test or commit |
+| `v` | Switch preview sizes on narrow screens |
 | `o` | Cycle unlocked outfits in the preview |
 | `1` / `2` / `3` | Neutral, thinking or sleepy expression |
 | `t` | Compare the selected rhythm on a complete neutral portrait, then return |
@@ -356,6 +359,17 @@ The name alone in `:CompanionMotion Triss` still plays the four expression study
 | `c` | Replace the preview with the coverage report for all registered outfits |
 | `r` | Replay the selection |
 | `q` / Escape | Close the panel |
+
+At 62 columns or more, the expression list shows coverage alongside a large
+portrait and a synchronized 14 × 7 cell editor preview. In smaller terminals,
+press `v` to see the list and editor preview. The playback line shows the current
+step, pose, hold time in milliseconds and playback speed. A pose can appear
+several times in one cycle. The coverage count measures distinct image files.
+
+Simulations use the editor's expressions and return to neutral after five seconds
+at normal speed with motion enabled. They stay inside Studio and never save
+a file, run tests, create a commit or trigger dialogue. Press `r` to reload the
+art and restart playback.
 
 Run `:CompanionStudio coverage` directly for a text report, even with avatars
 or motion disabled. Use `j` and `k` to scroll and `q` to close. The report
@@ -377,22 +391,20 @@ available. **Timing on neutral** explicitly borrows the current outfit's neutral
 portrait to demonstrate timing. Changing faces exits this comparison.
 The preview never equips an outfit or changes affinity.
 
-Both Triss outfits have seven frames for each of the twelve expressions.
-Open `:CompanionStudio Triss angry` and press `l` to switch to thinking.
-Use `o` to compare the same expression in armor once unlocked. Sleepy keeps
-her eyes closed with a slight nod. Laughing tightens her squint as she smiles.
-
-![Angry and thinking in the classic outfit, proud in armor](../images/demo/triss-expressions.gif)
+Aelith, Magik and Shadowheart each have seven frames for all twelve classic expressions.
+Open `:CompanionStudio Aelith angry` and press `j` to switch to thinking.
+Sleepy keeps her eyes closed with a slight nod. Laughing tightens her squint
+as she smiles.
 
 Press `t` to compare the timing on the neutral face. Press it again to return
 to the selected expression. The example below uses one face for three rhythms.
 
-![Three rhythms using one portrait](../images/demo/triss-profiles.gif)
+![Three rhythms using one portrait](../images/demo/aelith-profiles.gif)
 
-The HUD, editor and dialogue play a complete expression once when it appears.
-The original face stays visible when its animation is incomplete or motion is off.
-Existing reaction durations still apply. Switching focus ends playback and frees
-temporary layers. Studio holds its layers for replay until you switch or close.
+The HUD, editor, dialogue and Studio loop each complete expression while visible.
+Refreshing the HUD preserves the current frame. A new expression replaces the
+previous one. The original face stays visible if poses are missing or motion is off.
+The shared clock pauses when Neovim loses focus. Studio closes on focus loss.
 Use `<leader>um` for motion and `:Yggdrasil avatars` for portraits. Studio needs
 at least 36 columns by 21 rows and either terminal image support or Chafa.
 
@@ -409,8 +421,8 @@ visually as a matching canvas alone cannot guarantee it.
 The twelve shared rhythms live in `lua/yggdrasil/voice/motion/profiles.lua`.
 A companion declaration may include `motion = { blink = 1.2, breath = 1, rest = 0.8 }`.
 Each multiplier scales the duration of that gesture in 75 ms beats, rounded to
-at least one beat. Values range from 0.5 to 2 and default to 1. The shared clock
-stops after each sequence and the Chafa cache is bounded at 32 entries and 4 MiB.
+at least one beat. Values range from 0.5 to 2 and default to 1. Each cycle reuses the same image layers.
+The Chafa cache is bounded at 32 entries and 4 MiB.
 
 ### Night owl preview
 
@@ -456,19 +468,19 @@ Launch `nvim` and lazy.nvim bootstraps itself and installs every plugin on the f
 
 On a new Mac, `./scripts/install.sh` does the rest in one go: it installs every tool in the `Brewfile` (ripgrep, fd, gh, lazygit, chafa, ImageMagick and the Nerd Font among them), links `~/.config/nvim` to the clone when nothing is there yet, and installs each plugin at the version `lazy-lock.json` pins. Without Homebrew it lists what is missing instead. `:checkhealth yggdrasil` then says what each missing tool would unlock.
 
-Every option is a global with the `yggdrasil_` prefix (`vim.g.yggdrasil_sound = false`, `vim.g.yggdrasil_franchise = "resident_evil"`), set them in `lua/yggdrasil/options.lua`, or in `lua/yggdrasil/options_local.lua` (git ignores it) for the ones only your machine wants.
+Every option is a global with the `yggdrasil_` prefix (`vim.g.yggdrasil_sound = false`, `vim.g.yggdrasil_franchise = "elizabeth"`), set them in `lua/yggdrasil/options.lua`, or in `lua/yggdrasil/options_local.lua` (git ignores it) for the ones only your machine wants.
 
-The on and off ones also live in one panel: `:Yggdrasil` or `<leader>jo` lists every switch by group, `<CR>` flips one on the spot and the choice is kept for the next start. A switch you set in `init.lua` keeps the last word and shows as pinned. Profiles flip several at once. Choose `cinematic`, `balanced` or `battery` to control background work and effects. The `focus` profile drops the sound, voices and celebrations, `pairing` goes quiet and plain for a shared screen, `demo` turns everything on, and `off` puts every switch back (`:Yggdrasil profile <name>`, `<leader>jp` or `p` in the panel). See [docs/modules/settings.md](#settings-reference).
+The on and off ones also live in one panel: `:Yggdrasil` or `<leader>jo` lists every switch by group, `<CR>` flips one on the spot and the choice is kept for the next start. A switch you set in `init.lua` keeps the last word and shows as pinned. Profiles flip several at once. Choose `cinematic`, `balanced` or `battery` to control background work and effects. The `focus` profile drops the sound, voices and celebrations, `pairing` goes quiet and plain for a shared screen, `demo` turns everything on, and `off` puts every switch back (`:Yggdrasil profile <name>`, `<leader>jp` or `p` in the panel). See [the settings reference](#settings-reference).
 
 ## The worlds
 
 | Module                 | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `yggdrasil/franchise`  | Picks the world for the week, rotating between Elden Ring, Resident Evil and Elizabeth every Monday. `:Franchise` or `<leader>jf` switches until the week ends, `vim.g.yggdrasil_franchise` pins one. Each lore also picks its `mechanics`, so Resident Evil travels through doors, gets stalked instead of dueling, shows a health ECG, rests at a typewriter and ranks every run, and Elizabeth closes a stage curtain between projects, fights villains who steal the scene by mending one broken heart per fix, keeps a heartbeat in the statusline, rests in the afternoon sun and opens a dressing room HUD. Every lore also says things its own way in `lines.lua`: the HUD's labels, hints and greetings, and what the commit and PR helpers, `:Review` and `:Trial` say while Claude works, often with the region's character in the line (Elden Ring inscribes your commit, Resident Evil types it on the typewriter, Elizabeth learns your lines). A lore with `opt_in = true` (Elizabeth's) only plays where `vim.g.yggdrasil_opt_in` names it, set in `lua/yggdrasil/options_local.lua`, which git ignores |
-| `yggdrasil/themes`     | Catppuccin Mocha recolored per region (three in Elden Ring, three in Resident Evil, twelve in Elizabeth, one per role). One region per week, the same in every repo and every launch. Picking another with `<leader>jr` or `:Region` holds until the week ends, and traveling between repos never changes it. `vim.g.yggdrasil_region` pins one                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| `yggdrasil/skin`       | Dresses components per franchise: float borders, gutter signs, statusline separators and tabs. Elden Ring is rounded and ornate, Resident Evil wears the inventory's double frames, Elizabeth square stage frames with rounded pills and a vanity picker                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `yggdrasil/chrome`     | The editor speaks the franchise: the mode badge says ROAM or SURVIVE and fades into the next mode, line numbers fade away from the cursor, notifications arrive titled Radio, Danger or Omen with the hour, pickers take an inventory or grace layout, and the command line becomes a Typewriter or an Incantation                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `yggdrasil/title`      | A title screen in big block letters (a shimmer, a drip, or Elizabeth's marquee of chasing bulbs) once a day per franchise and on every switch, `:Title` shows it again, `vim.g.yggdrasil_title = false` skips it                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `yggdrasil/franchise` | Picks the world the config speaks. Elizabeth is the one that ships: a journey through [worlds](#franchise-the-worlds), a new one every Monday, with her beside you in all of them. Any lore folder you add takes turns with it. `:Franchise` or `<leader>jf` switches until the week ends, `vim.g.yggdrasil_franchise` pins one. Each lore also picks its `mechanics`: Elizabeth crosses through a portal, fights duels, carries a heartbeat in the statusline and rests under the World Tree, and a world may bring its own (fog in the Lands Between, a door and an ECG in Raccoon City). Every lore says things its own way in `lines.lua`: the HUD's labels, hints and greetings, and what the commit and PR helpers, `:Review` and `:Trial` say while they work. A lore with `opt_in = true` only plays where `vim.g.yggdrasil_opt_in` names it, set in `lua/yggdrasil/options_local.lua`, which git ignores |
+| `yggdrasil/themes`     | Catppuccin Mocha recolored per region (three open in Elizabeth: Limgrave, the Shadowfell and Limbo). One world per week, the same in every repo and every launch. Picking another with `<leader>jr` or `:Region` holds until the week ends, and traveling between repos never changes it. `vim.g.yggdrasil_region` pins one                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `yggdrasil/skin`       | Dresses components per franchise: float borders, gutter signs, statusline separators and tabs. Elizabeth wears thin square frames with rounded pills, and each region lays its own over them                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `yggdrasil/chrome`     | The editor speaks the franchise: the mode badge says ROAM or SURVIVE and fades into the next mode, line numbers fade away from the cursor, notifications say what they are about and count their repeats, pickers take an inventory or grace layout, and the command line becomes a Typewriter or an Incantation                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `yggdrasil/title`      | A title screen in big block letters (a shimmer or a drip) once a day per franchise and on every switch, `:Title` shows it again, `vim.g.yggdrasil_title = false` skips it                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `yggdrasil/terminal`   | Paints the terminal around nvim with the region's background, and switches iTerm profiles, Kitty opacity or the Ghostty font and opacity per franchise. `:Opacity [90\|skin]` or `<leader>uo` picks your own opacity, kept until set back to `skin`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `yggdrasil/sound`      | Plays the franchise's sounds for titles, doors, deaths, the merchant and the HUD (see [Sounds](#sounds))                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `yggdrasil/motion`     | The shared animation engine, one clock for every animation so they move on the same frame. `<leader>um` or `:Motion` stills everything, ambient loops stop while nvim is unfocused, and `vim.g.yggdrasil_motion_pace` (0.25 to 1) makes every animation quicker at once                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
@@ -478,7 +490,7 @@ The on and off ones also live in one panel: `:Yggdrasil` or `<leader>jo` lists e
 
 ### Borrowing the engine
 
-The worlds, the games and the screens also work inside another config, installed as a plugin next to snacks.nvim, and `require("yggdrasil").setup({ only = { ... } })` takes just the modules you want. Here, `vim.g.yggdrasil_modules = { skip = { "music" } }` turns modules off. The versioned Lua API exposes module health and documented event subscriptions without starting additional modules. See [docs/modules/engine.md](#engine-reference).
+The worlds, the games and the screens also work inside another config, installed as a plugin next to snacks.nvim, and `require("yggdrasil").setup({ only = { ... } })` takes just the modules you want. Here, `vim.g.yggdrasil_modules = { skip = { "music" } }` turns modules off. The versioned Lua API exposes module health and documented event subscriptions without starting additional modules. See [the engine reference](#engine-reference).
 
 ### Your own world
 
@@ -488,7 +500,7 @@ Each franchise is a folder in `lua/yggdrasil/franchise/lore/<name>/`, found on i
 
 | Module              | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `yggdrasil/hud` | Elizabeth opens Atlas with a companion and a project panel. Elden Ring pairs the Inventory and Chest. Resident Evil opens the STATUS screen and COMMAND menu. |
+| `yggdrasil/hud` | Opens Atlas: your projects under the living scene of the week's world on a tall window |
 | `yggdrasil/hub` | Classic layouts use shimmer, regional weather and a typed message. Atlas uses a brief light sweep over the logo. |
 | `yggdrasil/palette` | `<leader><leader>` (or `?` on the HUD) lists everything Yggdrasil does, each with its key                                                                                                                                                                                                                                                                                                                                                          |
 
@@ -496,33 +508,32 @@ Each franchise is a folder in `lua/yggdrasil/franchise/lore/<name>/`, found on i
 
 | Module                   | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `yggdrasil/boss`         | The region's boss arrives with a health bar at moments you can see coming: a new branch of work, merge conflicts and the final level of a back-to-basics path. Each step lands a hit, the last one fells it. In Resident Evil the boss is a stalker that walks closer and backs off with every hit. In Elizabeth the villain steals the scene: every hit owed is a broken heart and each one mends it. `:Boss` or `<leader>ub`                                                                                                                                                                                   |
+| `yggdrasil/boss`         | The region's boss arrives with a health bar at moments you can see coming: a new branch of work, merge conflicts and the final level of a back-to-basics path. Each step lands a hit, the last one fells it. In Elizabeth the villain steals the scene: every hit owed is a broken heart and each one mends it. `:Boss` or `<leader>ub`                                                                                                                                                                                   |
 | `yggdrasil/branch_fight` | Creating a `feature/`, `bugfix/`, `hotfix/`, `dev/` or `develop/` branch calls the region's boss. Its first commit, its first push and its PR (`<leader>pp`) each land a hit, and the PR fells it. The bar only shows at those moments, the fights live in `yggdrasil_branch_fights.json` in state                                                                                                                                                                                                                                                                                                               |
-| `yggdrasil/conflicts`    | Merge conflicts fight back: a buffer with conflict markers brings Godrick the Grafted (Uroboros in Resident Evil) to the boss bar, each conflict resolved lands a hit and the header counts the conflicted files left in the repo                                                                                                                                                                                                                                                                                                                                                                                |
-| `yggdrasil/banner`       | Elden Ring style banners fired by commits, PRs, test runs, new projects, region changes and long fights with errors. `:Banner felled\|great\|died\|grace\|cleansed`                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| `yggdrasil/voice`        | The character of the week's region speaks up when tests pass or fail, CI finishes, a push lands or a boss falls, in their own dialogue box at the bottom center, never in the notification stack, and only one speaks at a time. Lines live in each lore's `voices.lua`, written from the sheets in `docs/voices/`, and roles cast with a Fish Audio voice say them out loud (cached takes first, `:Voice` shows the studio). Every character has one, Claire and Malenia with a soft spot for you, and `:checkhealth yggdrasil` asks each region for every moment. `vim.g.yggdrasil_voice = false` silences them |
-| `yggdrasil/approval`     | The week's character keeps count of how you work, and her approval moves her through her arc. Shadowheart starts the week loyal to Shar and Triss sworn to the Two Fingers, and if your green tests, pushes and PRs win them over, Shadowheart turns to Selûne and Triss to the Dark Moon, and each ends it as yours. Each stage has its own lines and voice takes, and `:Approval` shows where you stand                                                                                                                                                                                                        |
+| `yggdrasil/conflicts`    | Merge conflicts fight back: a buffer with conflict markers brings The Understudy to steal the scene, each conflict resolved lands a hit and the header counts the conflicted files left in the repo                                                                                                                                                                                                                                                                                                                                                                                |
+| `yggdrasil/banner`       | Banners fired by commits, PRs, test runs, new projects, region changes and long fights with errors. `:Banner felled\|great\|died\|grace\|cleansed`                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `yggdrasil/voice`        | The character of the week's region speaks up when tests pass or fail, CI finishes, a push lands or a boss falls, in their own dialogue box at the bottom center, never in the notification stack, and only one speaks at a time. Lines live in each lore's `voices.lua`, written from the sheets in `docs/voices/`, and roles cast with a Fish Audio voice say them out loud (cached takes first, `:Voice` shows the studio). Every role has her own, and `:checkhealth yggdrasil` asks each region for every moment. `vim.g.yggdrasil_voice = false` silences them |
+| `yggdrasil/approval`     | The week's character keeps count of how you work, and her approval moves her through her arc. Shadowheart starts the week loyal to Shar and Aelith sworn to the Two Fingers, and if your green tests, pushes and PRs win them over, Shadowheart turns to Selûne and Aelith to the Dark Moon, and each ends it as yours. Each stage has its own lines and voice takes, and `:Approval` shows where you stand                                                                                                                                                                                                        |
 | `yggdrasil/bestiary`     | Every kind of error or warning you clear by editing is a foe felled, named from the franchise's enemies by its code. `:Bestiary` / `<leader>jb` shows which ones you fight the most in the repo                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `yggdrasil/deed`         | A new PR is celebrated for what it solved, not for its branch's name: the draft says whether it ships a fix, a feature, a release or polish and what it did, the character names it out loud, and a release or a big change earns the great banner                                                                                                                                                                                                                                                                                                                                                               |
-| `yggdrasil/ladder`       | A week of bosses for a region that has one, gentler on Monday and deadlier by Friday (Shadowheart's climbs from Auntie Ethel to Viconia DeVir, Triss's from Margit to Gideon Ofnir), each with its own voice to enter, taunt, kill you and fall. Failures cut your health, successes mend it, zero is YOU DIED and a revival. `:Ladder`                                                                                                                                                                                                                                                                          |
-| `yggdrasil/runes`        | Statusline rune tally (pesetas in Resident Evil, where the Merchant greets every 10,000). Saves and banners pay out, dying leaves a bloodstain                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| `yggdrasil/results`      | Ranks each run from S to D by fixes and saves, and the Resident Evil STATUS panel shows the last one. A run counts only the time you were active: a gap of more than 5 minutes between two moves, edits or focuses is a break                                                                                                                                                                                                                                                                                                                                                                                    |
+| `yggdrasil/ladder`       | A week of bosses for a region that has one, gentler on Monday and deadlier by Friday (Shadowheart's climbs from Auntie Ethel to Viconia DeVir, Aelith's from Margit to Gideon Ofnir), each with its own voice to enter, taunt, kill you and fall. Failures cut your health, successes mend it, zero is YOU DIED and a revival. `:Ladder`                                                                                                                                                                                                                                                                          |
+| `yggdrasil/runes`        | The tally of what your work earns, hearts in Elizabeth. Saves and banners pay out, dying leaves a bloodstain                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `yggdrasil/results`      | Ranks each run from S to D by fixes and saves, and the HUD shows the last one. A run counts only the time you were active: a gap of more than 5 minutes between two moves, edits or focuses is a break                                                                                                                                                                                                                                                                                                                                                                                    |
 | `yggdrasil/chronicle`    | `:Chronicle` / `<leader>jc`: the last 20 weeks as a grid, each day lit by its run's rank and your commits in the repo                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `yggdrasil/feats`        | Twelve feats you unlock once and keep (your first foe, a week in a row, an S rank, a 3 AM save, four hours in one run...). Each one slides in as a toast with the franchise's sound, `:Feats` / `<leader>ja` shows the showcase. A full year after your first day the cycle rises (Journey 2, New Game Plus 2, Encore 2) and the region's boss comes back carrying it                                                                                                                                                                                                                                            |
 | `yggdrasil/wrapped`      | `:Wrapped [year]` / `<leader>jw`: the year in one card, hours, days, ranks, your best day, your nemesis and the feats you unlocked and the song you played the most while working. `s` saves it as a PNG in `~/Pictures/Yggdrasil`. The first start of each week tells how the last one went, `:Wrapped week` tells it again                                                                                                                                                                                                                                                                                     |
-| `yggdrasil/season`       | Halloween brings Resident Evil and rising embers, the end of December snows, New Year sparkles, and the day in `vim.g.yggdrasil_anniversary = "MM-DD"` brings Elizabeth and hearts. A choice made with `:Franchise` still wins. `vim.g.yggdrasil_seasons = false` turns them off                                                                                                                                                                                                                                                                                                                                 |
+| `yggdrasil/season`       | Halloween brings rising embers, the end of December snows, New Year sparkles, and the day in `vim.g.yggdrasil_anniversary = "MM-DD"` brings Elizabeth and hearts. A choice made with `:Franchise` still wins. `vim.g.yggdrasil_seasons = false` turns them off                                                                                                                                                                                                                                                                                                                                 |
 | `yggdrasil/expedition`   | `:Expedition [minutes]` / `<leader>je`: a focus block. Sounds, animations and quiet notifications step aside, the statusline counts down and the end ranks the block on its own                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `yggdrasil/trial`        | `:Trial` / `<leader>TT` runs the project's tests in the background and announces the verdict                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `yggdrasil/ecg`          | Resident Evil's statusline ECG: Fine, Caution or Danger from the buffer's diagnostics                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `yggdrasil/ecg`          | A statusline ECG for franchises whose `status` is `ecg`: Fine, Caution or Danger from the buffer's diagnostics                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `yggdrasil/heartbeat`    | A statusline heart: calm on a clean buffer, racing as errors pile up, broken at Danger                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| `yggdrasil/lightmeter`   | Elizabeth's statusline light meter: the needle on zero for a clean buffer, blown with errors, a kiss on every save                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `yggdrasil/map`          | `:Map` / `<leader>jm` shows every folder as a room, red while errors or TODOs are left in it, blue once cleared                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `yggdrasil/zones`        | The first time you walk into a folder each day, it is announced like a new area                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `yggdrasil/rest`         | After 5 idle minutes in normal mode the editor rests at a Site of Grace, at a Safe Room typewriter in Resident Evil, or under the afternoon sun through the blinds in Elizabeth. A keyboard key wakes it (the mouse never does), `:Rest` rests now                                                                                                                                                                                                                                                                                                                                                               |
+| `yggdrasil/rest` | After 5 idle minutes in normal mode the editor [rests](#opening-after-the-opening) in the week's world, or by a fire on a small window. A keyboard key wakes it (the mouse never does), `:Rest` rests now |
 
 ### Combat flourishes
 
-Every world answers the small things in its own way. F12 locks on to where it lands with a closing reticle in the Lands Between, a laser sight in Raccoon City and a follow spot on Elizabeth's stage. An edit that clears a diagnostic parries it, an undo of several lines rewinds them on screen, the search match you land on pulses, a staged hunk tosses a rune, peseta or heart to the counter, and a push slides in an "Obtained" toast. Closed folds wear a seal (Raccoon City's locked doors cycle the four card suits) and a modified buffer's tab carries a relic. The mode badge turns its name over letter by letter. `vim.g.yggdrasil_combat = false` turns the flourishes off.
+Every world answers the small things in its own way. F12 locks on to where it lands with the reticle or laser of the world you are in. An edit that clears a diagnostic parries it, an undo of several lines rewinds them on screen, the search match you land on pulses, a staged hunk tosses a heart to the counter, and a push slides in an "Obtained" toast. Closed folds wear a seal and a modified buffer's tab carries a relic. The mode badge turns its name over letter by letter. `vim.g.yggdrasil_combat = false` turns the flourishes off.
 
 ## Git, CI and pull requests
 
@@ -534,14 +545,14 @@ Every world answers the small things in its own way. F12 locks on to where it la
 | `yggdrasil/ci`       | The branch's CI run in the statusline in the franchise's words, asked to `gh` in the background. A run that finishes while you work fires the felled or the died banner, `:CI` / `<leader>gi` opens it                                                            |
 | `yggdrasil/threads`  | The open review threads of the branch's PR sit at the end of their lines. `<leader>mc` lists them, `<leader>mo` opens the conversation and `<leader>mr` resolves it on GitHub after asking                                                                        |
 | `yggdrasil/phantom`  | `<leader>gw` shows who last wrote the line as a phantom: blue for others, gold for your past self                                                                                                                                                                 |
-| `yggdrasil/messages` | Elden Ring style messages left on lines of code, kept per repo. `<leader>mw` writes one, `<leader>md` erases it, `<leader>ml` lists them all                                                                                                                      |
+| `yggdrasil/messages` | Ground messages left on lines of code, kept per repo. `<leader>mw` writes one, `<leader>md` erases it, `<leader>ml` lists them all                                                                                                                      |
 
 ## Moving around
 
 | Module            | What it does                                                                                                                                                                                                                                                                                                                                                           |
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `yggdrasil/repos` | A background repo scanner, the Sites of Grace project picker (`<leader>fp`) and automatic project root. Traveling keeps the session of the repo you leave and restores the one you arrive at, files with unsaved changes are never closed (`vim.g.yggdrasil_project_sessions = false` turns it off). Switching branch with `<leader>gb` keeps a session per branch too |
-| `yggdrasil/fog`   | The fog wall that rolls over the editor when you travel, `:Fog` or `<leader>uf`. In Resident Evil `yggdrasil/door` takes over: the screen goes dark and a door creaks open. In Elizabeth `yggdrasil/shutter` closes the camera's iris, announces the project and opens with the flash                                                                                                |
+| `yggdrasil/fog`   | The fog wall that rolls over the editor when you travel, `:Fog` or `<leader>uf`. A world whose `travel` is `door` or `portal` goes through `yggdrasil/door` or `yggdrasil/portal`, and into a project each world crosses its own way: Shar's moon, the grace or a stepping disc                                                                                                |
 | `yggdrasil/find`  | The pickers that need more than one Snacks call: recent files per repo (`<C-a>` flips to everywhere) and branches with their sessions                                                                                                                                                                                                                                  |
 | `yggdrasil/dive`  | F12 family: go to definition, Glance peek, references and F2 rename. `K` hover docs arrive dressed as item descriptions                                                                                                                                                                                                                                                |
 | `yggdrasil/links` | Ctrl+click opens the link under the mouse in a terminal, `<leader>to` opens the last one any terminal printed, like the dev server's localhost                                                                                                                                                                                                                         |
@@ -562,22 +573,22 @@ nvim -l claude/install.lua --dry-run   # list what would change
 nvim -l claude/install.lua
 ```
 
-- **Statusline**: the model on top and both usage limits below it as the game's bars (FP and stamina in the Lands Between, AMMO and HERBS in Raccoon City). The branch, the song, the region, the runes and the ECG stay in the editor's statusline right under it, so Claude Code keeps its room
+- **Statusline**: the model on top and both usage limits below it as the role's bars (HEX and CHAOS for the Scarlet Witch). The branch, the song, the region, the runes and the ECG stay in the editor's statusline right under it, so Claude Code keeps its room
 - **Theme**: nvim rewrites `~/.claude/themes/yggdrasil.json` from the region's palette on every region or franchise change, and Claude Code reloads it on the spot. Restart Claude Code once after the first install so it sees the new themes folder
 - **Spinner verbs**: every franchise's `claude.verbs`, like "Seeking grace" or "Combining herbs"
 - **Sounds**: grace when Claude finishes, died when it fails, the fog wall or the door when it asks for permission
 
 ### The panel
 
-`<leader>acc` summons Claude the franchise's way. With no Claude running it offers a menu first (a new conversation, the last one, a past one, or plan mode), then the panel slides in while the summon sign rises, the radio crackles or the clapperboard snaps. Claude's hooks tell the editor what it does over `$NVIM`, so the panel follows along:
+`<leader>acc` summons Claude the franchise's way. With no Claude running it offers a menu first (a new conversation, the last one, a past one, or plan mode), then the panel slides in while the summon sign rises or the radio crackles. Claude's hooks tell the editor what it does over `$NVIM`, so the panel follows along:
 
-- **Crown**: the panel's winbar says what Claude is doing in the world's words ("Pondering", "Checking the files", "Reading the script"), with the permission mode's sigil, the context left as an estus flask, a typewriter page or a reel, one spirit ash, partner or mask per helper alive, the tasks done, the model and the cost. A compaction drinks the flask, spends an ink ribbon or changes the reel
-- **Aura**: the border beside the panel breathes in the region's accent, reads Fine, Caution or Danger like the ECG, or warms up under stage lights with a red tally while a command rolls
+- **Crown**: the panel's winbar says what Claude is doing in the world's words ("Pondering", "Checking the files", "Reading the map"), with the permission mode's sigil, the context left as an estus flask or a typewriter page, one ally per helper alive, the tasks done, the model and the cost. A compaction drinks the flask or spends an ink ribbon
+- **Aura**: the border beside the panel breathes in the region's accent, reads Fine, Caution or Danger like the ECG
 - **Trail**: every edit glows where it landed, keeps a mark in the sign column until the next prompt and lights the file in the tree. `<leader>acj` walks the turn's changes, and an edit about to land on a buffer you have not saved warns first
 - **Quest**: when Claude plans its work in tasks, the region's boss walks on and every task done lands a hit
 - **Loot**: a turn of 20 seconds or more ends on a card with the files, lines, tools, helpers and time
 - **Forge**: `<leader>aci` opens a float to write a long prompt in (on a selection it starts with an at mention of those lines), `<C-s>` sends it as one paste
-- **Arena**: `<leader>acF` travels into fullscreen through the fog, the door or the curtain
+- **Arena**: `<leader>acF` travels into fullscreen through the fog, the door or the portal
 - `<leader>acp` jumps to Claude's prompt when it waits for an answer
 
 `vim.g.yggdrasil_summon = false` leaves the panel plain. The hooks only run for the tools the panel shows and take a few milliseconds each.
@@ -613,7 +624,7 @@ Cider needs its API on in Settings > Connectivity, and `vim.g.yggdrasil_cider_to
 
 ## back-to-basics
 
-`yggdrasil/btb` brings [back-to-basics](https://github.com/thecristopher/back-to-basics) in: daily drills by hand, coached by the character of the week's region on a stage with their portrait: Claire, Malenia and Ada by their own persona, anyone else (Leon, Wesker, Mohg, Maliketh...) summoned by btb the first time they coach.
+`yggdrasil/btb` brings [back-to-basics](https://github.com/thecristopher/back-to-basics) in: daily drills by hand, coached by the character of the week's region on a stage with their portrait: Elizabeth in the role of the week, or the region's own character in another franchise.
 
 - `b` on the HUD or `<leader>kk` starts the lesson, `<leader>kb` opens the library of lessons fought so far
 - Saving runs the tests, and failing ones land on your solution as warnings on the line they broke
@@ -644,7 +655,7 @@ A few classics from ThePrimeagen's setup live here too: cloak.nvim masks `.env` 
 
 Everything works in iTerm. A few extras are worth turning on:
 
-- **Fonts per franchise in iTerm.** Link the profiles once, then add `vim.g.yggdrasil_iterm_profiles = true` to `lua/yggdrasil/options.lua`. Elden Ring switches to JetBrains Mono Light with a light blur, Resident Evil to SemiBold with no transparency.
+- **Fonts per franchise in iTerm.** Link the profiles once, then add `vim.g.yggdrasil_iterm_profiles = true` to `lua/yggdrasil/options.lua`. Elizabeth switches to JetBrains Mono Medium with a light blur.
 
   ```sh
   ln -s ~/.config/nvim/terminal/iterm/Yggdrasil.json ~/Library/Application\ Support/iTerm2/DynamicProfiles/
@@ -657,7 +668,7 @@ Everything works in iTerm. A few extras are worth turning on:
   config-file = ?~/.config/ghostty/yggdrasil
   ```
 
-- **A scene behind the code.** In Ghostty the franchise hangs its own backdrop behind the editor: the Elden Ring's broken arcs in a golden haze, rain under a red emergency light, or velvet curtains at both sides of the stage, painted with the region's colors and rendered once with `rsvg-convert`. `vim.g.yggdrasil_backdrop = false` turns it off.
+- **A scene behind the code.** In Ghostty the franchise hangs its own backdrop behind the editor: misty hills under Limgrave or rain under Raccoon City's red emergency light, painted with the region's colors and rendered once with `rsvg-convert`. `vim.g.yggdrasil_backdrop = false` turns it off.
 - **The Dock and the window speak too.** Ghostty's Dock icon wears the franchise's frame and colors, its own progress bar follows every long wait and a desktop notification tells you when one ends while you are in another app.
 - **Fonts and sigils.** With `font-monaspice-nerd-font` installed each franchise writes in its own Monaspace (Xenon, Krypton or Argon) with handwritten Radon italics, and the Yggdrasil Sigils font (`fonts/`, copied by `./scripts/install.sh`) draws the franchise's own marks, a grace, a herb, a heart, where the Nerd Font glyphs were.
 - **Cutscenes.** Big banners play inside letterbox bars, every diagnostic an edit fells pops its damage and its name, opening another buffer burns the old page away, and `:Lantern` leaves only the lines around the cursor in the light.
@@ -669,19 +680,9 @@ Portraits in `images/portraits/` are 828x1008 crops of the originals in `images/
 
 ### Sounds
 
-Some sounds are clips from the games, the rest are made from scratch by `python3 scripts/sounds.py` out of synthesized tones and noise, with ffmpeg for the echo. Run it again after tweaking a recipe, or pass a franchise to rebuild only that one. `:Sound died` previews any of them.
+Every sound is made from scratch by `python3 scripts/sounds.py` out of synthesized tones and noise, with ffmpeg for the echo. The music of the opening and the rest is written in `scripts/score.py` and each world's own in `scripts/worlds.py`, `--music` builds it alone and `--music limbo` only that world's. Run it again after tweaking a recipe, or pass a franchise to rebuild only that one. `:Sound died` previews any of them.
 
-To use your own instead, drop audio files into `sounds/elden_ring/`, `sounds/resident_evil/` or `sounds/elizabeth/`, named after the moment they belong to: `title`, `door`, `fog`, `curtain`, `rest`, `boss`, `merchant`, `felled`, `great`, `died`, `grace`, `cleansed`, `region`, `zone`, `phantom`, `continue`, `summon` (the spirit calling bell that opens back-to-basics' coach stage), `comfort`, `bought`, `welcome`, `weapon` (clips kept on disk, back-to-basics lessons no longer play them), `expedition` (the last sound before an expedition goes quiet), `trophy` (a feat unlocked, built here for every world), and the inventory HUD's `hud_open`, `hud_close`, `hud_move`, `hud_select`, `hud_back`. Variants like `died_2.wav` take turns. `python3 scripts/sounds.py --import ~/Downloads/clip.mp3 elden_ring bought` brings one in trimmed and leveled like the rest, and `--clips` finishes every clip again. Every sound plays at 60% volume (`VOLUME` in `yggdrasil/sound/actions`). Missing files stay quiet, `vim.g.yggdrasil_sound = false` silences everything.
-
-### Portrait credits
-
-The Resident Evil portraits are fan art and photography by their own authors, used here with love and full credit to them.
-
-| Portrait | Region           | Author         |
-| -------- | ---------------- | -------------- |
-| Claire   | Raccoon City     | Artist pending |
-| Leon     | RPD              | Artist pending |
-| Ada      | Saddler's Island | Artist pending |
+To use your own instead, drop audio files into `sounds/elizabeth/` (or your franchise's folder), or into `sounds/elizabeth/worlds/<region>/` for one world alone, named after the moment they belong to: `title`, `door`, `fog`, `portal`, `rest`, `boss`, `merchant`, `felled`, `great`, `died`, `grace`, `cleansed`, `region`, `zone`, `phantom`, `continue`, `summon` (the spirit calling bell that opens back-to-basics' coach stage), `comfort`, `bought`, `welcome`, `weapon` (clips kept on disk, back-to-basics lessons no longer play them), `expedition` (the last sound before an expedition goes quiet), `trophy` (a feat unlocked, built here for every world), and the inventory HUD's `hud_open`, `hud_close`, `hud_move`, `hud_select`, `hud_back`. Variants like `died_2.wav` take turns. `python3 scripts/sounds.py --import ~/Downloads/clip.mp3 elizabeth bought` brings one in trimmed and leveled like the rest, and `--clips` finishes every clip again. Every sound plays at 60% volume (`VOLUME` in `yggdrasil/sound/actions`). Missing files stay quiet, `vim.g.yggdrasil_sound = false` silences everything.
 
 ## Keys
 
@@ -843,16 +844,17 @@ On macOS, F11 shows the desktop unless "Use F1, F2, etc. keys as standard functi
 
 | Command                                        | Action                                                                    |
 | ---------------------------------------------- | ------------------------------------------------------------------------- |
-| `:Franchise [elden_ring\|resident_evil]`       | Switch this week's franchise                                              |
+| `:Franchise [name]`       | Switch this week's franchise                                              |
 | `:Quest [ticket role ref]` | Select a responsibility or search its history |
 | `:QuestNext` | Choose the next step for the active ticket |
 | `:YggGuide` | Open this unified guide in a new tab |
+| `:Queue` | Ask Jira and GitHub again and open the [day's queue](#queue-reference) |
 | `:Jira[!]` | Assigned issues, cached metrics and local project shortcuts; ! forces refresh |
 | `:Companion <name> [expression]` | Preview a companion, including names with spaces |
 | `:CompanionStudio coverage` | Audit portraits and motion by character and outfit |
 | `:CompanionStudio [name] [face]` | [Inspect portraits, timing and missing poses](#companion-studio) |
 | `:CompanionOwl` | Preview blinking and breathing, then replay with `r` |
-| `:CompanionMotion [name]` | Run the finite expression study, Triss by default |
+| `:CompanionMotion [name]` | Loop the expression study, Aelith by default |
 | `:YggStorage` | Inspect retention, preview cleanup or back up local history |
 | `:YggHUD [atlas\|global\|classic]` | Open or switch the current franchise’s dashboard |
 | `:YggDialogue` | Choose a companion dialogue presentation |
@@ -867,6 +869,8 @@ On macOS, F11 shows the desktop unless "Use F1, F2, etc. keys as standard functi
 | `:Yggdrasil [switch\|profile <name\|off>]`     | The settings panel, flip one switch, or wear a profile                    |
 | `:Region`                                      | Switch region theme                                                       |
 | `:Opacity [90\|skin]`                          | Override the terminal opacity, or go back to the skin's                   |
+| `:Opening`                                     | Play the week's world opening                                             |
+| `:Opening yggdrasil`                          | Play the journey of the week and choose its world                         |
 | `:Title`                                       | Show the franchise's title screen                                         |
 | `:Hud`                                         | Open the inventory HUD                                                    |
 | `:Sound <event>`                               | Preview one of the franchise's sounds                                     |
@@ -918,7 +922,7 @@ Specs live in `tests/` and run with plenary busted in a headless Neovim.
 ./scripts/test.sh
 ```
 
-CI runs them on Linux and macOS for every PR, checks the format with `stylua --check lua tests init.lua` and lints with `selene lua tests init.lua` (`selene.toml`, with the Neovim globals in `vim.yml`) and checks the types with `./scripts/luals.sh`, lua-language-server reading Neovim's runtime the way the editor does. Run all three before pushing, mason installs them.
+CI runs them on Linux with stable Neovim for every PR, checks the format with `stylua --check lua tests init.lua` and lints with `selene lua tests init.lua` (`selene.toml`, with the Neovim globals in `vim.yml`) and checks the types with `./scripts/luals.sh`, lua-language-server reading Neovim's runtime the way the editor does. Run all three before pushing, mason installs them.
 
 `./scripts/startup.sh [runs] [file]` measures median times to UIEnter, VeryLazy handlers and completion of the deferred queue in a pseudo-terminal. Open `:YggPerformance` for live module timings, memory, event counters and voice usage. `./scripts/check-core.sh` measures isolated core setup without plugins; CI uses a generous 3000 ms ceiling to catch large regressions. This is not a full startup benchmark.
 
@@ -972,6 +976,7 @@ The landing page in `docs/` wears one region a day, like the editor. Its colors 
 - [Progress](#progress-reference)
 - [Repos](#repos-reference)
 - [Resize](#resize-reference)
+- [Queue](#queue-reference)
 - [Reviews](#reviews-reference)
 - [Roadmap](#roadmap-reference)
 - [Settings](#settings-reference)
@@ -1016,7 +1021,7 @@ live approval queue or an assertion that a task still needs intervention.
 ## Approval reference
 
 `lua/yggdrasil/approval/`: the week's character keeps count of how you work. Only a region whose
-`script.lua` entry has an `arc` does: Shadowheart (`moonrise_towers`), Triss (`limgrave`),
+`script.lua` entry has an `arc` does: Shadowheart (`shadowfell`), Aelith (`limgrave`),
 Magik (`limbo`) and Scarlet Witch (`westview`). Every
 moment that goes through `require("yggdrasil.voice").say` is witnessed first (`witness`), whether a
 voice speaks or not, and moves her approval by `DELTAS` in its actions: green tests, CI, commits,
@@ -1029,7 +1034,7 @@ editor through yggdrasil/summon and outside it through Claude's hooks (`tally`, 
 opening a scene, so the editor's next check plays the scene it reached through `settle`).
 An arc may value moments its own way: `deltas` in the arc overrides `DELTAS` moment by moment and
 can add moments the shared table leaves out (`delta` in its actions). Shadowheart, a cleric, values
-what mends (green tests, cleared conflicts, shipped fixes) and judges a death softer, and Triss, a
+what mends (green tests, cleared conflicts, shipped fixes) and judges a death softer, and Aelith, a
 fighter, values felled bosses, CI and what ships and shrugs off a red test.
 Approval never sinks below `FLOOR`. Version 2 of `yggdrasil_approval.json` keeps a weekly record per
 franchise and region in `roles`. Switching back restores points, history, choices and scene flags.
@@ -1048,7 +1053,7 @@ Approval puts her in one of the `STAGES` of her arc:
 - `guarded` until `arc.doubt_at`
 - `thawing` from there, which plays the `doubting` scene once on the way in
 - `turned` once approval reaches `arc.turn_at`, which plays the `turned` scene once. An arc with
-  `turn_needs` also waits until the week witnessed one of those moments (`ready_to_turn`): Triss
+  `turn_needs` also waits until the week witnessed one of those moments (`ready_to_turn`): Aelith
   only defies the Fingers once a boss fell (`boss_felled`, or `boss_fell` when the boss says its
   last words). Magik needs a resolved conflict, a shipped fix or a defeated boss. Until then the statusline marks her with a sword (`waiting_on`) and `:Approval` says
   what she waits for. A moment in `turn_needs` is counted even when it is worth no points
@@ -1071,12 +1076,12 @@ and on `FocusGained`, and returns every scene that is due, so the startup check 
 
 How the last week ended also gives the new one a head start (`head_start`, `HEAD_START` in its
 actions, a share of the arc's `doubt_at`): after a devoted week she starts halfway to doubting (15
-of 30 for Shadowheart, Triss, Magik and Scarlet Witch), after a turned one a quarter of the way (7), after a sealed one
+of 30 for Shadowheart, Aelith, Magik and Scarlet Witch), after a turned one a quarter of the way (7), after a sealed one
 at zero. `current` adds it once when it starts the week over and keeps it in `head_start`, so
 `:Approval` can say where the week began. The rest of the week still has to be earned.
 
 Some scenes ask for an answer (`choices` in the lore, by region, stage and scene, Elizabeth's in
-`lore/elizabeth/choices.lua`): Shadowheart, Triss and Magik ask it on `last_call` (guarded and thawing)
+`lore/elizabeth/choices.lua`): Shadowheart, Aelith and Magik ask it on `last_call` (guarded and thawing)
 and on `doubting`. Magik also offers a choice on `turned`. Once her line starts (`voice.last()` names the scene, or after
 `ANSWER_WAIT_MS` when it never does) a `vim.ui.select` titled by `yggdrasil.skin.title` offers
 two or three answers. The one picked moves her approval by its `delta` (`choose`, never below
@@ -1114,7 +1119,6 @@ The character's universe selects the words, frame and animation, including insid
 | Resident Evil | THREAT NEUTRALIZED | Status report with a scan from left to right |
 | Baldur's Gate 3 | ENCOUNTER WON | Ornamental seal revealing from the center |
 | Marvel | VILLAIN DEFEATED | Comic panel with a quick entrance |
-| DC | THREAT CONTAINED | Comic panel with a slower entrance |
 | Fatal Fury | K.O. | Arena stripes and an immediate announcement |
 | Darkstalkers | PREY VANQUISHED | Crescent seal with a slow reveal |
 | Dispatch | CALL RESOLVED | Dispatch field report |
@@ -1142,15 +1146,15 @@ shared personal style, keeping their quiet presentation.
 
 `lua/yggdrasil/btb/` and `lua/plugins/btb.lua`: back-to-basics (the clone in
 `~/Documents/GitHub/back-to-basics`, or `vim.g.yggdrasil_btb_dir`). The coach of the week is the
-`character` of the week's region (`coach_of` in `yggdrasil/btb/actions`): Claire, Malenia and Ada
-(`PARTNERS`) by their own btb persona, anyone else handed to btb as `{ id, character, franchise }`
+`character` of the week's region (`coach_of` in `yggdrasil/btb/actions`): the ones in
+`PARTNERS` by their own btb persona, anyone else handed to btb as `{ id, character, franchise }`
 so it summons them once, without romance, and the stage draws the region's portrait for them. A lore
 whose `coach` names `played_by` and a `bond` (Elizabeth's) makes the coach that person in the role
 (`played_coach`, persona `elizabeth-<role>`), and btb summons them with the bond instead of the ally
 rule: the role's personality leads every line and every exercise, the bond only slips through in a
 small detail, and a changed bond makes btb summon them again. A region's `coach_note` is added to
-the bond when the character's name could mislead (Triss is the learner's own Tarnished, not The
-Witcher's sorceress). The coach's quick reactions and the comment on a pass go to the voice's
+the bond when btb could not know the character (Aelith is the learner's own Tarnished, from no
+game or book). The coach's quick reactions and the comment on a pass go to the voice's
 dialogue box through btb's `speak` hook (`M.speak`), never in a notification, and a written line
 there waits for a voice still speaking. `coach.training` and `coach.lessons`
 naming the hub key and the HUD tab. The stage draws the coach with `yggdrasil/hud/portrait.lua` in its
@@ -1176,7 +1180,7 @@ the solution as a boss with one hit per test that starts passing, named after th
 that fails brings the `died` banner with the first test that fell.
 `<leader>kC` / `:BtbConcepts` draws the concepts from `btb status` as rooms (`coach.concepts`). `b`
 on the HUD starts the lesson and its description reads what is left of the day (from `btb today`),
-the lessons fought so far live in the FILE tab (RE) or their own tab (Elden Ring). The pass that
+the lessons fought so far live in their own tab. The pass that
 ends the day carries its summary in `BtbResult`, and the great banner closes it with a rank S to D.
 `<leader>km` / `:BtbPath` draws every track as a chain of levels. The plugin itself gives the
 solution a winbar (title, level, clock, hints, last test run, keys) and saving runs `btb test`,
@@ -1251,7 +1255,6 @@ images still fall back to text during dialogue. Registration does not change lor
 voice scripts, memories or affinity.
 
 Outfits declare their folder, unlock predicate and existing state filename.
-Triss keeps her original `:TrissOutfit` command, 90 affinity requirement and state.
 
 ### Characters: Story declarations
 
@@ -1266,13 +1269,13 @@ companion follows them. The original roles keep their current writing,
 story links and memory keys. No approval or wardrobe data is migrated.
 
 The editor's visual identity belongs to the region's `skin.presentation`, independently of
-expression sheets. Elizabeth's twelve roles each declare chrome vocabulary, popup captions,
+expression sheets. Elizabeth's eleven roles each declare chrome vocabulary,
 mode and save timing, and banner details in `franchise/lore/elizabeth/presentation.lua`.
 They combine with the existing palette, syntax signature, frame, glyphs and terminal effects.
 See [Skin](#skin-reference) for the fields and a configuration example.
 
 The same profiles now declare visible surfaces: tactical scan reports, central seals,
-flower strokes, hexes, diagonal blades, wings and embers. They shape notifications, shared
+flower strokes, hexes, diagonal blades, wings and embers. They shape shared
 panels, statusline separators and condition instruments, command popup placement and picker
 composition. Preview the current character with `:YggUiPreview`.
 
@@ -1290,24 +1293,33 @@ selection), the statusline's language piece is the filetype icon plus the attach
 (`language_label`) and terminals are named by their shell (`terminal_title`), with no toggleterm
 extension so the bar stays the same everywhere, every statusline piece has a minimum editor width in
 `STATUSLINE_MIN` (music leaves first, the language last) so a narrow screen drops pieces instead of
-lualine cutting the bar with `<`, scratch screens like the HUD show neither a file name nor a
+lualine cutting the bar with `<`, side panels name themselves in the file's place (`panel_name`) instead
+of a lualine extension replacing the bar, scratch screens like the HUD show neither a file name nor a
 language (`names_itself`), bufferline tabs are sized to their names (`tab_size = 12`) and a new file
 opens beside the current one, the neo-tree root shows the project's name instead of its path and the
 tree drops the "(1 hidden item)" row, there is no colorcolumn: `yggdrasil/chrome/ruler.lua` tints only
 the part of a line past `textwidth` (or 100) with `YggOverLength`, so inline blame and long
 comments are never split, and wrapped prose without a textwidth goes without (`ruler_applies`),
 closed folds carry their hidden line tally as a quiet italic note (`UfoFoldedEllipsis`) instead of
-catppuccin's bright pill, notifications are titled with the franchise's word for their level and the
-hour (`chrome.notify`), and `<leader>uN` opens Yggdrasil's own notification history
+catppuccin's bright pill, notifications are titled with what they are about (the franchise's word
+for their level in `chrome.notify` when they bring no title), and `<leader>uN` opens Yggdrasil's own notification history
 (`yggdrasil/chrome/notify.lua` `show_history`, lines from `history_lines`) titled `chrome.history`
-between the skin's ornaments with the same level words, since snacks keeps its history style
-private, pickers take the layout the skin names (`picker`: `grace`, `inventory` or `vanity`) with
+between the skin's ornaments with the same titles and the hour, since snacks keeps its history style
+private, pickers take the layout the skin names (`picker`: `grace`, `inventory` or `default`) with
 titles between the ornaments and the preview called `chrome.examine`, and the noice command line is
 titled `chrome.cmdline` / `chrome.search` with the skin's `cmdline` glyphs, renamed in place on
 every switch. Words live in the lore's `chrome`, shapes in the skin, `:checkhealth` checks both.
+
+The gutter, the statusline, the tabs and the explorer say the same thing the same way. A level wears
+`skin.icon(level)` in all four and a warning is always peach, an unsaved buffer wears
+`skin.unsaved()`, and git's states wear `GIT` in chrome's actions. A tab keeps its name's color
+whatever its diagnostics, the glyph beside it says it (`bufferline_highlights`, where every piece of a
+tab shares one background). A statusline piece with its own highlight group carries its section's
+background, `surface1` beside the branch and the position and `surface0` in the middle.
+
 Statusline tiers in `STATUSLINE_MIN`, one key per piece: everything from 170 columns, from 120 the
 bar keeps mode, branch, path, diagnostics, language, the character's approval and position (CI,
-threads and reviews from 130, the diff from 140, the status piece from 150), below 120 only mode,
+threads and reviews from 130, your health against today's boss from 145, the diff from 140, the status piece from 150), below 120 only mode,
 path, diagnostics and position. Each piece sits by what it talks about: CI and threads beside the
 branch, diagnostics beside the file, the rest on the right. The status piece never names the region
 or any themed place, the rest of the editor already does. The status piece is drawn by the module
@@ -1318,22 +1330,30 @@ never cuts with `<`.
 
 Mode labels, notifications and command line titles read `skin.chrome()`, so a character's
 `skin.presentation.chrome` can override the franchise's words. Popups use the profile's title
-alignment and footer caption; the notification's own title still wins. Warning and error
+alignment; the notification's own title still wins. Warning and error
 colors keep their severity. Mode reveals, mode color fades and save glints use the profile's
 motion timings on the shared clock. Noice refreshes its cached formats when a region settles,
 including after a preview, so changing characters also changes the next command popup.
 
 Character surfaces are drawn by `chrome/surface.lua`, with geometry, strokes, colors and
-condition instruments in `chrome/actions/surface.lua`. Notifications have a character masthead
-and a finite ornament reveal. Shared panels enter from the side or open from the center,
+condition instruments in `chrome/actions/surface.lua`. Shared panels enter from the side or open from the center,
 retaining opaque text. Closing, resizing or disabling motion cancels their old animation.
 `chrome/condition.lua` observes edits, saves and diagnostics on the active source buffer;
-it has no ambient timer. The character's condition piece is connected to lualine beside
+it has no ambient timer, and on a calm buffer it shows its mark without a word. The character's condition piece is connected to lualine beside
 Campaign. Native hovers and diagnostics share the new float colors and border.
 
 Pickers use each profile's layout and preview proportions. Noice receives character geometry
 both at setup and in its cached views on region changes and resize. `:YggUiPreview` uses the
 same renderers, with fictional state samples and a sample notification.
+
+A notification is only its message in the character's frame: an icon and a title that says what it
+is about, and on the bottom edge a line that burns down until it leaves (`fuse`, still when motion
+is). Give every `vim.notify` a `title` with its subject, never the project's name. The same notice
+sent again while it is on screen counts up in its title (`×3`, `gather`) instead of stacking, unless
+it brings its own `id`. Errors and warnings leave their stack out and stop at eight lines (`brief`),
+the last one saying how many more there are and the key that opens the history, where the message is
+whole. The rules live in `chrome/actions/notices.lua`, and `chrome/notify.lua` takes `vim.notify`
+right after snacks does.
 
 ## CI reference
 
@@ -1374,7 +1394,7 @@ while motion is stilled. `vim.g.yggdrasil_cinema = false` turns the moments off.
 1) and hides the HUD portrait, again to put the layout back with `yggdrasil/resize`. While fullscreen,
 focus that lands on a collapsed window (a float closing, a picker looking for its main window) goes
 back to Claude so it never gets squeezed, and a new split ends fullscreen and resets the layout
-(`on_focus` in its actions). Going fullscreen travels there through the franchise's fog, door or curtain (`yggdrasil.fog.roll`), named
+(`on_focus` in its actions). Going fullscreen travels there through the franchise's fog, door or portal (`yggdrasil.fog.roll`), named
 like the panel, unless `vim.g.yggdrasil_summon = false`. `fullscreen()` does the same for the open
 panel without toggling, which is how the summoning menu's agent layout opens it (see
 [summon](#summon-reference)). Hiding the panel while fullscreen gives the folded windows their room back.
@@ -1427,9 +1447,8 @@ the repo on the runtimepath too, since `nvim -l` only finds the lores there.
 - **Lock on**: `yggdrasil/dive` arms it before F12 (definition, declaration, type definition,
   implementation, the mouse's definition) and the first move into a normal buffer within `ARM_MS`
   locks on to the symbol there (`word_at`, like `<cword>`). `lockon` picks the look: `reticle` (four
-  one cell floats with the lore's `reticle` corners closing in, `reticle_box` and `corner_cells`),
-  `laser` (a red dot sweeping in from the window's edge, `laser_col`, and the symbol glowing red) or
-  `spotlight` (the symbol lit warm and fading)
+  one cell floats with the lore's `reticle` corners closing in, `reticle_box` and `corner_cells`) or
+  `laser` (a red dot sweeping in from the window's edge, `laser_col`, and the symbol glowing red)
 - **Parry**: `yggdrasil/bestiary` calls `parry(buf)` when an edit clears a diagnostic, the cursor line
   flashes with the lore's `parry` glyph
 - **Rewind**: an undo or redo (`travelled` reads the undo tree before and after) of `BIG_UNDO` lines
@@ -1441,8 +1460,8 @@ the repo on the runtimepath too, since `nvim -l` only finds the lores there.
 - **Pickup**: a push slides a toast in at the bottom left in the lore's `pickup.obtained` line
 
 Closed folds wear one of the lore's `seal` glyphs (`seal_for` picks the same one for the same line,
-so Raccoon City's locked doors cycle spade, heart, club and diamond), and bufferline marks a modified
-buffer with the lore's `relic`. `:checkhealth yggdrasil` asks every lore for its `skin.combat`.
+so a skin can cycle several), and an unsaved
+buffer wears its world's `modified` mark, the lore's `relic` when it has none (`skin.unsaved()`). `:checkhealth yggdrasil` asks every lore for its `skin.combat`.
 
 ## Completion reference
 
@@ -1493,7 +1512,7 @@ in a private config (`~/.claude/skills/desk/config.json`, or `vim.g.yggdrasil_de
 nothing company specific lands in this repo.
 
 Nothing runs on a timer. Work starts when the state folder's `wake` file changes (`state_dir` in
-the config, nvim's `yggdrasil_desk/` by default): opening the desk and `:Desk sync` write it, and
+the config, nvim's `yggdrasil_desk/` by default): opening the desk writes it, and
 so does every Sync and action on the page when it runs in the Claude app, through the local MCP
 server `desk-sync/scripts/mcp.mjs` the page reaches as `host:desk`. A launchd agent runs
 `desk-sync/scripts/work.sh` when `wake` or `work.json` changes, and it starts a `/desk-sync work`
@@ -1502,10 +1521,20 @@ while a session runs starts the next one when that session writes `work.json`. N
 analyzed unless Cristopher sends it from the page. The desk's session never rings: the sound hook
 skips the session id in `work.lock` (`yggdrasil.desk.session_ids`).
 
+`:Desk sync` runs the same session in a [Claude tab](#queue-reference) of its own
+(`work.sh --attended`), where you approve each write to the desk's database, since Claude Code denies
+those writes to a session nobody watches. The skill joins them in as few calls as it can. When
+`work.json` lands with nothing failed the tab closes itself and you are back where you were, and when
+something failed it stays open with the reason. The first nvim of the day starts it by itself
+(`desk/sync.lua`), off the screen: it reads everything and only when it needs your yes a notification
+and the first row of the [queue](#queue-reference) say so, and Enter there or `:Desk sync` opens it. An
+nvim closed before the end leaves it for the next one, an nvim left open overnight starts it when you
+come back, and `vim.g.yggdrasil_desk_daily = false` turns the daily one off. While it runs no background session starts.
+
 Implement and review requests land as files in `inbox/`, written by the bridge on a click or by the
 work session for requests queued from the browser. nvim watches the folder with
 `vim.uv.new_fs_event` (each nvim claims a file with a rename so only one opens it). Implement
-opens a tab with `claude "/ticket-implement KEY"` (`:DeskImplement KEY [repo]`). Review finds the
+opens the ticket's own [Claude tab](#queue-reference) with `/ticket-implement KEY` (`:DeskImplement KEY [repo]`). Review finds the
 ticket's open PR with `gh search prs` in `github_org`, and when no PR mentions the key it scans the
 clones for a branch named after it and asks `gh pr list --head` in that repo, then runs
 `yggdrasil/review` from the clone (`:DeskReview KEY`). What nvim did (the tab it opened, no PR found, a
@@ -1665,20 +1694,35 @@ and gives it an accent edge. Its native border follows the profile. Shared read 
 also follow the profile's entrance geometry, without changing body rows or keyboard actions.
 Their destination is reset on resize, and closing or disabling motion stops pending frames.
 
-Notifications show the character caption once: in the surface header, or in the footer
-when the terminal is too small for the surface. Warnings and errors retain their timestamp.
-The character UI preview names the character on its frame rather than repeating its caption.
+A panel without a `width` takes the one its lines ask for (`panel.width`), so a short report never
+opens in an empty box.
 
 ## Franchise reference
 
+Set `vim.g.yggdrasil_franchises` to a nonempty list to limit the worlds playable
+on this machine. The selector, weekly rotation, saved choices, season overrides
+and pinned fallback respect it. Opt in franchises still require their opt in.
+Disabled lore remains available to health checks and asset inspection.
+
+To keep a machine on some franchises only, list them in `lua/yggdrasil/options_local.lua`
+and restart Neovim:
+
+```lua
+vim.g.yggdrasil_franchises = { "elizabeth" }
+```
+
+Leaving the allowlist unset preserves normal discovery. Empty lists, unknown
+names or a policy with no opted in playable world report a configuration error
+instead of silently selecting a disabled franchise.
+
 Franchise: `lua/yggdrasil/franchise/` picks the world the whole config speaks, rotating one per week
-(Elden Ring, Resident Evil, Elizabeth), so there is time to live in each world and polish it.
+among every lore folder that plays here (Elizabeth is the one that ships), so there is time to live in each world and polish it.
 The week starts on Monday (`week_of` and `of_the_week` in its actions, `M.week()` gives the key the
 franchise and the region are saved under). `:Franchise` or `<leader>jf` switches until the week ends,
 `vim.g.yggdrasil_franchise` pins one. `vim.g.yggdrasil_rotation` (a list of `franchise/region`, like
-`{ "elizabeth/moonrise_towers", "elizabeth/limgrave" }`) hands each week to the next turn of the list
+`{ "elizabeth/shadowfell", "elizabeth/limgrave" }`) hands each week to the next turn of the list
 (`rotation_of_the_week`), franchise and region together, so a few characters take turns for good. A
-pick with `:Franchise` or `:Region` still wins for its week. A lore with `opt_in = true` (Elizabeth's) only plays where
+pick with `:Franchise` or `:Region` still wins for its week. A lore with `opt_in = true` only plays where
 `vim.g.yggdrasil_opt_in` names it, set in `lua/yggdrasil/options_local.lua`, a git ignored file
 `yggdrasil/options` loads and the `claude/*.lua` entry points read too. `names()` in
 `yggdrasil/franchise/actions` is what this machine plays, `all_names()` every folder, for checkhealth and
@@ -1688,9 +1732,9 @@ look, `lines.lua` with what the helpers and the HUD say, and `init.lua` with bos
 banners, hub messages, message templates, landmarks, places, item categories and words. Modules read
 `require("yggdrasil.franchise").current()` instead of keeping their own copies, so never hard code
 franchise text in a module. `mechanics` in each lore picks the version a module plays (`travel` fog,
-door, curtain or shutter, `boss` duel, stalker or scene, `status` grace, ecg, heartbeat or
-lightmeter, `rest` embers,
-typewriter or golden_hour, `ranking`, and for Claude's panel `summon` sign, radio or clapper, `context` estus, typewriter or reel, `aura` breath, ecg or stage_lights), read it with `require("yggdrasil.franchise").mechanic(name)`.
+door or portal, `boss` duel or stalker, `status` grace, ecg or heartbeat, `rest` embers,
+typewriter or world_tree, `ranking`, and for Claude's panel `summon` sign or radio, `context` estus or
+typewriter, `aura` breath or ecg), a world may lay its own over them, read it with `require("yggdrasil.franchise").mechanic(name)`.
 `ladders` gives a region a week of bosses that rise in difficulty ([ladder](#ladder-reference)). `currency`, `merchant` and `banner_styles` (per kind overrides like the dripping death) live there
 too. What the HUD, the commit and PR helpers, `:Review` and `:Trial` say lives in each lore's
 `lines.lua`: every key and its plain line is in `lua/yggdrasil/franchise/lines.lua`, a line may be a list
@@ -1704,6 +1748,35 @@ and `:checkhealth yggdrasil` runs `yggdrasil/franchise/actions/validate.lua` ove
 (missing words, bosses, weather, portraits, palette contrast, and a mechanic, view, picker or title
 style nobody built). Switching fires `User YggdrasilFranchise`, everything that dresses up per
 franchise listens to it.
+
+### Franchise: The worlds
+
+Three worlds are open. They take turns, one a week:
+
+| Turn | World | Region | With | Crossing |
+|---|---|---|---|---|
+| 1 | Elden Ring | Limgrave (`limgrave`) | Aelith | Fog |
+| 2 | Baldur's Gate 3 | Shadowfell (`shadowfell`) | Shadowheart | An eclipse |
+| 3 | X-Men | Limbo (`limbo`) | Magik | A stepping disc |
+
+`universes.lua` in Elizabeth's lore holds them with their `order`, the place each one hangs on the World
+Tree. The rest are written and `sealed`: Fatal Fury, Darkstalkers, Dispatch, Marvel, Resident Evil and
+the empty `uncharted`. A region can be sealed on its own too, like the Haligtree and the Danger Room,
+which share a world with an open one.
+
+Whatever is sealed stays out of the route, `:Region`, the HUD, the bestiary and the landing page. Its
+files stay, and `vim.g.yggdrasil_region` can still pin one to work on it. Drop the `sealed` line and it
+takes its turn again.
+
+`yggdrasil/franchise/universe.lua` reads them: `route(lore)` lists the open worlds with an `order`,
+`open_regions(lore)` what can be visited, `of_the_week(lore, week)` names the region of a week (a world
+with two open regions alternates them, one per lap of the route, counted from `START`), `stop(lore, region)`
+says where a region stands on the route and on the tree, and `enemies(universes)` gathers the foes of
+the open worlds. A lore whose universes have no `order` keeps the random turn of the week.
+`vim.g.yggdrasil_region` and `vim.g.yggdrasil_rotation` still win over the route.
+
+A world may carry `mechanics` that lay over the lore's own, `franchise.mechanic(name)` reads them
+first. Resident Evil brings the door, the ECG, the stalker, the radio and the typewriter.
 
 ## Git reference
 
@@ -1759,8 +1832,8 @@ emits `User YggdrasilPublished`. Both expose the original `root` and `branch` vi
 
 ### HUD: Atlas
 
-Open the dashboard with `<leader>jh` or `:Hud`. Elizabeth defaults to Atlas.
-Elden Ring defaults to the Roundtable and Resident Evil to the attaché case.
+Open the dashboard with `<leader>jh` or `:Hud`. Elizabeth defaults to Atlas,
+any other franchise to the classic view its skin names.
 Use `:YggHUD classic` or `:YggHUD atlas` to change the active franchise for
 this session. Setting `vim.g.yggdrasil_hud_classic` explicitly at startup
 chooses a global default. Leave it unset for each franchise’s own design.
@@ -1775,33 +1848,56 @@ Inside a repository, `:Hud` returns to the local view. After finishing a quest i
 
 #### HUD: Universe configuration
 
-Elizabeth declares shared labels, symbols, victory wording and project travel effects in `lua/yggdrasil/franchise/lore/elizabeth/universes.lua`. In `regions.lua`, set `universe` to a key from this table and optionally set `atlas` to override individual fields. For example, Westview and Limbo share Marvel defaults and supply their own home names. Other franchises retain their own layouts. Missing fields fall back to the generic Atlas labels and franchise travel.
+Elizabeth declares shared labels, symbols, victory wording and project travel effects in `lua/yggdrasil/franchise/lore/elizabeth/universes.lua`. In `regions.lua`, set `universe` to a key from this table and optionally set `atlas` to override individual fields. For example, Limbo overrides the home name of the X-Men world. Other franchises retain their own layouts. Missing fields fall back to the generic Atlas labels and franchise travel.
 
-Project travel uses eclipse, portal, grace or door effects at a nominal 500 ms when configured. Motion settings and the fog toggle still apply. The global greeting can refer to a confirmed delivery in the last week with a different companion. A recovery line requires multiple recorded failures followed by a passing Trial. The greeting stays local and uses the ticket key, previous companion and failure count. It never reads notes, PR contents or terminal text.
+Project travel uses the world's `travel` (`eclipse`, `grace`, `disc`, `portal`, `flame`, `fog` or `door`) and lasts as long as every other travel (2.2 seconds) plus whatever the project takes to load. Motion settings and the fog toggle still apply. The global greeting can refer to a confirmed delivery in the last week with a different companion. A recovery line requires multiple recorded failures followed by a passing Trial. The greeting stays local and uses the ticket key, previous companion and failure count. It never reads notes, PR contents or terminal text.
 
-Atlas uses one expression portrait for Shadowheart, Triss or Magik, the region name,
+Atlas uses one expression portrait for Shadowheart, Aelith or Magik with her name,
 four diamonds for the bond stage and the latest line. Tab changes and new
 dialogue select a still. Each character keeps her last reaction in the session
 for up to five minutes. Longer lines leave the avatar in place. The compact
-layout below 76 columns or 22 rows also skips photos. Use the classic dressing
-room for photo selection and rotation. With no available avatar, Atlas shows
-a landscape where space allows.
+layout below 76 columns or 22 rows also skips photos. Use the classic
+layout for photo selection and rotation. With no available avatar, the
+world's scene stands in her place where space allows.
 
-The logo lights from the center outward over 320 ms at normal pace.
-The active tab settles over 150 ms and the selection over 100 ms. Text appears
-immediately. The entrance changes five highlight groups without redrawing the
-buffer. The classic weather and marquee loops stay off in Atlas. Use
+On a window of about 36 rows or more the [world of the week](#opening-the-scene-of-each-world) becomes a
+scene across the whole window, its sky, its light and its water, with the rest of the HUD on the dark under it. From about 43 rows on
+the world's name is carved on the water with the day under it, and the block logo steps aside
+(`share` in `hud/views/atlas.lua`). The lists get a bit more than half of a tall window (`SHEET`),
+the main list takes about two thirds of the width beside the projects, and the changed files shrink
+to three rows when the queue is long, so the day's work shows without scrolling. There a companion without a portrait gives her column to the
+lists, and her line goes under the name. The name of the world is the only place the sheet says it: the block logo of a smaller window
+writes it too, the tab over the main list is that list's title, the changed files are counted by their
+own list, a count of zero stays out, the song lives in the player and the statusline keeps only the
+mode badge there (`in_context`). The whole window wears the scene's night
+(`YggHudNight`, `world.nightfall`), so every HUD color mixes with it instead of the page.
+
+The scene rises every time the HUD opens or the region changes, in three seconds (`M.ARRIVAL` in
+`opening/actions`), and once more when the opening leaves. You can use the HUD from the first
+frame. While it is up the season waits to announce itself, since both would speak on the same rows.
+A resize or the hour's light never replays it. `hud/tree.lua` keeps it swaying afterwards
+and builds it again when the HUD reloads, so a new commit shows up in it.
+
+Under the scene the text comes out of the dark over 700 ms. On a shorter window the logo lights from
+the center outward over 320 ms. The active tab settles over 150 ms and the selection over 100 ms.
+None of it redraws the buffer. The classic weather loops stay off in Atlas. Use
 `<leader>um` to toggle motion.
 
 Tab and Shift-Tab move between categories. Use hjkl or the arrow keys for
 items and projects. Moving down past the last item reaches changed files.
-Enter uses an item, K inspects and C combines. Resident Evil keeps its command menu.
+Enter uses an item, K inspects and C combines. In Atlas a click selects an item or opens a tab, a
+double click uses the item and the wheel walks the list under it. The views tag what can be clicked
+with a `hit` on its first chunk, so a layout without them ignores the mouse. While another tab is in
+front the HUD draws nothing and catches up when you return.
 
 In a normal editing window of at least 96 columns by 24 rows, saving a file or
-yanking at least five lines can briefly show a local portrait. It only appears
-in a clear right corner. Diagnostics influence the expression on save.
-It stays visible for five seconds while the cursor moves, closing early when
-you start typing, scroll or leave the window, with a 45-second cooldown.
+yanking at least five lines can show a local portrait in a clear right corner.
+Diagnostics influence the expression on save. Repeated saves or yanks with the
+same expression have a five second cooldown. Test failures, recoveries, commits
+and publication can replace a reaction immediately.
+After five seconds an animated neutral portrait takes over if available and motion
+is enabled. Otherwise the portrait closes. It steps aside when the cursor reaches
+it, the text changes, you start typing, scroll or leave the window.
 Notification and diagnostic floats changing size do not dismiss it.
 Set `vim.g.yggdrasil_glances = false` to disable just these appearances.
 `:Yggdrasil avatars` toggles them together with HUD and dialogue expressions.
@@ -1818,19 +1914,12 @@ loop), `floats.lua` (details, the file reader, the toast) and `window.lua` (the 
 The pure logic is split the same way: `actions/text.lua` (fitting text, chunks), `actions/looks.lua`
 (highlight looks, the cascade) and `actions/case.lua` (the attaché case), all reachable through
 `yggdrasil.hud.actions`. `skin.dashboard` picks the classic view in
-`yggdrasil/hud/views/`: `roundtable` (Elden Ring: the open tab on a pill, the Inventory as filled
+`yggdrasil/hud/views/`: `roundtable` (Elizabeth's: the open tab on a pill, the Inventory as filled
 cards with ghost cards in the free slots, the Sites of Grace beside it, the description on a panel
-under them), `inventory` (Resident Evil: STATUS and DATA as filled panels in thin round frames,
+under them) and `inventory` (STATUS and DATA as filled panels in thin round frames,
 plate tabs with round ends ITEM KEYS BOX FILE MAP EXIT, the COMMAND menu EQUIP CHECK COMBN, the
-item banner between fading rules) and
-`wardrobe` (Elizabeth: her whole figure in a vanity mirror ringed with hearts on the left, over a
-dressing table with the role's name and her signature under it in `YggSignature`, standing every row the mirror leaves up to `PORTRAIT.max` (60), and beside her a
-marquee sign framed by bulbs, the tabs hanging as tags from a clothes rail and two framed columns, the rack with a
-close up of the selected piece and the stages with the call sheet of the quest, capped at
-`SIDE_MAX`. The mirror stays on the left while its portrait stands at least `LEFT_SHARE` of the
-tallest any shape allows, otherwise it stands above the body). A region with other photos lists them in `looks` (a portrait and a figure each), and `look_of` in `yggdrasil/hud/actions` wears one a day in turn with the region's own, unless one was picked: `:Portrait` / `<leader>ji` (`yggdrasil/hud/photos.lua`) previews every photo of the region and keeps the one chosen, per franchise and region in `yggdrasil_portraits.json` in state, until another one is picked or `Daily` lets it turn again (`:Portrait 2`, `:Portrait daily`). Hub keys may carry an `available` check (`offered` in the HUD's actions): `i` opens the photo picker only while the region `has_other_looks`, and `D` the `:Daylight` picker only while the light turns. Every key stays mapped in the HUD buffer (`keys.every()`), so one that becomes available while it is open still answers. The hub chases light around every
-heart (`HEART` in the view, `heart_lit` in the hub's actions), and a lore's `hud_tabs` renames the
-roundtable and wardrobe tabs (Elizabeth's Vanity, Props, Roles). Views are pure (model in, lines and
+item banner between fading rules). A region with other photos lists them in `looks` (a portrait and a figure each), and `look_of` in `yggdrasil/hud/actions` wears one a day in turn with the region's own, unless one was picked: `:Portrait` / `<leader>ji` (`yggdrasil/hud/photos.lua`) previews every photo of the region and keeps the one chosen, per franchise and region in `yggdrasil_portraits.json` in state, until another one is picked or `Daily` lets it turn again (`:Portrait 2`, `:Portrait daily`). Hub keys may carry an `available` check (`offered` in the HUD's actions): `i` opens the photo picker only while the region `has_other_looks`, and `D` the `:Daylight` picker only while the light turns. Every key stays mapped in the HUD buffer (`keys.every()`), so one that becomes available while it is open still answers. A lore's `tabs` renames the
+roundtable's tabs. Views are pure (model in, lines and
 marks out) and size themselves from the window in their `plan`: the portrait gets the room first and
 should always show: every shape is tried (beside a body of two columns or more, beside a single
 column, above the body with the name under it) and `biggest_portrait` in `yggdrasil/hud/actions` keeps
@@ -1851,12 +1940,10 @@ hub keeps its weather out of every row holding one, the same way it stays out of
 `yggdrasil/hud/actions/ambient.lua` is each world's own life over that surface, drawn by changing a few
 highlight groups per frame (never the buffer) in a `yggdrasil/motion` loop that waits for the entrance
 to settle (`SETTLE_MS`) and only sets a group again when its look changed: the light of grace
-flowing out from the Roundtable's title along every fading rule (`grace_boost`, `grace_looks`),
-the Resident Evil CRT (a refresh bar rolling down the screen, `roll_row`, scanlines under every
+flowing out from the Roundtable's title along every fading rule (`grace_boost`, `grace_looks`) and
+the CRT of `inventory` (a refresh bar rolling down the screen, `roll_row`, scanlines under every
 other row, `scanline`, only on a solid body since on a see through one they would be opaque
-stripes, and the banner's name under a lamp that fails now and then, `lamp_dark`, `YggHudLamp`)
-and the marquee's bulbs chasing round the dressing room's sign in three phases (`bulb_group`,
-`bulb_phase`, `bulb_looks`).
+stripes, and the banner's name under a lamp that fails now and then, `lamp_dark`, `YggHudLamp`).
 `yggdrasil/hud/views/parts.lua` holds the pieces the views share
 (the champion's plaque, the quest block with branch and changes, the changed files).
 `yggdrasil/hud/items.lua` fills the tabs from real data, and anything that needs a process (branches with
@@ -1869,7 +1956,7 @@ Meanwhile `supports_images` in `yggdrasil/terminal` says no, `awaiting_images` s
 coming, and portraits asked for in that moment wait and draw on `User YggdrasilImagesKnown` (hub
 keys in `yggdrasil/hud/keys.lua`, recent files, branches and stashes, ground messages, regions, projects
 with changed file counts, map rooms), every item has `use`, `check` and maybe `combine`. hjkl move,
-Tab switches tabs, Enter uses (or opens COMMAND in RE), K checks, C combines, `?` opens the palette,
+Tab switches tabs, Enter uses (or opens COMMAND in `inventory`), K checks, C combines, `?` opens the palette,
 the hub keys and digits still work directly. Reopening lands on the tab and slot you left
 (`resume_place`), unless the franchise changed. `yggdrasil/hud/portrait.lua` draws the champion with
 chafa or real pixels, first throwing away snacks' converted copies older than the image
@@ -1883,21 +1970,20 @@ new tab flashes its plate or rule, and the whole HUD rises out of the background
 waiting for the front to reach it. The key hints color each key apart from its label (`hint_chunks`). The selected item's
 description types itself in (`typing_ms`, `reveal` in yggdrasil/hud/actions, views cut it with
 `model.typed`). The trophies tab (`items.trophies`, counting in `yggdrasil/hud/actions/trophies.lua`,
-words in `lore.trophies`) sits inside Resident Evil's FILE tab. While music plays, `parts.player`
+words in `lore.trophies`) sits inside the FILE tab of `inventory`. While music plays, `parts.player`
 takes the stats row (the gap above the message in inventory), reading `yggdrasil.music.now_playing()` and
 redrawing on `User YggdrasilMusicChanged`. The snacks dashboard is off Each lore has a `hud.lua`
 (`lore.hud`): `keys` (name, slot, desc and flavor per hub key), `tabs`, `tab_icons`, `kinds`
-(category and flavor per item kind), `trophy_icons`, `stats` (the Roundtable's attributes, RE's
+(category and flavor per item kind), `trophy_icons`, `stats` (the Roundtable's attributes, the inventory's
 conditions and ribbons, the call sheet's labels), `used` (the Roundtable's use toast), a lore's
 optional `guest_messages` (`GUEST_CHANCE`), and `validate` asks each view for what it reads.
 Roundtable: runes held in the corner, an item screen band (name, category, effect, italic flavor), a glint along the
 selected card's edges (`state.glint`, `glint_run`), the attributes under the plaque when
-every pair fits or in the footer otherwise, and an "Obtained" toast on use. Resident Evil: the grid
+every pair fits or in the footer otherwise, and an "Obtained" toast on use. Inventory: the grid
 is an attaché case of thin walls with round outer corners (`pack`, `case_move`, `case_scroll`,
 `joint` with `thin` in `yggdrasil/hud/actions`, items carry `size`), items on filled tiles and empty
 cells faint, with the condition (FINE, CAUTION, DANGER) under the survivor, the typewriter caret and ink
-ribbons on the banner, and Check opening a paged file reader (`pages`). Elizabeth: the call sheet
-reads SCENE, CAST, LOCATION and CALL, and a spotlight spills onto the rows beside the selection. HUD
+ribbons on the banner, and Check opening a paged file reader (`pages`). HUD
 floats open beside the selection (`float_beside`) and hide the portrait while open, `:Hud` from a
 float opens in a regular window and wipes the blank start buffer, Recent files carry their folder
 when names collide (`file_labels`) and the trophies say where each number comes from. HUD text never
@@ -1908,16 +1994,18 @@ greetings, flavor lines, messages and areas show whole or give their row away (`
 
 ### HUD: Today
 
-The first tab of every view is Today (Guidance in the Roundtable, RADIO on Resident Evil's
-plates, Tonight in the dressing room, `tabs.today` and `today_empty` in each lore's `hud.lua`):
+The first tab of every view is Today (`tabs.today` and `today_empty` in each lore's `hud.lua`):
 one place for what the day holds. `items.today` asks every module in `SOURCES`
 (`yggdrasil/hud/actions/today.lua`) for its `hub_item()`, only the modules already loaded, so one
 left out by `vim.g.yggdrasil_modules` never shows. A `hub_item` returns one HUD item (`icon`,
 `name`, `slot`, `desc`, maybe `count`, `use` and `check`) built from what the module already
 cached, never from a process, or nil when it has nothing to say. `gather` keeps the order of
 `SOURCES` and skips a source that fails, so one broken module never empties the tab, and a quiet
-day shows the lore's `today_empty`. A module whose item changed fires `User YggdrasilTodayChanged`
-and an open HUD gathers its tabs again. Resident Evil's plates show only the run around the open
+day shows the lore's `today_empty`. The [queue](#queue-reference) leads the tab, and while it does the
+sources in its `COVERS` (reviews, CI) stay quiet since its rows already carry them. Atlas moves the
+company (`COMPANY`: the ladder, the focus block, the voice studio) to its memories tab. An item with
+an `id` keeps the cursor when the tab is gathered again (`place_of`). A module whose item changed fires `User YggdrasilTodayChanged`
+and an open HUD gathers its tabs again. The inventory's plates show only the run around the open
 one when they outgrow the column (`visible_tabs`), with an arrow on each side that hides some.
 
 ### HUD: Rendering and Spirit Operations
@@ -1935,7 +2023,7 @@ during the item render. The `summon` switch controls visibility.
 
 `lua/yggdrasil/ladder/`: the week's boss ladder for a region whose lore lists one (`ladders` in the
 lore's `init.lua`, by region name, Shadowheart's walks Auntie Ethel, Dror Ragzlin, Balthazar,
-Ketheric Thorm and Viconia DeVir, and Triss's walks Margit, Godrick the Grafted, Rennala, Morgott
+Ketheric Thorm and Viconia DeVir, and Aelith's walks Margit, Godrick the Grafted, Rennala, Morgott
 and Gideon Ofnir). Monday stands on the first rung and Friday on the fifth, the weekend stays on
 the last (`rung` in its actions). Today's boss is the region's boss everywhere
 (`boss.region_boss`), so branch fights and merge conflicts are fought against it.
@@ -2073,7 +2161,7 @@ never continuing a comment.
 mode reveal `easing`. Chrome passes those durations through the same tween and highlight fade
 APIs, so the global motion switch, pace and macro handling apply to every profile.
 
-Character surfaces use finite tweens for notification ornaments, panel entrances and save
+Character surfaces use finite tweens for the notification fuse, panel entrances and save
 instruments. A center motif opens horizontally; tactical and diagonal motifs enter from the
 side. Notification bodies remain readable throughout. `:Motion` settles active surfaces at
 rest, and closed or replaced surfaces discard their old frames. These effects add no ambient
@@ -2164,6 +2252,76 @@ the players' last answer so it never waits on them.
 
 Press `w` to open the current project's soundtrack. See
 [Wrapped and activity](#roadmap-soundtrack-and-activity) for date filters and counting rules.
+
+## Opening reference
+
+The first start of the day builds the world of the week in braille dots over still water, and the
+name rises on its reflection. It lasts about ten seconds and any key skips it. `:Opening` plays it
+again. Resizing the terminal fits the scene to the new size without starting over. The name is
+the world's (`world_name` in `opening/tree.lua`), YGGDRASIL only when a letter of it is missing in
+`letters.lua`. The line under it says who walks with you and which stop of the route this week is
+(`caption`).
+
+### Opening: The journey of the week
+
+The first start of every week begins at Yggdrasil. The World Tree grows with its name on the water
+and waits for you to choose one of the open worlds, each disc in its world's color. The thread climbs
+to the one you pick, the view dives into it and the opening of that world plays.
+
+| Key | What it does |
+|---|---|
+| `h` `l`, the arrows or `Tab` | Walk the worlds |
+| `Enter` or `Space` | Travel there, and the pick holds until the week ends |
+| `Esc` or `q` | Go on to the world you were already in |
+
+A key while the tree grows jumps to the choice, and one on the way there jumps to the opening. The
+rest of the week only plays the world's own. `:Opening yggdrasil` plays the journey again, and what
+you pick there counts too. A region pinned with `vim.g.yggdrasil_region` leaves nothing to choose, so
+the journey stays home, and a small window or motion off leaves it for the next day that can play it.
+
+`opening/actions/journey.lua` holds the phases, the keys and the words, `opening/actions/dive.lua` the
+camera and `opening/journey.lua` the worlds and the week it already played.
+
+### Opening: The scene of each world
+
+| World | What happens | Commits of two weeks | Days with work in four weeks |
+|---|---|---|---|
+| Shadowfell | Broken islands rise and Shar's disc covers the moon until only its ring is left | The souls that circle it | Lanterns on the ruins |
+| Limgrave | The Erdtree grows over the hills, with Stormveil and the Church of Elleh on a wide window, and a ray of grace reaches for it | The leaves of the crown | Lights of grace on the hills |
+| Limbo | Spires tear out of a burning sea, a stepping disc opens and the Soulsword falls in front of it | The embers | Small discs left open |
+| Any other | The World Tree grows, and a thread of light climbs to the world you are in | The leaves | Lanterns on its branches |
+
+The repo's name seeds every scene, so each project keeps its own. A region names its scene in
+`skin.scene`, one of `SCENES` in `opening/actions`, and one that names none gets the World Tree.
+
+A scene is a file in `opening/actions/scenes/` with `plant(scene, opts)` for what never changes,
+`frame(scene, elapsed, beat)` for the cells and the light of a moment, `colors(palette, tone)` for the
+colors only it has, `BODY` for the tones that look solid and `PURE` for the ones no light tints. It
+shares its beats (`grow`, `bloom`, `thread`, `wake`), the sky, the water and the name with the others.
+`kit.lua` has the pieces: noise, fills, curves, stars, lanterns and lights.
+
+It is text with color, so it only needs motion on and at least 80 columns by 24 lines. Without
+them the franchise's title screen greets the day, and `:Opening` says what is missing. Switching
+franchise always shows the title screen. `vim.g.yggdrasil_opening = false` keeps the title screen
+every day, and `vim.g.yggdrasil_title = false` turns off both.
+
+### Opening: After the opening
+
+The scene stays with you. It rises over the [HUD](#hud-atlas), and when you step away the editor rests
+in it, with REST carved on the water (`words.resting` in the lore, when `letters.lua` can carve it) and
+the way back under it. A window under 80 columns by 24 lines rests by a fire instead. Out of focus the
+scene stops once it has settled, so the tabs behind cost nothing.
+
+`tree.plant(done, place)` grows one anywhere: `grown` skips the timeline, `page` stands it on the
+editor's background, `water` and `name` shape it,
+`arriving` grows it in a hurry, `melt` sinks its last lines into the night and `footer` is the room
+left under the name. Nvim never frees the name of a highlight group, so each `owner` numbers its own and every new tree there wears the same ones. Past `FULL` it starts
+over from the first name and paints every row again.
+
+`actions/growth.lua` grows the branches, `actions/canvas.lua` packs dots into cells,
+`actions/letters.lua` carves the name and `actions/init.lua` holds every beat in `M.TIMES` and
+composes each moment over the water. `tree.lua` draws only the rows that changed. Colors settle by their
+strength over the night (`settle`), so a scene stays up for hours on a few thousand highlight groups.
 
 ## Performance reference
 
@@ -2266,6 +2424,62 @@ way (the Claude panel at the edge squashed to one and grown back wider). So when
 where it started, the splits go back to the sizes they had before (kept on `WinResized`, `WinNew`,
 `WinClosed` and `TabEnter`) as long as they are the same windows, and only a real new size resets
 the layout.
+
+## Queue reference
+
+`lua/yggdrasil/queue/`: what to do next, on the HUD's first tab. Jira, GitHub, the quests and the desk
+become one ranked list with a row per ticket, so a ticket with a broken PR and a question on it shows
+once. Each row says why it is there, and the order comes from fixed rules (`build` in its actions):
+
+| Lane | What lands in it |
+| --- | --- |
+| Blocking | CI failed on your PR or this branch, changes requested, a review a person asked you for, a comment where a person asks you something and has no answer from you |
+| Due | Tickets due today or overdue |
+| Active | The current quest, your approved PRs, tickets in progress |
+| To decide | Analyses that wait on your approval, reviews asked by a robot, automatic progress reminders on your own tickets |
+| Next | The rest by Jira priority, with blocked tickets and work untouched for `STALE_DAYS` (30) at the end. Only `NEXT_LIMIT` (8) show, the last row opens the others |
+
+Within a lane the kind of reason goes first, then the priority, then whoever has waited longest.
+
+| Key | Action |
+| --- | --- |
+| Click, wheel | Select a row, walk the list |
+| Enter, double click | Open the row's brief |
+| K | Every reason it is there |
+| C | Open the ticket or the PR in the browser |
+
+Being named is not work. A comment counts only when its words to you ask for something, a question or
+a request like "please" or "can you" (`actions/asks.lua`). It is cut where it turns to somebody else, so
+a question for a teammate stays theirs, and quotes, code and a "cc" never count. The rules are plain
+words, so an odd phrasing can slip by either way. The team's unassigned tickets stay out of the ranking
+too: one row counts them and Enter lists them.
+
+The brief comes before any step (`brief.lua`): who asks you and their whole comment, or why the row is
+there, then what you can do about it, then the ticket (status, owner, description, latest comments) and
+the PR (size, description, failed checks, what the reviewer wants). It opens at once with what the queue
+knows and fills in as Jira and GitHub answer. Enter takes the first step, a number or Enter on its line
+any other, and `q` goes back with nothing started.
+
+Claude always opens in a tab of its own, named after the ticket and as wide as the editor
+(`yggdrasil/claude_panel/tab.lua`), so your side panel and its draft stay untouched. There is one per
+ticket: while it works its row says so and Enter goes back to it, without the brief. `<C-q>` returns to the HUD and leaves
+it working. When Claude ends, its tab closes, you are back where you were and the queue asks its
+sources again. If you had already moved to another tab you stay there, and a Claude that ended with an
+error keeps its tab so you can read it. A review started here does not open the browser, `C` does.
+
+The queue writes nothing in Jira by itself. `ticket-reply` posts only after a yes, and the brief offers
+analyzing apart from analyzing and taking the ticket, which assigns it to you and moves it to Planning. The sync after a published [review](#jira-after-a-review) is separate.
+
+Assigned tickets and reviews come from their own modules. `feeds.lua` asks for the rest in the
+background, on startup and when the focus returns, at most every five minutes (`TTL`): the team's
+board, the comments of the last `MENTION_DAYS` (7) that mention you, and your open PRs in one GraphQL
+request. Answers stay in memory. When a
+source fails its last answer stays and the first row says the queue may be incomplete.
+
+The board needs `team_jql` in the [desk's](#desk-reference) private config. Analyses are read from
+`analyses.json` in the desk's state folder, written at the end of each work session, so an approval
+shows after the next one. `vim.g.yggdrasil_queue = false`, or its switch in `:Yggdrasil`, turns the
+queue off.
 
 ## Reviews reference
 
@@ -2423,7 +2637,7 @@ The panel leaves staging, commits and publication to the user.
 
 A matching result marker updates the HUD for that worktree. Results are self-reported
 and best effort. A lost marker leaves the diff available. Opening the diff marks a
-reported completion as viewed. Shadowheart and Triss can comment on the first and
+reported completion as viewed. Shadowheart and Aelith can comment on the first and
 every fifth such review according to their current story stage. No marker awards
 approval or grants permission. The `summon` switch hides the HUD item and silences
 these comments.
@@ -2505,7 +2719,7 @@ and editor exit. It stores no typed text, filenames or movement history.
 
 ### Roadmap: Companions and voice
 
-Preview `:Companion Shadowheart smug` or `:Companion Triss laughing` locally.
+Preview `:Companion Shadowheart smug` or `:Companion Aelith laughing` locally.
 Each character has twelve transparent portraits. Expression tags and events select a still
 beside the dialogue. The renderer uses terminal images or chafa and keeps the text alone
 when space or image support is missing. Use `:Yggdrasil avatars` to toggle portraits.
@@ -2536,7 +2750,7 @@ instances. The existing voice models and reference IDs stay in place.
 ### Roadmap: Music and HUD
 
 Elizabeth uses [Atlas](#hud-atlas) with one local avatar, an illuminated logo and
-instant descriptions. `:YggHUD classic` brings back the dressing room and photos.
+instant descriptions. `:YggHUD classic` brings back the compact inventory and photos.
 Each franchise keeps its own session choice. See the [daily guide](#instinct).
 
 Open `<leader>o` and press Tab for album art and lyrics. Try `t` for translation,
@@ -2668,8 +2882,8 @@ eclipse, blade, disc, gem, fan, marigold, stars, raven, then Elizabeth's signatu
 script E in a ring) and kiss (her lipstick lips), always added at the end so the earlier
 codepoints never move). The character sigils share one look, a bold geometric silhouette with one
 or two cut out details that still read at one cell, drawn with the script's `petal`, `bezier`,
-`mirrored`, `rotate` and `rays` helpers. Triss wears the marigold, Jill the S.T.A.R.S. star and
-Raven the raven, each one theirs alone) and builds the font with fontTools (`python3 -m pip install fonttools`). `NAMES` in its
+`mirrored`, `rotate` and `rays` helpers. Aelith wears the marigold, Jill the S.T.A.R.S. star and
+the raven waits for an owner, each one theirs alone) and builds the font with fontTools (`python3 -m pip install fonttools`). `NAMES` in its
 actions keeps the same order, and a spec reads the script to hold both lists together.
 
 Each skin's `sigils`, and each region's (merged over its franchise's), maps a Nerd Font glyph to a sigil (`{ ["󰫢"] = "grace" }`). When the terminal is
@@ -2683,13 +2897,32 @@ skins still only name glyphs the Nerd Font has. yggdrasil/terminal maps the rang
 
 ## Signpost reference
 
-`lua/yggdrasil/signpost/`: the sign every travel shows, the same for fog, door, curtain and shutter: the project
+`lua/yggdrasil/signpost/`: the sign every travel shows, the same for fog, door and portal: the project
 or branch you arrive at in spaced capitals between two gold rules on a dark plate that fades at its
 edges, solid behind the letters so it reads over anything. Every travel lasts `DURATION` from
-`yggdrasil/signpost/actions`, names when the screen is `COVERED` and its `SIGN` window, and takes `{
-on_covered, on_done }`: `yggdrasil/repos` swaps the session behind the cover and the `grace` banner of a
+`yggdrasil/signpost/actions`, into a project too, names when the screen is `COVERED` and its
+`SIGN` window, and takes `{ on_covered, on_done }`: `yggdrasil/repos` swaps the session behind the cover and the `grace` banner of a
 first visit waits for `on_done`, `yggdrasil/git` checks out the branch behind it. Without motion both
 callbacks run at once.
+
+`signpost.play` is the road they share. It covers the screen, loads the next place once its name is in
+sight (`load_at`) and starts opening only when that is over, so a slow project never eats the way out.
+A travel is drawn over banners, toasts and the dialogue box (`ZINDEX`). While `signpost.traveling()`
+is true the characters hold their lines, the dialogue box waits and the newest banner is kept, and
+`User YggdrasilTravelOver` lets them go.
+
+The crossings into a project live in `yggdrasil/portal/actions/crossings.lua`, one function per world
+that answers how lit each cell is, nil where the page still shows:
+
+| World | `travel` | How it crosses |
+|---|---|---|
+| Shadowfell | `eclipse` | Shar's moon slides in from the right with a silver rim, its corona rings the name and it leaves by the left |
+| Limgrave | `grace` | Gold climbs from the ground in tongues, a ray of grace stands behind the name and it lifts off the page |
+| Limbo | `disc` | A stepping disc opens on the floor and rises through the page, its runes turn around the name and it sinks back |
+
+A new one is a function there and a row in `KINDS` (`yggdrasil/portal/actions`), with its palette slots
+and, when it has one, its `sound`. Branches and Claude's fullscreen last the same, but take the
+world's own way of traveling, which is the fog in Limgrave.
 
 ## Skills reference
 
@@ -2697,6 +2930,7 @@ The [skills directory](../skills) belongs to this checkout. Use the files from C
 
 | Workflow | Scope |
 | --- | --- |
+| [my-style](../skills/my-style/SKILL.md) | Load the canonical repository style guide before continuing the requested work. |
 | [ticket-analyze](../skills/ticket-analyze/SKILL.md) | Investigate scope, priority, delivery and workload. Use `--preview` for read-only planning. |
 | [ticket-implement](../skills/ticket-implement/SKILL.md) | Revalidate the plan and compare test results against a baseline. |
 | [code-review](../skills/code-review/SKILL.md) | Inspect local work, the index or committed branch changes. |
@@ -2750,12 +2984,11 @@ literal text: prefer `md-` glyphs and write a needed PUA glyph as a Lua escape (
 its allow list.
 
 A skin may carry a `signature` (`name`, `color`, `monogram`, `kiss`): the person under every region,
-like Elizabeth under her roles. `signed` in the actions lays it over whatever the region chose, after
+like Elizabeth in every world. `signed` in the actions lays it over whatever the region chose, after
 `for_region`, so the monogram leads every title (`ornament[1]`, the region keeps the right side) and
 the kiss marks every cleared room (`tree.cleared`). `yggdrasil/signature` paints `YggSignature`
 (italic, the handwritten name) and `YggSignatureMark` from its color, which never rotates with the
-region and is only lifted until it reads on the page. The wardrobe HUD signs under the portrait and
-the light meter kisses every save. Map both glyphs in the skin's `sigils`.
+region and is only lifted until it reads on the page. Map both glyphs in the skin's `sigils`.
 
 Every region can dress the skin its own way with a `skin` table in its lore's `regions.lua`, naming
 only the pieces it changes (its frame, the glyph on every title, the prompt and spinner, the command
@@ -2766,7 +2999,7 @@ values are replaced whole, so a three frame spinner never mixes with a four fram
 in place, so every module holding it reads the region's pieces, then wears the sigils again.
 `yggdrasil/themes` calls it on every region change before the colors load, previews included, so the
 `:Region` picker shows each region's frame while you scroll. Each character's pieces come from its
-lore: for Elizabeth's roles read the region's `coach_note` first (her Psylocke is Kwannon, her Triss
+lore: for Elizabeth's roles read the region's `coach_note` first (her Psylocke is Kwannon, her Aelith
 is a Tarnished of his own).
 
 Borders must be supported by every plugin: `rounded`, `double`, `single`, `solid`, `shadow` or `none`.
@@ -2774,7 +3007,7 @@ Franchise validation checks region borders too, since `nvim-ufo` rejects `bold`.
 
 A region's `skin.presentation` dresses the shared UI with its character's words and timing.
 `skin.chrome()` merges `presentation.chrome` over the franchise's vocabulary, and
-`skin.presentation()` resolves the settings without changing the lore. Elizabeth's twelve
+`skin.presentation()` resolves the settings without changing the lore. Elizabeth's eleven
 roles declare their profiles in `franchise/lore/elizabeth/presentation.lua`, referenced by
 `regions.lua`. Other franchises keep their existing presentation unless they declare one.
 
@@ -2788,7 +3021,7 @@ skin = {
       search = "Sweep the room",
     },
     motion = { mode_ms = 70, fade_ms = 110, save_ms = 480, easing = "out_cubic" },
-    notify = { title_pos = "left", caption = "S.T.A.R.S." },
+    notify = { title_pos = "left" },
     banners = { style = { label = "S.T.A.R.S. / TACTICAL REPORT", letter_ms = 120 } },
   },
 }
@@ -2796,8 +3029,7 @@ skin = {
 
 Every field is optional. Maps merge with the franchise's words; shared motion defaults are
 150 ms for the mode reveal, 220 ms for its color fade and 740 ms for the save glint.
-`title_pos` is `left`, `center` or `right`; the caption signs the popup footer, with the time
-kept beside it for warnings and errors. The shared motion switch and pace still apply.
+`title_pos` is `left`, `center` or `right`. The shared motion switch and pace still apply.
 `banners.style` dresses celebrations; `banners.kinds` overrides individual kinds. Explicit
 per-call banner fields win last. Region and zone announcements keep their quiet timings
 unless named in `banners.kinds`. Preview a character with `:Region`, then `:Banner felled`.
@@ -2809,13 +3041,11 @@ slots. Floating backgrounds take a small tint of the accent; titles and semantic
 are lifted toward the palette's text when needed for contrast.
 
 `border` names a supported native border. `separators` selects `flat`, `round`, `pointed`
-or `slant` statusline sections. `enter_ms` controls panel entrances and notification
-ornaments. Notifications retain their complete message below two masthead rows; the
-ornament animates without concealing text, and links retain their correct rows.
+or `slant` statusline sections, and the lines inside a section are cut at the same angle. `enter_ms` controls panel entrances.
 
 `command_row` is a screen percentage, `command_width` a minimum width in cells. The command
 popup gains breathing room except in tactical profiles and short terminals. `picker`
-selects `inventory`, `grace` or `vanity`; `picker_width`, `picker_height` and `preview_width`
+selects `inventory`, `grace` or `default`; `picker_width`, `picker_height` and `preview_width`
 are fractions. The default vertical fallback starts below 120 columns.
 
 `states` may name `fine`, `changed`, `saved`, `warning` and `error`. The statusline draws a
@@ -2823,7 +3053,7 @@ condition instrument with the character's motif, folds or drains it with diagnos
 fills it briefly after a save. Errors and warnings take precedence over save feedback.
 By default it appears from 100 columns, with a compact instrument below 130.
 
-Scarlet Witch, Shadowheart, Magik and Triss opt into compact layouts. Their symbols
+Scarlet Witch, Shadowheart, Magik and Aelith opt into compact layouts. Their symbols
 represent a hex, a seal, a dimensional rift and a strike. The statusline keeps the
 label from 100 columns, the instrument alone at 72 to 99 and a colored glyph at 48
 to 71. Below 48 it hides the indicator. Standard pickers keep their side preview
@@ -2848,7 +3078,7 @@ current clips live. Fallback players use the new mix on the next clip and stop i
 A muted voice falls back to written lines. External players keep their own volume controls.
 
 `lua/yggdrasil/sound/`: plays `sounds/<franchise>/<event>.{wav,mp3,aiff,m4a,ogg}` (variants as
-`event_2.wav`) for title, door, fog, curtain, shutter, rest, boss, merchant, phantom, continue (opening a
+`event_2.wav`) for title, door, fog, portal, rest, boss, merchant, phantom, continue (opening a
 repo visited before), summon, comfort, bought, welcome, weapon, expedition, the HUD's `hud_open`,
 `hud_close`, `hud_move`, `hud_select`, `hud_back`, `hud_tab`, `hud_page`, `hud_menu`, `hud_use`,
 `hud_check`, `hud_combine` (each new HUD one falls back to the older one it refines through
@@ -2861,18 +3091,36 @@ ffmpeg), a recipe per event in its `RECIPES` table. A recipe may return a third 
 its own way (`FINISH`: the echo tail, the loudness, a gain and trimming the silence at the end):
 sounds that follow every keypress are built dry, short and quieter (`UI`), and every Elizabeth sound
 is trimmed so none rings past its moment (`FRANCHISE_FINISH`). All of hers are synthesized, timed to
-what they play under: the curtain and the shutter to their 2.6 s animation (the iris ratchets shut,
-the music box announces the set and the shutter fires with the flash at 1.66 s), the title to the title screen, the rest
-lullaby long enough to nap to. The game clips are listed in `CLIPS` and finished by `--clips`
+what they play under: the portal to its 2.6 s animation (the rings close on a rising
+hum, the music box announces the place and they open at 1.65 s), and the title and the rest to their own scenes.
+
+The music lives in `scripts/score.py`: a harp, strings, a choir, horns, a celesta and timpani built
+from the standard library, playing one theme (`THEME`). The opening follows the tree's `M.TIMES`: the
+ground hums, the harp quickens with the leaves, nine notes climb with the thread, one for each place on the tree,
+and the theme lands as the name rises (`NAME_AT`, a test keeps it on the beat). The rest plays it
+slowly for 80 seconds. `sounds.py --music` rebuilds every piece, each on its own core, plays them in a
+stone hall and levels them (`MUSIC`, in LUFS), as stereo `.m4a` since they are long.
+
+Every open world has an opening and a rest of its own, original pieces in the manner of its game,
+written in `scripts/worlds.py` and kept in `sounds/<franchise>/worlds/<region>/` (a spec fails when an
+open region lacks one):
+
+| World | Opening | Rest |
+|---|---|---|
+| Shadowfell | A lute, a bass that walks down while the moon is covered, one voice | The lute in six, a low string and later the voice, bells of moonlight |
+| Limgrave | Circling basses, a murmuring choir, then brass, timpani and the whole choir | A lone fiddle over open fifths, wind and a fire |
+| Limbo | A muted guitar and a drum that quicken, the Soulsword struck on the downbeat, the fight | A slow synthesizer, a far heartbeat, embers and small bells |
+
+`play` looks in the world's folder first (`places` in its actions), so any other event can get a file
+per world too, and falls back to the shared one. The journey plays the tree's own theme
+(`{ shared = true }`) until you arrive, and the world you chose opens with its music.
+
+ The game clips are listed in `CLIPS` and finished by `--clips`
 (silence trimmed at both ends, a fade where one runs past its moment's `max`, evened out to the
 loudness the built sounds share, HUD clips left quieter), and `--import SOURCE FRANCHISE EVENT`
-brings a new clip in finished the same way. Every event a franchise plays has a file: Elden Ring
-builds its HUD, comfort and expedition sounds, Resident Evil only its boss (its region is the
-character select, its zone a key and great too, cleansed a herb and felled too, accessing the radio
-and accessed the radio clicking off, and its typewriter save is composed by `--typewriter` from the
-carriage and a run of keystrokes, `TYPEWRITER_KEYS`), and Resident Evil has a file for every event
-but the other worlds' travels (`tests/yggdrasil/sound_actions_spec.lua` checks it), its newer ones cut
-from the HD Remaster's UI sounds. Sounds travel on two channels: the HUD's (each one cuts the last,
+brings a new clip in finished the same way. A typewriter save can be composed by
+`--typewriter` from the carriage and a run of keystrokes (`TYPEWRITER_KEYS`). Every moment that
+announces itself has a file (`tests/yggdrasil/sound_actions_spec.lua` checks it). Sounds travel on two channels: the HUD's (each one cuts the last,
 no buzz) and the moments' (`WEIGHT` in its actions: a heavier moment cuts a lighter one, a lighter
 one stays quiet). On macOS sounds play through a resident player (`yggdrasil/sound/player.swift`,
 compiled by `swiftc` into `stdpath("cache")/yggdrasil/sound_player` whenever its source is newer,
@@ -2929,7 +3177,7 @@ pieces follow, each loaded the first time it is needed:
   the answer saved in `yggdrasil_claude_layout` in state and offered first the next time. As an agent the panel
   goes fullscreen through [claude_panel](#claude-panel-reference) every time it shows up. As a copilot
   a cover in the panel's floor slides off it toward the edge (`covered_at`) while the `summon`
-  mechanic's sprite (`sprites.lua`: `sign`, `radio`, `clapper`, played by `yggdrasil.pixel.play`) pops
+  mechanic's sprite (`sprites.lua`: `sign`, `radio`, played by `yggdrasil.pixel.play`) pops
   with no sound, so the character's `claude_summoned` line is the only voice. Sending it off slides
   the cover back over it. The panel keeps its width the whole way, since a width per frame made Claude's terminal lay itself out on every one and its TUI
   came out at the wrong size. A second press while it leaves hides it at once. Stilled or
@@ -2963,7 +3211,7 @@ of a turn. Only what changes something speaks: after she says one, the small one
 `CALM_MS`, while `PRESSING` ones (a call to answer, a failure, a new PR) and finished skills always
 speak. A moment kept quiet still counts toward her arc (`voice.witness`). The moments past the first
 three are optional in yggdrasil/voice (`CLAUDE_WORK`), so only the characters with takes for them
-speak them: Shadowheart, Triss and Magik, at every stage of their arcs.
+speak them: Shadowheart, Aelith and Magik, at every stage of their arcs.
 
 Claude's day lives in `yggdrasil_claude_day.json` in state (`summon/actions/day.lua`), shared by
 every editor: each turn that ends counts (`add_turn`, with its time, whether it failed and how many
@@ -2972,7 +3220,7 @@ through the statusline's `Status` event (`add_cost`), written when a turn ends a
 `VimLeavePre` when a cost arrived after it. Waking from `yggdrasil/rest`
 calls `recap_since` with the moment the rest began: right after `woke`, the character tells what
 got done meanwhile (`away`, `recap`) with `claude_while_away` (`{turns}`, `{files}`, said by
-Shadowheart, Triss and Magik at every stage), or `claude_failed` when every turn failed, and nothing when
+Shadowheart, Aelith and Magik at every stage), or `claude_failed` when every turn failed, and nothing when
 no turn ended. `hub_item()` gives the HUD one item about the day (turns, failures, the cost of every
 session together, the last turn) read from that file, Check adds the session's cost and context,
 and using it opens the panel.
@@ -3057,10 +3305,9 @@ is a Ghostty reload, which drops the images of every tab like any other reload.
 
 Every character wears its own trail, scene, font and Neovide particles through `terminal` in its
 region's skin (`yggdrasil/skin` merges it over the franchise's, the `ghostty` table and the rest stay):
-Malenia's scarlet rot petals falling, Ranni's glintstone stars, Maliketh's black flame, Claire's
-sparks off the asphalt, Leon's laser sight, Ada's grappling hook, Wanda's chaos braiding the path,
+Malenia's scarlet rot petals falling, Aelith's embers, Jill's laser sight, Ada's grappling hook, Wanda's chaos braiding the path,
 Shadowheart's dark moon opening where the cursor lands, Psylocke's katana cut with the psychic
-butterfly, Magik's stepping discs, Raven's feathers and Mai's fan fire, with Morrigan wearing the hearts and Malevola the fire. The trails share their
+butterfly, Magik's stepping discs and Mai's fan fire, with Morrigan wearing the hearts and Malevola the fire. The trails share their
 helpers by copy (Ghostty has no includes) and all follow the same rules: the cursor's color, jumps
 of 1.5 cells or more, and a box around the jump outside which every pixel returns at once.
 
@@ -3073,9 +3320,8 @@ terminal is in front. Quitting clears the bar.
 
 Ghostty also hangs the backdrop behind the cells (`with_backdrop`, `background-image` with
 `cover`): `yggdrasil/backdrop` paints the scene the skin's `terminal.backdrop` names (the franchise's own
-when it names none) as an SVG with the region's palette (`backdrop/actions` `SCENES`: the Elden
-Ring's broken arcs in a faint golden haze, rain and a red emergency light, velvet curtains, and one
-per character, like the rot in bloom, Ranni's moon, the station's beams of light, Shar's dark moon,
+when it names none) as an SVG with the region's palette (`backdrop/actions` `SCENES`: one per
+character, like Limgrave's broken arcs in a golden haze, Raccoon City's rain, the rot in bloom, Shar's dark moon,
 the Danger Room's grid, Limbo's stepping disc, Makai's full moon with its bats and castle or the city under Malevola's hellfire),
 every bright piece kept at the edges so the middle where the code sits stays plain, and renders it once
 with `rsvg-convert` into `yggdrasil_backdrop/` in state, named after the franchise, the region and
@@ -3088,8 +3334,7 @@ never reloads Ghostty, only the region that stays does. `vim.g.yggdrasil_backdro
 off.
 
 Each skin can name its `fonts` (`family`, `italic`, `features`): Monaspace patched with Nerd Fonts
-(`font-monaspice-nerd-font` in the Brewfile), Xenon for Elden Ring, Krypton for Resident Evil and
-Argon for Elizabeth, with the handwritten Radon for italics and texture healing plus ligatures on.
+(`font-monaspice-nerd-font` in the Brewfile), Argon for Elizabeth, with the handwritten Radon for italics and texture healing plus ligatures on.
 `with_fonts` only swaps a family in when its files are in `~/Library/Fonts` or `/Library/Fonts`
 (`font_file_prefix`), so a machine without them keeps the skin's JetBrains Mono.
 
@@ -3107,7 +3352,7 @@ portrait carries 72 DPI in its JFIF header (`stamp_density` in `scripts/portrait
 `tests/yggdrasil/portraits_spec.lua`): ffmpeg wrote its pixel aspect there and snacks, which sizes images
 by DPI, drew them a twentieth of their box. A region may also have a `figure`, the whole photo
 (662x1186, shaped 331:593 like `FIGURE_RATIO` in `yggdrasil/hud/actions`), which views with
-`SHOWS_FIGURES` draw instead of the portrait (`image_for`), like the wardrobe's mirror. The
+`SHOWS_FIGURES` draw instead of the portrait (`image_for`). The
 originals live in `images/` and `scripts/portraits.py` crops them (`FACES` says where each face
 sits, `FIGURES` which ones also get a figure). Adding a region means a palette in the lore's
 `regions.lua`, plus its `weather` and `bosses` entries. A region may carry its own `hub_messages`,
@@ -3140,16 +3385,21 @@ the region's color. Every accent keeps its own hue, its lightness and chroma cla
 `ACCENT_CONTRAST` (7.2) on the page, so the code reads the same at every hour. The night also dims
 the accents by `dim`. A region writes its own night in the lore (`night = { color, palette }`):
 `color` is the slot that becomes the main color instead of the accent, and `palette` slots are worn
-as they are over everything derived (Shadowheart's moon turns her accent colder, Triss's grace
-burns gold). After the light, `lift_to_floors` lifts any slot a leaning base sank under
+as they are over everything derived (Shadowheart's moon turns her accent colder, Aelith's grace
+wears moonlit grass). After the light, `lift_to_floors` lifts any slot a leaning base sank under
 `SLOT_FLOORS` toward the text. `in_tone_of` pulls a mixed color back into the page's OKLCH hue and
 chroma, so HUD cards and brightened text stay in the page's tone. `validate.lua` checks each
 region's night the same way it checks the region. Catppuccin compiles per franchise, region and
 phase.
 
-With Elizabeth selected, `:Region limgrave` gives Triss a charcoal page, sage strings,
-teal keywords and a gold cursor. The morning mist gives way to amber highlights at
-sunset and blue slate at night. Her `editor.use_surfaces` setting uses `surface0`
+A region may also be `calm = { color, page, main, accents }`: the most chroma its page, its main color and
+its accents keep in every phase, and the slot that tints the page when the phase names none. Limbo is,
+since red and gold tire the eye sooner than blue. Its errors keep their full red.
+
+With Elizabeth selected, `:Region limgrave` gives Aelith the fields of Limgrave: a green page, fern
+strings, misty teal keywords and a cursor the color of sunlit grass. Dawn is teal mist, the golden hour
+dries the grass to straw and the night is a stormy teal. The gold of Grace is only a detail (`peach`:
+constants, warnings, the site of grace in her scene). Her `editor.use_surfaces` setting uses `surface0`
 for panels, `surface1` for the active line and `surface2` while typing.
 
 `:Daylight` / `<leader>jl` (or `D` on the HUD) holds a phase until midnight instead of the hour's:
@@ -3187,7 +3437,8 @@ TODOs left carries `skin.tree.left`, cleared rooms stay bare, and folders carry 
 diagnostics. Files carry their open review threads with a count (`yggdrasil.threads.open_threads`, `User
 YggdrasilThreads`) and their ground messages (`User YggdrasilMessages`), and the file just saved
 glows (`YggTreeFresh`). bufferline's offset is the explorer's one title (`chrome.tree` in the
-ornaments, `YggTreeTitle`), and the root row names the project.
+ornaments, `YggTreeTitle`, on the panel's own color), and the root row names the project. A file's
+git mark says what changed, and a check joins it only once it is staged.
 
 ## Voice reference
 
@@ -3254,8 +3505,8 @@ use more of the editor when rows run short, with an ellipsis only when the full 
 `avatar_place` holds a portrait at its own size, centered beside the words with an empty row above
 and below. The frame grows for longer lines and falls back to plain dialogue when space runs out.
 Both layouts are drawn again on resize. Commit and PR drafting, the commit landing and a new PR speak there too, and their
-progress notification keeps only its own words. Malenia, Ranni, Maliketh, Claire, Leon, Ada and every one of Elizabeth's roles speak through the
-studio (Triss borrows Shadowheart's voice, Elden Ring's Malenia and Resident Evil's Ada share the ones Elizabeth's wear), their audio lives out of the repo.
+progress notification keeps only its own words. Every one of Elizabeth's roles speaks through the
+studio (Aelith borrows Shadowheart's voice), their audio lives out of the repo.
 
 ### Voice: Studio
 

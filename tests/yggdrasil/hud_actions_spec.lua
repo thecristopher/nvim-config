@@ -589,26 +589,26 @@ describe("cascade", function()
 end)
 
 describe("look_of", function()
-  local triss = {
-    portrait = "elizabeth_triss.jpg",
-    figure = "elizabeth_triss_figure.jpg",
+  local aelith = {
+    portrait = "elizabeth_aelith.jpg",
+    figure = "elizabeth_aelith_figure.jpg",
     looks = {
-      { portrait = "elizabeth_triss_2.jpg", figure = "elizabeth_triss_2_figure.jpg" },
-      { portrait = "elizabeth_triss_3.jpg", figure = "elizabeth_triss_3_figure.jpg" },
+      { portrait = "elizabeth_aelith_2.jpg", figure = "elizabeth_aelith_2_figure.jpg" },
+      { portrait = "elizabeth_aelith_3.jpg", figure = "elizabeth_aelith_3_figure.jpg" },
     },
   }
 
   it("wears her own look when no day is given", function()
-    assert.equal(triss, hud.look_of(triss, nil))
+    assert.equal(aelith, hud.look_of(aelith, nil))
   end)
 
   it("wears another look on the next day", function()
-    assert.equal("elizabeth_triss_2.jpg", hud.look_of(triss, 1).portrait)
-    assert.equal("elizabeth_triss_3.jpg", hud.look_of(triss, 2).portrait)
+    assert.equal("elizabeth_aelith_2.jpg", hud.look_of(aelith, 1).portrait)
+    assert.equal("elizabeth_aelith_3.jpg", hud.look_of(aelith, 2).portrait)
   end)
 
   it("comes back to her own look once every look was worn", function()
-    assert.equal("elizabeth_triss.jpg", hud.look_of(triss, 3).portrait)
+    assert.equal("elizabeth_aelith.jpg", hud.look_of(aelith, 3).portrait)
   end)
 
   it("keeps Malenia's one look every day when she has no others", function()
@@ -616,22 +616,22 @@ describe("look_of", function()
     assert.equal(malenia, hud.look_of(malenia, 200))
   end)
 
-  it("keeps the look picked for Triss whatever the day", function()
-    assert.equal("elizabeth_triss_3.jpg", hud.look_of(triss, 1, 3).portrait)
-    assert.equal("elizabeth_triss.jpg", hud.look_of(triss, 2, 1).portrait)
+  it("keeps the look picked for Aelith whatever the day", function()
+    assert.equal("elizabeth_aelith_3.jpg", hud.look_of(aelith, 1, 3).portrait)
+    assert.equal("elizabeth_aelith.jpg", hud.look_of(aelith, 2, 1).portrait)
   end)
 
   it("goes back to the day's look when the pick is no longer there", function()
-    assert.equal("elizabeth_triss_2.jpg", hud.look_of(triss, 1, 7).portrait)
+    assert.equal("elizabeth_aelith_2.jpg", hud.look_of(aelith, 1, 7).portrait)
   end)
 end)
 
 describe("looks", function()
-  it("lists Triss's own look first, then her other photos", function()
-    local triss = { portrait = "triss.jpg", looks = { { portrait = "triss_2.jpg" } } }
-    assert.same({ "triss.jpg", "triss_2.jpg" }, {
-      hud.looks(triss)[1].portrait,
-      hud.looks(triss)[2].portrait,
+  it("lists Aelith's own look first, then her other photos", function()
+    local aelith = { portrait = "aelith.jpg", looks = { { portrait = "aelith_2.jpg" } } }
+    assert.same({ "aelith.jpg", "aelith_2.jpg" }, {
+      hud.looks(aelith)[1].portrait,
+      hud.looks(aelith)[2].portrait,
     })
   end)
 

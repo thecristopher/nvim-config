@@ -30,14 +30,22 @@ end
 local function rotation_pick()
   local franchise = require("yggdrasil.franchise")
   local turn = franchise.rotation()
-  if not (turn and turn.franchise == franchise.name() and actions.find(turn.region)) then
+  if not (turn and turn.franchise == franchise.name()) then
+    return nil
+  end
+  if not vim.tbl_contains(actions.names(), turn.region) then
     return nil
   end
   return turn.region
 end
 
+-- the next world on the route when the franchise has one, any of its regions otherwise
 local function of_the_week()
-  return actions.of_the_week(this_week(), require("yggdrasil.franchise").name(), actions.names())
+  local franchise = require("yggdrasil.franchise")
+  local dates = require("yggdrasil.franchise.actions")
+  local week = dates.week_number(dates.read_date(this_week()))
+  return require("yggdrasil.franchise.universe").of_the_week(franchise.current(), week)
+    or actions.of_the_week(this_week(), franchise.name(), actions.names())
 end
 
 -- the lit copies of a region, one per phase, so palette() stays cheap on every frame
@@ -165,7 +173,8 @@ function M.apply(name, opts)
   end
   -- the HUD shows the region and its champion, so it redraws when it is open
   require("yggdrasil.hud").refresh(true)
-  if opts.announce then
+  -- the HUD raises the new world itself, with its name under it
+  if opts.announce and not require("yggdrasil.hud.tree").showing() then
     require("yggdrasil.banner").region(region)
   end
 end
@@ -259,7 +268,8 @@ end
 local function warn_daylight_off()
   vim.notify(
     "The light is off: vim.g.yggdrasil_daylight = false keeps the plain day",
-    vim.log.levels.WARN
+    vim.log.levels.WARN,
+    { title = "Region" }
   )
 end
 
@@ -270,7 +280,11 @@ function M.set_daylight(name)
     return warn_daylight_off()
   end
   if name ~= "auto" and not actions.phase_named(name) then
-    vim.notify(("No phase of the day is called %s"):format(name), vim.log.levels.WARN)
+    vim.notify(
+      ("No phase of the day is called %s"):format(name),
+      vim.log.levels.WARN,
+      { title = "Region" }
+    )
     return
   end
   require("yggdrasil.utils").write_state(daylight_file, { actions.encode_choice(today(), name) })
@@ -323,6 +337,15 @@ function M.setup(base_opts)
   vim.api.nvim_create_user_command("Region", function(cmd)
     if cmd.args == "" then
       return M.pick()
+    end
+    if not vim.tbl_contains(actions.names(), cmd.args) then
+      local open = table.concat(actions.names(), ", ")
+      vim.notify(
+        ("%s is not open, choose %s"):format(cmd.args, open),
+        vim.log.levels.WARN,
+        { title = "Region" }
+      )
+      return
     end
     M.apply(cmd.args, { announce = true })
   end, {

@@ -5,52 +5,45 @@ local modes =
   { v = "visual", V = "visual", ["\22"] = "visual", s = "select", S = "select", ["\19"] = "select" }
 local limits = { apprentice = 50, experienced = 8, master = 0, off = 0 }
 local hints = {
-  visual = { { "y", "Copiar" }, { "d", "Cortar" }, { "BS", "Borrar" }, { "␣ aos", "Codex" } },
+  visual = { { "y", "Copy" }, { "d", "Cut" }, { "BS", "Delete" }, { "␣ aos", "Codex" } },
   select = {
-    { "BS", "Borrar" },
-    { "Ctrl-C", "Copiar" },
-    { "Ctrl-X", "Cortar" },
+    { "BS", "Delete" },
+    { "Ctrl-C", "Copy" },
+    { "Ctrl-X", "Cut" },
     {
       "Ctrl-V",
-      "Pegar",
+      "Paste",
     },
   },
-  copied = { { "p", "Pegar después" }, { "P", "Pegar antes" } },
-  modified = { { "␣ w", "Guardar" }, { "u", "Deshacer" }, { "␣ gd", "Diff" } },
+  copied = { { "p", "Paste after" }, { "P", "Paste before" } },
+  modified = { { "␣ w", "Save" }, { "u", "Undo" }, { "␣ gd", "Diff" } },
   symbol = {
-    { "F12", "Definición" },
-    { "⇧F12", "Referencias" },
+    { "F12", "Definition" },
+    { "⇧F12", "References" },
     { "K", "Docs" },
     {
       "F2",
-      "Renombrar",
+      "Rename",
     },
   },
-  committed = { { "␣ pp", "Preparar PR" }, { "␣ ph", "Historial" } },
-  published = { { "␣ pn", "Continuar" }, { "␣ pa", "Quests" } },
-  insert = { { "Esc", "Modo normal" }, { "⇧←/→", "Seleccionar" } },
-  tree = { { "l", "Vista previa" }, { "h", "Cerrar carpeta" }, { "Enter", "Abrir" } },
-  agent = { { "F6", "Borrador" }, { "G", "Ir al final" }, { "i", "Escribir" } },
-  terminal = { { "Ctrl-\\ Ctrl-N", "Historial" }, { "F6", "Borrador" } },
-  draft = { { "Ctrl-S", "Pegar en agente" }, { "Esc q", "Descartar" } },
-  default = { { "␣ pn", "Siguiente paso" }, { "␣ fe", "Árbol" }, { "␣ ␣", "Paleta" } },
-  down = { { "10j", "Bajar 10 líneas" } },
-  up = { { "10k", "Subir 10 líneas" } },
-  word = { { "Esc ciw", "Cambiar palabra" } },
+  committed = { { "␣ pp", "Prepare PR" }, { "␣ ph", "History" } },
+  published = { { "␣ pn", "Continue" }, { "␣ pa", "Quests" } },
+  insert = { { "Esc", "Normal mode" }, { "⇧←/→", "Select" } },
+  tree = { { "l", "Preview" }, { "h", "Close folder" }, { "Enter", "Open" } },
+  agent = { { "F6", "Draft" }, { "G", "Go to end" }, { "i", "Type" } },
+  terminal = { { "Ctrl-\\ Ctrl-N", "History" }, { "F6", "Draft" } },
+  draft = { { "Ctrl-S", "Paste to agent" }, { "Esc q", "Discard" } },
+  default = { { "␣ pn", "Next step" }, { "␣ fe", "Tree" }, { "␣ ␣", "Palette" } },
+  down = { { "10j", "Down 10 lines" } },
+  up = { { "10k", "Up 10 lines" } },
+  word = { { "Esc ciw", "Change word" } },
 }
+-- the steps too long for a hint, the rest say their own name
 local labels = {
-  ["Analyze ticket"] = "Analizar",
-  ["Record analysis"] = "Registrar análisis",
-  ["Record implementation"] = "Registrar cambios",
-  ["Verify against plan"] = "Verificar plan",
-  ["Review PR"] = "Revisar PR",
-  ["Record review"] = "Registrar revisión",
-  ["Prepare PR"] = "Preparar PR",
-  ["Finish investigation"] = "Cerrar investigación",
-  Implement = "Implementar",
-  Delegate = "Delegar",
-  Commit = "Commit",
-  Resume = "Retomar",
+  ["Analyze ticket"] = "Analyze",
+  ["Record implementation"] = "Record changes",
+  ["Verify against plan"] = "Verify plan",
+  ["Finish investigation"] = "Finish research",
 }
 
 --- Identifies Vim selections without changing their mode.
@@ -64,13 +57,14 @@ end
 ---@param quest table
 ---@return table
 function M.quest(quest)
-  local rows = { { "␣ pn", labels[quest.step] or "Siguiente paso" }, { "␣ pq", "Archivos" } }
+  local rows =
+    { { "␣ pn", labels[quest.step] or quest.step or "Next step" }, { "␣ pq", "Files" } }
   if quest.stage == "publish" and quest.role == "implementation" then
-    table.insert(rows, 1, { "␣ pp", "Preparar PR" })
-    rows[2][2] = "Opciones"
+    table.insert(rows, 1, { "␣ pp", "Prepare PR" })
+    rows[2][2] = "Options"
   elseif quest.stage == "commit" and quest.role == "implementation" then
     table.insert(rows, 1, { "␣ pc", "Commit" })
-    rows[2][2] = "Opciones"
+    rows[2][2] = "Options"
   elseif quest.stage == "verify" or quest.stage == "implement" then
     table.insert(rows, { "␣ gd", "Diff" })
   end

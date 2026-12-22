@@ -52,6 +52,12 @@ function M.icon(level, given)
   return actions.level_icon(M.current().icons, level, given)
 end
 
+--- Returns the mark of a buffer with unsaved changes, the same in the tabs, the tree and the statusline.
+---@return string
+function M.unsaved()
+  return require("yggdrasil.franchise.universe").current().modified or M.current().combat.relic
+end
+
 --- Returns the skin's small marks: guides, whitespace, folds, prompt, which-key, scrollbar, spinner.
 ---@return table
 function M.glyphs()

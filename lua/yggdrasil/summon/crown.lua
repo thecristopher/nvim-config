@@ -17,7 +17,6 @@ function M.define_highlights()
   vim.api.nvim_set_hl(0, "YggCrownMeter", { fg = p.yellow, bg = p.mantle })
   vim.api.nvim_set_hl(0, "YggCrownCrew", { fg = p.lavender or p.text, bg = p.mantle })
   vim.api.nvim_set_hl(0, "YggCrownDim", { fg = p.overlay1, bg = p.mantle })
-  vim.api.nvim_set_hl(0, "YggCrownTally", { fg = p.red, bg = p.mantle, bold = true })
 end
 
 local function words()
@@ -47,12 +46,10 @@ function M.render()
     local summon = require("yggdrasil.summon")
     local state = summon.state()
     local lore = require("yggdrasil.franchise").current()
-    local aura = require("yggdrasil.summon.actions.aura")
     local pieces = actions.pieces(state, {
       glyphs = lore.claude.glyphs,
       words = phase_words(state.phase),
       meter_text = compacting,
-      tally = aura.tally(lore.mechanics.aura, state.phase),
     })
     local width = vim.api.nvim_win_get_width(vim.g.statusline_winid or 0)
     return actions.render(actions.fit(pieces, width - 1))
@@ -87,7 +84,10 @@ end
 --- changed, as the franchise's context mechanic says.
 function M.compact()
   local lore = require("yggdrasil.franchise").current()
-  local frames = actions.compact_frames(lore.mechanics.context, lore.claude.glyphs.meter)
+  local frames = actions.compact_frames(
+    require("yggdrasil.franchise").mechanic("context"),
+    lore.claude.glyphs.meter
+  )
   local count = #frames
   require("yggdrasil.motion").tween({
     duration = count * 120,

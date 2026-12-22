@@ -11,7 +11,6 @@ describe("character presentation", function()
     assert.equal(220, shared.motion.fade_ms)
     assert.equal(740, shared.motion.save_ms)
     assert.equal("center", shared.notify.title_pos)
-    assert.equal("", shared.notify.caption)
   end)
 
   it("lets Malenia change one timing without losing the shared settings", function()
@@ -24,8 +23,8 @@ describe("character presentation", function()
     assert.same(before, skin)
   end)
 
-  it("gives every role its own words, rhythm and popup signature", function()
-    local signatures, normal = {}, {}
+  it("gives every role its own words and rhythm", function()
+    local normal = {}
     for _, region in ipairs(elizabeth.regions) do
       local personal = actions.presentation(region.skin)
       local words = actions.for_region(elizabeth.chrome, personal.chrome)
@@ -34,7 +33,6 @@ describe("character presentation", function()
       assert.is_true(personal.motion.fade_ms > 0)
       assert.is_true(personal.motion.save_ms > 0)
       assert.is_true(vim.tbl_contains({ "left", "center", "right" }, personal.notify.title_pos))
-      signatures[personal.notify.caption] = true
       normal[chrome.mode_label("n", words)] = true
       for _, mode in ipairs({ "n", "i", "v", "R", "c", "t" }) do
         assert.is_true(#chrome.mode_label(mode, words) > 0)
@@ -47,7 +45,6 @@ describe("character presentation", function()
       assert.is_truthy(formats.cmdline.title:find(personal.chrome.cmdline, 1, true))
       assert.equal(personal.chrome.notify.error, chrome.notify_title(nil, "error", words))
     end
-    assert.equal(#elizabeth.regions, vim.tbl_count(signatures))
     assert.equal(#elizabeth.regions, vim.tbl_count(normal))
   end)
 
@@ -56,16 +53,9 @@ describe("character presentation", function()
     assert.is_true(profiles.raccoon_city.motion.save_ms < profiles.haligtree.motion.save_ms)
   end)
 
-  it("keeps explicit notification titles and timestamps beside the signature", function()
+  it("keeps the title a notification brings", function()
     local words = profiles.raccoon_city.chrome
     assert.equal("Claire's note", chrome.notify_title("Claire's note", "info", words))
-    local added = 1700000000
-    assert.equal("S.T.A.R.S.", chrome.notify_footer("info", added, "S.T.A.R.S."))
-    assert.equal(
-      "S.T.A.R.S.  " .. os.date("%H:%M", added),
-      chrome.notify_footer("error", added, "S.T.A.R.S.")
-    )
-    assert.equal(os.date("%H:%M", added), chrome.notify_footer("warn", added, ""))
   end)
 
   it("lets the character dress a world banner while per-call choices still win", function()
@@ -133,11 +123,7 @@ describe("character chrome integration", function()
     }, ctx)
     assert.equal("left", ctx.opts.title_pos)
     assert.is_truthy(ctx.opts.title[1][1]:find("All clear", 1, true))
-    assert.is_nil(ctx.opts.footer)
-    local body = table.concat(vim.api.nvim_buf_get_lines(buf, 0, -1, false), "\n")
-    local _, count = body:gsub("S%.T%.A%.R%.S%.", "")
-    assert.equal(1, count)
-    assert.same({ "Claire cleared the room" }, vim.api.nvim_buf_get_lines(buf, 2, -1, false))
+    assert.same({ "Claire cleared the room" }, vim.api.nvim_buf_get_lines(buf, 0, -1, false))
     vim.api.nvim_buf_delete(buf, { force = true })
   end)
 

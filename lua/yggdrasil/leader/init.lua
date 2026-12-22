@@ -16,10 +16,14 @@ M.HANDLERS = {
     local file = vim.api.nvim_buf_get_name(0)
     local perm = vim.fn.getfperm(file)
     if perm == "" then
-      return vim.notify("Save the file first", vim.log.levels.WARN)
+      return vim.notify("Save the file first", vim.log.levels.WARN, { title = "Keys" })
     end
     vim.fn.setfperm(file, require("yggdrasil.utils").executable_perm(perm))
-    vim.notify(vim.fn.fnamemodify(file, ":t") .. " can run now")
+    vim.notify(
+      vim.fn.fnamemodify(file, ":t") .. " can run now",
+      vim.log.levels.INFO,
+      { title = "Keys" }
+    )
   end,
   snapshot_selection = function()
     vim.api.nvim_feedkeys(vim.keycode(":Snapshot<cr>"), "n", false)
@@ -40,11 +44,19 @@ M.HANDLERS = {
   end,
   toggle_fog = function()
     vim.g.yggdrasil_fog = vim.g.yggdrasil_fog == false
-    vim.notify("Fog walls " .. (vim.g.yggdrasil_fog and "on" or "off"))
+    vim.notify(
+      "Fog walls " .. (vim.g.yggdrasil_fog and "on" or "off"),
+      vim.log.levels.INFO,
+      { title = "Keys" }
+    )
   end,
   toggle_autoroot = function()
     vim.g.yggdrasil_autoroot = vim.g.yggdrasil_autoroot == false
-    vim.notify("Auto root " .. (vim.g.yggdrasil_autoroot and "on" or "off"))
+    vim.notify(
+      "Auto root " .. (vim.g.yggdrasil_autoroot and "on" or "off"),
+      vim.log.levels.INFO,
+      { title = "Keys" }
+    )
   end,
   notifications_hide = function()
     Snacks.notifier.hide()

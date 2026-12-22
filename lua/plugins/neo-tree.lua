@@ -1,4 +1,4 @@
--- Neo-tree: file system explorer with Elden Ring aesthetic
+-- Neo-tree: file system explorer dressed by the franchise
 
 return {
   {
@@ -56,6 +56,7 @@ return {
     -- render so a franchise switch only redraws
     opts = function()
       local tree = require("yggdrasil.tree")
+      local git = require("yggdrasil.chrome.actions").GIT
       return {
         sources = { "filesystem", "buffers", "git_status", "document_symbols" },
         open_files_do_not_replace_types = { "terminal", "Trouble", "trouble", "qf", "Outline" },
@@ -150,24 +151,25 @@ return {
             expander_highlight = "NeoTreeExpander",
           },
           icon = { default = "*", highlight = "NeoTreeFileIcon" },
-          modified = { symbol = "●", highlight = "NeoTreeModified" },
+          modified = { highlight = "NeoTreeModified" },
           name = {
             trailing_slash = false,
             use_git_status_colors = true,
             highlight = "NeoTreeFileName",
           },
           git_status = {
+            -- the statusline's glyphs. What changed is enough, only a staged change says where it is
             symbols = {
-              added = "󰐕",
-              unstaged = "󰏫",
-              -- neo-tree's own untracked glyph is narrow and shifts the column by a cell
-              untracked = "󰎔",
-              staged = "󰄬",
-              unmerged = "󰘬",
-              renamed = "󰁕",
-              deleted = "󰍴",
-              ignored = "󰈉",
-              conflict = "󰀦",
+              added = git.added,
+              modified = git.modified,
+              deleted = git.removed,
+              renamed = git.renamed,
+              untracked = git.untracked,
+              unstaged = "",
+              staged = git.staged,
+              unmerged = git.unmerged,
+              ignored = git.ignored,
+              conflict = git.conflict,
             },
           },
           symlink_target = { enabled = false },

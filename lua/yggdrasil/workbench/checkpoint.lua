@@ -77,7 +77,11 @@ function M.restore(root, layout, shells)
   end
   local tree = prepare(layout)
   if not tree then
-    return vim.notify("No restorable windows in this checkout")
+    return vim.notify(
+      "No restorable windows in this checkout",
+      vim.log.levels.INFO,
+      { title = "Checkpoint" }
+    )
   end
   local function build(node, win)
     api.nvim_set_current_win(win)

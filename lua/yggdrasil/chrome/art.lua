@@ -33,7 +33,7 @@ function M.groups(region)
     YggInstinct = { fg = p.subtext1, bg = p.surface0 },
     YggInstinctKey = { fg = cursor, bg = p.surface0, bold = true },
     YggTreeQuiet = { fg = p.overlay2 },
-    NeoTreeCursorLine = { bg = blend(scope, p.base, 0.15), bold = true },
+    NeoTreeCursorLine = { bg = blend(p.yellow, t.panel, 0.12), bold = true },
     TreesitterContextBottom = { underline = true, sp = blend(scope, p.base, 0.32) },
     DropBarIconUISeparator = { fg = p.overlay1 },
     YggCodexEdge = { fg = p.sky, bg = p.base },

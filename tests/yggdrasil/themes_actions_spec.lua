@@ -37,12 +37,16 @@ local function brightness(hex)
 end
 
 describe("regions", function()
-  it("lists all three in picker order", function()
-    assert.same({ "haligtree", "raya_lucaria", "farum_azula" }, actions.names())
+  it("lists the open worlds in picker order", function()
+    assert.same({ "shadowfell", "limbo", "limgrave" }, actions.names())
+  end)
+
+  it("still finds Malenia's sealed Haligtree for whoever pins it", function()
+    assert.equal("Malenia", actions.find("haligtree").character)
   end)
 
   it("fills every catppuccin slot with a hex color in every region", function()
-    for _, region in ipairs(actions.regions()) do
+    for _, region in ipairs(require("yggdrasil.franchise.lore.elizabeth").regions) do
       for _, slot in ipairs(SLOTS) do
         assert.is_truthy(
           (region.palette[slot] or ""):match("^#%x%x%x%x%x%x$"),
@@ -53,33 +57,33 @@ describe("regions", function()
   end)
 
   it("keeps errors and the accent apart in every region", function()
-    for _, region in ipairs(actions.regions()) do
+    for _, region in ipairs(require("yggdrasil.franchise.lore.elizabeth").regions) do
       assert.are_not.equal(region.palette.yellow, region.palette.red, region.name)
     end
   end)
 end)
 
 describe("resolve", function()
-  it("finds Rennala's academy by name", function()
-    assert.equal("Raya Lucaria", actions.resolve("raya_lucaria").title)
+  it("finds Aelith's stage by name", function()
+    assert.equal("Limgrave", actions.resolve("limgrave").title)
   end)
 
-  it("falls back to the Haligtree for an unknown region", function()
-    assert.equal("haligtree", actions.resolve("godrick_was_never_here").name)
+  it("falls back to the Shadowfell for an unknown region", function()
+    assert.equal("shadowfell", actions.resolve("godrick_was_never_here").name)
   end)
 
-  it("falls back to the Haligtree when nothing was saved", function()
-    assert.equal("haligtree", actions.resolve(nil).name)
+  it("falls back to the Shadowfell when nothing was saved", function()
+    assert.equal("shadowfell", actions.resolve(nil).name)
   end)
 end)
 
 describe("next_name", function()
-  it("moves from the Haligtree to Raya Lucaria", function()
-    assert.equal("raya_lucaria", actions.next_name("haligtree"))
+  it("moves from the Shadowfell to Limbo", function()
+    assert.equal("limbo", actions.next_name("shadowfell"))
   end)
 
-  it("wraps from Farum Azula back to the Haligtree", function()
-    assert.equal("haligtree", actions.next_name("farum_azula"))
+  it("wraps from Limgrave back to the Shadowfell", function()
+    assert.equal("shadowfell", actions.next_name("limgrave"))
   end)
 end)
 
@@ -121,7 +125,7 @@ describe("derive", function()
     assert.is_true(actions.hue_distance(actions.derive(p).separator, p.yellow) < 25)
   end)
 
-  for _, region in ipairs(actions.regions()) do
+  for _, region in ipairs(require("yggdrasil.franchise.lore.elizabeth").regions) do
     it(
       ("draws a separator in %s that reads as clearly as everywhere else"):format(region.title),
       function()
@@ -226,7 +230,7 @@ describe("ui builders", function()
     assert.equal(#actions.rainbow(malenia), #actions.indent_guides(malenia))
   end)
 
-  for _, region in ipairs(actions.regions()) do
+  for _, region in ipairs(require("yggdrasil.franchise.lore.elizabeth").regions) do
     it(
       ("keeps %s's scope louder than the outermost guide it shares a color with"):format(
         region.title
@@ -258,7 +262,7 @@ end)
 
 describe("characters", function()
   it("gives every region a champion and names its portrait file", function()
-    for _, region in ipairs(actions.regions()) do
+    for _, region in ipairs(require("yggdrasil.franchise.lore.elizabeth").regions) do
       assert.is_truthy(region.character, region.name)
       assert.is_truthy(region.portrait:match("%.jpg$"), region.portrait)
     end
@@ -266,14 +270,14 @@ describe("characters", function()
 
   it("keeps every region's portrait on disk", function()
     local root = vim.fn.getcwd() .. "/images/portraits/"
-    for _, region in ipairs(actions.regions()) do
+    for _, region in ipairs(require("yggdrasil.franchise.lore.elizabeth").regions) do
       assert.equal(1, vim.fn.filereadable(root .. region.portrait), region.portrait)
     end
   end)
 
   it("keeps every other look of a region on disk", function()
     local root = vim.fn.getcwd() .. "/images/portraits/"
-    for _, region in ipairs(actions.regions()) do
+    for _, region in ipairs(require("yggdrasil.franchise.lore.elizabeth").regions) do
       for _, look in ipairs(region.looks or {}) do
         assert.equal(1, vim.fn.filereadable(root .. look.portrait), look.portrait)
         assert.equal(1, vim.fn.filereadable(root .. look.figure), look.figure)
@@ -283,7 +287,7 @@ describe("characters", function()
 
   it("never lets two regions share an accent", function()
     local seen = {}
-    for _, region in ipairs(actions.regions()) do
+    for _, region in ipairs(require("yggdrasil.franchise.lore.elizabeth").regions) do
       assert.is_nil(seen[region.palette.yellow], region.name)
       seen[region.palette.yellow] = true
     end
@@ -333,42 +337,46 @@ describe("guicursor", function()
     assert.is_truthy(value:find("n-sm:block-Cursor", 1, true))
   end)
 
-  it("lets Inde's cursor blink like a vanity bulb", function()
+  it("lets Inde's cursor blink like a campfire", function()
     local value = actions.guicursor({ normal = "block-blinkon600-blinkoff300" })
     assert.is_truthy(value:find("n-sm:block-blinkon600-blinkoff300-Cursor", 1, true))
   end)
 end)
 
 describe("of_the_week", function()
-  local names = { "haligtree", "raya_lucaria", "farum_azula" }
+  local names = { "haligtree", "limgrave", "raccoon_city" }
 
   it("keeps Malenia in the same region all week", function()
     assert.equal(
-      actions.of_the_week("2026-10-26", "elden_ring", names),
-      actions.of_the_week("2026-10-26", "elden_ring", names)
+      actions.of_the_week("2026-10-26", "elizabeth", names),
+      actions.of_the_week("2026-10-26", "elizabeth", names)
     )
   end)
 
   it("always lands on a real region", function()
-    assert.is_true(vim.tbl_contains(names, actions.of_the_week("2026-02-09", "elden_ring", names)))
+    assert.is_true(vim.tbl_contains(names, actions.of_the_week("2026-02-09", "elizabeth", names)))
   end)
 
   it("moves through more than one region over Claire and Inde's autumn", function()
     local seen = {}
     for _, monday in ipairs({ "2026-09-07", "2026-09-14", "2026-09-21", "2026-09-28", "2026-10-05" }) do
-      seen[actions.of_the_week(monday, "resident_evil", names)] = true
+      seen[actions.of_the_week(monday, "elizabeth", names)] = true
     end
     assert.is_true(vim.tbl_count(seen) > 1)
   end)
 end)
 
 describe("choice_for", function()
-  it("keeps the region Malenia picked this week", function()
-    assert.equal("haligtree", actions.choice_for("2026-10-26 haligtree", "2026-10-26"))
+  it("keeps the region Claire picked this week", function()
+    assert.equal("limgrave", actions.choice_for("2026-10-26 limgrave", "2026-10-26"))
+  end)
+
+  it("lets go of a pick whose world was sealed since", function()
+    assert.is_nil(actions.choice_for("2026-10-26 haligtree", "2026-10-26"))
   end)
 
   it("lets last week's pick go on Monday", function()
-    assert.is_nil(actions.choice_for("2026-10-19 haligtree", "2026-10-26"))
+    assert.is_nil(actions.choice_for("2026-10-19 limgrave", "2026-10-26"))
   end)
 
   it("ignores a region Wesker made up", function()
@@ -376,7 +384,7 @@ describe("choice_for", function()
   end)
 
   it("ignores the old file that held only a name", function()
-    assert.is_nil(actions.choice_for("haligtree", "2026-10-26"))
+    assert.is_nil(actions.choice_for("limgrave", "2026-10-26"))
   end)
 end)
 
@@ -517,6 +525,32 @@ describe("daylight", function()
     assert.equal("#C0C0FF", actions.daylight(own, actions.phase(23)).palette.rosewater)
   end)
 
+  it("calms the page and the accents of a world that would tire Inde, never its errors", function()
+    local calm = vim.tbl_extend("force", region, {
+      calm = { page = 0.01, main = 0.1, accents = 0.09 },
+    })
+    local loud = actions.daylight(region, actions.phase(13)).palette
+    local soft = actions.daylight(calm, actions.phase(13)).palette
+    local function chroma(color)
+      return (select(2, oklch.to_lch(color)))
+    end
+    assert.is_true(chroma(soft.base) < 0.013)
+    assert.is_true(chroma(soft.yellow) < 0.105)
+    assert.is_true(chroma(soft.peach) < 0.095)
+    assert.is_true(math.abs(chroma(soft.red) - chroma(loud.red)) < 0.01)
+  end)
+
+  it("keeps the page of every open world quiet enough to code on, at any hour", function()
+    for _, name in ipairs(actions.names()) do
+      for _, phase in ipairs(actions.DAYLIGHT) do
+        local p = actions.daylight(assert(actions.find(name)), phase).palette
+        local _, chroma = oklch.to_lch(p.base)
+        assert.is_true(chroma < 0.035, name .. " " .. phase.phase)
+        assert.is_true(actions.contrast(p.text, p.base) >= 10, name .. " " .. phase.phase)
+      end
+    end
+  end)
+
   it("keeps the night out of Claire's day", function()
     local own = vim.tbl_extend("force", region, { night = { color = "blue" } })
     assert.same(
@@ -529,7 +563,7 @@ end)
 describe("in_tone_of", function()
   local oklch = require("yggdrasil.themes.actions.oklch")
 
-  it("wears Triss's warm page on a gray fill and keeps its lightness", function()
+  it("wears Aelith's warm page on a gray fill and keeps its lightness", function()
     local fill = actions.in_tone_of("#3A3A3A", "#2D2015")
     local fill_lightness, _, fill_hue = oklch.to_lch(fill)
     local gray_lightness = oklch.to_lch("#3A3A3A")
@@ -559,5 +593,33 @@ describe("daylight_key", function()
       actions.daylight_key("elden_ring", "haligtree", "night"),
       actions.daylight_key("elizabeth", "haligtree", "night")
     )
+  end)
+end)
+
+describe("bufferline_highlights", function()
+  local palette = require("yggdrasil.franchise.lore.elizabeth.regions")[1].palette
+  local groups = actions.bufferline_highlights(palette)
+
+  it("gives every piece of Claire's open tab one background and one underline", function()
+    for name, attrs in pairs(groups) do
+      if name:find("_selected$") and not name:find("^tab") then
+        assert.equal(groups.buffer_selected.bg, attrs.bg, name)
+        assert.equal(palette.yellow, attrs.sp, name)
+      end
+    end
+  end)
+
+  it("keeps the tab Inde left for the tree without seams", function()
+    for name, attrs in pairs(groups) do
+      if name:find("_visible$") then
+        assert.equal(groups.buffer_visible.bg, attrs.bg, name)
+      end
+    end
+  end)
+
+  it("leaves the severity to the glyph, never to the name of Malenia's file", function()
+    assert.equal(groups.buffer_selected.fg, groups.warning_selected.fg)
+    assert.equal(palette.peach, groups.warning_diagnostic_selected.fg)
+    assert.equal(palette.red, groups.error_diagnostic.fg)
   end)
 end)

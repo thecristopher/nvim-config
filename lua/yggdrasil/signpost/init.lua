@@ -1,12 +1,24 @@
--- The sign every travel shows (fog, door and curtain alike): the name of the place you arrive at,
+-- The sign every travel shows (fog, door and portal alike): the name of the place you arrive at,
 -- between two gold rules on a dark plate, solid where the letters are so it reads over anything.
 -- Also keeps the travel's promises: the arrival runs once the screen is covered, the rest once it clears.
 local actions = require("yggdrasil.signpost.actions")
 local color = require("yggdrasil.motion.actions")
+local motion = require("yggdrasil.motion")
 
 local M = {}
 
+-- a breath behind the cover for what the arrival scheduled (the tree, a language server), so the
+-- way out never starts on a busy editor and skips its first frames
+local SETTLE_MS = 30
+
+-- the travel on screen right now, nil when nobody is on the road
+local traveler
+
 M.actions = actions
+
+-- over the banners, the dialogue box and the toasts, so the light covers them instead of being cut
+-- by them, and under the title screen and the opening
+M.ZINDEX = 255
 
 local function blend_for(alpha)
   return require("yggdrasil.banner.actions").blend_for(alpha)
@@ -14,27 +26,28 @@ end
 
 --- Paints the sign's highlight groups for how visible it is right now.
 ---@param alpha number from 0 (gone) to 1 (fully shown)
-function M.paint(alpha)
+---@param solid? boolean the travel hides the page by itself, so the sign never lets it through
+function M.paint(alpha, solid)
   local p = require("yggdrasil.themes").palette()
   local plate = color.to_int(p.crust)
   for level = 0, actions.LEVELS do
     vim.api.nvim_set_hl(0, "YggSignPlate" .. level, {
       bg = p.crust,
-      blend = blend_for(alpha * actions.PLATE * level / actions.LEVELS),
+      blend = solid and 0 or blend_for(alpha * actions.PLATE * level / actions.LEVELS),
     })
   end
   -- letters fade by color, not by blend, so they never ghost the travel behind them
-  local solid = blend_for(math.min(1, alpha * 2))
+  local letters = solid and 0 or blend_for(math.min(1, alpha * 2))
   vim.api.nvim_set_hl(0, "YggSignName", {
     fg = color.mix(plate, color.to_int(p.text), alpha),
     bg = p.crust,
-    blend = solid,
+    blend = letters,
     bold = true,
   })
   vim.api.nvim_set_hl(0, "YggSignRule", {
     fg = color.mix(plate, color.to_int(p.yellow), alpha),
     bg = p.crust,
-    blend = solid,
+    blend = letters,
   })
 end
 
@@ -58,15 +71,19 @@ end
 ---@param state { buf: integer, width: integer, height: integer, name: string|nil }
 ---@param ns integer the travel's namespace, cleared by the travel on every frame
 ---@param alpha number how visible the sign is
-function M.draw(state, ns, alpha)
+---@param solid? boolean see paint, the plate then stays right around the name
+function M.draw(state, ns, alpha, solid)
   if not state.name or state.name == "" or alpha <= 0 then
     return
   end
   local text = actions.text(state.name, state.width)
   local spot = actions.layout(state.width, state.height, vim.fn.strdisplaywidth(text))
-  local plate = plate_chunks(spot.plate_width)
+  local plate, col = plate_chunks(spot.plate_width), spot.plate_col
+  if solid then
+    plate, col = { { (" "):rep(spot.rule_width), "YggSignPlate" .. actions.LEVELS } }, spot.rule_col
+  end
   for row = spot.top, spot.bottom do
-    put(state.buf, ns, row, spot.plate_col, plate, 200)
+    put(state.buf, ns, row, col, plate, 200)
   end
   local rule_above = actions.rule(spot.rule_width, true)
   put(state.buf, ns, spot.row - 1, spot.rule_col, { { rule_above, "YggSignRule" } }, 210)
@@ -87,13 +104,78 @@ function M.arrive(state)
   end
 end
 
+local function announce(pattern)
+  vim.api.nvim_exec_autocmds("User", { pattern = pattern, modeline = false })
+end
+
+--- Whether a travel covers the screen, so whoever has something to say waits for its end
+--- (`User YggdrasilTravelOver`).
+---@return boolean
+function M.traveling()
+  return traveler ~= nil and motion.enabled()
+end
+
 --- Arrives if it has not yet and then runs what waits for the screen to clear.
 ---@param state { on_covered: fun()|nil, on_done: fun()|nil, covered: boolean|nil }
 function M.finish(state)
+  local traveled = traveler == state
+  if traveled then
+    traveler = nil
+  end
   M.arrive(state)
   if state.on_done then
     state.on_done()
   end
+  if traveled then
+    announce("YggdrasilTravelOver")
+  end
+end
+
+--- Plays a travel: covers the screen, loads the next place behind the cover with its name in
+--- sight, and only then opens, however long the place took. A travel cut short (`state.closed`)
+--- stops where it was.
+---@param state table the travel, its `tween` is kept here so it can be stopped
+---@param opts { duration: integer, covered: number, frame: fun(raw: number), close: fun() }
+function M.play(state, opts)
+  local load_at = actions.load_at(opts.covered)
+  traveler = state
+
+  local function leg(from, to, on_done)
+    state.tween = motion.tween({
+      duration = math.floor(opts.duration * (to - from)),
+      easing = "linear",
+      frame_ms = actions.FRAME_MS,
+      on_frame = function(_, raw)
+        opts.frame(from + (to - from) * raw)
+      end,
+      on_done = on_done,
+    })
+  end
+
+  local function open()
+    if state.closed then
+      return
+    end
+    leg(load_at, 1, function()
+      opts.close()
+      M.finish(state)
+    end)
+  end
+
+  leg(0, load_at, function()
+    vim.schedule(function()
+      if state.closed then
+        return
+      end
+      -- the covered frame reaches the screen before the load keeps the editor busy
+      vim.cmd.redraw()
+      local ok, err = pcall(M.arrive, state)
+      if not ok then
+        vim.notify(tostring(err), vim.log.levels.ERROR, { title = "Travel" })
+      end
+      vim.defer_fn(open, SETTLE_MS)
+    end)
+  end)
 end
 
 return M

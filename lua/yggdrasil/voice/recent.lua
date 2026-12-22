@@ -19,7 +19,7 @@ local function load()
 end
 
 ---The lines said lately for a key, newest first.
----@param key string like elden_ring/haligtree/pushed
+---@param key string like elizabeth/haligtree/pushed
 ---@return string[]
 function M.get(key)
   return load()[key] or {}

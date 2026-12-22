@@ -9,7 +9,11 @@ local function claudecode()
   if ok and claude.is_claude_connected and claude.is_claude_connected() then
     return claude
   end
-  vim.notify("Claude is not connected, open it with <leader>acc first", vim.log.levels.WARN)
+  vim.notify(
+    "Claude is not connected, open it with <leader>acc first",
+    vim.log.levels.WARN,
+    { title = "Claude" }
+  )
   return nil
 end
 
@@ -46,7 +50,7 @@ function M.send_diagnostics()
   local buf = vim.api.nvim_get_current_buf()
   local prompt = actions.diagnostics_prompt(vim.diagnostic.get(buf), relative_path(buf))
   if not prompt then
-    vim.notify("No diagnostics in this buffer", vim.log.levels.INFO)
+    vim.notify("No diagnostics in this buffer", vim.log.levels.INFO, { title = "Claude" })
     return
   end
   require("claudecode.terminal").send_to_terminal(prompt, { submit = false })

@@ -4,10 +4,11 @@ local oklch = require("yggdrasil.themes.actions.oklch")
 -- Every palette fills the same catppuccin slots, so the highlight rules never change.
 local M = {}
 
---- Returns the regions of the franchise in use, in picker order.
+--- The regions of the franchise in use anybody can choose, in picker order. The sealed ones stay out.
 ---@return table[]
 function M.regions()
-  return require("yggdrasil.franchise").current().regions
+  local lore = require("yggdrasil.franchise").current()
+  return require("yggdrasil.franchise.universe").open_regions(lore)
 end
 
 function M.names()
@@ -16,8 +17,11 @@ function M.names()
   end, M.regions())
 end
 
+--- A region by its name. It finds sealed ones too, so vim.g.yggdrasil_region can still pin one.
+---@param name string|nil
+---@return table|nil
 function M.find(name)
-  for _, region in ipairs(M.regions()) do
+  for _, region in ipairs(require("yggdrasil.franchise").current().regions) do
     if region.name == name then
       return region
     end
@@ -66,7 +70,7 @@ end
 ---@return string|nil region name
 function M.choice_for(line, week)
   local saved_week, name = (line or ""):match("^(%S+)%s+(%S+)$")
-  if saved_week ~= week or not M.find(name) then
+  if saved_week ~= week or not vim.tbl_contains(M.names(), name) then
     return nil
   end
   return name
@@ -242,12 +246,13 @@ end
 ---@param color string "#RRGGBB"
 ---@param dim number lightness taken away
 ---@param page string "#RRGGBB"
+---@param most? number the most chroma it may keep, the band's own by default
 ---@return string
-function M.accent(color, dim, page)
+function M.accent(color, dim, page, most)
   local lightness, chroma, hue = oklch.to_lch(color)
   return M.readable(
     clamp(lightness, M.ACCENT_LIGHTNESS) - dim,
-    clamp(chroma, M.ACCENT_CHROMA),
+    math.min(clamp(chroma, M.ACCENT_CHROMA), most or 1),
     hue,
     page
   )
@@ -259,22 +264,27 @@ end
 ---@param p table the region's palette as the lore writes it
 ---@param phase table from M.DAYLIGHT
 ---@param main string "#RRGGBB" the color the page is tinted with
+---@param calm? { page?: number, main?: number, accents?: number } the most chroma each may keep, for
+---a world whose colors tire the eye at the strength the others wear them
 ---@return table palette
-function M.lit_palette(p, phase, main)
+function M.lit_palette(p, phase, main, calm)
+  calm = calm or {}
   local _, main_chroma, main_hue = oklch.to_lch(main)
-  local tint = clamp(main_chroma * M.PAGE_TINT.share, M.PAGE_TINT)
+  local tint = math.min(clamp(main_chroma * M.PAGE_TINT.share, M.PAGE_TINT), calm.page or 1)
   local dim = phase.dim or 0
   local lit = {}
   for slot, step in pairs(M.LADDER) do
     lit[slot] = oklch.from_lch(phase.page + step.lift, tint * step.color, main_hue)
   end
   for _, slot in ipairs(M.ACCENTS) do
-    lit[slot] = p[slot] and M.accent(p[slot], dim, lit.base)
+    -- an error still has to look like one, however calm the world is
+    local most = slot ~= "red" and calm.accents or nil
+    lit[slot] = p[slot] and M.accent(p[slot], dim, lit.base, most)
   end
   local main_lightness, accent_chroma, accent_hue = oklch.to_lch(p.yellow)
   lit.yellow = M.readable(
     clamp(main_lightness, M.ACCENT_LIGHTNESS) - dim,
-    clamp(accent_chroma * M.MAIN_CHROMA.boost, M.MAIN_CHROMA),
+    math.min(clamp(accent_chroma * M.MAIN_CHROMA.boost, M.MAIN_CHROMA), calm.main or 1),
     accent_hue,
     lit.base
   )
@@ -284,7 +294,9 @@ end
 --- A region as it looks in a phase of the day, a copy named after the phase so its compiled colors
 --- never mix with another phase's. Its main color is its accent (yellow). A region may carry a
 --- table named after the phase (`night = { color, palette }`): its color names the slot the page
---- is tinted with instead, and its palette slots are worn as they are, over everything built.
+--- is tinted with instead, and its palette slots are worn as they are, over everything built. Its
+--- `calm` caps how much color the page and the accents keep in every phase, and its color tints the
+--- page wherever the phase names none.
 ---@param region table with name and palette
 ---@param phase table from M.phase
 ---@return table region
@@ -292,8 +304,9 @@ function M.daylight(region, phase)
   local own = region[phase.phase] or {}
   local lit = vim.deepcopy(region)
   lit.phase = phase.phase
-  local main = region.palette[own.color or "yellow"]
-  lit.palette = vim.tbl_extend("force", lit.palette, M.lit_palette(region.palette, phase, main))
+  local main = region.palette[own.color or (region.calm or {}).color or "yellow"]
+  lit.palette =
+    vim.tbl_extend("force", lit.palette, M.lit_palette(region.palette, phase, main, region.calm))
   for slot, color in pairs(own.palette or {}) do
     lit.palette[slot] = color
   end
@@ -712,35 +725,67 @@ function M.lualine_theme(p)
   }
 end
 
-function M.bufferline_highlights(p)
-  local bg, bg1, fg, dim, accent = p.base, p.surface0, p.text, p.overlay1, p.yellow
-  return {
-    fill = { bg = bg },
-    background = { fg = dim, bg = bg1 },
-    buffer_visible = { fg = dim, bg = bg1 },
-    buffer_selected = { fg = fg, bg = bg, bold = true },
-    indicator_selected = { fg = accent, bg = bg },
-    separator = { fg = bg, bg = bg1 },
-    separator_visible = { fg = bg, bg = bg1 },
-    separator_selected = { fg = bg, bg = bg },
-    modified = { fg = accent, bg = bg1 },
-    modified_selected = { fg = accent, bg = bg },
-    close_button = { fg = dim, bg = bg1 },
-    close_button_selected = { fg = dim, bg = bg },
-    numbers = { fg = dim, bg = bg1 },
-    numbers_selected = { fg = accent, bg = bg, bold = true },
-    diagnostic = { fg = dim, bg = bg1 },
-    diagnostic_selected = { fg = fg, bg = bg },
-    error = { fg = p.red, bg = bg1 },
-    error_selected = { fg = p.red, bg = bg, bold = true },
-    warning = { fg = p.peach, bg = bg1 },
-    warning_selected = { fg = p.peach, bg = bg, bold = true },
-    hint = { fg = p.teal, bg = bg1 },
-    hint_selected = { fg = p.teal, bg = bg },
-    tab = { fg = dim, bg = bg1 },
-    tab_selected = { fg = accent, bg = bg, bold = true },
-    tab_close = { fg = dim, bg = bg },
+-- the pieces of a tab bufferline paints on their own, each with the color it adds to the tab's
+local function tab_pieces(p)
+  local pieces = {
+    modified = p.yellow,
+    pick = p.red,
   }
+  for level, color in pairs({ error = p.red, warning = p.peach, info = p.blue, hint = p.teal }) do
+    pieces[level .. "_diagnostic"] = color
+  end
+  return pieces
+end
+
+-- the ones that wear the tab's own text color. A file with errors keeps its name's color too, the
+-- glyph beside it carries the severity
+local TAB_TEXT = {
+  "buffer",
+  "close_button",
+  "numbers",
+  "duplicate",
+  "diagnostic",
+  "error",
+  "warning",
+  "info",
+  "hint",
+}
+
+--- The tab line's colors: every piece of a tab shares its background and its underline, so no
+--- state of a tab shows seams.
+---@param p table region palette
+---@return table<string, table> bufferline highlights
+function M.bufferline_highlights(p)
+  local page, strip, accent = p.base, p.surface0, p.yellow
+  local looks = {
+    [""] = { fg = p.overlay1, bg = strip, italic = false },
+    -- the file on screen while a panel has the focus: still the open tab, without the underline
+    _visible = { fg = p.subtext0, bg = page, italic = false },
+    _selected = { fg = p.text, bg = page, sp = accent, bold = true, italic = false },
+  }
+  local groups = {
+    fill = { bg = page },
+    indicator_selected = { fg = accent, bg = page, sp = accent },
+    indicator_visible = { fg = page, bg = page },
+    trunc_marker = { fg = p.overlay1, bg = page },
+    tab = { fg = p.overlay1, bg = strip },
+    tab_selected = { fg = accent, bg = page, sp = accent, bold = true },
+    tab_separator = { fg = page, bg = strip },
+    tab_separator_selected = { fg = page, bg = page, sp = accent },
+    tab_close = { fg = p.overlay1, bg = page },
+  }
+  for state, look in pairs(looks) do
+    for _, piece in ipairs(TAB_TEXT) do
+      groups[piece .. state] = vim.deepcopy(look)
+    end
+    for piece, color in pairs(tab_pieces(p)) do
+      groups[piece .. state] = vim.tbl_extend("force", look, { fg = color })
+    end
+    groups["separator" .. state] = { fg = page, bg = look.bg, sp = look.sp }
+  end
+  -- bufferline calls a resting tab's own text "background"
+  groups.background, groups.buffer = groups.buffer, nil
+  return groups
 end
 
 return M

@@ -59,14 +59,14 @@ function M.toggle()
     return vim.notify(
       "Insert trace off, the log stays in " .. log_file,
       vim.log.levels.INFO,
-      { title = "Yggdrasil" }
+      { title = "Insert trace" }
     )
   end
   start()
   vim.notify(
     "Insert trace on, writing to " .. log_file,
     vim.log.levels.INFO,
-    { title = "Yggdrasil" }
+    { title = "Insert trace" }
   )
 end
 

@@ -44,7 +44,11 @@ local function define_highlights()
     YggTreeThread = { fg = p.sapphire, italic = true },
     YggTreeMessage = { fg = p.peach },
     -- bufferline's offset over the tree, its one title
-    YggTreeTitle = { fg = p.yellow, bg = p.base, bold = true },
+    YggTreeTitle = {
+      fg = p.yellow,
+      bg = require("yggdrasil.themes.actions").derive(p).panel,
+      bold = true,
+    },
     YggTreeFresh = { fg = p.yellow, bold = true },
   }
   for name, attrs in pairs(groups) do
@@ -258,6 +262,19 @@ local function icon_component(config, node, state)
   return require("neo-tree.sources.common.components").icon(config, node, state)
 end
 
+-- the marks the tabs and the statusline wear, read on every render like the rest of the skin
+local function diagnostics_component(config, node, state)
+  local icon = require("yggdrasil.skin").icon
+  config.symbols =
+    { error = icon("error"), warn = icon("warn"), info = icon("info"), hint = icon("hint") }
+  return require("neo-tree.sources.common.components").diagnostics(config, node, state)
+end
+
+local function modified_component(config, node, state)
+  config.symbol = require("yggdrasil.skin").unsaved()
+  return require("neo-tree.sources.common.components").modified(config, node, state)
+end
+
 --- The components the filesystem source renders with, see lua/plugins/neo-tree.lua.
 ---@return table<string, function>
 function M.components()
@@ -265,6 +282,8 @@ function M.components()
     name = name_component,
     indent = indent_component,
     icon = icon_component,
+    diagnostics = diagnostics_component,
+    modified = modified_component,
     yggdrasil_room = room_component,
     yggdrasil_marks = marks_component,
   }

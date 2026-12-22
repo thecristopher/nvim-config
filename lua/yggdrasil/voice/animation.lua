@@ -1,14 +1,14 @@
--- A finite expression study, using the existing portrait cache and shared motion clock.
+-- A repeating expression study, using the existing portrait cache and shared motion clock.
 local M = {}
 local active
 M.sequence = { "neutral", "thinking", "happy", "neutral" }
 M.FRAME_MS = 650
 
---- Selects a held expression without skipping outside the finite frame range.
+--- Selects the held expression within the current cycle.
 ---@param elapsed number milliseconds
 ---@return integer
 function M.frame(elapsed)
-  return math.min(#M.sequence, math.max(1, math.floor(elapsed / M.FRAME_MS) + 1))
+  return math.floor(math.max(0, elapsed) / M.FRAME_MS) % #M.sequence + 1
 end
 
 --- Stops the study and closes only its own portrait and panel.
@@ -31,11 +31,11 @@ function M.stop()
   end
 end
 
---- Plays four existing expressions once; no video decoding or continuous process is used.
----@param hero? string defaults to Triss
+--- Repeats four existing expressions until the preview closes.
+---@param hero? string defaults to Aelith
 function M.preview(hero)
   M.stop()
-  hero = hero or "Triss"
+  hero = hero or "Aelith"
   local avatar = require("yggdrasil.voice.avatar")
   local files = {}
   for _, face in ipairs(M.sequence) do
@@ -43,14 +43,19 @@ function M.preview(hero)
     if not file then
       return vim.notify(
         "Expression study needs installed portraits and an image renderer.",
-        vim.log.levels.INFO
+        vim.log.levels.INFO,
+        { title = "Voice" }
       )
     end
     files[#files + 1] = file
   end
   local width, height = 28, 14
   if vim.o.columns < 40 or vim.o.lines < 22 then
-    return vim.notify("Expression study needs at least 40 columns and 22 rows.")
+    return vim.notify(
+      "Expression study needs at least 40 columns and 22 rows.",
+      vim.log.levels.INFO,
+      { title = "Voice" }
+    )
   end
   local win = require("yggdrasil.ui.panel").open({
     title = hero,
@@ -67,7 +72,7 @@ function M.preview(hero)
     if active ~= study or not vim.api.nvim_win_is_valid(win) then
       return false
     end
-    if study.index ~= index then
+    if files[study.index] ~= files[index] then
       study.index = index
       require("yggdrasil.hud.portrait").show(win, files[index], {
         row = 0,
@@ -87,10 +92,7 @@ function M.preview(hero)
     interval = M.FRAME_MS,
     from_start = true,
     on_tick = function(elapsed)
-      if not draw(M.frame(elapsed)) then
-        return false
-      end
-      return elapsed < #M.sequence * M.FRAME_MS
+      return draw(M.frame(elapsed))
     end,
   })
 end
@@ -98,7 +100,11 @@ end
 local function preview_owl()
   M.stop()
   if vim.o.columns < 36 or vim.o.lines < 18 then
-    return vim.notify("Owl preview needs at least 36 columns and 18 rows.")
+    return vim.notify(
+      "Owl preview needs at least 36 columns and 18 rows.",
+      vim.log.levels.INFO,
+      { title = "Voice" }
+    )
   end
   local win, buf = require("yggdrasil.ui.panel").open({
     title = "Night owl",
@@ -143,11 +149,15 @@ local function complete(_, line, pos)
   return results
 end
 
-local function settle()
+local function settle(ev)
   M.stop()
   local player = package.loaded["yggdrasil.voice.motion.player"]
   if player then
-    player.settle()
+    if ev.event == "VimLeavePre" then
+      player.settle()
+    elseif ev.event == "User" then
+      player.sync()
+    end
   end
 end
 

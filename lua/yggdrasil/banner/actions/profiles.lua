@@ -1,4 +1,4 @@
--- Presentation belongs to the character's world, including worlds hosted by Elizabeth.
+-- Presentation belongs to the character's world, so every stop of the route wins and falls its own way.
 local M = {}
 
 M.elden_ring = {
@@ -95,20 +95,16 @@ M.marvel = {
   kinds = { felled = { color = "peach" }, great = { color = "sky" } },
 }
 
-M.dc = {
-  style = vim.tbl_extend(
-    "force",
-    M.marvel.style,
-    { emblem = "◇", fade_in = 350, letter_ms = 300 }
-  ),
+M.x_men = {
+  style = vim.tbl_extend("force", M.marvel.style, { emblem = "✕" }),
   words = {
-    felled = "THREAT CONTAINED",
+    felled = "SENTINEL DOWN",
     great = "MISSION COMPLETE",
-    died = "HERO FALLEN",
-    grace = "SANCTUARY REACHED",
-    cleansed = "BALANCE RESTORED",
+    died = "MUTANT DOWN",
+    grace = "KRAKOA REACHED",
+    cleansed = "MIND CLEARED",
   },
-  kinds = { felled = { color = "mauve" }, great = { color = "blue" } },
+  kinds = { felled = { color = "peach" }, great = { color = "lavender" } },
 }
 
 M.fatal_fury = {

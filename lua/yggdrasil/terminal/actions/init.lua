@@ -83,7 +83,7 @@ end
 
 --- Ghostty settings with the franchise's shaders stacked in order, leaving the skin's table untouched.
 ---@param settings GhosttySettings|nil the skin's Ghostty keys
----@param names string[]|nil shaders under the shaders folder without extension, like "elden_ring/grace_bloom"
+---@param names string[]|nil shaders under the shaders folder without extension, like "elizabeth/cursor_hearts"
 ---@param folder string absolute path of the shaders folder
 ---@return GhosttySettings|nil
 function M.with_shaders(settings, names, folder)

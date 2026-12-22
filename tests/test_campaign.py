@@ -28,7 +28,7 @@ class CampaignTest(unittest.TestCase):
             rev=q["rev"],
             kind=kind,
             detail=detail,
-            hero="Triss",
+            hero="Aelith",
             **kw,
         )
         self.xp = result["xp"]
@@ -122,7 +122,7 @@ class CampaignTest(unittest.TestCase):
         snapshot = self.call("overview", projects=["a" * 64, "b" * 64])
         self.assertEqual([r["ticket"] for r in snapshot["active"]], ["DEV-99"])
         self.assertNotIn("private evidence", str(snapshot))
-        self.assertEqual(snapshot["memory"]["hero"], "Triss")
+        self.assertEqual(snapshot["memory"]["hero"], "Aelith")
         self.assertEqual(snapshot["memory"]["failures"], 2)
         self.assertFalse(self.call("overview", projects=["c" * 64])["memory"])
         self.now += 8 * campaign.DAY

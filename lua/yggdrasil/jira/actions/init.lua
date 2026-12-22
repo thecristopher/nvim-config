@@ -11,7 +11,7 @@ end
 function M.query(token)
   return {
     jql = "assignee = currentUser() AND statusCategory != Done ORDER BY priority DESC, updated DESC",
-    fields = { "summary", "status", "priority", "project", "duedate" },
+    fields = { "summary", "status", "priority", "project", "duedate", "updated" },
     maxResults = 100,
     nextPageToken = token,
   }
@@ -33,6 +33,7 @@ function M.issue(raw)
     status = text(status.name, "Unknown"),
     category = type(status.statusCategory) == "table" and status.statusCategory.key or "new",
     due = type(f.duedate) == "string" and f.duedate or nil,
+    updated = type(f.updated) == "string" and f.updated or nil,
     priority = type(f.priority) == "table" and text(f.priority.name, "") or "",
   }
 end

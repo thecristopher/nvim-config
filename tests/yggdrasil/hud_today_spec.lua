@@ -49,3 +49,19 @@ describe("gather", function()
     assert.same({}, today.gather({ "silent", "gone" }, load))
   end)
 end)
+
+describe("clicks on the HUD", function()
+  local text = require("yggdrasil.hud.actions.text")
+
+  it("lands on the row and the column the layout drew", function()
+    local left = { { "▎ ", hit = { focus = "items", index = 4, width = 10 } }, { "Vows    " } }
+    local right = { { "Letters", hit = { focus = "chest", index = 1, width = 7 } } }
+    local _, _, _, hits = text.compose(text.indent(text.beside({ left }, 10, { right }, 2), 3))
+    assert.equal(4, text.hit_at(hits, 0, 3).index)
+    assert.equal(4, text.hit_at(hits, 0, 12).index)
+    assert.is_nil(text.hit_at(hits, 0, 13))
+    assert.equal("chest", text.hit_at(hits, 0, 15).focus)
+    assert.is_nil(text.hit_at(hits, 1, 3))
+    assert.is_nil(text.hit_at(nil, 0, 0))
+  end)
+end)

@@ -336,7 +336,7 @@ local function map_keys(buf)
     album = not album
     if album and choose() == compact then
       album = false
-      return vim.notify("Album view needs more room")
+      return vim.notify("Album view needs more room", vim.log.levels.INFO, { title = "Music" })
     end
     M.resize()
   end, "Toggle album view")

@@ -74,7 +74,7 @@ function M.open(period, local_only)
         and tonumber(period:sub(6)) <= 12
     )
   then
-    return vim.notify("Use YYYY or YYYY-MM", vim.log.levels.WARN)
+    return vim.notify("Use YYYY or YYYY-MM", vim.log.levels.WARN, { title = "Music" })
   end
   local root = require("yggdrasil.git").repo()
   local totals, songs = M.summary(

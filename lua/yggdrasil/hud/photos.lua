@@ -33,7 +33,7 @@ function M.choose(region, pick)
     return saved
   end, function(ok)
     if not ok then
-      return vim.notify("Could not save portrait", vim.log.levels.WARN)
+      return vim.notify("Could not save portrait", vim.log.levels.WARN, { title = "HUD" })
     end
     version = version + 1
     require("yggdrasil.hud").refresh()
@@ -113,7 +113,11 @@ function M.command(arg)
   local region = require("yggdrasil.themes").current()
   local pick = tonumber(arg)
   if arg ~= "daily" and not (pick and actions.looks(region)[pick]) then
-    vim.notify(("%s has no photo %s"):format(region.title, arg), vim.log.levels.WARN)
+    vim.notify(
+      ("%s has no photo %s"):format(region.title, arg),
+      vim.log.levels.WARN,
+      { title = "HUD" }
+    )
     return
   end
   M.choose(region, pick)

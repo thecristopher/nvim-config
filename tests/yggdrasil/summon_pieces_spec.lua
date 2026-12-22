@@ -7,16 +7,16 @@ local forge = require("yggdrasil.summon.actions.forge")
 local ritual = require("yggdrasil.summon.actions.ritual")
 local summon = require("yggdrasil.summon.actions")
 
-local glyphs = require("yggdrasil.franchise.actions").lore("elden_ring").claude.glyphs
+local glyphs = require("yggdrasil.franchise.actions").lore("elizabeth").claude.glyphs
 local words = { idle = "At rest", thinking = "Pondering" }
 
 describe("crown", function()
-  it("fills Malenia's flask to what Claude has left", function()
-    assert.equal("◆◆◆◇◇", crown.meter(0.6, glyphs.meter))
-    assert.equal("◇◇◇◇◇", crown.meter(-1, glyphs.meter))
+  it("fills Malenia's reel to what Claude has left", function()
+    assert.equal("●●●○○", crown.meter(0.6, glyphs.meter))
+    assert.equal("○○○○○", crown.meter(-1, glyphs.meter))
   end)
 
-  it("shows the phase, the flask, the helpers and the tasks", function()
+  it("shows the phase, the reel, the helpers and the tasks", function()
     local state = summon.initial()
     state.phase = "thinking"
     state.crew = 2
@@ -27,7 +27,7 @@ describe("crown", function()
     end, crown.pieces(state, { glyphs = glyphs, words = words }))
     assert.same({
       glyphs.modes.default .. " Pondering",
-      glyphs.context .. " ◆◆◆◆◇",
+      glyphs.context .. " ●●●●○",
       glyphs.crew .. " " .. glyphs.crew,
       "1/2",
       "Opus",
@@ -40,11 +40,6 @@ describe("crown", function()
     state.crew = 9
     local pieces = crown.pieces(state, { glyphs = glyphs, words = words })
     assert.equal(glyphs.crew .. " ×9", pieces[2].text)
-  end)
-
-  it("lights the tally first while Inde's scene rolls", function()
-    local pieces = crown.pieces(summon.initial(), { glyphs = glyphs, words = words, tally = true })
-    assert.equal("YggCrownTally", pieces[1].group)
   end)
 
   it("drops the cost before the phase when Claire's panel is narrow", function()
@@ -62,19 +57,12 @@ describe("crown", function()
 
   it("drinks the flask down and fills it in one go", function()
     local frames = crown.compact_frames("estus", glyphs.meter, 3)
-    assert.same({ "◆◆◆", "◆◆◇", "◆◇◇", "◇◇◇", "◆◆◆" }, frames)
+    assert.same({ "●●●", "●●○", "●○○", "○○○", "●●●" }, frames)
   end)
 
   it("types the page back one key at a time at the typewriter", function()
     local frames = crown.compact_frames("typewriter", glyphs.meter, 2)
-    assert.same({ "◆◆", "◆◇", "◇◇", "◆◇", "◆◆" }, frames)
-  end)
-
-  it("spins the reel through every frame before it threads anew", function()
-    local frames = crown.compact_frames("reel", glyphs.meter, 3)
-    assert.equal(6, #frames)
-    assert.equal("◇◆◆", frames[1])
-    assert.equal("◆◆◇", frames[3])
+    assert.same({ "●●", "●○", "○○", "●○", "●●" }, frames)
   end)
 end)
 
@@ -112,11 +100,6 @@ describe("aura", function()
   it("blinks hard, never fades, on the ECG", function()
     assert.equal(1, aura.blink(0, 700))
     assert.equal(0, aura.blink(400, 700))
-  end)
-
-  it("lights the tally only on stage while rolling", function()
-    assert.is_true(aura.tally("stage_lights", "running"))
-    assert.is_false(aura.tally("ecg", "running"))
   end)
 end)
 
@@ -315,7 +298,7 @@ end)
 describe("sprites", function()
   it("draws one for every way of summoning, every row the same width", function()
     local sprites = require("yggdrasil.summon.sprites")
-    for _, way in ipairs({ "sign", "radio", "clapper" }) do
+    for _, way in ipairs({ "sign", "radio" }) do
       local sprite = sprites[way]
       assert.is_table(sprite, way)
       for _, frame in ipairs(sprite.frames) do

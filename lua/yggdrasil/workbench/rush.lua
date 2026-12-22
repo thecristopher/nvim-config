@@ -61,13 +61,19 @@ function M.open(project)
   local source = api.nvim_get_current_buf()
   local root = project and vim.fs.root(source, ".git") or nil
   if project and not root then
-    return vim.notify("Open a file in a Git project first")
+    return vim.notify(
+      "Open a file in a Git project first",
+      vim.log.levels.INFO,
+      { title = "Diagnostics" }
+    )
   end
   local errors = false
   local items = M.collect(source, root, errors)
   if #items == 0 then
     return vim.notify(
-      project and "No errors or warnings in loaded project files" or "No diagnostics in this buffer"
+      project and "No errors or warnings in loaded project files" or "No diagnostics in this buffer",
+      vim.log.levels.INFO,
+      { title = "Diagnostics" }
     )
   end
   local cast = require("yggdrasil.franchise").current().bestiary.enemies
@@ -138,7 +144,11 @@ function M.open(project)
       local fresh = M.collect(source, root, errors)
       if not same(item, fresh[row]) or item.d.lnum >= api.nvim_buf_line_count(item.buf) then
         refresh()
-        return vim.notify("Diagnostics changed. Select the updated row.")
+        return vim.notify(
+          "Diagnostics changed. Select the updated row.",
+          vim.log.levels.INFO,
+          { title = "Diagnostics" }
+        )
       end
       local d = item.d
       close()

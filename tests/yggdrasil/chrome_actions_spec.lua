@@ -235,7 +235,7 @@ describe("shows", function()
 
   it("drops pieces from the least needed to the most", function()
     local min = actions.STATUSLINE_MIN
-    assert.is_true(min.ladder > min.status and min.status > min.diff)
+    assert.is_true(min.status > min.ladder and min.ladder > min.diff)
     assert.is_true(min.diff > min.ci and min.ci > min.language)
   end)
 
@@ -329,22 +329,6 @@ describe("ruler_applies", function()
   end)
 end)
 
-describe("level_word", function()
-  local chrome = { notify = { info = "Message", warn = "Omen" } }
-
-  it("lists Malenia's warning by the franchise's word", function()
-    assert.equal("Omen", actions.level_word("warn", chrome))
-  end)
-
-  it("takes the level as a number too", function()
-    assert.equal("Message", actions.level_word(vim.log.levels.INFO, chrome))
-  end)
-
-  it("keeps the plain level when the lore has no word for it", function()
-    assert.equal("error", actions.level_word("error", chrome))
-  end)
-end)
-
 describe("history_lines", function()
   local chrome = { notify = { info = "Message", warn = "Omen" } }
   local added = os.time({ year = 2026, month = 11, day = 14, hour = 21, min = 5 })
@@ -370,8 +354,13 @@ describe("history_lines", function()
     local notif =
       { level = "info", title = "Malenia", msg = "first date\nsecond date", added = added }
     local lines = actions.history_lines({ notif }, chrome)
-    assert.equal("21:05 Message Malenia first date", lines[1])
-    assert.equal("                      " .. "second date", lines[2])
+    assert.equal("21:05 Malenia first date", lines[1])
+    assert.equal((" "):rep(14) .. "second date", lines[2])
+  end)
+
+  it("tells how many times Inde wrote the same", function()
+    local notif = { level = "info", title = "Inde", msg = "Call me", times = 3, added = added }
+    assert.equal("21:05 Inde ×3 Call me", actions.history_lines({ notif }, chrome)[1])
   end)
 end)
 
@@ -396,5 +385,40 @@ describe("url_marks", function()
 
   it("marks nothing in a note without links", function()
     assert.are.same({}, actions.url_marks({ "Malenia saved the file" }))
+  end)
+end)
+
+describe("panel_name", function()
+  it(
+    "keeps the bar whole while Claire walks the tree, which names itself in the world's words",
+    function()
+      assert.equal("World Tree", actions.panel_name("neo-tree", { tree = "World Tree" }))
+    end
+  )
+
+  it("leaves Inde's letters to their own path", function()
+    assert.is_nil(actions.panel_name("markdown", { tree = "World Tree" }))
+  end)
+end)
+
+describe("position", function()
+  it("keeps the pin beside the number, with the blanks outside", function()
+    assert.equal("  󰍎 5:1 ", actions.position("  5:1 "))
+    assert.equal("󰍎 113:15", actions.position("113:15"))
+  end)
+
+  it("never changes the badge's width while Malenia moves through her lines", function()
+    local width = vim.fn.strdisplaywidth
+    assert.equal(width(actions.position("  5:1 ")), width(actions.position("113:15")))
+  end)
+end)
+
+describe("GIT", function()
+  it("gives every state its own glyph, none of them the one a hint wears", function()
+    local seen = { [require("yggdrasil.franchise.lore.elizabeth.skin").icons.hint] = "hint" }
+    for state, glyph in pairs(actions.GIT) do
+      assert.is_nil(seen[glyph], state .. " looks like " .. tostring(seen[glyph]))
+      seen[glyph] = state
+    end
   end)
 end)

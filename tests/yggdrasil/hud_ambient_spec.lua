@@ -68,38 +68,11 @@ describe("crt", function()
   end)
 end)
 
-describe("marquee", function()
-  it("lets neighbor bulbs around Inde's sign take turns", function()
-    assert.are_not.equal(ambient.bulb_group(1), ambient.bulb_group(2))
-    assert.equal(ambient.bulb_group(1), ambient.bulb_group(1 + ambient.BULB_PHASES))
-  end)
-
-  it("moves the light to the next phase at every step", function()
-    local first = ambient.bulb_phase(0)
-    local next = ambient.bulb_phase(ambient.BULB_STEP_MS)
-    assert.are_not.equal(first, next)
-  end)
-
-  it("lights exactly one phase of bulbs at a time", function()
-    local looks = ambient.bulb_looks(p, blend, 0)
-    local lit = 0
-    for phase = 1, ambient.BULB_PHASES do
-      if looks["YggHudBulb" .. phase].bold then
-        lit = lit + 1
-      end
-    end
-    assert.equal(1, lit)
-  end)
-end)
-
 describe("ambient groups", function()
-  it("defines the scanline, the refresh bar, the lamp and every bulb", function()
+  it("defines the scanline, the refresh bar, and the lamp", function()
     local groups = ambient.groups(p, blend)
     assert.is_truthy(groups.YggHudScan.bg)
     assert.is_truthy(groups.YggHudRoll.bg)
     assert.is_truthy(groups.YggHudLamp.fg)
-    for phase = 1, ambient.BULB_PHASES do
-      assert.is_truthy(groups["YggHudBulb" .. phase])
-    end
   end)
 end)

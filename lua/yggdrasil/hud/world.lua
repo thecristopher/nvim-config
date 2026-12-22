@@ -3,9 +3,9 @@
 local M = {}
 
 -- every view in yggdrasil/hud/views a skin can name, anything else falls back to the roundtable
-local VIEWS = { roundtable = true, inventory = true, wardrobe = true }
+local VIEWS = { roundtable = true, inventory = true }
 
---- The skin's dashboard style: roundtable, inventory or wardrobe.
+--- The skin's dashboard style: roundtable or inventory.
 ---@return string
 function M.style()
   return require("yggdrasil.franchise").current().skin.dashboard
@@ -34,10 +34,26 @@ function M.view()
   return require("yggdrasil.hud.views." .. (VIEWS[style] and style or "roundtable"))
 end
 
---- The region's palette and the blend helper every HUD look is mixed with.
+local dark = false
+
+--- Puts the HUD under the World Tree's night, or back on the page.
+---@param on boolean
+---@return boolean changed
+function M.nightfall(on)
+  local changed = dark ~= on
+  dark = on
+  return changed
+end
+
+--- The region's palette and the blend helper every HUD look is mixed with. Under the tree's night the
+--- night is the base.
 ---@return table palette, fun(a: string, b: string, t: number): string blend
 function M.palette_and_blend()
-  return require("yggdrasil.themes").palette(), require("yggdrasil.themes.actions").blend
+  local p = require("yggdrasil.themes").palette()
+  if dark then
+    p = vim.tbl_extend("force", p, { base = require("yggdrasil.opening.tree").night() })
+  end
+  return p, require("yggdrasil.themes.actions").blend
 end
 
 --- The world's HUD words: what each view calls its stats, tabs and kinds.

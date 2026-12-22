@@ -123,23 +123,6 @@ function M.list(limit)
   return vim.list_slice(listed.repos, 1, limit or #listed.repos)
 end
 
-function M.dashboard_items(limit)
-  local items = {}
-  for index, repo in ipairs(M.list(limit)) do
-    local branch = M.branch(repo)
-    table.insert(items, {
-      key = tostring(index),
-      icon = "󰊢 ",
-      title = vim.fs.basename(repo),
-      desc = branch and ("  " .. branch) or "",
-      action = function()
-        M.open(repo)
-      end,
-    })
-  end
-  return items
-end
-
 function M.roots()
   return actions.expand_roots(vim.g.yggdrasil_repo_roots or actions.DEFAULT_ROOTS)
 end

@@ -1,0 +1,352 @@
+-- One ranked queue out of everything that waits on you: tickets, questions, reviews, your own PRs and
+-- quests. What is nobody's yet stays out of it. Fixed rules decide the order, so the same day always reads the same.
+-- Pure logic only.
+local ticket_of = require("yggdrasil.campaign.actions").ticket
+
+local M = {}
+
+M.BLOCKING, M.DUE, M.ACTIVE, M.DECIDE, M.NEXT = 1, 2, 3, 4, 5
+
+-- a ticket or a PR nobody touched for this long is not today's work, whatever its status says
+M.STALE_DAYS = 30
+-- the last lane is the backlog, Jira's own list shows the rest of it
+M.NEXT_LIMIT = 8
+
+local DAY = 86400
+local PRIORITY_NAMES =
+  { blocker = 0, critical = 0, highest = 0, high = 1, medium = 2, low = 3, lowest = 4 }
+local NO_PRIORITY = 5
+
+---@class QueueMove
+---@field kind "ci"|"changes"|"merge"|"review"|"reply"|"quest"|"work"|"analyze"|"approve"
+---@field url? string
+---@field key? string
+---@field comment? string
+---@field quest? table
+---@field project? string
+
+---@class QueueSignal
+---@field lane integer
+---@field weight integer order inside the lane, the lowest first
+---@field why string
+---@field move QueueMove
+---@field at? integer epoch it waits since, the oldest first
+
+---@class QueueRow
+---@field id string the ticket, or the PR's address when no ticket is named
+---@field label string
+---@field summary string
+---@field lane integer
+---@field why string[] every reason it is here, the strongest first
+---@field move QueueMove what the next step is
+---@field moves QueueMove[] every step its reasons offer, the next one first
+---@field mention? table what somebody asked of you on it
+---@field key? string ticket key
+
+--- Where a Jira priority stands, 0 for the most urgent. Reads "P1 - High" and "High" alike.
+---@param name string|nil
+---@return integer
+function M.priority(name)
+  local text = vim.trim(name or ""):lower()
+  local level = text:match("^p(%d)")
+  return level and tonumber(level) or PRIORITY_NAMES[text] or NO_PRIORITY
+end
+
+--- Seconds since the epoch of an ISO 8601 date, whatever offset it was written with.
+---@param iso string|nil
+---@return integer|nil
+function M.epoch(iso)
+  local y, m, d, h, min, s, rest = (iso or ""):match("^(%d+)-(%d+)-(%d+)T(%d+):(%d+):(%d+)(.*)$")
+  if not y then
+    return nil
+  end
+  y, m, d = tonumber(y), tonumber(m), tonumber(d)
+  -- days from the civil calendar, counting years from March so the leap day falls at the end
+  local year = m <= 2 and y - 1 or y
+  local month = (m + 9) % 12
+  local days = 365 * year
+    + math.floor(year / 4)
+    - math.floor(year / 100)
+    + math.floor(year / 400)
+    + math.floor((153 * month + 2) / 5)
+    + d
+    - 719469
+  local sign, oh, om = rest:match("([+-])(%d%d):?(%d%d)$")
+  local offset = sign and (tonumber(oh) * 3600 + tonumber(om) * 60) * (sign == "-" and -1 or 1) or 0
+  return days * DAY + tonumber(h) * 3600 + tonumber(min) * 60 + tonumber(s) - offset
+end
+
+local function days_since(iso, now)
+  local at = M.epoch(iso)
+  return at and math.floor((now - at) / DAY) or 0
+end
+
+---@param book { rows: table<string, table> }
+---@param id string
+---@param about { key?: string, label?: string, summary?: string, priority?: string }
+---@param signal QueueSignal
+local function add(book, id, about, signal)
+  local row = book.rows[id]
+  if not row then
+    row = { id = id, key = about.key, label = about.label or id, signals = {} }
+    book.rows[id] = row
+  end
+  row.summary = row.summary or about.summary
+  row.priority = math.min(row.priority or NO_PRIORITY, M.priority(about.priority))
+  table.insert(row.signals, signal)
+end
+
+-- the PRs of a ticket share its row, one that names no ticket stands on its own
+local function pull_identity(pr, text)
+  local key = ticket_of(text)
+  local short = ("%s#%d"):format((pr.repo or ""):match("([^/]+)$") or "", pr.number or 0)
+  return key or pr.url, { key = key, label = key or short, summary = pr.title }
+end
+
+local function add_quests(book, quests)
+  for _, quest in ipairs(quests) do
+    local blocked = quest.stage == "blocked"
+    add(book, quest.ticket, { key = quest.ticket }, {
+      lane = blocked and M.NEXT or M.ACTIVE,
+      weight = blocked and 3 or 0,
+      why = ("Quest, %s"):format(quest.stage),
+      move = { kind = "quest", quest = quest },
+    })
+  end
+end
+
+local function pull_signal(pr)
+  local at = M.epoch(pr.updated)
+  if pr.ci == "failed" then
+    return { lane = M.BLOCKING, weight = 1, why = ("CI failed on #%d"):format(pr.number), at = at },
+      "ci"
+  end
+  if pr.review == "CHANGES_REQUESTED" then
+    local why = ("Changes requested on #%d"):format(pr.number)
+    return { lane = M.BLOCKING, weight = 2, why = why, at = at }, "changes"
+  end
+  if pr.review == "APPROVED" and not pr.draft then
+    local why = ("#%d is approved, ready to merge"):format(pr.number)
+    return { lane = M.ACTIVE, weight = 1, why = why, at = at }, "merge"
+  end
+end
+
+local function add_pulls(book, pulls, now)
+  for _, pr in ipairs(pulls) do
+    local signal, kind = pull_signal(pr)
+    if signal and days_since(pr.updated, now) <= M.STALE_DAYS then
+      signal.move = { kind = kind, url = pr.url }
+      local id, about = pull_identity(pr, pr.branch .. " " .. pr.title)
+      add(book, id, about, signal)
+    end
+  end
+end
+
+-- the open branch's own run, for a branch whose PR is not open yet
+local function add_run(book, run)
+  if not run or run.state ~= "failed" then
+    return
+  end
+  local key = ticket_of(run.branch)
+  add(book, key or run.branch, { key = key, summary = run.workflow }, {
+    lane = M.BLOCKING,
+    weight = 1,
+    why = "CI failed on this branch",
+    move = { kind = "ci", url = run.url },
+  })
+end
+
+-- a robot can wait, a person asking cannot
+local function review_lane(pr)
+  if pr.draft then
+    return M.NEXT
+  end
+  return pr.author:find("[bot]", 1, true) and M.DECIDE or M.BLOCKING
+end
+
+local function add_reviews(book, reviews)
+  for _, pr in ipairs(reviews) do
+    local id, about = pull_identity(pr, pr.title)
+    add(book, id, about, {
+      lane = review_lane(pr),
+      weight = 3,
+      why = ("%s asked for your review on #%d"):format(pr.author, pr.number),
+      move = { kind = "review", url = pr.url },
+    })
+  end
+end
+
+local function add_mentions(book, mentions)
+  for _, mention in ipairs(mentions) do
+    local move = { kind = "reply", key = mention.key, comment = mention.comment }
+    if mention.review then
+      move = { kind = "review", url = mention.review }
+    end
+    local about = { key = mention.key, summary = mention.summary, priority = mention.priority }
+    local name = mention.author:match("^%S+") or mention.author
+    add(book, mention.key, about, {
+      lane = mention.bot and M.DECIDE or M.BLOCKING,
+      weight = 4,
+      why = mention.bot and "Progress update requested"
+        or ("%s asked: %s"):format(name, mention.ask),
+      move = move,
+      at = mention.at,
+    })
+    book.rows[mention.key].mention = mention
+  end
+end
+
+local function step_of(issue, ready)
+  if ready[issue.key] then
+    return { kind = "approve", key = issue.key }
+  end
+  local unplanned = issue.category == "new" or issue.status:lower() == "planning"
+  return { kind = unplanned and "analyze" or "work", key = issue.key, project = issue.project }
+end
+
+local function issue_place(issue, now)
+  local status = issue.status:lower()
+  if status:find("block", 1, true) or status == "on hold" then
+    return M.NEXT, 3, issue.status
+  end
+  if issue.category ~= "indeterminate" then
+    return M.NEXT, 1, issue.status
+  end
+  local idle = days_since(issue.updated, now)
+  if idle > M.STALE_DAYS then
+    return M.NEXT, 2, ("%s, untouched for %d days"):format(issue.status, idle)
+  end
+  return M.ACTIVE, 2, issue.status
+end
+
+local function add_issues(book, issues, ready, now, today)
+  for _, issue in ipairs(issues) do
+    local move = step_of(issue, ready)
+    local lane, weight, why = issue_place(issue, now)
+    add(book, issue.key, issue, { lane = lane, weight = weight, why = why, move = move })
+    if issue.due and issue.due <= today then
+      add(book, issue.key, issue, {
+        lane = M.DUE,
+        weight = 1,
+        why = issue.due == today and "Due today" or ("Overdue since %s"):format(issue.due),
+        move = move,
+        at = M.epoch(issue.due .. "T00:00:00Z"),
+      })
+    end
+    if ready[issue.key] then
+      add(book, issue.key, issue, {
+        lane = M.DECIDE,
+        weight = 1,
+        why = "Analyzed, waits on your approval",
+        move = move,
+      })
+    end
+  end
+end
+
+-- a ticket nobody took is not your work until its analysis waits on you
+local function add_board(book, board, ready)
+  for _, issue in ipairs(board) do
+    if ready[issue.key] then
+      add(book, issue.key, issue, {
+        lane = M.DECIDE,
+        weight = 1,
+        why = "Analyzed, waits on your approval",
+        move = step_of(issue, ready),
+      })
+    end
+  end
+end
+
+local function stronger(a, b)
+  for _, field in ipairs({ "lane", "weight" }) do
+    if a[field] ~= b[field] then
+      return a[field] < b[field]
+    end
+  end
+  return (a.at or math.huge) < (b.at or math.huge)
+end
+
+-- the strongest reason places the row and says its next step
+local function settle(row)
+  table.sort(row.signals, stronger)
+  local top = row.signals[1]
+  row.lane, row.weight, row.at, row.move = top.lane, top.weight, top.at, top.move
+  row.why, row.moves = {}, {}
+  local offered = {}
+  for _, signal in ipairs(row.signals) do
+    local step = signal.move.kind .. (signal.move.url or "")
+    if not offered[step] then
+      offered[step] = true
+      table.insert(row.moves, signal.move)
+    end
+    if not vim.tbl_contains(row.why, signal.why) then
+      table.insert(row.why, signal.why)
+    end
+  end
+  row.summary, row.signals = row.summary or "", nil
+  return row
+end
+
+local function before(a, b)
+  if a.lane ~= b.lane or a.weight ~= b.weight then
+    return stronger(a, b)
+  end
+  if a.priority ~= b.priority then
+    return a.priority < b.priority
+  end
+  if a.at ~= b.at then
+    return (a.at or math.huge) < (b.at or math.huge)
+  end
+  return a.id < b.id
+end
+
+--- The team's tickets nobody took, as rows of their own list.
+---@param board table[]
+---@param ready table<string, boolean>
+---@return QueueRow[]
+function M.unowned(board, ready)
+  local book = { rows = {} }
+  for _, issue in ipairs(board) do
+    if not ready[issue.key] then
+      add(book, issue.key, issue, {
+        lane = M.NEXT,
+        weight = 1,
+        why = "Nobody has it yet",
+        move = step_of(issue, ready),
+      })
+    end
+  end
+  local rows = vim.tbl_map(settle, vim.tbl_values(book.rows))
+  table.sort(rows, before)
+  return rows
+end
+
+--- The day's queue: one row per ticket, the most pressing first.
+---@param sources { issues?: table[], mentions?: table[], reviews?: table[], pulls?: table[], board?: table[], quests?: table[], run?: table, ready?: table<string, boolean> }
+---@param clock { now: integer, today: string }
+---@return QueueRow[] rows
+---@return integer hidden how many of the backlog stayed out
+function M.build(sources, clock)
+  local book = { rows = {} }
+  local ready = sources.ready or {}
+  add_issues(book, sources.issues or {}, ready, clock.now, clock.today)
+  add_board(book, sources.board or {}, ready)
+  add_mentions(book, sources.mentions or {})
+  add_reviews(book, sources.reviews or {})
+  add_pulls(book, sources.pulls or {}, clock.now)
+  add_run(book, sources.run)
+  add_quests(book, sources.quests or {})
+  local rows = vim.tbl_map(settle, vim.tbl_values(book.rows))
+  table.sort(rows, before)
+  local shown, backlog = {}, 0
+  for _, row in ipairs(rows) do
+    backlog = backlog + (row.lane == M.NEXT and 1 or 0)
+    if backlog <= M.NEXT_LIMIT then
+      table.insert(shown, row)
+    end
+  end
+  return shown, #rows - #shown
+end
+
+return M

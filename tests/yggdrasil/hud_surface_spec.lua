@@ -110,7 +110,7 @@ describe("groups", function()
     assert.are_not.equal(p.base, groups.YggHudGhost.bg)
   end)
 
-  it("keeps Triss's warm cards in the tone of her morning page", function()
+  it("keeps Aelith's warm cards in the tone of her morning page", function()
     local themes = require("yggdrasil.themes.actions")
     local oklch = require("yggdrasil.themes.actions.oklch")
     local morning = { base = "#2D2015", overlay0 = "#796B62" }

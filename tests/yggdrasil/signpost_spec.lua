@@ -1,0 +1,116 @@
+-- the road every travel shares, with the clock in the test's hands
+describe("a travel", function()
+  local signpost, motion, kept, tweens, steps
+
+  before_each(function()
+    motion = require("yggdrasil.motion")
+    signpost = require("yggdrasil.signpost")
+    kept = { tween = motion.tween, enabled = motion.enabled }
+    tweens, steps = {}, {}
+    rawset(motion, "enabled", function()
+      return true
+    end)
+    rawset(motion, "tween", function(opts)
+      tweens[#tweens + 1] = opts
+      return { stop = function() end }
+    end)
+  end)
+
+  after_each(function()
+    motion.tween, motion.enabled = kept.tween, kept.enabled
+  end)
+
+  local function note(step)
+    return function()
+      steps[#steps + 1] = step
+    end
+  end
+
+  local function play(on_covered)
+    local state = { on_covered = on_covered or note("loaded"), on_done = note("cleared") }
+    signpost.play(state, {
+      duration = 1000,
+      covered = 0.3,
+      frame = function() end,
+      close = note("closed"),
+    })
+    return state
+  end
+
+  local function next_leg(count)
+    return vim.wait(1000, function()
+      return #tweens == count
+    end)
+  end
+
+  it("opens only once Inde's project has loaded behind it", function()
+    play()
+    assert.is_true(signpost.traveling())
+    tweens[1].on_done()
+    assert.is_true(next_leg(2))
+    assert.same({ "loaded" }, steps)
+    tweens[2].on_done()
+    assert.same({ "loaded", "closed", "cleared" }, steps)
+    assert.is_false(signpost.traveling())
+  end)
+
+  it("tells the ones who waited that the screen is clear", function()
+    local over = 0
+    local id = vim.api.nvim_create_autocmd("User", {
+      pattern = "YggdrasilTravelOver",
+      callback = function()
+        over = over + 1
+      end,
+    })
+    play()
+    tweens[1].on_done()
+    next_leg(2)
+    assert.equal(0, over)
+    tweens[2].on_done()
+    assert.equal(1, over)
+    vim.api.nvim_del_autocmd(id)
+  end)
+
+  it("still lets Claire out when the project fails to load", function()
+    local notify, told = vim.notify, ""
+    rawset(vim, "notify", function(message)
+      told = message
+    end)
+    play(function()
+      error("the haligtree is closed")
+    end)
+    tweens[1].on_done()
+    local opened = next_leg(2)
+    vim.notify = notify
+    assert.is_true(opened)
+    assert.is_truthy(told:find("the haligtree is closed", 1, true))
+    tweens[2].on_done()
+    assert.is_false(signpost.traveling())
+  end)
+
+  it("stops where it was when Malenia leaves for somewhere else", function()
+    local state = play()
+    tweens[1].on_done()
+    state.closed = true
+    vim.wait(100)
+    assert.equal(1, #tweens)
+    assert.same({}, steps)
+    signpost.finish(state)
+  end)
+
+  it("takes as long into Inde's project as into Claude's fullscreen", function()
+    local real, lengths = signpost.play, {}
+    rawset(signpost, "play", function(_, opts)
+      lengths[#lengths + 1] = opts.duration
+      opts.close()
+    end)
+    for _, way in ipairs({ "fog", "door", "portal" }) do
+      local travel = require("yggdrasil." .. way)
+      local go = travel.roll or travel.open
+      go("anniversary-playlist", { effect = way })
+    end
+    signpost.play = real
+    local long = signpost.actions.DURATION
+    assert.same({ long, long, long }, lengths)
+  end)
+end)

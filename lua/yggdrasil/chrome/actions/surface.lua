@@ -56,38 +56,6 @@ function M.stroke(surface, width, progress)
   return text, start, start + lit
 end
 
---- Fits a surface's eyebrow and preserves every original message line below it.
----@param lines string[]
----@param caption string
----@param width integer
----@param surface table
----@return string[]
-function M.lines(lines, caption, width, surface)
-  local header = fit((surface.mark or "◇") .. "  " .. caption, width)
-  local pad = surface.align == "center"
-      and math.max(0, math.floor((width - vim.fn.strdisplaywidth(header)) / 2))
-    or (surface.align == "right" and math.max(0, width - vim.fn.strdisplaywidth(header)) or 0)
-  local rail = M.stroke(surface, width, 1)
-  local result = { (" "):rep(pad) .. header, rail }
-  vim.list_extend(result, lines)
-  return result
-end
-
---- Chooses a notification's inner width within its notifier and terminal limits.
----@param lines string[]
----@param caption string
----@param columns integer
----@param maximum number notifier width limit, cells or fraction
----@return integer
-function M.width(lines, caption, columns, maximum)
-  local limit = maximum < 1 and math.floor(columns * maximum) or maximum
-  local wanted = math.max(28, vim.fn.strdisplaywidth(caption) + 5)
-  for _, line in ipairs(lines) do
-    wanted = math.max(wanted, vim.fn.strdisplaywidth(line))
-  end
-  return math.max(1, math.min(wanted, limit - 4, columns - 6))
-end
-
 --- Places an entering panel without leaving the screen or changing its final bounds.
 ---@param target table
 ---@param surface table
@@ -163,11 +131,11 @@ function M.groups(palette, surface)
     YggSurfaceAccent = { fg = accent, bg = bg, bold = true },
     YggSurfaceQuiet = { fg = quiet, bg = bg },
     YggSurfaceFooter = { fg = palette.subtext1, bg = bg, italic = true },
-    YggConditionFine = { fg = primary, bg = palette.surface0, bold = true },
-    YggConditionChanged = { fg = secondary, bg = palette.surface0, bold = true },
-    YggConditionSaved = { fg = palette.green, bg = palette.surface0, bold = true },
-    YggConditionWarning = { fg = palette.peach, bg = palette.surface0, bold = true },
-    YggConditionError = { fg = palette.red, bg = palette.surface0, bold = true },
+    YggConditionFine = { fg = primary, bg = palette.surface1, bold = true },
+    YggConditionChanged = { fg = secondary, bg = palette.surface1, bold = true },
+    YggConditionSaved = { fg = palette.green, bg = palette.surface1, bold = true },
+    YggConditionWarning = { fg = palette.peach, bg = palette.surface1, bold = true },
+    YggConditionError = { fg = palette.red, bg = palette.surface1, bold = true },
   }
   for level, color in pairs({ Error = palette.red, Warn = palette.peach, Info = primary }) do
     result["YggSurface" .. level] =

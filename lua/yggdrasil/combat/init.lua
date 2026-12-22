@@ -152,12 +152,6 @@ local function lock_laser(word)
   glow_word(buf, line, word.start, word.width, blend(p.red, p.base, 0.35), 700)
 end
 
-local function lock_spotlight(word)
-  local p = palette()
-  local buf, line = vim.api.nvim_get_current_buf(), vim.fn.line(".") - 1
-  glow_word(buf, line, word.start, word.width, blend(p.yellow, p.base, 0.55), 900)
-end
-
 local armed_at = nil
 
 --- Waits for the next jump F12 makes, then locks on to where it lands.
@@ -177,9 +171,6 @@ function M.lock_on()
   local style = combat().lockon
   if style == "laser" then
     return lock_laser(word)
-  end
-  if style == "spotlight" then
-    return lock_spotlight(word)
   end
   lock_reticle(word)
 end

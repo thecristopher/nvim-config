@@ -71,7 +71,7 @@ local function set(name, value, scope)
     return data, data
   end, function(ok, data)
     if not ok then
-      return vim.notify("Could not save the mix", vim.log.levels.WARN)
+      return vim.notify("Could not save the mix", vim.log.levels.WARN, { title = "Sound" })
     end
     saved = data
     refresh()
@@ -84,7 +84,11 @@ function M.open()
   end
   local w, h = 38, #actions.ORDER
   if vim.o.columns < w + 2 or vim.o.lines < h + vim.o.cmdheight + 3 then
-    return vim.notify("Use :YggMixer <channel> <0-100> in this window")
+    return vim.notify(
+      "Use :YggMixer <channel> <0-100> in this window",
+      vim.log.levels.INFO,
+      { title = "Sound" }
+    )
   end
   win, buf = require("yggdrasil.ui.panel").open({
     title = "Mixer · " .. (profile(saved.scope) or "global"),
@@ -149,7 +153,11 @@ function M.setup(on_change)
       or n > 100
       or n % 1 ~= 0
     then
-      return vim.notify("Use :YggMixer <channel> <0-100> or :YggMixer reset", vim.log.levels.WARN)
+      return vim.notify(
+        "Use :YggMixer <channel> <0-100> or :YggMixer reset",
+        vim.log.levels.WARN,
+        { title = "Sound" }
+      )
     end
     set(name, n)
   end, {

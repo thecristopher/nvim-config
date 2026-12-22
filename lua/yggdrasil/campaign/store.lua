@@ -24,11 +24,11 @@ local function pump()
       if item.fail then
         item.fail()
       end
-      vim.notify("Campaign · " .. err, vim.log.levels.WARN)
+      vim.notify("Campaign · " .. err, vim.log.levels.WARN, { title = "Quests" })
     elseif item.callback then
       local success, reason = pcall(item.callback, data)
       if not success then
-        vim.notify(tostring(reason), vim.log.levels.ERROR)
+        vim.notify(tostring(reason), vim.log.levels.ERROR, { title = "Quests" })
       end
     end
     pump()

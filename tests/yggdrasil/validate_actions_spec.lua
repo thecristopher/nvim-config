@@ -1,7 +1,7 @@
 local validate = require("yggdrasil.franchise.actions.validate")
 
 local function lore()
-  return vim.deepcopy(require("yggdrasil.franchise.actions").lore("resident_evil"))
+  return vim.deepcopy(require("yggdrasil.franchise.actions").lore("elizabeth"))
 end
 
 local function mentions(problems, text)
@@ -14,7 +14,7 @@ local function mentions(problems, text)
 end
 
 describe("problems", function()
-  it("finds nothing wrong with Resident Evil", function()
+  it("finds nothing wrong with Elizabeth", function()
     assert.same({}, validate.problems(lore()))
   end)
 
@@ -24,10 +24,10 @@ describe("problems", function()
     assert.is_true(mentions(validate.problems(broken), "hud.keys.f.slot"))
   end)
 
-  it("notices the safe room without a word for its condition", function()
+  it("notices a plaque without a word for its level", function()
     local broken = lore()
-    broken.hud.stats.danger = nil
-    assert.is_true(mentions(validate.problems(broken), "hud.stats.danger"))
+    broken.hud.stats.level = nil
+    assert.is_true(mentions(validate.problems(broken), "hud.stats.level"))
   end)
 
   it("notices a region without a boss", function()
@@ -109,10 +109,9 @@ describe("problems", function()
   end)
 
   it("asks for typewriter words only when the franchise rests at one", function()
-    local elden = vim.deepcopy(require("yggdrasil.franchise.actions").lore("elden_ring"))
-    assert.is_false(mentions(validate.problems(elden), "words.typewriter"))
+    assert.is_false(mentions(validate.problems(lore()), "words.typewriter"))
     local broken = lore()
-    broken.words.typewriter = nil
+    broken.mechanics.rest = "typewriter"
     assert.is_true(mentions(validate.problems(broken), "words.typewriter"))
   end)
 
@@ -167,21 +166,20 @@ describe("problems", function()
     assert.is_true(mentions(validate.problems(broken), "mechanics.travel is helicopter"))
   end)
 
-  it("accepts every travel, status and rest Elizabeth plays", function()
+  it("accepts every travel, status and boss the nine worlds play", function()
     local dressed = lore()
-    dressed.mechanics.travel = "curtain"
+    dressed.mechanics.travel = "portal"
     dressed.mechanics.status = "heartbeat"
-    dressed.mechanics.rest = "golden_hour"
-    dressed.words.intermission = "Intermission"
-    dressed.words.back_soon = "Back in five"
+    dressed.mechanics.boss = "duel"
     assert.same({}, validate.problems(dressed))
   end)
 
-  it("accepts the photo studio's shutter and light meter", function()
-    local dressed = lore()
-    dressed.mechanics.travel = "shutter"
-    dressed.mechanics.status = "lightmeter"
-    assert.same({}, validate.problems(dressed))
+  it("notices a world that travels by something nobody built", function()
+    local broken = lore()
+    broken.universes.elden_ring.mechanics = { travel = "torrent" }
+    assert.is_true(
+      mentions(validate.problems(broken), "universes.elden_ring.mechanics.travel is torrent")
+    )
   end)
 
   it("accepts Inde's whole signature under every role", function()
@@ -203,10 +201,10 @@ describe("problems", function()
     assert.is_true(mentions(validate.problems(broken), "skin.signature.color must be #RRGGBB"))
   end)
 
-  it("asks a golden hour rest for its intermission card", function()
+  it("asks a rest under the tree for the word it carves", function()
     local broken = lore()
-    broken.mechanics.rest = "golden_hour"
-    assert.is_true(mentions(validate.problems(broken), "words.intermission is missing"))
+    broken.words.resting = nil
+    assert.is_true(mentions(validate.problems(broken), "words.resting is missing"))
   end)
 
   it("notices a banner look nobody draws", function()
@@ -234,12 +232,6 @@ describe("problems", function()
       return file ~= "claire_whole.jpg"
     end
     assert.is_true(mentions(validate.problems(broken, only_portraits), "figure claire_whole.jpg"))
-  end)
-
-  it("accepts a villain who steals the scene", function()
-    local dressed = lore()
-    dressed.mechanics.boss = "scene"
-    assert.same({}, validate.problems(dressed))
   end)
 
   it("notices a border nvim-ufo would refuse while Claire travels", function()

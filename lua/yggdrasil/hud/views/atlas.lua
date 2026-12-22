@@ -18,7 +18,15 @@ end
 local function split(left, right, width)
   return vim.list_extend(hud.pad_chunks(left, width - hud.width(right)), right)
 end
+-- a list's own name and where you are in it. The tab over the main list already names it, so that one
+-- keeps only the count
 local function label(name, tail, width)
+  if not name then
+    return {
+      { ("─"):rep(math.max(0, width - size(tail) - 1)) .. " ", "YggHudRule" },
+      { tail, "YggHudKey" },
+    }
+  end
   local title = fit(vim.fn.toupper(name), width - size(tail) - 6)
   return {
     { "◆ ", "YggHudTitle" },
@@ -28,52 +36,83 @@ local function label(name, tail, width)
   }
 end
 
--- Five-pixel lettering, packed two scanlines to a cell.
-local glyphs = {
-  Y = { 17, 17, 10, 4, 4 },
-  G = { 15, 16, 23, 17, 15 },
-  D = { 30, 17, 17, 17, 30 },
-  R = { 30, 17, 30, 18, 17 },
-  A = { 14, 17, 31, 17, 17 },
-  S = { 15, 16, 14, 1, 30 },
-  I = { 31, 4, 4, 4, 31 },
-  L = { 16, 16, 16, 16, 31 },
-}
-local logo = {}
-for y = 1, 5, 2 do
-  local letters = {}
-  for letter in ("YGGDRASIL"):gmatch(".") do
-    local pixels = ""
-    local g = glyphs[letter]
-    for x = 4, 0, -1 do
-      local top = math.floor(g[y] / 2 ^ x) % 2
-      local base = math.floor((g[y + 1] or 0) / 2 ^ x) % 2
-      pixels = pixels .. ({ " ", "▀", "▄", "█" })[1 + top + 2 * base]
+-- the world's name in the title screen's block letters, packed two scanlines to a cell
+local function logo(name)
+  local font = require("yggdrasil.title.actions")
+  local rows, count = {}, #name
+  for y = 1, font.HEIGHT, 2 do
+    local letters = {}
+    for i = 1, count do
+      local shape = font.FONT[name:sub(i, i)] or font.GAP
+      local top, base = vim.fn.split(shape[y], "\\zs"), vim.fn.split(shape[y + 1] or "", "\\zs")
+      local pixels = {}
+      for x = 1, #top do
+        local bits = (top[x] == "█" and 1 or 0) + (base[x] == "█" and 2 or 0)
+        pixels[x] = ({ [0] = " ", "▀", "▄", "█" })[bits]
+      end
+      -- the light starts at the middle letter and leaves through both ends
+      local distance = math.min(4, math.floor(math.abs(i - (count + 1) / 2)))
+      local text = table.concat(pixels) .. (i < count and " " or "")
+      letters[i] = { text, "YggHudMarquee" .. distance }
     end
-    local i = #letters + 1
-    table.insert(letters, { pixels .. (i < 9 and " " or ""), "YggHudMarquee" .. math.abs(i - 5) })
+    rows[#rows + 1] = letters
   end
-  table.insert(logo, letters)
+  return rows
 end
 
-local function header(m, w)
+-- where you are and when: the project with its branch, or what waits across projects, and the date.
+-- The list of changed files under the tabs keeps its own count
+local function facts(m, space)
   local status = m.status
-  local changes = status.changes
-  local info = status.project
-      and (not changes and "…" or #changes == 0 and "clean" or #changes .. " changed")
-    or ""
-  local space = w - 56
-  local meta = {
-    line(fit((space < 29 and m.date_short) or m.date or "", space), "YggHudDim"),
-    line(fit(status.project or m.area or "Neovim", space), "YggHudName"),
-    line(
-      fit(m.overview or status.branch and (" " .. status.branch .. "   " .. info) or info, space),
-      "YggHudKey"
-    ),
+  local state = m.overview or status.branch and (" " .. status.branch) or ""
+  return {
+    date = (space < 29 and m.date_short) or m.date or "",
+    place = status.project or "",
+    state = state,
   }
-  local rows = {}
-  for i, text in ipairs(logo) do
+end
+
+-- the room the facts keep beside the logo
+local FACTS = 20
+
+local function header(m, w)
+  local name = (m.area or m.hub or "Yggdrasil"):upper()
+  local rows = logo(name)
+  local letters = hud.width(rows[1])
+  if w - letters - 3 < FACTS then
+    letters = size(name)
+    rows = { line(name, "YggHudMarquee0"), {}, {} }
+  end
+  local space = math.max(0, w - letters - 3)
+  local at = facts(m, space)
+  local meta = {
+    line(fit(at.date, space), "YggHudDim"),
+    line(fit(at.place, space), "YggHudName"),
+    line(fit(at.state, space), "YggHudKey"),
+  }
+  for i, text in ipairs(rows) do
     rows[i] = split(text, meta[i], w)
+  end
+  return rows
+end
+
+-- what the companion says, for the worlds where she has no portrait to stand beside
+local function spoken(m)
+  return not m.face and (m.reaction or m.message) or ""
+end
+
+-- the scene carries the name and the date, so one line of facts is left
+local function heading(m, w)
+  local at = facts(m, w)
+  local place = fit(at.place, math.floor(w * 0.4))
+  local left = {}
+  if place ~= "" then
+    left = { { place, "YggHudName" }, { "   " } }
+  end
+  table.insert(left, { fit(at.state, w - hud.width(left)), "YggHudKey" })
+  local rows = { hud.center(left, w) }
+  if not m.face then
+    table.insert(rows, 1, hud.center(line(fit(spoken(m), w), "YggHudSection"), w))
   end
   return rows
 end
@@ -81,11 +120,9 @@ end
 local function rail(m, w)
   local row = {}
   local n = math.max(2, #m.tabs)
-  local tail = ("%02d / %02d"):format(m.tab, n)
-  local space = w - size(tail) - 1
-  local available = space - (n - 1) * 5
-  local active_width = math.min(available, math.max(12, math.floor(space / n) + 5))
-  local other = math.floor((space - active_width) / (n - 1))
+  local available = w - (n - 1) * 5
+  local active_width = math.min(available, math.max(12, math.floor(w / n) + 5))
+  local other = math.floor((w - active_width) / (n - 1))
   for i, t in ipairs(m.tabs) do
     local active = m.tab == i
     local prefix = t.icon and vim.trim(t.icon) or tostring(i)
@@ -99,16 +136,19 @@ local function rail(m, w)
         ch[2] = "YggHudActive"
       end
     end
+    tab[1].hit = { tab = i, width = len - 1 }
     vim.list_extend(row, tab)
     table.insert(row, { " " })
   end
-  return split(row, line(tail, "YggHudDim"), w)
+  return hud.pad_chunks(row, w)
 end
 
 local function entry(item, active, w)
-  local tail = tostring(item.git_code or item.key or item.count or "")
-  if item.count and item.key then
-    tail = tostring(item.count) .. "   " .. tail
+  -- nothing to count is no count at all
+  local count = item.count ~= 0 and item.count or nil
+  local tail = tostring(item.git_code or item.key or count or "")
+  if count and item.key then
+    tail = tostring(count) .. "   " .. tail
   end
   tail = fit(tail, math.min(9, w - 12))
   if item.ticket and w >= size(item.ticket) + 17 then
@@ -150,6 +190,7 @@ local function list(m, grids, focus, title, items, w, h)
     local row = {}
     if item then
       row = entry(item, m.focus == focus and idx == offset + i, w)
+      row[1].hit = { focus = focus, index = offset + i, width = w }
     elseif i == 1 then
       row = line(fit(parts.word(m, focus == "chest" and "no_sites" or "empty"), w), "YggHudDim")
     end
@@ -158,15 +199,23 @@ local function list(m, grids, focus, title, items, w, h)
   return rows
 end
 
+-- the changed files take what the main list leaves, and never less than a glance
+local function files_room(changed, left)
+  return math.min(math.max(1, changed), math.max(3, math.min(8, left)))
+end
+
+-- the main list's share of the width beside the projects, whose names are short
+local MAIN = 0.64
+
 local function pane(m, w, h, grids)
   local tab = m.tabs[m.tab]
   local count = math.max(#tab.items, m.chest and #m.chest.items or 0)
   local details = h >= 19 and 4 or 3
-  local files = m.overview and 0 or math.max(2, math.min(8, math.floor(h / 4)))
+  local files = m.overview and 0 or files_room(#(m.quest or {}), h - details - 5 - count)
   local slots = math.min(math.max(3, count), h - files - details - 5)
   local out = { rail(m, w), {} }
-  local left = m.chest and math.floor((w - 3) / 2) or w
-  local lists = list(m, grids, "items", tab.title, tab.items, left, slots)
+  local left = m.chest and math.floor((w - 3) * MAIN) or w
+  local lists = list(m, grids, "items", nil, tab.items, left, slots)
   if m.chest then
     local room = w - left - 3
     local projects = list(m, grids, "chest", m.chest.title, m.chest.items, room, slots)
@@ -174,7 +223,7 @@ local function pane(m, w, h, grids)
   end
   vim.list_extend(out, lists)
   local selected = m.selected
-  local desc = selected and selected.desc or m.message
+  local desc = selected and selected.desc
   local lines = hud.wrap_rows(desc or "", w - 6, details - 2)
   table.insert(out, {})
   if m.menu then
@@ -218,18 +267,35 @@ local function pane(m, w, h, grids)
   return out
 end
 
-local sky = {
-  "     ✧          ·       ",
-  "  ·       ▄██▄       ✦  ",
-  "         ██████         ",
-  "    ✦    ▀████▀    ·    ",
-  "     ╱╲    ▀▀   ╱╲      ",
-  "  ╱╲╱  ╲  ╱╲   ╱  ╲╱╲   ",
-  " ╱      ╲╱  ╲╱╲      ╲  ",
-  "▂▃▅▆▇▅▃▂▁▂▃▅▇██▆▅▃▂▁▂▃▅▆",
-}
-local function companion(m, w, h)
+-- the rows the sheet keeps for itself, and the ones the tree needs over it: from `named` on it also
+-- carries the name on the water and the sheet drops its own logo
+-- `share` is the part of a tall window the lists get
+local SHEET = { min = 23, max = 40, share = 0.58, logo = 3, width = 156 }
+local SCENE = { min = 10, named = 17, max = 44 }
+
+-- how the window is shared between the tree's scene and the sheet under it
+local function share(height)
+  local free = height
+    - 1
+    - math.max(SHEET.min, math.min(SHEET.max, math.floor(height * SHEET.share)))
+  if free >= SCENE.named then
+    return math.min(free, SCENE.max), true
+  end
+  free = free - SHEET.logo
+  return free >= SCENE.min and free or 0, false
+end
+
+-- blank rows the living tree is drawn on, the first one marks the spot
+local function clearing(width, height)
   local rows = {}
+  for i = 1, height do
+    rows[i] = { { (" "):rep(width), spot = i == 1 and "tree" or nil } }
+  end
+  return rows
+end
+
+local function companion(m, w, h, planted)
+  local rows, grove = {}, nil
   local portrait = m.face and hud.portrait_fit(w, h - 8, 6, 2)
   if portrait then
     for i = 1, portrait.height do
@@ -241,17 +307,15 @@ local function companion(m, w, h)
         },
       }
     end
-  elseif h >= 14 and w >= 24 then
-    for _, art in ipairs(sky) do
-      table.insert(rows, hud.center(line(art, "YggHudCrestBase"), w))
-    end
+  elseif planted and h >= 18 and w >= 24 then
+    grove = { width = w, height = math.min(h - 8, 16) }
+    vim.list_extend(rows, clearing(w, grove.height))
   end
   local function center(text, hl)
     table.insert(rows, hud.center(line(fit(text, w), hl), w))
   end
   table.insert(rows, {})
   center(parts.champion_name(m.character or m.hub or "Yggdrasil", w), "YggHudTitle")
-  center(m.area or "", "YggHudSection")
   local stage = ({ guarded = 1, thawing = 2, turned = 3, devoted = 4 })[m.bond]
   if stage then
     local lights = {}
@@ -274,26 +338,35 @@ local function companion(m, w, h)
     end
   end
   -- A longer line should never move or restart the image renderer.
-  local height = (portrait and portrait.height or (w >= 24 and #sky or 0)) + 8
+  local height = (portrait or grove or { height = 0 }).height + 8
   local column = {}
   for _ = 1, math.max(0, math.floor((h - height) / 2)) do
     table.insert(column, {})
   end
-  return vim.list_extend(column, rows), portrait
+  return vim.list_extend(column, rows), portrait, grove
 end
 
 function M.render(m)
-  local w = math.min(m.width - 4, 126)
-  local h = math.min(m.height - 1, 33)
-  local rows = header(m, w)
+  local w = math.min(m.width - 4, SHEET.width)
+  local roof, named = share(m.height)
+  local h = m.height - roof - 1
+  if roof == 0 then
+    h = math.min(h, SHEET.max)
+  end
+  local rows = named and heading(m, w) or header(m, w)
   table.insert(rows, {})
   local grids = {}
   local player = parts.player(m.music, w)
-  local body = h - 6 - (player and 1 or 0)
-  local pw = math.min(34, math.floor(w * 0.29), w - 56)
-  local left, avatar = companion(m, pw, body)
-  local main = pane(m, w - pw - 4, body, grids)
-  vim.list_extend(rows, hud.beside(left, pw, main, 4))
+  local body = h - #rows - 2 - (player and 1 or 0)
+  local avatar, grove
+  if named and not m.face then
+    vim.list_extend(rows, pane(m, w, body, grids))
+  else
+    local pw = math.min(34, math.floor(w * 0.29), w - 56)
+    local left
+    left, avatar, grove = companion(m, pw, body, roof == 0)
+    vim.list_extend(rows, hud.beside(left, pw, pane(m, w - pw - 4, body, grids), 4))
+  end
   if player then
     table.insert(rows, player)
   end
@@ -308,15 +381,23 @@ function M.render(m)
     "YggHudDesc"
   )
   table.insert(rows, hud.center(hints, w))
-  local lines, marks, spots = hud.compose(hud.indent(rows, math.floor((m.width - w) / 2)))
+  local lines, marks, spots, hits = hud.compose(
+    vim.list_extend(clearing(m.width, roof), hud.indent(rows, math.floor((m.width - w) / 2)))
+  )
   local cursor = spots.cursor or spots.fallback
   local anchors = {}
   if avatar then
     anchors.face = vim.tbl_extend("force", spots.face, avatar)
   end
+  if spots.tree then
+    local place = roof > 0 and { width = m.width, height = roof, scene = true, named = named }
+      or grove
+    anchors.tree = vim.tbl_extend("force", spots.tree, place)
+  end
   return {
     lines = lines,
     marks = marks,
+    hits = hits,
     anchors = anchors,
     grids = grids,
     cursor = { row = cursor.row + 1, col = cursor.col },

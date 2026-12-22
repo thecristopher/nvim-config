@@ -53,17 +53,17 @@ function M.apply(mode)
     end)
   end
   if not vim.tbl_contains(modes, mode) then
-    return vim.notify("Unknown layout", vim.log.levels.WARN)
+    return vim.notify("Unknown layout", vim.log.levels.WARN, { title = "Layout" })
   end
   local panel = require("yggdrasil.claude_panel")
   if panel.is_fullscreen() then
-    return vim.notify("Exit agent fullscreen first")
+    return vim.notify("Exit agent fullscreen first", vim.log.levels.INFO, { title = "Layout" })
   end
   if vim.t.ygg_review then
     if mode == "restore" then
       vim.cmd("DiffviewClose")
     else
-      vim.notify("Restore before changing layout")
+      vim.notify("Restore before changing layout", vim.log.levels.INFO, { title = "Layout" })
     end
     return
   end

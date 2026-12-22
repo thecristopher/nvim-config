@@ -3,14 +3,13 @@ local profiles = require("yggdrasil.banner.actions.profiles")
 local elizabeth = require("yggdrasil.franchise.lore.elizabeth")
 
 describe("world banners", function()
-  it("follows the character's world inside Elizabeth", function()
+  it("follows the world she is in", function()
     local expected = {
-      moonrise_towers = { "ENCOUNTER WON", "sigil" },
+      shadowfell = { "ENCOUNTER WON", "sigil" },
       westview = { "VILLAIN DEFEATED", "comic" },
-      limbo = { "VILLAIN DEFEATED", "comic" },
+      limbo = { "SENTINEL DOWN", "comic" },
       limgrave = { "ENEMY FELLED", "band" },
       raccoon_city = { "THREAT NEUTRALIZED", "monitor" },
-      azarath = { "THREAT CONTAINED", "comic" },
       shiranui = { "K.O.", "arena" },
       makai = { "PREY VANQUISHED", "sigil" },
       dispatch = { "CALL RESOLVED", "monitor" },
@@ -24,7 +23,7 @@ describe("world banners", function()
     end
   end)
 
-  it("does not inherit the film slate when a different world loses", function()
+  it("falls its own way in every world", function()
     local er = assert(actions.resolve("died", elizabeth, { universe = "elden_ring" }))
     assert.equal("YOU DIED", er.text)
     assert.equal("band", er.look)
@@ -41,7 +40,7 @@ describe("world banners", function()
     local before = vim.deepcopy({ actions.KINDS, profiles, elizabeth.banner_styles })
     local custom = { name = "custom", banners = { felled = "DONE" } }
     assert.equal("DONE", assert(actions.resolve("felled", custom, {})).text)
-    assert.equal("clapper", assert(actions.resolve("died", elizabeth, {})).look)
+    assert.equal("FALLEN", assert(actions.resolve("died", elizabeth, {})).text)
     assert.equal(
       "My quest",
       assert(actions.resolve("great", elizabeth, { universe = "marvel" }, { text = "My quest" })).text

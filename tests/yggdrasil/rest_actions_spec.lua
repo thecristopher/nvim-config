@@ -157,28 +157,17 @@ describe("text_alpha", function()
 end)
 
 describe("layout", function()
-  it("centers every line outside the grace menu", function()
-    for _, line in ipairs(actions.layout(120, 40, "Raya Lucaria")) do
-      local width = vim.fn.strdisplaywidth(line.text)
-      if
-        not vim.tbl_contains(
-          require("yggdrasil.franchise").current().words.grace_menu,
-          vim.trim(line.text:gsub("^◈ ", ""))
-        )
-      then
-        assert.is_true(math.abs((line.col + width / 2) - 60) <= 1, line.text)
-      end
+  it("centers every line, the menu as one block", function()
+    local words = require("yggdrasil.franchise").current().words
+    local widest = 0
+    for _, entry in ipairs(words.grace_menu) do
+      widest = math.max(widest, vim.fn.strdisplaywidth(entry) + 2)
     end
-  end)
-
-  it("lines Melina's grace menu up on the left, with the first entry lit", function()
-    local menu = vim.tbl_filter(function(line)
-      return line.text:find("Pass Time", 1, true) or line.text:find("Level Up", 1, true)
-    end, actions.layout(120, 40, "Raya Lucaria"))
-    assert.equal(2, #menu)
-    assert.equal(menu[1].col, menu[2].col)
-    assert.equal("YggRestTitle", menu[1].group)
-    assert.equal("YggRestSub", menu[2].group)
+    for _, line in ipairs(actions.layout(120, 40, "Raya Lucaria")) do
+      local menu = vim.tbl_contains(words.grace_menu, vim.fn.strcharpart(line.text, 2))
+      local width = menu and widest or vim.fn.strdisplaywidth(line.text)
+      assert.is_true(math.abs((line.col + width / 2) - 60) <= 1, line.text)
+    end
   end)
 
   it("names the region you are resting in", function()
@@ -206,70 +195,19 @@ describe("typed", function()
   end)
 end)
 
-describe("layout in a safe room", function()
-  before_each(function()
-    vim.g.yggdrasil_franchise = "resident_evil"
-  end)
-  after_each(function()
-    vim.g.yggdrasil_franchise = "elden_ring"
-  end)
-
-  it("asks Jill about the ink ribbon on a typed line", function()
+describe("layout at a typewriter", function()
+  it("asks Jill on a typed line, and counts the ribbons used this run", function()
+    local words = require("yggdrasil.franchise").current().words
+    words.typewriter, words.ink_ribbons = "Will you use an Ink Ribbon?", "Ink Ribbons"
     local lines = actions.layout(100, 40, "Spencer Mansion", { style = "typewriter", ribbons = 3 })
+    words.typewriter, words.ink_ribbons = nil, nil
     local typed = vim.tbl_filter(function(line)
       return line.typed
     end, lines)
     assert.equal("Will you use an Ink Ribbon?", typed[1].text)
-  end)
-
-  it("counts the ribbons used this run", function()
-    local lines = actions.layout(100, 40, "Spencer Mansion", { style = "typewriter", ribbons = 3 })
-    assert.is_truthy(vim.tbl_contains(
-      vim.tbl_map(function(line)
-        return line.text
-      end, lines),
-      "Ink Ribbons ×3"
-    ))
-  end)
-end)
-
-describe("golden hour", function()
-  it("rests under the heart in the afternoon sun", function()
-    local layout = actions.layout(120, 40, "Westview", { style = "golden_hour" })
-    assert.is_truthy(layout[3].text:find("󰋑", 1, true))
-  end)
-
-  it("hangs an intermission card whose sides line up while Inde naps", function()
-    local layout = actions.layout(120, 40, "Westview", { style = "golden_hour" })
-    local card = vim.list_slice(layout, 1, 9)
-    for _, line in ipairs(card) do
-      assert.equal(vim.fn.strdisplaywidth(card[1].text), vim.fn.strdisplaywidth(line.text))
-      assert.equal(card[1].col, line.col)
-    end
-  end)
-end)
-
-describe("sun_spans", function()
-  it("never lets the sun spill past the screen", function()
-    for _, span in ipairs(actions.sun_spans(80, 24, 6000)) do
-      assert.is_true(span.from >= 0 and span.to <= 80 and span.from < span.to)
-    end
-  end)
-
-  it("keeps every blind in the shade while Claire naps", function()
-    for _, span in ipairs(actions.sun_spans(120, 40, 0)) do
-      assert.are_not.equal(actions.SUN.slat - 1, span.row % actions.SUN.slat)
-    end
-  end)
-
-  it("leans the light like a low sun", function()
-    local spans = actions.sun_spans(200, 40, 0)
-    assert.is_true(spans[#spans].from > spans[1].from)
-  end)
-
-  it("sways as the afternoon goes by", function()
-    local before = actions.sun_spans(200, 40, 0)[1].from
-    local later = actions.sun_spans(200, 40, actions.SUN.sway_ms / 4)[1].from
-    assert.are_not.equal(before, later)
+    assert.is_truthy(vim.iter(lines):find(function(line)
+      ---@cast line { text: string } vim.iter in 0.13 drops the element type
+      return line.text == "Ink Ribbons ×3"
+    end))
   end)
 end)

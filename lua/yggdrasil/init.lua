@@ -1,6 +1,6 @@
 -- The Yggdrasil engine in one call: sets up every core module in the order they need each other.
 -- This config calls it from init.lua, and another config can call it with `only` or `skip` to take
--- the pieces it wants, see docs/modules/engine.md.
+-- the pieces it wants, see docs/guide.md#engine-reference.
 local modules = require("yggdrasil.modules")
 
 local M = {}

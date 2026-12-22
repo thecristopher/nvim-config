@@ -2,10 +2,10 @@
 -- Every folder in lua/yggdrasil/franchise/lore/ is a franchise, dropping one in is all it takes.
 local M = {}
 
--- the fallback for anything unknown
-M.DEFAULT = "elden_ring"
+-- The world everything falls back to when a name is unknown or left out.
+M.DEFAULT = "elizabeth"
 
-local discovered, playable
+local discovered, playable, preferences
 
 --- Lists every franchise found in the lore folder, the ones waiting for an opt in included,
 --- sorted so the weekly rotation is stable.
@@ -29,38 +29,60 @@ function M.all_names()
   return names
 end
 
---- Tells whether a franchise is played here: always, unless its lore asks for an opt in that
---- the opted list does not give.
+--- Checks the machine allowlist and the franchise's opt in requirement.
 ---@param lore { name: string, opt_in?: boolean }
 ---@param opted string[]|nil names opted in, like vim.g.yggdrasil_opt_in
+---@param enabled? string[] franchises allowed on this machine
 ---@return boolean
-function M.plays(lore, opted)
-  return not lore.opt_in or vim.tbl_contains(opted or {}, lore.name)
+function M.plays(lore, opted, enabled)
+  return (not enabled or vim.tbl_contains(enabled, lore.name))
+    and (not lore.opt_in or vim.tbl_contains(opted or {}, lore.name))
 end
 
---- Lists the franchises this config plays: every folder, minus the opt in ones nobody opted
---- into with vim.g.yggdrasil_opt_in.
+local function validate_enabled(enabled, names)
+  if enabled == nil then
+    return
+  end
+  assert(
+    type(enabled) == "table" and vim.islist(enabled) and #enabled > 0,
+    "yggdrasil_franchises must be a nonempty list of franchise names"
+  )
+  for _, name in ipairs(enabled) do
+    assert(vim.tbl_contains(names, name), "Unknown enabled franchise: " .. tostring(name))
+  end
+end
+
+--- Lists playable franchises, respecting both the allowlist and explicit opt ins.
 ---@return string[]
 function M.names()
-  if playable then
+  local config = { opted = vim.g.yggdrasil_opt_in, enabled = vim.g.yggdrasil_franchises }
+  if playable and vim.deep_equal(preferences, config) then
     return playable
   end
-  playable = vim.tbl_filter(function(name)
-    return M.plays(require("yggdrasil.franchise.lore." .. name), vim.g.yggdrasil_opt_in)
-  end, M.all_names())
+  local names = M.all_names()
+  validate_enabled(config.enabled, names)
+  local selected = vim.tbl_filter(function(name)
+    return M.plays(require("yggdrasil.franchise.lore." .. name), config.opted, config.enabled)
+  end, names)
+  assert(#selected > 0, "No playable franchises. Check yggdrasil_franchises and yggdrasil_opt_in")
+  preferences, playable = config, selected
   return playable
 end
 
 --- Forgets the franchises found so far, so a freshly created one shows up.
 function M.rediscover()
-  discovered, playable = nil, nil
+  discovered, playable, preferences = nil, nil, nil
 end
 
---- Returns the franchise name when it exists, the default otherwise.
+--- Resolves a playable franchise without falling back to a disabled world.
 ---@param name string|nil
 ---@return string
 function M.resolve(name)
-  return vim.tbl_contains(M.names(), name) and name or M.DEFAULT
+  local names = M.names()
+  if name and vim.tbl_contains(names, name) then
+    return name
+  end
+  return vim.tbl_contains(names, M.DEFAULT) and M.DEFAULT or assert(names[1])
 end
 
 --- Returns everything a franchise brings: regions, bosses, weather, banners, words and skin.
@@ -90,6 +112,18 @@ function M.week_number(date)
   return math.floor((M.day_number(date) + 3) / 7)
 end
 
+--- Reads a date written as YYYY-MM-DD.
+---@param text string
+---@return { year: integer, month: integer, day: integer }
+function M.read_date(text)
+  local year, month, day = text:match("^(%d+)%-(%d+)%-(%d+)$")
+  return {
+    year = tonumber(year) --[[@as integer]],
+    month = tonumber(month) --[[@as integer]],
+    day = tonumber(day) --[[@as integer]],
+  }
+end
+
 --- Returns the Monday a date's week starts on, the key every weekly pick is saved under.
 ---@param date { year: integer, month: integer, day: integer }
 ---@return string date as YYYY-MM-DD
@@ -106,13 +140,14 @@ end
 ---@return string franchise name
 function M.of_the_week(date, names)
   names = names or M.names()
+  assert(#names > 0, "No playable franchises for the weekly rotation")
   return names[M.week_number(date) % #names + 1]
 end
 
 --- Returns the franchise and region a rotation hands a date's week, taking turns one week at a
 --- time, so the same characters come back every other week.
 ---@param date { year: integer, month: integer, day: integer }
----@param rotation any like { "elizabeth/moonrise_towers", "elizabeth/limgrave" }
+---@param rotation any like { "elizabeth/shadowfell", "elizabeth/limgrave" }
 ---@return { franchise: string, region: string }|nil nil without a rotation or with a malformed turn
 function M.rotation_of_the_week(date, rotation)
   if type(rotation) ~= "table" or #rotation == 0 then

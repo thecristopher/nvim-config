@@ -29,21 +29,6 @@ describe("character surfaces", function()
     assert.equal(0, scan)
   end)
 
-  it("preserves Claire's multiline note and link below the ornament", function()
-    local message =
-      { "Claire's anniversary note", "https://terrasave.org/playlist", "", "Love, Inde" }
-    local before = vim.deepcopy(message)
-    local lines = actions.lines(message, "S.T.A.R.S.", 32, regions[7].skin.presentation.surface)
-    assert.same(message, vim.list_slice(lines, 3))
-    assert.same(before, message)
-    assert.is_truthy(lines[1]:find("S.T.A.R.S.", 1, true))
-  end)
-
-  it("bounds header widths even on a tiny terminal", function()
-    assert.equal(1, actions.width({ "Claire" }, "S.T.A.R.S.", 5, 0.4))
-    assert.is_true(actions.width({ ("x"):rep(300) }, "S.T.A.R.S.", 80, 0.4) <= 28)
-  end)
-
   it("keeps every entering panel on screen and restores its resting bounds", function()
     local target = { row = 4, col = 8, width = 60, height = 12 }
     for _, region in ipairs(regions) do
@@ -89,11 +74,13 @@ describe("character surfaces", function()
     assert.equal(0, narrow.border.padding[1])
   end)
 
-  it("changes statusline geometry while retaining component separators", function()
+  it("cuts the lines inside a section at the angle of its edges", function()
     local base = { statusline = { component = { left = "|", right = "|" } } }
     local jill = skins.shaped(skins.for_region(base, regions[7].skin), true)
     local malenia = skins.shaped(skins.for_region(base, regions[8].skin), true)
-    assert.same(base.statusline.component, jill.statusline.component)
+    assert.same({ left = "│", right = "│" }, jill.statusline.component)
+    assert.same({ left = "\u{E0B5}", right = "\u{E0B7}" }, malenia.statusline.component)
+    assert.same({ left = "|", right = "|" }, base.statusline.component)
     assert.is_true(jill.statusline.section.left ~= malenia.statusline.section.left)
     assert.is_nil(skins.shaped(vim.deepcopy(base), false).statusline.section)
   end)
@@ -263,8 +250,7 @@ describe("character editor wiring", function()
   end)
 
   it("reserves four distinct compact motifs for the companion regions", function()
-    local expected =
-      { westview = "hex", moonrise_towers = "seal", limbo = "rift", limgrave = "strike" }
+    local expected = { westview = "hex", shadowfell = "seal", limbo = "rift", limgrave = "strike" }
     local found = {}
     for _, region in ipairs(regions) do
       local surface = region.skin.presentation.surface
@@ -339,7 +325,7 @@ describe("character editor wiring", function()
     assert.is_false(require("plugins.ui")[1].opts().sections.lualine_y[1].cond())
   end)
 
-  it("keeps links on the correct row after the notification masthead", function()
+  it("keeps links on the row they were written in", function()
     local buf = vim.api.nvim_create_buf(false, true)
     local ctx = { opts = {}, hl = { title = "Title", footer = "Comment" } }
     require("yggdrasil.chrome.notify").style(buf, {
@@ -350,7 +336,7 @@ describe("character editor wiring", function()
     }, ctx)
     local ns = vim.api.nvim_get_namespaces().yggdrasil_notify_urls
     local links = vim.api.nvim_buf_get_extmarks(buf, ns, 0, -1, {})
-    assert.equal(2, links[1][2])
+    assert.equal(0, links[1][2])
     assert.equal("YggSurfaceError", ctx.opts.title[1][2])
     assert.equal(0, ctx.opts.wo.winblend)
     vim.o.columns = 30
@@ -410,7 +396,7 @@ describe("live character preview", function()
       vim.api.nvim_exec_autocmds("User", { pattern = "YggdrasilRegionSettled" })
       local lines = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
       local profile = active.skin.presentation
-      assert.is_truthy(lines[1]:find(profile.notify.caption, 1, true))
+      assert.equal((actions.stroke(profile.surface, vim.fn.strdisplaywidth(lines[1]), 1)), lines[1])
       assert.is_truthy(table.concat(lines):find(profile.surface.states.error, 1, true))
       assert.equal(win, vim.api.nvim_get_current_win())
       assert.is_false(vim.bo[buf].modifiable)
@@ -438,14 +424,14 @@ describe("Limgrave daylight", function()
     return item.name == "limgrave"
   end, regions)[1]
 
-  it("keeps Grace gold on charcoal at noon and blue slate at night", function()
+  it("wears sunlit grass on a green page at noon and stormy teal at night", function()
     local noon = colors.daylight(region, colors.phase(12))
     local groups = art.groups(noon)
-    assert.equal("#141918", noon.palette.base)
-    assert.equal("#1D2522", groups.NormalFloat.bg)
-    assert.equal("#252F2A", groups.CursorLine.bg)
-    assert.equal("#EBC778", groups.Cursor.bg)
-    assert.equal("#0E141D", colors.daylight(region, colors.phase(23)).palette.base)
+    assert.equal("#121C13", noon.palette.base)
+    assert.equal("#1C281C", groups.NormalFloat.bg)
+    assert.equal("#243124", groups.CursorLine.bg)
+    assert.equal("#B2D070", groups.Cursor.bg)
+    assert.equal("#03171E", colors.daylight(region, colors.phase(23)).palette.base)
   end)
 
   it("keeps panels apart from the page and code legible in every phase", function()

@@ -289,7 +289,7 @@ describe("Spirit progress", function()
   it("lets the current companion acknowledge the first and fifth reviews", function()
     local data = {}
     local function observe(stage)
-      return director.advance(data, "Triss", "spirit_review", { time = 200, stage = stage })
+      return director.advance(data, "Aelith", "spirit_review", { time = 200, stage = stage })
     end
     assert.is_truthy(observe("guarded"):find("loose thread"))
     for _ = 2, 4 do

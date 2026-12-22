@@ -399,7 +399,8 @@ function M.pick_opacity()
   if not M.takes_opacity() then
     vim.notify(
       "Opacity needs Kitty with yggdrasil_kitty_remote or Ghostty with yggdrasil_ghostty_config",
-      vim.log.levels.WARN
+      vim.log.levels.WARN,
+      { title = "Terminal" }
     )
     return
   end
@@ -430,7 +431,7 @@ local function opacity_command(cmd)
   end
   local opacity = actions.parse_opacity(cmd.args)
   if not opacity then
-    vim.notify("Opacity takes 0.9, 90, 90% or skin", vim.log.levels.ERROR)
+    vim.notify("Opacity takes 0.9, 90, 90% or skin", vim.log.levels.ERROR, { title = "Terminal" })
     return
   end
   M.set_opacity(opacity)

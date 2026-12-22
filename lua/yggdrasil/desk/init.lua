@@ -46,6 +46,13 @@ local function state_dir(cfg)
   return vim.fn.stdpath("state") .. "/yggdrasil_desk"
 end
 
+---The desk's state folder, nil without a config.
+---@return string|nil
+function M.state_dir()
+  local cfg = M.config()
+  return cfg and state_dir(cfg) or nil
+end
+
 ---The short id of the desk's background work session, so its hooks stay quiet.
 ---@return string[]
 function M.session_ids()
@@ -86,10 +93,15 @@ function M.implement(key, repo, done)
   local dir = actions.implement_target({ key = key, repo = repo }, repos, function(p)
     return vim.fn.isdirectory(p) == 1
   end)
-  vim.cmd.tabnew()
-  vim.cmd.tcd(vim.fn.fnameescape(dir))
-  vim.fn.jobstart(actions.implement_cmd(key), { term = true, cwd = dir })
-  vim.cmd.startinsert()
+  local opened = require("yggdrasil.claude_panel.tab").open({
+    id = key,
+    title = key .. " · Implement",
+    prompt = actions.implement_prompt(key),
+    dir = dir,
+  })
+  if not opened then
+    return tell(done, "Claude's CLI is not installed", vim.log.levels.WARN)
+  end
   tell(done, ("Implementing %s in %s"):format(key, vim.fn.fnamemodify(dir, ":t")))
 end
 
@@ -301,19 +313,9 @@ function M.open()
   end
 end
 
----Asks for a sync now: launchd sees the wake file change and starts a work session.
+---Syncs the desk in a tab of its own, where you approve what it writes in the desk's database.
 function M.sync()
-  local cfg, reason = M.config()
-  if not cfg then
-    notify(reason, vim.log.levels.WARN)
-    return
-  end
-  if not installed() then
-    notify(actions.status_lines({ installed = false, inbox = 0 })[1], vim.log.levels.WARN)
-    return
-  end
-  wake(cfg)
-  notify("Sync requested, the work session starts in a few seconds")
+  require("yggdrasil.desk.sync").run()
 end
 
 local function minutes_old(path)
@@ -394,6 +396,7 @@ function M.setup()
   local cfg = M.config()
   if cfg then
     watch_inbox(cfg)
+    require("yggdrasil.desk.sync").watch()
   end
 end
 

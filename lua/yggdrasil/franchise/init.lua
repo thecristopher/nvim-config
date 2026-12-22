@@ -24,7 +24,7 @@ local function season_pick()
   local ok, name = pcall(function()
     return require("yggdrasil.season").franchise()
   end)
-  return ok and name or nil
+  return ok and vim.tbl_contains(actions.names(), name) and name or nil
 end
 
 --- Returns this week's turn of vim.g.yggdrasil_rotation, nil without one or when its franchise
@@ -55,7 +55,7 @@ function M.name()
     or rotation_pick()
     or season_pick()
     or actions.of_the_week(os.date("*t") --[[@as osdate]])
-  return active
+  return actions.resolve(active)
 end
 
 --- Returns the lore of the franchise in use: regions, bosses, weather, banners and words.
@@ -64,11 +64,18 @@ function M.current()
   return actions.lore(M.name())
 end
 
---- Returns which version of a mechanic the franchise plays, like "door" for travel.
+--- Returns which version of a mechanic plays right now, like "door" for travel: the world of the
+--- region in use may bring its own, the franchise's plays otherwise.
 ---@param name string mechanic name: travel, boss, status, rest or ranking
 ---@return any
 function M.mechanic(name)
-  return M.current().mechanics[name]
+  local lore = M.current()
+  local universe = (lore.universes or {})[require("yggdrasil.themes").current().universe] or {}
+  local own = (universe.mechanics or {})[name]
+  if own ~= nil then
+    return own
+  end
+  return lore.mechanics[name]
 end
 
 -- what every line can use: the region's character, what the world calls you and its name
@@ -120,7 +127,14 @@ function M.switch(name)
     return vim.notify(
       "vim.g.yggdrasil_franchise pins " .. M.current().title,
       vim.log.levels.WARN,
-      { title = "Yggdrasil" }
+      { title = "Franchise" }
+    )
+  end
+  if not vim.tbl_contains(actions.names(), name) then
+    return vim.notify(
+      "Franchise unavailable: " .. tostring(name),
+      vim.log.levels.WARN,
+      { title = "Franchise" }
     )
   end
   active = actions.resolve(name)
@@ -151,11 +165,15 @@ end
 function M.create(text)
   local name = actions.slug(text)
   if not name then
-    return vim.notify("Name the franchise, like :Franchise new Silent Hill", vim.log.levels.WARN)
+    return vim.notify(
+      "Name the franchise, like :Franchise new Silent Hill",
+      vim.log.levels.WARN,
+      { title = "Franchise" }
+    )
   end
   local dir = lore_dir(name)
   if vim.uv.fs_stat(dir) then
-    return vim.notify(name .. " already exists", vim.log.levels.WARN, { title = "Yggdrasil" })
+    return vim.notify(name .. " already exists", vim.log.levels.WARN, { title = "Franchise" })
   end
 
   vim.fn.mkdir(dir, "p")
@@ -179,7 +197,7 @@ function M.create(text)
   vim.notify(
     ("%s is born. Fill its lore, then :checkhealth yggdrasil"):format(actions.title(name)),
     vim.log.levels.INFO,
-    { title = "Yggdrasil" }
+    { title = "Franchise" }
   )
 end
 

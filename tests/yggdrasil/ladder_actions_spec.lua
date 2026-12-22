@@ -126,3 +126,41 @@ describe("ahead", function()
     assert.same({ "Viconia DeVir" }, actions.ahead(ladder, 0))
   end)
 end)
+
+describe("the ladder in the statusline", function()
+  local bar = require("yggdrasil.ladder")
+  local utils = require("yggdrasil.utils")
+  local themes = require("yggdrasil.themes")
+  local read, current, region
+
+  before_each(function()
+    read, current = utils.read_json_state, themes.current
+    region = "limgrave"
+    rawset(themes, "current", function()
+      return { name = region }
+    end)
+    rawset(utils, "read_json_state", function()
+      return { day = os.date("%Y-%m-%d"), health = 40, deaths = 2 }
+    end)
+  end)
+
+  after_each(function()
+    rawset(utils, "read_json_state", read)
+    rawset(themes, "current", current)
+  end)
+
+  it("names today's boss beside Claire's health where it fits", function()
+    local boss = assert(bar.boss())
+    assert.is_truthy(bar.statusline(180):find(boss, 1, true))
+    assert.is_nil(bar.statusline(140):find(boss, 1, true))
+  end)
+
+  it("always says the health and the deaths", function()
+    assert.is_truthy(bar.statusline(140):find("40 ×2", 1, true))
+  end)
+
+  it("stays out of a region without a ladder", function()
+    region = "haligtree"
+    assert.equal("", bar.statusline(180))
+  end)
+end)

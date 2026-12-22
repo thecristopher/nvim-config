@@ -372,7 +372,11 @@ local function link(dir, item)
         summary = item.summary,
       }, function(data)
         update(target, data)
-        vim.notify(item.ticket .. " linked to " .. target)
+        vim.notify(
+          item.ticket .. " linked to " .. target,
+          vim.log.levels.INFO,
+          { title = "Quests" }
+        )
       end)
     end)
   end)

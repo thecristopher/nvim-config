@@ -2,13 +2,27 @@
 local M = {}
 local github = require("yggdrasil.reviews.github")
 local pending, busy = {}, {}
+-- the tab each review asked from the queue opens in, by the PR's address
+local places = {}
 local last
 
 local function tell(text, level)
   vim.notify(text, level or vim.log.levels.INFO, { title = "Reviews" })
 end
 
-local function start(prompt)
+local function start(prompt, place, entry)
+  if place then
+    return require("yggdrasil.claude_panel.tab").open({
+      id = place.id,
+      title = place.title,
+      prompt = prompt,
+      dir = vim.fn.getcwd(),
+      -- a review left halfway can be picked up again
+      on_done = function()
+        entry.started = nil
+      end,
+    })
+  end
   if vim.fn.executable("claude") == 0 then
     return false
   end
@@ -60,13 +74,15 @@ end
 local function launch(item)
   local prompt = github.prompt(item)
   local entry = watch(item)
+  local place = places[item.url]
+  places[item.url] = nil
   if not prompt then
     return tell("You already reviewed this revision")
   end
   if entry.started then
     return tell("Claude already started this revision")
   end
-  local ok, started = pcall(start, prompt)
+  local ok, started = pcall(start, prompt, place, entry)
   if not ok or not started then
     return tell(
       "Could not start Claude. Check the CLI and open Reviews again.",
@@ -134,8 +150,10 @@ end
 --- Starts the skill from a direct review request. GitHub opens only on the normal action.
 ---@param url string
 ---@param browse boolean
-function M.open(url, browse)
+---@param place? { id: string, title: string } opens Claude in a tab of its own instead of the panel
+function M.open(url, browse, place)
   last = url
+  places[url] = place
   read(url, "open")
   if browse then
     vim.ui.open(url)

@@ -1,12 +1,13 @@
--- Elizabeth's stages, one role per palette, each drawn from the light of its own photo. Every
--- palette fills the same catppuccin slots, yellow is the stage accent, rosewater is functions,
+-- The places of the worlds, one palette each, drawn from the light of its own photo. Every
+-- palette fills the same catppuccin slots, yellow is the region's accent, rosewater is functions,
 -- lavender is types, green is strings. Every photo shares the same golden hour through the
--- window, so peach stays warm on every stage while the accent changes with the costume. The
--- figure is the whole photo, for the dressing room mirror, the portrait the crop everything else uses.
+-- window, so peach stays warm in every region while the accent changes with the world. The
+-- figure is the whole photo, for views that show her standing, the portrait the crop everything else uses.
 local presentation = require("yggdrasil.franchise.lore.elizabeth.presentation")
 
--- Keep the landscape separate from the light of Grace on Triss's equipment.
-local function limgrave(light, base, panel, line, gold)
+-- Limgrave at an hour: the page and its panels are the land under that light, the accent the grass
+-- it falls on. The gold of Grace stays in the peach slot, a detail and never the light of the page.
+local function limgrave(light, base, panel, line, grass)
   local blend = require("yggdrasil.themes.actions").blend
   return {
     color = light,
@@ -16,11 +17,11 @@ local function limgrave(light, base, panel, line, gold)
       crust = blend("#000000", base, 0.35),
       surface0 = panel,
       surface1 = line,
-      surface2 = blend("#9DBB92", line, 0.09),
-      subtext0 = "#B2BEB5",
-      subtext1 = "#CDD4C8",
-      yellow = gold,
-      text = "#E9E5D8",
+      surface2 = blend("#8CC49C", line, 0.09),
+      subtext0 = "#AEBFB0",
+      subtext1 = "#CAD5C6",
+      yellow = grass,
+      text = "#E5E8DA",
     },
   }
 end
@@ -37,14 +38,14 @@ return {
       "Wundagore Mountain",
       "Westview",
     },
-    -- what the dressing room mirror says while she plays this role
+    -- what she says on the HUD while you are in this world
     hub_messages = {
       "Chaos magic doesn't fix off by one errors",
       "Reality Erasure is not a refactor",
       "The timestream holds while her chaos does",
       "The cape is velvet, the code is not",
     },
-    -- Claude Code's bars and spinner while she plays this role
+    -- Claude Code's bars and spinner while you are in this world
     claude = {
       bars = { five_hour = "HEX", seven_day = "CHAOS" },
       verbs = {
@@ -150,13 +151,13 @@ return {
       "Ada's Hideout",
       "Merchant's Corner",
     },
-    -- what the dressing room mirror says while she plays this role
+    -- what she says on the HUD while you are in this world
     hub_messages = {
       "A grappling hook won't reach that deadline",
       "Ada already knows where the bug is hiding",
       "A red dress and a clean merge",
     },
-    -- Claude Code's bars and spinner while she plays this role
+    -- Claude Code's bars and spinner while you are in this world
     claude = {
       bars = { five_hour = "HOOK", seven_day = "INTEL" },
       verbs = {
@@ -177,7 +178,7 @@ return {
       -- in Ghostty and Neovide: the grappling hook snaps to every jump, a laser grid and a red
       -- butterfly
       terminal = {
-        shaders = { "resident_evil/cursor_grapple" },
+        shaders = { "elizabeth/cursor_grapple" },
         backdrop = "the_island",
         neovide = { vfx = "sonicboom" },
       },
@@ -249,24 +250,24 @@ return {
     },
   },
   {
-    name = "moonrise_towers",
+    name = "shadowfell",
     universe = "baldurs_gate_3",
     places = {
-      "Moonrise Towers",
-      "Last Light Inn",
-      "The Underdark",
-      "Grymforge",
-      "Baldur's Gate",
+      "The Shadowfell",
+      "Gauntlet of Shar",
+      "The Silent Library",
+      "The Nightsong's Prison",
+      "Chamber of Loss",
       "House of Grief",
-      "The Emerald Grove",
+      "Grymforge",
     },
-    -- what the dressing room mirror says while she plays this role
+    -- what she says on the HUD while you are in this world
     hub_messages = {
       "Selûne's light on your diff",
       "Shadowheart doesn't trust that regex",
       "The moon says merge on Monday",
     },
-    -- Claude Code's bars and spinner while she plays this role
+    -- Claude Code's bars and spinner while you are in this world
     claude = {
       -- she speaks as Claude Code itself, from the stage of her arc (yggdrasil/claude_ui)
       persona = true,
@@ -283,22 +284,24 @@ return {
     editor = { cursor = "yellow", selection = "mauve", indent = "lavender" },
     portrait = "elizabeth_shadowheart.jpg",
     figure = "elizabeth_shadowheart_figure.jpg",
-    -- her other photos in this role, the HUD wears one a day in turn
+    -- her other photos in this world, the HUD wears one a day in turn
     looks = {
       { portrait = "elizabeth_shadowheart_2.jpg", figure = "elizabeth_shadowheart_2_figure.jpg" },
       { portrait = "elizabeth_shadowheart_3.jpg", figure = "elizabeth_shadowheart_3_figure.jpg" },
     },
-    title = "Moonrise Towers",
+    title = "Shadowfell",
     -- the region's own skin over the franchise's (yggdrasil/skin follow_region): Shadowheart: Shar's
     -- dark disc on every title, the moon turning through its phases while servers load, her shield
     -- for a parry and rooms going from new moon to full
     skin = {
-      presentation = presentation.moonrise_towers,
-      -- in Ghostty and Neovide: Shar's dark moon opens where the cursor lands and over the towers,
+      -- the world that rises in the opening, the HUD and the rest (yggdrasil/opening/actions/scenes)
+      scene = "shadowfell",
+      presentation = presentation.shadowfell,
+      -- in Ghostty and Neovide: Shar's dark moon opens where the cursor lands and over the page,
       -- the solemn Xenon
       terminal = {
         shaders = { "elizabeth/cursor_eclipse" },
-        backdrop = "moonrise",
+        backdrop = "shadowfell",
         fonts = { family = "MonaspiceXe Nerd Font Mono" },
         neovide = { vfx = "ripple" },
       },
@@ -385,7 +388,8 @@ return {
   },
   {
     name = "danger_room",
-    universe = "marvel",
+    universe = "x_men",
+    sealed = true,
     atlas = { home = "Danger Room" },
     places = {
       "The Danger Room",
@@ -394,13 +398,13 @@ return {
       "Muir Island",
       "Cerebro",
     },
-    -- what the dressing room mirror says while she plays this role
+    -- what she says on the HUD while you are in this world
     hub_messages = {
       "Focus the blade, then focus the diff",
       "The Danger Room resets, your tests should too",
       "Psylocke reads the bug's mind first",
     },
-    -- Claude Code's bars and spinner while she plays this role
+    -- Claude Code's bars and spinner while you are in this world
     claude = {
       bars = { five_hour = "PSI", seven_day = "BLADE" },
       verbs = {
@@ -500,21 +504,21 @@ return {
   },
   {
     name = "limbo",
-    universe = "marvel",
-    atlas = { home = "Limbo" },
+    universe = "x_men",
+    atlas = { home = "The Citadel" },
     places = {
       "Limbo",
       "Belasco's Throne",
       "The Otherplace",
       "Stepping Discs",
     },
-    -- what the dressing room mirror says while she plays this role
+    -- what she says on the HUD while you are in this world
     hub_messages = {
       "Limbo is closer than your deadline",
       "One stepping disc to the right file",
       "Magik's soulsword cuts dead code",
     },
-    -- Claude Code's bars and spinner while she plays this role
+    -- Claude Code's bars and spinner while you are in this world
     claude = {
       persona = true,
       bars = { five_hour = "SOUL", seven_day = "DISC" },
@@ -534,6 +538,8 @@ return {
     -- on every title, Limbo's pentagram at the prompt and the soulsword at the command line and
     -- the parry
     skin = {
+      -- the world that rises in the opening, the HUD and the rest (yggdrasil/opening/actions/scenes)
+      scene = "limbo",
       presentation = presentation.limbo,
       -- in Ghostty and Neovide: stepping discs close where the cursor left and open where it lands,
       -- Limbo's fire, the rigid Krypton
@@ -575,13 +581,17 @@ return {
       syntax = {
         keyword = {
           color = "red",
-          style = { "bold" },
+          style = {},
         },
       },
     },
     tagline = "a soulsword lit out of Limbo",
     -- at night: Limbo's fires behind the soulsword
     night = { color = "red" },
+    -- red and gold tire the eye sooner than blue: the page is black leather with an ember in it (gold
+    -- this dark turns olive) and the gold is worn metal, so the fire stays in the scenes and the code
+    -- stays easy to read
+    calm = { color = "peach", page = 0.014, main = 0.125, accents = 0.115 },
     palette = {
       base = "#0D0B07",
       mantle = "#090805",
@@ -622,13 +632,13 @@ return {
       "Gatefront Ruins",
       "Agheel Lake",
     },
-    -- what the dressing room mirror says while she plays this role
+    -- what she says on the HUD while you are in this world
     hub_messages = {
-      "Triss punches flaky tests until they stop flaking",
+      "Aelith punches flaky tests until they stop flaking",
       "Bug ahead, therefore fist",
       "Fists, footwork and a clean rebase",
     },
-    -- Claude Code's bars and spinner while she plays this role
+    -- Claude Code's bars and spinner while you are in this world
     claude = {
       -- she speaks as Claude Code itself, from the stage of her arc (yggdrasil/claude_ui)
       persona = true,
@@ -639,28 +649,30 @@ return {
         "Whistling for Torrent",
       },
     },
-    character = "Triss",
+    character = "Aelith",
     instinct = "Try a little shortcut.",
     editor = { cursor = "yellow", selection = "teal", indent = "green", use_surfaces = true },
-    -- the name is shared with The Witcher's sorceress, btb has to know she is someone else
-    coach_note = "Triss here is not Triss Merigold from The Witcher, nothing of that world belongs to her. She is the learner's own Elden Ring character, a Tarnished he created who starts in Limgrave: her world is the Lands Between, sites of grace, runes, Torrent, the fog gates, Margit and the Erdtree. She fights with the Dryleaf Arts, fists and kicks, never sorcery: blunt and cocky with every bug, the way Toph is, and soft and tender with him.",
-    portrait = "elizabeth_triss.jpg",
-    figure = "elizabeth_triss_figure.jpg",
-    -- her other photos in this role, the HUD wears one a day in turn
+    -- she comes from no story btb could know, so it has to be told who she is
+    coach_note = "Aelith is the learner's own Elden Ring character, a Tarnished he created who starts in Limgrave: her world is the Lands Between, sites of grace, runes, Torrent, the fog gates, Margit and the Erdtree. She fights with the Dryleaf Arts, fists and kicks, never sorcery: blunt and cocky with every bug, the way Toph is, and soft and tender with him.",
+    portrait = "elizabeth_aelith.jpg",
+    figure = "elizabeth_aelith_figure.jpg",
+    -- her other photos in this world, the HUD wears one a day in turn
     looks = {
-      { portrait = "elizabeth_triss_3.jpg", figure = "elizabeth_triss_3_figure.jpg" },
+      { portrait = "elizabeth_aelith_3.jpg", figure = "elizabeth_aelith_3_figure.jpg" },
     },
     title = "Limgrave",
-    -- the region's own skin over the franchise's (yggdrasil/skin follow_region): Triss, his own
+    -- the region's own skin over the franchise's (yggdrasil/skin follow_region): Aelith, his own
     -- Tarnished: the grace on every title, the Dryleaf Arts at the prompt and the parry, Torrent
     -- at the command line and the Erdtree on cleared rooms
     skin = {
+      -- the world that rises in the opening, the HUD and the rest (yggdrasil/opening/actions/scenes)
+      scene = "limgrave",
       presentation = presentation.limgrave,
       -- in Ghostty and Neovide: the grace's embers and the ring over the Lands Between, his own
       -- Tarnished's, in the Xenon of inscriptions
       terminal = {
-        shaders = { "elden_ring/cursor_embers" },
-        backdrop = "elden_ring",
+        shaders = { "elizabeth/cursor_embers" },
+        backdrop = "limgrave",
         fonts = { family = "MonaspiceXe Nerd Font Mono" },
         neovide = { vfx = "pixiedust" },
       },
@@ -703,29 +715,29 @@ return {
       },
     },
     tagline = "a Tarnished resting at the first grace",
-    dawn = limgrave("teal", "#131C1D", "#1B2828", "#233333", "#DFBF89"),
-    morning = limgrave("green", "#1A2420", "#222F29", "#2B3A32", "#EDD39A"),
-    noon = limgrave("teal", "#141918", "#1D2522", "#252F2A", "#EBC778"),
-    afternoon = limgrave("green", "#131816", "#1C2420", "#242D27", "#E7BA72"),
-    golden = limgrave("green", "#151713", "#20241D", "#2C2C21", "#F1B765"),
-    night = limgrave("blue", "#0E141D", "#18202C", "#202B39", "#E3C689"),
+    dawn = limgrave("teal", "#0F1F1E", "#172A28", "#1F3331", "#A6D0B4"),
+    morning = limgrave("green", "#18251B", "#202F24", "#28382C", "#BAD78A"),
+    noon = limgrave("green", "#121C13", "#1C281C", "#243124", "#B2D070"),
+    afternoon = limgrave("green", "#141B0F", "#1F2719", "#273021", "#BFCB6A"),
+    golden = limgrave("green", "#17180B", "#232414", "#2B2D1D", "#D2C468"),
+    night = limgrave("teal", "#03171E", "#0B242D", "#152D36", "#9CCDB6"),
     palette = {
-      base = "#141918",
-      mantle = "#101514",
-      crust = "#0B100F",
-      surface0 = "#1D2522",
-      surface1 = "#252F2A",
-      surface2 = "#323E39",
-      overlay0 = "#62736C",
-      overlay1 = "#81948C",
-      overlay2 = "#95A79E",
-      subtext0 = "#B2BEB5",
-      subtext1 = "#CDD4C8",
-      text = "#E9E5D8",
-      yellow = "#EBC778",
-      peach = "#C58B60",
-      green = "#9DBB92",
-      teal = "#75BCB8",
+      base = "#121C13",
+      mantle = "#0F1710",
+      crust = "#0C120C",
+      surface0 = "#1C281C",
+      surface1 = "#243124",
+      surface2 = "#2D3E2F",
+      overlay0 = "#60735F",
+      overlay1 = "#7F947F",
+      overlay2 = "#93A793",
+      subtext0 = "#AEBFB0",
+      subtext1 = "#CAD5C6",
+      text = "#E5E8DA",
+      yellow = "#B2D070",
+      peach = "#E0B56A",
+      green = "#8CC49C",
+      teal = "#72BCC0",
       lavender = "#B0A6E8",
       mauve = "#C99AD8",
       red = "#F2666A",
@@ -748,13 +760,13 @@ return {
       "Uptown",
       "Dead Factory",
     },
-    -- what the dressing room mirror says while she plays this role
+    -- what she says on the HUD while you are in this world
     hub_messages = {
       "Jill has one more way out of this bug",
       "Jill checks every door before the merge",
       "Nemesis can wait, the tests can't",
     },
-    -- Claude Code's bars and spinner while she plays this role
+    -- Claude Code's bars and spinner while you are in this world
     claude = {
       bars = { five_hour = "AMMO", seven_day = "HERB" },
       verbs = {
@@ -776,8 +788,8 @@ return {
       -- in Ghostty and Neovide: the S.T.A.R.S. laser sight and the rain over the city, in the
       -- typewriter's Krypton
       terminal = {
-        shaders = { "resident_evil/cursor_laser" },
-        backdrop = "resident_evil",
+        shaders = { "elizabeth/cursor_laser" },
+        backdrop = "raccoon_city",
         fonts = { family = "MonaspiceKr Nerd Font Mono" },
         neovide = { vfx = "railgun" },
       },
@@ -846,19 +858,20 @@ return {
   {
     name = "haligtree",
     universe = "elden_ring",
+    sealed = true,
     places = {
       "Elphael",
       "Miquella's Haligtree",
       "Haligtree Town",
       "Consecrated Snowfield",
     },
-    -- what the dressing room mirror says while she plays this role
+    -- what she says on the HUD while you are in this world
     hub_messages = {
       "Let the rot bloom somewhere else",
       "Malenia never knew defeat, nor a red build",
       "A waterfowl dance through the diff",
     },
-    -- Claude Code's bars and spinner while she plays this role
+    -- Claude Code's bars and spinner while you are in this world
     claude = {
       bars = { five_hour = "FOCUS", seven_day = "BLOOM" },
       verbs = {
@@ -870,7 +883,7 @@ return {
     character = "Malenia",
     portrait = "elizabeth_malenia.jpg",
     figure = "elizabeth_malenia_figure.jpg",
-    -- her other photos in this role, the HUD wears one a day in turn
+    -- her other photos in this world, the HUD wears one a day in turn
     looks = {
       { portrait = "elizabeth_malenia_2.jpg", figure = "elizabeth_malenia_2_figure.jpg" },
     },
@@ -883,7 +896,7 @@ return {
       -- in Ghostty and Neovide: scarlet rot petals fall from every jump, the rot in bloom behind
       -- the code, the Xenon of inscriptions
       terminal = {
-        shaders = { "elden_ring/cursor_petals" },
+        shaders = { "elizabeth/cursor_petals" },
         backdrop = "haligtree",
         fonts = { family = "MonaspiceXe Nerd Font Mono" },
         neovide = { vfx = "torpedo" },
@@ -961,121 +974,6 @@ return {
     },
   },
   {
-    name = "azarath",
-    universe = "dc",
-    atlas = { home = "Azarath" },
-    places = {
-      "Azarath",
-      "Titans Tower",
-      "Jump City",
-      "Temple of Azar",
-    },
-    -- what the dressing room mirror says while she plays this role
-    hub_messages = {
-      "Azarath Metrion Zinthos, compile",
-      "Raven feels the bug before it shows",
-      "Quiet code, the way Raven likes it",
-    },
-    -- Claude Code's bars and spinner while she plays this role
-    claude = {
-      bars = { five_hour = "MIND", seven_day = "SOUL" },
-      verbs = {
-        "Raising the hood",
-        "Meditating",
-        "Chanting Azarath Metrion Zinthos",
-      },
-    },
-    character = "Raven",
-    portrait = "elizabeth_raven.jpg",
-    figure = "elizabeth_raven_figure.jpg",
-    title = "Azarath",
-    -- the region's own skin over the franchise's (yggdrasil/skin follow_region): Raven: her chakra gem
-    -- on every title, the raven at the prompt, the soul self's eye at the command line and a
-    -- double frame like her cloak
-    skin = {
-      presentation = presentation.azarath,
-      -- in Ghostty and Neovide: dark feathers shed from her soul self, Azarath's violet glow, the
-      -- quiet Neon
-      terminal = {
-        shaders = { "elizabeth/cursor_feathers" },
-        backdrop = "azarath",
-        fonts = { family = "MonaspiceNe Nerd Font Mono" },
-        neovide = { vfx = "wireframe" },
-      },
-      sigils = {
-        ["\u{F01C8}"] = "raven",
-        ["\u{F15C6}"] = "raven",
-      },
-      border = "double",
-      ornament = { "\u{F01C8} ", " \u{F01C8}" },
-      glyphs = {
-        prompt = "\u{F15C6} ",
-      },
-      cmdline = {
-        icon = "\u{F0208}",
-      },
-      combat = {
-        parry = "\u{F01C8}",
-        relic = "\u{F01C8}",
-        seal = { "\u{F15C6}" },
-      },
-      tree = {
-        left = "\u{F0208}",
-        cleared = "\u{F01C8}",
-      },
-      music = {
-        bar = {
-          head = "\u{F01C8}",
-        },
-        divider = {
-          gem = "\u{F01C8}",
-        },
-      },
-      syntax = {
-        keyword = {
-          color = "mauve",
-          style = { "italic" },
-        },
-        comment = {
-          color = "comment",
-          style = { "italic" },
-        },
-      },
-    },
-    tagline = "a velvet hood and a red gem",
-    -- at night: her soul self rises in the dark
-    night = { color = "yellow" },
-    palette = {
-      base = "#0A070D",
-      mantle = "#070509",
-      crust = "#040305",
-      surface0 = "#17111C",
-      surface1 = "#1F1827",
-      surface2 = "#292032",
-      overlay0 = "#62596C",
-      overlay1 = "#766C81",
-      overlay2 = "#827490",
-      subtext0 = "#A398AE",
-      subtext1 = "#C2B9CA",
-      text = "#E3DDE9",
-      -- the violet velvet is the accent, the red gem of her belt is the errors
-      yellow = "#A26AEA",
-      peach = "#EDB874",
-      green = "#A0C8A4",
-      teal = "#7CB8B0",
-      lavender = "#BCA8F2",
-      mauve = "#C99AD8",
-      red = "#FF4E62",
-      maroon = "#FF7884",
-      rosewater = "#EAC6BC",
-      flamingo = "#E6A296",
-      blue = "#80AEEA",
-      sapphire = "#6A96DC",
-      sky = "#9EC8EC",
-      pink = "#E896BE",
-    },
-  },
-  {
     name = "shiranui",
     universe = "fatal_fury",
     places = {
@@ -1084,13 +982,13 @@ return {
       "Pao Pao Cafe",
       "Mount Shiranui",
     },
-    -- what the dressing room mirror says while she plays this role
+    -- what she says on the HUD while you are in this world
     hub_messages = {
       "Mai fans the flames of a green build",
       "Mai's fan clears the stack trace",
       "Fast, bright and no warnings, Shiranui style",
     },
-    -- Claude Code's bars and spinner while she plays this role
+    -- Claude Code's bars and spinner while you are in this world
     claude = {
       bars = { five_hour = "POW", seven_day = "GUARD" },
       verbs = {
@@ -1103,7 +1001,7 @@ return {
     coach_note = "Mai here is played in her Japanese version: Shiranui Mai of the Shiranui ninja clan, a loud, playful and flirty onee-san who cheers Nippon ichi and slips Japanese words in (ikuwayo, yatta, mou, ne, sugoi), calling the learner Cris-kun. She still teases about Andy never committing.",
     portrait = "elizabeth_mai.jpg",
     figure = "elizabeth_mai_figure.jpg",
-    -- her other photos in this role, the HUD wears one a day in turn
+    -- her other photos in this world, the HUD wears one a day in turn
     looks = {
       { portrait = "elizabeth_mai_2.jpg", figure = "elizabeth_mai_2_figure.jpg" },
     },
@@ -1200,13 +1098,13 @@ return {
       "Aensland Castle",
       "Feast of the Damned",
     },
-    -- what the dressing room mirror says while she plays this role
+    -- what she says on the HUD while you are in this world
     hub_messages = {
       "Morrigan finds your tests terribly boring, pass them anyway",
       "A bat brought the build report, darling",
       "Soul Fist for every flaky test",
     },
-    -- Claude Code's bars and spinner while she plays this role
+    -- Claude Code's bars and spinner while you are in this world
     claude = {
       bars = { five_hour = "SOUL", seven_day = "NIGHT" },
       verbs = {
@@ -1307,13 +1205,13 @@ return {
       "The Dispatch Floor",
       "The Z-Team Bullpen",
     },
-    -- what the dressing room mirror says while she plays this role
+    -- what she says on the HUD while you are in this world
     hub_messages = {
       "Malevola is on call, the bugs are not",
       "Demon on shift, tests on fire, all fine",
       "One sword, zero flaky tests",
     },
-    -- Claude Code's bars and spinner while she plays this role
+    -- Claude Code's bars and spinner while you are in this world
     claude = {
       bars = { five_hour = "SHIFT", seven_day = "HELL" },
       verbs = {

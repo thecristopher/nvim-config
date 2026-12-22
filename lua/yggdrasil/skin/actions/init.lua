@@ -8,7 +8,7 @@ function M.presentation(skin)
   return M.for_region({
     chrome = {},
     motion = { mode_ms = 150, fade_ms = 220, save_ms = 740, easing = "out_cubic" },
-    notify = { title_pos = "center", caption = "" },
+    notify = { title_pos = "center" },
     banners = {},
   }, skin.presentation)
 end
@@ -20,7 +20,15 @@ local SECTIONS = {
   flat = { left = "│", right = "│" },
 }
 
---- Shapes the statusline from a character's surface without changing its component colors.
+-- the thin line between two pieces of one section, cut at the same angle as the section's own edge
+local COMPONENTS = {
+  pointed = { left = "\u{E0B1}", right = "\u{E0B3}" },
+  round = { left = "\u{E0B5}", right = "\u{E0B7}" },
+  slant = { left = "\u{E0BD}", right = "\u{E0BB}" },
+  flat = { left = "│", right = "│" },
+}
+
+--- Shapes the statusline from a character's surface, its sections and the lines inside them alike.
 ---@param skin table changed in place
 ---@param enabled boolean
 ---@return table
@@ -28,7 +36,10 @@ function M.shaped(skin, enabled)
   local surface = (skin.presentation or {}).surface or {}
   local section = enabled and SECTIONS[surface.separators]
   if section then
-    skin.statusline = M.for_region(skin.statusline or {}, { section = section })
+    skin.statusline = M.for_region(
+      skin.statusline or {},
+      { section = section, component = COMPONENTS[surface.separators] }
+    )
   end
   return skin
 end
@@ -138,7 +149,7 @@ function M.for_region(base, overrides)
 end
 
 --- A skin wearing its signature (`skin.signature`) over whatever its region chose: the monogram
---- leads every title and the kiss marks every cleared room, so the person under the costume shows
+--- leads every title and the kiss marks every cleared room, so she shows whoever she is there
 --- on every stage. A skin without one comes back as it was.
 ---@param skin table a dressed skin, changed in place
 ---@return table skin

@@ -10,13 +10,13 @@ local ns = vim.api.nvim_create_namespace("yggdrasil_fog")
 local current
 
 -- the milky gold of the game's fog walls, taken from the region so it never clashes
-local function fog_color(golden)
+local function fog_color()
   local p = require("yggdrasil.themes").palette()
-  return require("yggdrasil.themes.actions").blend(golden and p.yellow or p.text, p.overlay1, 0.55)
+  return require("yggdrasil.themes.actions").blend(p.text, p.overlay1, 0.55)
 end
 
-local function paint_groups(density, golden)
-  local color = fog_color(golden)
+local function paint_groups(density)
+  local color = fog_color()
   for level = 0, actions.LEVELS do
     vim.api.nvim_set_hl(
       0,
@@ -30,6 +30,7 @@ local function close(state)
   if not state then
     return
   end
+  state.closed = true
   if state.tween then
     state.tween:stop()
   end
@@ -59,8 +60,7 @@ local function open_float()
     style = "minimal",
     border = "none",
     focusable = false,
-    -- above pickers and the tree, below banners so a new grace still reads through the fog
-    zindex = 200,
+    zindex = signpost.ZINDEX,
     noautocmd = true,
   })
   -- any winblend switches on per cell blending, the groups then choose their own amount
@@ -93,6 +93,15 @@ end
 ---@field on_covered? fun() runs once the screen is covered, the moment to load the new place
 ---@field on_done? fun() runs once the screen is clear again
 
+-- the module that plays a travel: a region's own way into a project first (every one but the fog
+-- and the door is a crossing of light), then the franchise's
+local function way(effect)
+  if effect == "fog" or effect == "door" then
+    return effect
+  end
+  return effect and "portal" or require("yggdrasil.franchise").mechanic("travel")
+end
+
 --- Rolls a fog wall over the editor with the name of where you go, and lets it fade, unless
 --- animations are stilled (then both callbacks run at once). Worlds that travel another way hand
 --- off to the module named after it, like yggdrasil.door.
@@ -100,13 +109,7 @@ end
 ---@param opts? TravelOpts
 function M.roll(name, opts)
   opts = opts or {}
-  local travel = require("yggdrasil.franchise").mechanic("travel")
-  local golden = opts.effect == "grace"
-  if golden then
-    travel = "fog"
-  elseif opts.effect == "door" then
-    travel = "door"
-  end
+  local travel = way(opts.effect)
   if travel ~= "fog" then
     return require("yggdrasil." .. travel).open(name, opts)
   end
@@ -118,32 +121,22 @@ function M.roll(name, opts)
   require("yggdrasil.sound").play("fog")
   state = vim.tbl_extend("force", open_float(), state)
   current = state
-  paint_groups(0, golden)
-  state.tween = motion.tween({
-    duration = golden and 500 or actions.DURATION,
-    easing = "linear",
-    frame_ms = 40,
-    on_frame = function(_, raw)
+  signpost.play(state, {
+    duration = actions.DURATION,
+    covered = actions.COVERED,
+    frame = function(raw)
       if not vim.api.nvim_win_is_valid(state.win) then
         return
       end
-      paint_groups(actions.density_at(raw), golden)
+      paint_groups(actions.density_at(raw))
       draw_clouds(state, raw)
       local sign = signpost.actions.alpha(raw, actions.SIGN.from, actions.SIGN.to)
       signpost.paint(sign)
       signpost.draw(state, ns, sign)
-      if raw >= actions.COVERED and not state.covered then
-        vim.schedule(function()
-          signpost.arrive(state)
-        end)
-      end
     end,
-    on_done = function()
+    close = function()
       close(state)
-      if current == state then
-        current = nil
-      end
-      signpost.finish(state)
+      current = current ~= state and current or nil
     end,
   })
 end

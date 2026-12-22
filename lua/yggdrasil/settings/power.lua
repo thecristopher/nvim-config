@@ -27,7 +27,7 @@ function M.start(apply)
   local file = vim.fn.glob("/sys/class/power_supply/BAT*/status", false, true)[1]
   local mac = vim.fn.executable("pmset") == 1
   if not mac and not file then
-    vim.notify("No supported power source detected", vim.log.levels.WARN)
+    vim.notify("No supported power source detected", vim.log.levels.WARN, { title = "Settings" })
     return false
   end
   local last

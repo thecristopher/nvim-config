@@ -24,18 +24,18 @@ describe("season", function()
 end)
 
 describe("franchise", function()
-  it("brings Resident Evil on Halloween when it plays here", function()
-    local halloween = season.season({ month = 10, day = 25 })
-    assert.equal("resident_evil", season.franchise(halloween, { "elden_ring", "resident_evil" }))
+  it("brings the season's franchise when it plays here", function()
+    local anniversary = season.season({ month = 2, day = 14 }, "02-14")
+    assert.equal("elizabeth", season.franchise(anniversary, { "silent_hill", "elizabeth" }))
   end)
 
   it("leaves the day's pick alone when the season's franchise does not play here", function()
     local anniversary = season.season({ month = 2, day = 14 }, "02-14")
-    assert.is_nil(season.franchise(anniversary, { "elden_ring", "resident_evil" }))
+    assert.is_nil(season.franchise(anniversary, { "silent_hill" }))
   end)
 
   it("brings no franchise in winter", function()
-    assert.is_nil(season.franchise(season.season({ month = 12, day = 20 }), { "elden_ring" }))
+    assert.is_nil(season.franchise(season.season({ month = 12, day = 20 }), { "elizabeth" }))
   end)
 end)
 

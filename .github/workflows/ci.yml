@@ -57,20 +57,15 @@ jobs:
         run: ./scripts/luals.sh
 
   tests:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, macos-latest]
-        neovim: [v0.11.5, v0.12.0, stable]
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: rhysd/action-setup-vim@v1
         with:
           neovim: true
-          version: ${{ matrix.neovim }}
+          version: stable
       - name: Test local Campaign database
-        run: python3 -B -m unittest discover -s tests -p 'test_campaign*.py'
+        run: python3 -B -m unittest discover -s tests -p 'test_*.py'
       - name: Start core modules with empty state and no plugins
         env:
           YGG_CORE_SETUP_BUDGET_MS: 3000

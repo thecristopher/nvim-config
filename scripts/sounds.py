@@ -1,20 +1,26 @@
 #!/usr/bin/env python3
-"""Builds the synthesized franchise sounds into sounds/<franchise>/<event>.wav.
+"""Builds the synthesized franchise sounds into sounds/<franchise>/<event>.wav, and the music
+(scripts/score.py, and scripts/worlds.py for each world's own) into .m4a, since it is long and in
+stereo.
 
 Tones and noise are synthesized here and ffmpeg adds the room (echo, filters). The clips from the
 games live next to them and are left alone. Only the standard library is needed, plus ffmpeg.
 
 Usage:
     python3 scripts/sounds.py                 # every franchise
-    python3 scripts/sounds.py resident_evil   # just one
+    python3 scripts/sounds.py elizabeth   # just one
+    python3 scripts/sounds.py --music         # only the music, about a minute
+    python3 scripts/sounds.py --music limbo   # just one world's, or "yggdrasil" for the shared theme
     python3 scripts/sounds.py --clips         # finish the game clips listed in CLIPS
-    python3 scripts/sounds.py --clips resident_evil   # just one franchise's clips
+    python3 scripts/sounds.py --clips elizabeth   # just one franchise's clips
     python3 scripts/sounds.py --variants      # derive the VARIANTS of the frequent sounds again
-    python3 scripts/sounds.py --import ~/Downloads/clip.mp3 elden_ring bought
-    python3 scripts/sounds.py --voice ~/Downloads/line.mp3 resident_evil raccoon_city morning
-    python3 scripts/sounds.py --typewriter ~/Downloads/type_open.wav ~/Downloads/type_type.wav resident_evil grace
+    python3 scripts/sounds.py --import ~/Downloads/clip.mp3 elizabeth bought
+    python3 scripts/sounds.py --voice ~/Downloads/line.mp3 elizabeth raccoon_city morning
+    python3 scripts/sounds.py --typewriter ~/Downloads/type_open.wav ~/Downloads/type_type.wav elizabeth grace
 """
 
+import array
+import concurrent.futures
 import glob
 import math
 import os
@@ -25,6 +31,9 @@ import subprocess
 import sys
 import tempfile
 import wave
+
+import score
+import worlds
 
 RATE = 44100
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "sounds")
@@ -151,17 +160,6 @@ HALL = "aecho=0.8:0.8:90|240|520:0.45|0.3|0.18"
 ROOM = "aecho=0.8:0.6:40|110:0.35|0.18"
 
 
-def re_boss():
-    # a heartbeat that quickens while heavy steps come closer
-    layers, at = [], 0.0
-    for gap in (0.62, 0.55, 0.48, 0.42):
-        layers += [(thump(52, 0.35), 0.9, at), (thump(48, 0.3), 0.6, at + 0.14)]
-        at += gap
-    for step, when in enumerate((0.3, 0.95, 1.55)):
-        layers.append((lowpass(decay(noise(0.4, seed=40 + step), 0.08), 220), 0.7 + 0.15 * step, when))
-    return mix(*layers), ROOM
-
-
 def er_choir_pad(freqs, seconds, brightness):
     """Detuned saws through a slowly opening filter, the closest thing to a choir from scratch."""
     pad = chord(freqs, seconds, "saw", detune=0.006)
@@ -169,38 +167,9 @@ def er_choir_pad(freqs, seconds, brightness):
     return lowpass(pad, lambda index: 250 + brightness * index / count)
 
 
-def er_great():
-    swell = envelope(er_choir_pad([98.0, 146.83, 196.0, 246.94, 293.66], 3.0, 3200), attack=0.7, release=1.2)
-    timpani = thump(65, 1.0)
-    return mix((timpani, 0.9, 0.0), (swell, 0.9, 0.1), (timpani, 0.6, 0.45)), HALL
-
-
-def er_cleansed():
-    whoosh = envelope(lowpass(noise(1.2, seed=31), lambda index: 300 + 4000 * index / (1.2 * RATE)), 0.5, 0.4)
-    return mix((whoosh, 0.6, 0.0), (bell(1046.5, 1.4), 0.4, 0.8)), HALL
-
-
-def er_fog():
-    # wind through the fog wall, rising and passing
-    wind = lowpass(noise(1.5, seed=13), lambda index: 500 + 700 * math.sin(math.pi * index / (1.5 * RATE)))
-    return envelope(wind, attack=0.5, release=0.7), ROOM
-
-
-def er_boss():
-    drums = [(thump(55, 0.5), 0.9, at) for at in (0.0, 0.4, 0.8, 1.0, 1.2)]
-    strings = [value * (0.6 + 0.4 * math.sin(index / 400.0)) for index, value in enumerate(er_choir_pad([73.42, 110.0, 146.83], 1.9, 1400))]
-    return mix((envelope(strings, 0.6, 0.4), 0.7, 0.0), *drums), HALL
-
-
-def er_region():
-    gong = bell(110, 2.4)
-    pad = envelope(er_choir_pad([220.0, 329.63], 2.2, 1200), attack=0.6, release=0.9)
-    return mix((gong, 0.6, 0.0), (pad, 0.6, 0.15)), HALL
-
-
-# Elizabeth: a dressing room, a stage and a photo studio. Music box notes, velvet curtains, the
-# camera's shutter, applause and the clapperboard, with a heartbeat for the villain.
-STAGE = "aecho=0.8:0.7:60|160|340:0.4|0.25|0.12"
+# Elizabeth: the road between nine worlds. Music box notes for her, wind and rings of light for every
+# crossing, and a heartbeat for whoever bars the way.
+OPEN_SKY = "aecho=0.8:0.7:60|160|340:0.4|0.25|0.12"
 
 # notes by name, so the melodies read like a score
 NOTE = {
@@ -220,26 +189,8 @@ def melody(names, gap, seconds=1.2):
     return mix(*[(music_box(name, seconds), 0.6, index * gap) for index, name in enumerate(names)])
 
 
-def clap(seed):
-    """One hand clap: a short burst of bright noise."""
-    burst = decay(noise(0.06, seed=seed), 0.012)
-    return lowpass(highpass(burst, 700), 4200)
-
-
-def applause(seconds, density, seed=3):
-    """A crowd clapping, density claps per second scattered at random."""
-    rng = random.Random(seed)
-    layers = [(silence(seconds), 1.0, 0.0)]
-    for index in range(int(seconds * density)):
-        when = rng.uniform(0.0, seconds)
-        # the crowd swells in and settles out
-        swell = math.sin(math.pi * when / seconds)
-        layers.append((clap(seed * 1000 + index), 0.25 + 0.5 * swell, when))
-    return mix(*layers)
-
-
-def velvet(seconds, seed, rising=True):
-    """Heavy fabric sliding along a rail: low noise whose brightness rises or falls."""
+def wind(seconds, seed, rising=True):
+    """Air moving past: low noise whose brightness rises or falls."""
     span = seconds * RATE
 
     def cutoff(index):
@@ -247,13 +198,6 @@ def velvet(seconds, seed, rising=True):
         return 180 + 900 * (into if rising else 1 - into)
 
     return envelope(lowpass(noise(seconds, seed=seed), cutoff), attack=0.15, release=0.3)
-
-
-def clapper():
-    """The clapperboard snapping shut: two hard clicks a hair apart."""
-    snap = decay(highpass(noise(0.05, seed=77), 1500), 0.006)
-    body = decay(tone(180, 0.08, glide_to=90), 0.02)
-    return mix((snap, 1.0, 0.0), (body, 0.6, 0.0), (snap, 0.7, 0.025))
 
 
 # short sounds that follow every keypress: built dry and quiet, loudnorm cannot measure them
@@ -269,68 +213,42 @@ def tine(freq, seconds):
     return decay(bell(freq, seconds), seconds * 0.3)
 
 
-def el_title():
-    # the overture: strings swell through four chords while the music box plays her theme
-    chords = [[261.63, 329.63, 392.0], [220.0, 261.63, 329.63], [174.61, 220.0, 261.63], [196.0, 246.94, 293.66]]
-    pads = [(envelope(er_choir_pad(chord, 2.0, 1500), attack=0.5, release=0.8), 0.32, index * 1.6)
-            for index, chord in enumerate(chords)]
-    theme = melody(["E5", "G5", "C6", "B5", "A5", "C6", "G5", "E5", "F5", "A5", "G5", "D6", "C6"], 0.48, 1.8)
-    final = envelope(er_choir_pad([261.63, 329.63, 392.0, 523.25], 2.4, 2200), attack=0.3, release=1.6)
-    sparkle = melody(["C6", "E6", "G6"], 0.08, 1.2)
-    return mix(*pads, (theme, 0.9, 0.2), (final, 0.4, 6.4), (sparkle, 0.5, 6.4)), STAGE, MOMENT
+def el_portal():
+    # timed to the rings: they close by 0.8 s on a rising hum, hold while the next place is
+    # announced, and open with a falling breath at 1.65 s
+    closing = mix(
+        (envelope(tone(110, 0.85, glide_to=330), attack=0.3, release=0.15), 0.5, 0.0),
+        (wind(0.85, 11, rising=True), 0.7, 0.0),
+    )
+    announce = mix((tine(NOTE["C6"], 0.9), 0.5, 0.0), (tine(NOTE["E6"], 0.9), 0.4, 0.06))
+    opening = mix(
+        (envelope(tone(330, 0.8, glide_to=130), attack=0.02, release=0.5), 0.4, 0.0),
+        (wind(0.9, 13, rising=False), 0.7, 0.0),
+    )
+    return mix((closing, 1.0, 0.0), (thump(70, 0.3), 0.5, 0.8), (announce, 0.6, 1.05), (opening, 1.0, 1.65)), ROOM, MOMENT
 
 
-def el_curtain():
-    # timed to the animation: the drapes close by 0.9 s, the stage is announced, they part at 1.6 s
-    closing = mix((velvet(0.9, 11, rising=True), 0.8, 0.0), (velvet(0.9, 12, rising=True), 0.6, 0.05))
-    meet = thump(70, 0.3)
-    announce = mix((tine(NOTE["C6"], 0.9), 0.5, 0.0), (tine(NOTE["E6"], 0.9), 0.4, 0.0))
-    opening = mix((velvet(1.0, 13, rising=False), 0.8, 0.0), (velvet(1.0, 14, rising=False), 0.6, 0.04))
-    layers = [(closing, 1.0, 0.0), (meet, 0.5, 0.86), (announce, 0.6, 1.1), (opening, 1.0, 1.6)]
-    return mix(*layers), ROOM, MOMENT
+def el_fog():
+    # wind through the fog wall, rising and passing
+    gust = lowpass(noise(1.5, seed=13), lambda index: 500 + 700 * math.sin(math.pi * index / (1.5 * RATE)))
+    return envelope(gust, attack=0.5, release=0.7), ROOM, MOMENT
 
 
-def shutter_click(seed, brightness=2400):
-    """One click of the camera's mechanism: a tick of bright noise over a tiny metal body."""
-    tick = decay(highpass(noise(0.03, seed=seed), brightness), 0.004)
-    body = decay(tone(1400, 0.03, glide_to=900), 0.006)
-    return mix((tick, 1.0, 0.0), (body, 0.3, 0.0))
-
-
-def el_shutter():
-    # timed to the iris: its ring ratchets shut by 0.78 s, the blades clack closed, the music box
-    # announces the set while the flash charges, and at 1.66 s the shutter fires with the flash
-    ratchet = [(shutter_click(200 + index, 2000 + 120 * index), 0.35, index * 0.075) for index in range(10)]
-    closed = mix((decay(highpass(noise(0.06, seed=31), 1200), 0.01), 1.0, 0.0), (thump(110, 0.12), 0.5, 0.0))
-    announce = mix((tine(NOTE["C6"], 0.9), 0.5, 0.0), (tine(NOTE["E6"], 0.9), 0.4, 0.0))
-    charge = envelope(tone(2200, 0.55, glide_to=5200), attack=0.3, release=0.05)
-    fired = mix((shutter_click(41, 1800), 1.0, 0.0), (shutter_click(42, 2600), 0.8, 0.045))
-    flash = decay(lowpass(noise(0.25, seed=43), 6000), 0.05)
-    layers = [
-        *ratchet, (closed, 0.7, 0.78), (announce, 0.6, 1.0), (charge, 0.06, 1.1),
-        (fired, 0.9, 1.66), (flash, 0.35, 1.67),
-    ]
-    return mix(*layers), LITTLE_ROOM, MOMENT
-
-
-def el_rest():
-    # a lullaby long enough to nap to: two phrases and their answer over a soft pad, it stops when she wakes you
-    phrase = ["E5", "C5", "D5", "G4", "C5", "E5", "D5", "C5"]
-    answer = ["A4", "C5", "E5", "D5", "C5", "B5", "G5", "C5"]
-    tune = phrase + phrase + answer + phrase
-    lullaby = melody(tune, 0.62, 2.2)
-    length = len(tune) * 0.62 + 2.0
-    pad = envelope(er_choir_pad([130.81, 196.0, 261.63], length, 700), attack=3.0, release=4.0)
-    return mix((lullaby, 0.8, 0.0), (pad, 0.18, 0.0)), STAGE, MOMENT
+def el_door():
+    # an old door: the latch, the hinge groaning open, and the room beyond it
+    latch = mix((decay(highpass(noise(0.05, seed=71), 1200), 0.01), 1.0, 0.0), (thump(120, 0.15), 0.6, 0.02))
+    groan = envelope(lowpass(tone(95, 1.1, "saw", glide_to=140), 700), attack=0.25, release=0.4)
+    shut = mix((thump(60, 0.4), 1.0, 0.0), (decay(lowpass(noise(0.2, seed=73), 900), 0.05), 0.6, 0.0))
+    return mix((latch, 0.6, 0.0), (groan, 0.3, 0.2), (shut, 0.9, 1.7)), ROOM, MOMENT
 
 
 def el_grace():
-    # a new stage found, and every time Claude finishes: short, bright, never in the way
-    return melody(["C5", "E5", "G5", "C6", "E6"], 0.09, 1.1), STAGE, MOMENT
+    # a waypoint found, and every time Claude finishes: short, bright, never in the way
+    return melody(["C5", "E5", "G5", "C6", "E6"], 0.09, 1.1), OPEN_SKY, MOMENT
 
 
 def el_bought():
-    # the till of the costume shop: a bright ka-ching and the drawer
+    # a trader's scale: a bright ka-ching and the drawer
     ka = decay(highpass(noise(0.04, seed=61), 2500), 0.008)
     ching = mix((tine(2093.0, 0.9), 0.7, 0.0), (tine(2637.0, 0.9), 0.5, 0.02))
     drawer = lowpass(decay(noise(0.12, seed=62), 0.04), 600)
@@ -338,49 +256,45 @@ def el_bought():
 
 
 def el_welcome():
-    # the bell over the costume shop's door, a little jingle as it swings
+    # the bell over a trader's door, a little jingle as it swings
     strikes = mix((tine(1318.5, 1.2), 0.7, 0.0), (tine(1046.5, 1.2), 0.6, 0.18))
     jingle = mix(*[(tine(2400.0 + 180 * index, 0.25), 0.18, 0.04 * index) for index in range(6)])
-    return mix((strikes, 1.0, 0.0), (jingle, 1.0, 0.02)), STAGE, MOMENT
+    return mix((strikes, 1.0, 0.0), (jingle, 1.0, 0.02)), OPEN_SKY, MOMENT
 
 
 def el_merchant():
-    # the wardrobe assistant answering: a soft ding dong
-    return melody(["E6", "C6"], 0.22, 1.1), STAGE, MOMENT
+    # the trader answering: a soft ding dong
+    return melody(["E6", "C6"], 0.22, 1.1), OPEN_SKY, MOMENT
 
 
 def el_weapon():
-    # a pass she loved: a short round of applause and a whistle from the wings
-    whistle = mix(
-        (envelope(tone(1400, 0.18, glide_to=2300), 0.01, 0.05), 0.5, 0.0),
-        (envelope(tone(1500, 0.3, glide_to=1100), 0.01, 0.1), 0.5, 0.25),
-    )
-    return mix((applause(1.2, 34, seed=29), 0.8, 0.0), (whistle, 0.35, 0.3)), STAGE, MOMENT
+    # a pass she loved: a blade drawn clean and a bright chord off its edge
+    drawn = envelope(highpass(wind(0.35, 29, rising=True), 900), attack=0.05, release=0.15)
+    return mix((drawn, 0.5, 0.0), (melody(["G5", "C6", "E6"], 0.05, 1.2), 0.8, 0.2)), OPEN_SKY, MOMENT
 
 
 def el_expedition():
-    # the clapperboard calls the take and the set goes quiet
-    hush = envelope(lowpass(noise(1.4, seed=31), lambda index: 1200 - 900 * index / (1.4 * RATE)), 0.05, 1.0)
-    # one sharp clap peaks long before it sounds loud, so it is compressed before it is evened out
-    return mix((clapper(), 1.0, 0.0), (hush, 0.25, 0.2)), ROOM, dict(MOMENT, compress=True)
+    # setting out: a low horn over the hills and the wind taking the road
+    horn = envelope(lowpass(chord([130.81, 196.0], 1.6, "saw"), 700), attack=0.25, release=0.8)
+    return mix((horn, 0.7, 0.0), (wind(1.6, 31, rising=False), 0.35, 0.2)), OPEN_SKY, MOMENT
 
 
 def el_hud_open():
-    # the dressing room door: a quick swish of the curtain and a bright tine
-    swish = velvet(0.22, 41, rising=True)
+    # the satchel opening: a quick swish and a bright tine
+    swish = wind(0.22, 41, rising=True)
     return mix((swish, 0.7, 0.0), (tine(NOTE["C6"], 0.35), 0.5, 0.14)), LITTLE_ROOM, dict(UI, gain=0)
 
 
 def el_hud_close():
-    swish = velvet(0.22, 43, rising=False)
+    swish = wind(0.22, 43, rising=False)
     return mix((swish, 0.7, 0.0), (tine(NOTE["G5"], 0.35), 0.45, 0.1)), LITTLE_ROOM, dict(UI, gain=0)
 
 
 def el_hud_move():
-    # browsing the rack: the softest tick of a hanger on the rail
+    # going through the satchel: the softest tick
     tick = decay(highpass(noise(0.02, seed=47), 3000), 0.003)
-    hanger = tine(2637.0, 0.08)
-    return mix((tick, 0.5, 0.0), (hanger, 0.25, 0.0)), DRY, dict(UI, gain=-12)
+    glass = tine(2637.0, 0.08)
+    return mix((tick, 0.5, 0.0), (glass, 0.25, 0.0)), DRY, dict(UI, gain=-12)
 
 
 def el_hud_select():
@@ -397,136 +311,71 @@ def el_boss():
         layers += [(thump(50, 0.35), 0.9, at), (thump(46, 0.3), 0.55, at + 0.16)]
         at += gap
     dread = envelope(lowpass(chord([110.0, 116.54], at + 0.5, "saw"), 500), attack=0.8, release=0.6)
-    return mix((dread, 0.5, 0.0), *layers), STAGE
+    return mix((dread, 0.5, 0.0), *layers), OPEN_SKY
 
 
 def el_felled():
-    return mix((applause(1.6, 40, seed=5), 0.8, 0.0), (music_box("G6", 1.0), 0.5, 0.05)), STAGE
+    # the last blow lands and the road clears
+    return mix((thump(55, 0.5), 0.9, 0.0), (melody(["C5", "G5", "C6"], 0.09, 1.4), 0.7, 0.15)), OPEN_SKY
 
 
 def el_great():
-    crowd = applause(3.2, 70, seed=9)
-    swell = envelope(er_choir_pad([261.63, 329.63, 392.0, 523.25], 3.0, 2600), attack=0.6, release=1.2)
-    return mix((crowd, 0.9, 0.0), (swell, 0.55, 0.2), (melody(["C6", "E6", "G6"], 0.14), 0.5, 0.3)), STAGE
+    # a world saved: the choir opens over a climbing run
+    swell = envelope(er_choir_pad([261.63, 329.63, 392.0, 523.25], 3.2, 2600), attack=0.5, release=1.4)
+    run = melody(["C5", "E5", "G5", "C6", "E6", "G6"], 0.12, 1.6)
+    return mix((thump(50, 0.6), 0.8, 0.0), (swell, 0.7, 0.1), (run, 0.6, 0.25)), OPEN_SKY
 
 
 def el_died():
     falling = melody(["E5", "C5", "A4", "E4"], 0.32, 1.6)
-    return mix((clapper(), 1.0, 0.0), (falling, 0.7, 0.35)), STAGE
+    return mix((thump(45, 0.7), 1.0, 0.0), (falling, 0.7, 0.35)), OPEN_SKY
 
 
 def el_cleansed():
     sparkle = melody(["G5", "B5", "D6", "G6"], 0.07, 1.0)
     shimmer = envelope(lowpass(noise(1.0, seed=17), lambda index: 2000 + 3000 * index / RATE), 0.3, 0.5)
-    return mix((sparkle, 0.8, 0.0), (highpass(shimmer, 1800), 0.2, 0.1)), STAGE
+    return mix((sparkle, 0.8, 0.0), (highpass(shimmer, 1800), 0.2, 0.1)), OPEN_SKY
 
 
 def el_region():
-    swish = velvet(0.6, 21, rising=True)
-    return mix((swish, 0.7, 0.0), (melody(["A4", "C5", "E5"], 0.09, 1.4), 0.7, 0.45)), STAGE
+    swish = wind(0.6, 21, rising=True)
+    return mix((swish, 0.7, 0.0), (melody(["A4", "C5", "E5"], 0.09, 1.4), 0.7, 0.45)), OPEN_SKY
 
 
 def el_zone():
-    return music_box("E6", 1.4), STAGE
+    return music_box("E6", 1.4), OPEN_SKY
 
 
 def el_phantom():
     pad = envelope(er_choir_pad([440.0, 554.37, 659.25], 2.0, 1400), attack=1.2, release=0.7)
-    return pad, STAGE
+    return pad, OPEN_SKY
 
 
 def el_continue():
-    return melody(["G5", "C6"], 0.18, 1.4), STAGE
+    return melody(["G5", "C6"], 0.18, 1.4), OPEN_SKY
 
 
 def el_summon():
-    return melody(["C5", "D5", "E5", "G5", "A5", "C6", "D6", "E6"], 0.06, 1.2), STAGE
+    return melody(["C5", "D5", "E5", "G5", "A5", "C6", "D6", "E6"], 0.06, 1.2), OPEN_SKY
 
 
 def el_comfort():
-    return melody(["E5", "C5"], 0.35, 1.6), STAGE
-
-
-# Elden Ring's menus: a soft stone tok and small bells, quiet enough for every keypress
-def er_hud_move():
-    tok = lowpass(decay(noise(0.03, seed=81), 0.006), 1800)
-    return mix((tok, 0.7, 0.0), (decay(bell(1760.0, 0.08), 0.02), 0.2, 0.0)), DRY, dict(UI, gain=-12)
-
-
-def er_hud_select():
-    return mix((decay(bell(1318.5, 0.4), 0.12), 0.8, 0.0), (thump(110, 0.12), 0.2, 0.0)), DRY, dict(UI, gain=-9)
-
-
-def er_hud_back():
-    return decay(bell(880.0, 0.35), 0.1), DRY, dict(UI, gain=-9)
-
-
-def er_hud_open():
-    whoosh = envelope(lowpass(noise(0.3, seed=83), lambda index: 300 + 2500 * index / (0.3 * RATE)), 0.05, 0.12)
-    return mix((whoosh, 0.6, 0.0), (decay(bell(1046.5, 0.4), 0.12), 0.5, 0.18)), LITTLE_ROOM, dict(UI, gain=0)
-
-
-def er_hud_close():
-    whoosh = envelope(lowpass(noise(0.3, seed=85), lambda index: 2800 - 2500 * index / (0.3 * RATE)), 0.03, 0.15)
-    return mix((whoosh, 0.6, 0.0), (decay(bell(659.25, 0.4), 0.12), 0.45, 0.12)), LITTLE_ROOM, dict(UI, gain=0)
-
-
-def er_comfort():
-    # failing the same trial again: the choir sighs and settles, no judgment in it
-    sigh = envelope(er_choir_pad([220.0, 261.63, 329.63], 1.8, 900), attack=0.3, release=1.0)
-    rest = envelope(er_choir_pad([196.0, 246.94, 293.66], 1.6, 700), attack=0.4, release=1.0)
-    return mix((sigh, 0.7, 0.0), (rest, 0.6, 0.9)), HALL, MOMENT
-
-
-def er_expedition():
-    # the last sound before the Lands Between go quiet: a deep gong and a breath of choir fading out
-    gong = bell(73.42, 2.6)
-    breath = envelope(er_choir_pad([146.83, 220.0], 2.0, 600), attack=0.2, release=1.6)
-    return mix((gong, 0.8, 0.0), (breath, 0.4, 0.05)), HALL, MOMENT
+    return melody(["E5", "C5"], 0.35, 1.6), OPEN_SKY
 
 
 # ── trophy: a feat unlocked, short and bright so it never steps on a banner ─────────────
 
 
-def er_trophy():
-    # three bells climbing a fifth over a held breath of the choir, in the hall
-    bells = mix(*[(bell(freq, 1.6), 0.55, at) for at, freq in ((0.0, 523.25), (0.11, 783.99), (0.22, 1046.5))])
-    breath = envelope(er_choir_pad([261.63, 392.0], 1.4, 1800), attack=0.15, release=0.9)
-    return mix((bells, 1.0, 0.0), (breath, 0.35, 0.05)), HALL, MOMENT
-
-
-def re_trophy():
-    # two clean chimes, the second a fourth higher, like a file added to the records
-    first = decay(bell(1174.66, 0.9), 0.25)
-    second = decay(bell(1567.98, 1.1), 0.3)
-    return mix((first, 0.7, 0.0), (second, 0.8, 0.12)), ROOM, MOMENT
-
-
 def el_trophy():
-    # the music box runs up the chord and a small crowd applauds the award
+    # the music box runs up the chord and a bell answers from the tree
     run = melody(["C6", "E6", "G6", "C6"], 0.09, 1.0)
-    crowd = applause(1.2, 30, seed=11)
-    return mix((run, 0.8, 0.0), (crowd, 0.35, 0.25)), STAGE
+    return mix((run, 0.8, 0.0), (decay(bell(NOTE["C5"], 1.4), 0.5), 0.4, 0.3)), OPEN_SKY
 
 
 RECIPES = {
-    # everything else is a clip from the games: the save room, the typewriter, the merchant, the
-    # inventory, the character select (region), a key (zone and great), a herb (cleansed and
-    # felled) and the radio
-    "resident_evil": {
-        "boss": re_boss, "trophy": re_trophy,
-    },
-    # title, died, felled, grace, rest, zone, merchant, phantom and continue are clips from the game, so they are not built here
-    "elden_ring": {
-        "great": er_great, "cleansed": er_cleansed,
-        "fog": er_fog, "boss": er_boss, "region": er_region,
-        "comfort": er_comfort, "expedition": er_expedition, "trophy": er_trophy,
-        "hud_open": er_hud_open, "hud_close": er_hud_close, "hud_move": er_hud_move,
-        "hud_select": er_hud_select, "hud_back": er_hud_back,
-    },
     # every one of hers is built here, nothing is a clip
     "elizabeth": {
-        "title": el_title, "curtain": el_curtain, "shutter": el_shutter, "rest": el_rest, "boss": el_boss,
+        "portal": el_portal, "fog": el_fog, "door": el_door, "boss": el_boss,
         "felled": el_felled, "great": el_great, "died": el_died, "grace": el_grace,
         "cleansed": el_cleansed, "region": el_region, "zone": el_zone, "phantom": el_phantom,
         "continue": el_continue, "summon": el_summon, "comfort": el_comfort, "bought": el_bought,
@@ -537,49 +386,111 @@ RECIPES = {
 }
 
 
+# ── music ────────────────────────────────────────────────────────────────────────
+
+# how loud each piece plays, in LUFS: the rest is meant for a nap
+MUSIC = {"elizabeth": {"title": -21, "rest": -27}}
+# how long the hall rings and how much of it is heard over the orchestra
+HALL_SECONDS, HALL_SHARE = 2.8, 0.42
+# drums and guitars blur in a stone hall, so Limbo's fight stands closer
+CLOSER = {("limbo", "title"): 0.2}
+# the theme every world without its own music plays, and the journey before one is chosen
+SHARED = "yggdrasil"
+
+
+def write_stereo(path, left, right):
+    """Writes two channels as 16 bit samples, the loudest point near the top."""
+    loudest = max(max(map(abs, left)), max(map(abs, right))) or 1.0
+    frames = array.array("h", bytes(4 * len(left)))
+    frames[0::2] = array.array("h", [int(value / loudest * 29000) for value in left])
+    frames[1::2] = array.array("h", [int(value / loudest * 29000) for value in right])
+    with wave.open(path, "wb") as out:
+        out.setnchannels(2)
+        out.setsampwidth(2)
+        out.setframerate(RATE)
+        out.writeframes(frames.tobytes())
+
+
+def write_hall(path):
+    """Writes the echo of a stone hall: noise that dies away, darker as it goes, apart on each side."""
+    count, sides = int(HALL_SECONDS * RATE), []
+    for side in (1, 2):
+        rng, last, out = random.Random(side), 0.0, []
+        for index in range(count):
+            time = index / count
+            last += (0.45 - 0.38 * time) * (rng.uniform(-1, 1) - last)
+            out.append(last * math.exp(-6.2 * time) * min(1.0, index / (0.018 * RATE)))
+        sides.append(out)
+    write_stereo(path, *sides)
+
+
+def loudness_of(path):
+    """Returns the integrated loudness of a file in LUFS."""
+    said = subprocess.run(
+        ["ffmpeg", "-hide_banner", "-i", path, "-af", "ebur128", "-f", "null", "-"],
+        capture_output=True, text=True, check=True,
+    ).stderr
+    return float(said.rsplit("I:", 1)[1].split("LUFS")[0])
+
+
+def ffmpeg_music(args):
+    """Runs ffmpeg quietly."""
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *args], check=True)
+
+
+def pieces(only=None):
+    """Lists the music as (world, event, what plays it), of one world when it is given."""
+    scores = {SHARED: score.PIECES, **worlds.PIECES}
+    if only and only not in scores:
+        sys.exit(f"no music for {only}, choose one of: {', '.join(scores)}")
+    return [(world, event, play) for world, events in scores.items() if only in (None, world) for event, play in events.items()]
+
+
+def music_path(franchise, world, event):
+    """Where a piece lives: beside the franchise's sounds, or in its world's own folder."""
+    folder = os.path.join(ROOT, franchise) if world == SHARED else os.path.join(ROOT, franchise, "worlds", world)
+    os.makedirs(folder, exist_ok=True)
+    return os.path.join(folder, event + ".m4a")
+
+
+def build_music(franchise, only=None):
+    """Plays every piece of the score, each on its own core since they take a while."""
+    with concurrent.futures.ProcessPoolExecutor() as cores:
+        jobs = [cores.submit(build_piece, franchise, *piece) for piece in pieces(only)]
+        for job in jobs:
+            print(f"{os.path.relpath(job.result(), ROOT)} ok")
+
+
+def build_piece(franchise, world, event, play):
+    """Plays one piece in the hall, leaves it at its loudness and returns its path."""
+    target = music_path(franchise, world, event)
+    with tempfile.TemporaryDirectory() as scratch:
+        dry, hall, wet, room = (os.path.join(scratch, f"{name}.wav") for name in ("dry", "hall", "wet", "room"))
+        stage = play()
+        write_stereo(dry, stage.left, stage.right)
+        write_hall(hall)
+        ffmpeg_music(["-i", dry, "-i", hall, "-lavfi", "[0:a][1:a]afir=gtype=none:irnorm=2", "-c:a", "pcm_f32le", wet])
+        # both evened out first, so the share of the hall means the same for every piece
+        share = CLOSER.get((world, event), HALL_SHARE)
+        gain = loudness_of(dry) - loudness_of(wet) + 20 * math.log10(share)
+        ffmpeg_music(
+            ["-i", dry, "-i", wet, "-lavfi",
+             f"[1:a]volume={gain:.2f}dB[w];[0:a][w]amix=inputs=2:normalize=0,highpass=f=28", "-c:a", "pcm_f32le", room]
+        )
+        lift = MUSIC[franchise][event] - loudness_of(room)
+        ffmpeg_music(
+            ["-i", room, "-af", f"volume={lift:.2f}dB,alimiter=limit=0.7:level=false", "-c:a", "aac", "-b:a", "160k",
+             "-map_metadata", "-1", target]
+        )
+    return target
+
+
 # ── clips ────────────────────────────────────────────────────────────────────────
 # The events that are clips from the games, finished so each fits its moment: the silence before
 # and after is cut, anything longer than max seconds fades out there, and every one is evened out
 # to the loudness the built sounds share (HUD clips stay quieter, they follow every keypress).
 
-CLIPS = {
-    "elden_ring": {
-        "title": {}, "rest": {}, "summon": {}, "merchant": {}, "zone": {},
-        "felled": {"max": 4.0}, "died": {"max": 5.5}, "continue": {"max": 4.0},
-        "grace": {"max": 3.5}, "phantom": {"max": 3.5},
-        "bought": {"max": 3.0}, "welcome": {}, "weapon": {},
-    },
-    "resident_evil": {
-        "title": {}, "continue": {}, "comfort": {}, "grace": {}, "door": {}, "expedition": {},
-        "merchant": {}, "welcome": {}, "bought": {}, "weapon": {"max": 5.0},
-        "died": {"max": 5.5}, "rest": {"loudness": -26}, "phantom": {}, "summon": {},
-        # the HUD clips keep their body but lose the transients that made them startle, so they sit
-        # with the built HUD sounds of the other worlds (peaks of -15 dB, -18 for every move)
-        "hud_open": {"loudness": None, "peak": -15}, "hud_close": {"loudness": None, "peak": -15},
-        "hud_move": {"loudness": None, "peak": -18}, "hud_select": {"loudness": None, "peak": -15},
-        "hud_back": {"loudness": None, "peak": -15},
-        # cut from the Resident Evil HD Remaster UI sounds (youtu.be/Dh7og1sYPoc): the menus, the
-        # status screen, the files, the map, the item box and the typewriter
-        "hud_tab": {"loudness": None, "peak": -18}, "hud_menu": {"loudness": None, "peak": -15},
-        "hud_page": {"loudness": None, "peak": -15}, "hud_page_2": {"loudness": None, "peak": -15},
-        "hud_page_3": {"loudness": None, "peak": -15}, "hud_check": {"loudness": None, "peak": -15},
-        "hud_combine": {"loudness": None, "peak": -15}, "hud_use": {"loudness": None, "peak": -15},
-        # the ones that follow typing, saving and yanking stay as quiet as a move
-        "save": {"loudness": None, "peak": -20}, "yank": {"loudness": None, "peak": -20},
-        "typing": {"loudness": None, "peak": -18}, "undo": {"loudness": None, "peak": -15},
-        "branch": {"loudness": None, "peak": -15}, "stash": {"loudness": None, "peak": -15},
-        "unstash": {"loudness": None, "peak": -15}, "pulled": {"loudness": None, "peak": -15},
-        "pushed": {}, "map": {}, "accessing": {"max": 2.0, "fade": 0.6},
-        # the two page turns end at 0.42 s, the music under them is thinned and its tail let go
-        "files": {"max": 0.42, "fade": 0.08, "highpass": 300},
-        # the radio clicks off when Claude answers
-        "accessed": {"loudness": None, "peak": -15},
-        # the character select names who the day belongs to, a key opens a new area, a herb heals.
-        # A win heals like the herb and a big one opens the way like the key
-        "region": {"max": 3.5}, "zone": {"max": 2.2, "loudness": -27}, "cleansed": {},
-        "felled": {}, "great": {"max": 2.2, "loudness": -27},
-    },
-}
+CLIPS = {}
 
 # the clip finishing everything starts from: trims both ends, evens out to the moments' loudness
 CLIP_FINISH = {"max": None, "fade": 0.8, "loudness": -24, "peak": None, "highpass": None}
@@ -846,6 +757,8 @@ def main():
         sys.exit("ffmpeg is needed: brew install ffmpeg")
     args = sys.argv[1:]
     with tempfile.TemporaryDirectory() as scratch:
+        if args[:1] == ["--music"]:
+            return build_music("elizabeth", args[1] if args[1:] else None)
         if args[:1] == ["--clips"]:
             refine_clips(scratch, args[1:])
             return derive_variants(args[1:] or list(CLIPS))
@@ -870,6 +783,8 @@ def main():
             for event, recipe in RECIPES[franchise].items():
                 build(franchise, event, recipe, scratch)
                 print(f"{franchise}/{event}.wav ok")
+            if franchise in MUSIC:
+                build_music(franchise)
         derive_variants(args or list(RECIPES))
 
 

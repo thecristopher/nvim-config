@@ -165,7 +165,7 @@ end
 ---@param name string
 function M.flip(name)
   if not actions.find(name) then
-    return vim.notify("No switch named " .. name, vim.log.levels.WARN, { title = "Yggdrasil" })
+    return vim.notify("No switch named " .. name, vim.log.levels.WARN, { title = "Settings" })
   end
   local value = not actions.is_on(vim.g, name)
   clear_workspaces()
@@ -204,7 +204,11 @@ function M.profile(name)
         end
         set_live(actions.changes({ switches = switches }, current()))
         draw()
-        vim.notify("Automatic profile · " .. mode, vim.log.levels.INFO, { id = "ygg_power" })
+        vim.notify(
+          "Automatic profile · " .. mode,
+          vim.log.levels.INFO,
+          { title = "Settings", id = "ygg_power" }
+        )
       end)
     then
       auto = { before = before, name = "detecting" }
@@ -223,13 +227,13 @@ function M.profile(name)
   local next_state = name == "off" and actions.take_off(saved)
     or actions.wear(saved, name, current())
   if not next_state then
-    return vim.notify("No profile named " .. name, vim.log.levels.WARN, { title = "Yggdrasil" })
+    return vim.notify("No profile named " .. name, vim.log.levels.WARN, { title = "Settings" })
   end
   write_state(next_state)
   set_live(actions.changes(next_state, current()))
   draw()
   local said = name == "off" and "Profile off" or ("Profile " .. name .. " on")
-  vim.notify(said, vim.log.levels.INFO, { title = "Yggdrasil" })
+  vim.notify(said, vim.log.levels.INFO, { title = "Settings" })
 end
 
 --- Picks a profile to wear.
@@ -284,7 +288,7 @@ function M.open()
     height = math.min(#lines, vim.o.lines - 6),
     row = 2,
     col = math.floor((vim.o.columns - width) / 2),
-    title = " " .. require("yggdrasil.skin").title("Yggdrasil") .. " ",
+    title = " " .. require("yggdrasil.skin").title("Settings") .. " ",
     title_pos = "center",
   })
   vim.wo[win].cursorline = true
@@ -347,10 +351,14 @@ function M.workspace(name)
     )
   end
   if name == "" then
-    return vim.notify(root .. ": " .. (workspaces[key] or "no workspace profile"))
+    return vim.notify(
+      root .. ": " .. (workspaces[key] or "no workspace profile"),
+      vim.log.levels.INFO,
+      { title = "Settings" }
+    )
   end
   if name ~= "off" and not actions.PROFILES[name] then
-    return vim.notify("No profile named " .. name, vim.log.levels.WARN)
+    return vim.notify("No profile named " .. name, vim.log.levels.WARN, { title = "Settings" })
   end
   stop_auto()
   workspaces[key] = name ~= "off" and name or nil
@@ -362,7 +370,8 @@ function M.workspace(name)
       if not ok then
         vim.notify(
           "Workspace profile applied for this session but could not be saved",
-          vim.log.levels.WARN
+          vim.log.levels.WARN,
+          { title = "Settings" }
         )
       end
     end)

@@ -1,4 +1,4 @@
---- Plays one finite gesture per visible surface with the shared motion clock.
+--- Loops each visible portrait with the shared motion clock.
 local M = {}
 local api = vim.api
 local profiles = require("yggdrasil.voice.motion.profiles")
@@ -63,10 +63,31 @@ local function display(session, pose)
   session.current = pose
 end
 
-local function play(session, opts)
+--- Displays a prepared pose on a surface controlled by the Studio clock.
+---@param slot string
+---@param pose string
+function M.seek(slot, pose)
+  local session = sessions[slot]
+  if session and session.opts.manual and (pose == "neutral" or session.layers[pose]) then
+    display(session, pose)
+  end
+end
+
+local function rhythm(opts, profile)
+  local spec = opts.hero and require("yggdrasil.voice.characters").get(opts.hero)
+  local timing = spec and spec.motion
+  if opts.duration then
+    return timing, profiles.interval(profile, timing, opts.duration)
+  end
+  return timing, math.max(33, math.ceil(profiles.beat / (opts.speed or 1)))
+end
+
+local function play(session)
+  local opts = session.opts
   local motion = require("yggdrasil.motion")
   local profile = opts.profile or session.sheet.face
   if not session.sheet.ready or not profiles.has(profile) or not motion.enabled() then
+    rest(session)
     return
   end
   if session.handle then
@@ -76,27 +97,42 @@ local function play(session, opts)
     prepare(session)
   end
   display(session, "neutral")
-  local spec = opts.hero and require("yggdrasil.voice.characters").get(opts.hero)
-  local speed = opts.speed or 1
-  session.handle = motion.loop({
-    interval = math.max(33, math.ceil(profiles.beat / speed)),
+  if opts.manual then
+    return
+  end
+  local timing, interval = rhythm(opts, profile)
+  local cycle = profiles.length(profile, timing) * interval
+  local handle
+  handle = motion.loop({
+    interval = interval,
     from_start = true,
     on_tick = function(ms)
-      if sessions[session.slot] ~= session then
+      if sessions[session.slot] ~= session or session.handle ~= handle then
         return false
       end
       if not api.nvim_win_is_valid(session.win) then
         M.close(session.slot)
         return false
       end
-      local pose, playing = profiles.pose(ms * speed, profile, spec and spec.motion)
-      display(session, pose)
-      if not playing and not opts.studio then
-        rest(session)
-      end
-      return playing
+      local elapsed = (ms % cycle) * profiles.beat / interval
+      display(session, profiles.pose(elapsed, profile, timing))
+      return true
     end,
   })
+  session.handle = handle
+end
+
+--- Applies a motion setting change to portraits already on screen.
+function M.sync()
+  for slot, session in pairs(sessions) do
+    if not api.nvim_win_is_valid(session.win) then
+      M.close(slot)
+    elseif not require("yggdrasil.motion").enabled() then
+      rest(session)
+    elseif not session.handle then
+      play(session)
+    end
+  end
 end
 
 --- Preserves an unchanged HUD placement across refreshes and reuses Studio layers.
@@ -118,8 +154,9 @@ function M.show(win, file, anchor, slot, opts)
     and (not opts.sheet or vim.deep_equal(session.sheet, opts.sheet))
   then
     portrait.show(win, file, anchor, slot)
-    if opts.studio then
-      play(session, opts)
+    if opts.studio or not session.handle then
+      session.opts = opts
+      play(session)
     end
     return session.sheet
   end
@@ -128,6 +165,7 @@ function M.show(win, file, anchor, slot, opts)
   end
   portrait.show(win, file, anchor, slot)
   session = {
+    opts = opts,
     sheet = opts.sheet or assets.inspect(file),
     win = win,
     anchor = vim.deepcopy(anchor),
@@ -137,7 +175,7 @@ function M.show(win, file, anchor, slot, opts)
     current = "neutral",
   }
   sessions[slot] = session
-  play(session, opts)
+  play(session)
   return session.sheet
 end
 

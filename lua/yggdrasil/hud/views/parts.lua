@@ -28,7 +28,7 @@ function M.hints(model, keys)
   end, keys)
 end
 
--- the hints the roundtable and the dressing room show, Enter uses the item
+-- the hints the roundtable shows, Enter uses the item
 M.USE_HINTS = {
   { "⏎", "use" },
   { "K", "check" },

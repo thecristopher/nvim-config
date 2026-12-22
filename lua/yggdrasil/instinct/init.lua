@@ -48,7 +48,7 @@ local function present(kind, quest, manual, milestone)
   })
   if #rows == 0 then
     if manual then
-      api.nvim_echo({ { "Instinct · No hay atajos para este contexto" } }, false, {})
+      api.nvim_echo({ { "Instinct · No shortcuts for this context" } }, false, {})
     end
     return false
   end
@@ -187,13 +187,14 @@ local function command(cmd)
   if choice ~= "reset" and not vim.tbl_contains(actions.profiles, choice) then
     return vim.notify(
       "Instinct · apprentice, experienced, master, off, reset",
-      vim.log.levels.WARN
+      vim.log.levels.WARN,
+      { title = "Shortcuts" }
     )
   end
   dismiss()
   workflow.clear()
   memory.flush(choice)
-  vim.notify("Instinct · " .. memory.profile)
+  vim.notify("Instinct · " .. memory.profile, vim.log.levels.INFO, { title = "Shortcuts" })
 end
 
 --- Binds the manual helper and passive editor events.

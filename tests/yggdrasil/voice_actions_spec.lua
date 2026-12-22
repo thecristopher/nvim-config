@@ -180,7 +180,7 @@ describe("clip_file", function()
   end)
 end)
 
-for _, franchise in ipairs({ "resident_evil", "elden_ring" }) do
+for _, franchise in ipairs({ "elizabeth" }) do
   describe(franchise .. " voices", function()
     local lore = require("yggdrasil.franchise.actions").lore(franchise)
 
@@ -205,8 +205,10 @@ for _, franchise in ipairs({ "resident_evil", "elden_ring" }) do
     it("give every region more than one line for every moment", function()
       for _, region in ipairs(lore.regions) do
         for _, moment in ipairs(actions.MOMENTS) do
+          -- a role with an arc keeps its lines per stage, held by the approval specs
           local lines = lore.voices[region.name][moment]
-          assert.is_true(#lines > 1, region.name .. "." .. moment)
+          local has_arc = (lore.script[region.name] or {}).arc ~= nil and lines == nil
+          assert.is_true(has_arc or #lines > 1, region.name .. "." .. moment)
         end
       end
     end)

@@ -57,11 +57,11 @@ end
 ---@param argv string[]
 function M.run(dir, name, argv)
   if not actions.valid(argv) then
-    return vim.notify("Invalid task arguments", vim.log.levels.WARN)
+    return vim.notify("Invalid task arguments", vim.log.levels.WARN, { title = "Tasks" })
   end
   local key = dir .. ":" .. name
   if running[key] then
-    return vim.notify("Task already running: " .. name, vim.log.levels.WARN)
+    return vim.notify("Task already running: " .. name, vim.log.levels.WARN, { title = "Tasks" })
   end
   local task = {
     key = key,
@@ -135,7 +135,8 @@ local function log(task)
         if vim.fn.getcwd() ~= task.dir then
           return vim.notify(
             "Change directory to " .. task.dir .. " before opening quickfix",
-            vim.log.levels.WARN
+            vim.log.levels.WARN,
+            { title = "Tasks" }
           )
         end
         close()

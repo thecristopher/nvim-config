@@ -192,7 +192,7 @@ function M.toggle()
   vim.notify(
     vim.g.yggdrasil_motion and words.motion_on or words.motion_off,
     vim.log.levels.INFO,
-    { title = "Yggdrasil" }
+    { title = "Motion" }
   )
 end
 
@@ -208,6 +208,12 @@ local function follow_plugins()
     -- a Ghostty shader already draws the trail on the GPU, two trails would fight
     smear.enabled = on and not require("yggdrasil.terminal").draws_cursor_trail()
   end
+end
+
+--- Tells whether the terminal is in front.
+---@return boolean
+function M.focused()
+  return focused
 end
 
 local function set_focus(value)

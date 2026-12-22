@@ -1,7 +1,6 @@
 local panel = require("yggdrasil.music.actions.panel")
 
-local elden = require("yggdrasil.franchise.actions").lore("elden_ring")
-local evil = require("yggdrasil.franchise.actions").lore("resident_evil")
+local elizabeth = require("yggdrasil.franchise.actions").lore("elizabeth")
 
 local song = {
   title = "Shared Playlist",
@@ -28,8 +27,8 @@ local function view(extra)
     sweep = 0,
     elapsed = 62,
     eq_ms = 0,
-    style = elden.skin.music,
-    words = elden.music,
+    style = elizabeth.skin.music,
+    words = elizabeth.music,
   }, extra or {})
 end
 
@@ -137,39 +136,34 @@ describe("equalizer_rows", function()
 end)
 
 describe("progress_row", function()
-  it("fills Malenia's gold thread up to where the song is", function()
-    local row = panel.progress_row(125, 250, elden.skin.music.bar)
+  it("fills Malenia's thread up to where the song is", function()
+    local row = panel.progress_row(125, 250, elizabeth.skin.music.bar)
     local line = row.lines[1]
     assert.truthy(line:find("2:05 ", 1, true))
     assert.truthy(line:find(" 4:10", 1, true))
-    assert.truthy(line:find("━◈─", 1, true))
-  end)
-
-  it("fills Claire's tape one block at a time in Raccoon City", function()
-    local line = panel.progress_row(0, 250, evil.skin.music.bar).lines[1]
-    assert.truthy(line:find("0:00 ▶░", 1, true))
+    assert.truthy(line:find("━󰋑─", 1, true))
   end)
 
   it("keeps the bar the same width at any moment", function()
-    local start = panel.progress_row(0, 250, elden.skin.music.bar).lines[1]
-    local finish = panel.progress_row(250, 250, elden.skin.music.bar).lines[1]
+    local start = panel.progress_row(0, 250, elizabeth.skin.music.bar).lines[1]
+    local finish = panel.progress_row(250, 250, elizabeth.skin.music.bar).lines[1]
     assert.equal(vim.fn.strdisplaywidth(start), vim.fn.strdisplaywidth(finish))
   end)
 
   it("shows only the time when the player does not say how long the song is", function()
-    assert.equal("1:02", vim.trim(panel.progress_row(62, nil, elden.skin.music.bar).lines[1]))
+    assert.equal("1:02", vim.trim(panel.progress_row(62, nil, elizabeth.skin.music.bar).lines[1]))
   end)
 
   it("stays empty when the player does not say where it is", function()
-    assert.same({ "" }, panel.progress_row(nil, 250, elden.skin.music.bar).lines)
+    assert.same({ "" }, panel.progress_row(nil, 250, elizabeth.skin.music.bar).lines)
   end)
 end)
 
 describe("divider", function()
   it("crosses the panel with the gem in the middle", function()
-    local line = panel.divider(elden.skin.music.divider).lines[1]
+    local line = panel.divider(elizabeth.skin.music.divider).lines[1]
     assert.equal(panel.WIDTH - 1, vim.fn.strdisplaywidth(line))
-    assert.truthy(line:find("─ ◈ ─", 1, true))
+    assert.truthy(line:find("─ 󰋑 ─", 1, true))
   end)
 end)
 
@@ -287,13 +281,14 @@ describe("lyrics_block", function()
   end)
 
   it("speaks the franchise's words while the lyrics are on their way", function()
-    local block = panel.lyrics_block(view({ style = evil.skin.music, words = evil.music }))
-    assert.truthy(block.lines[3]:find(evil.music.loading, 1, true))
+    local block =
+      panel.lyrics_block(view({ style = elizabeth.skin.music, words = elizabeth.music }))
+    assert.truthy(block.lines[3]:find(elizabeth.music.loading, 1, true))
   end)
 
   it("says so when Wesker's song has no lyrics", function()
     local block = panel.lyrics_block(view({ lyrics = false }))
-    assert.truthy(block.lines[3]:find(elden.music.missing, 1, true))
+    assert.truthy(block.lines[3]:find(elizabeth.music.missing, 1, true))
   end)
 
   it("shows plain lyrics from the first line asked for", function()
@@ -351,7 +346,7 @@ describe("panel", function()
     assert.truthy(layout.lines[4]:find("󰀥 Our Anniversary", 1, true))
     assert.truthy(layout.lines[panel.ROWS.equalizer + 2]:find("[▁▂▃▄▅▆▇█]"))
     assert.truthy(layout.lines[panel.ROWS.progress + 1]:find("1:02", 1, true))
-    assert.truthy(layout.lines[panel.ROWS.lyrics]:find("◈", 1, true))
+    assert.truthy(layout.lines[panel.ROWS.lyrics]:find("󰋑", 1, true))
     assert.truthy(layout.lines[#layout.lines]:find("󰅖 q", 1, true))
   end)
 
@@ -371,7 +366,7 @@ describe("panel", function()
     local layout = panel.panel(song, view({ lyrics = date_night, focus = 1, hide_lyrics = true }))
     assert.equal(panel.height(true), #layout.lines)
     assert.same({}, layout.marks.lyrics)
-    assert.truthy(layout.lines[panel.ROWS.lyrics]:find("◈", 1, true))
+    assert.truthy(layout.lines[panel.ROWS.lyrics]:find("󰋑", 1, true))
     assert.truthy(layout.lines[#layout.lines]:find("󰝚 l", 1, true))
   end)
 
@@ -403,10 +398,10 @@ describe("panel", function()
     assert.equal(#waiting.lines, #synced.lines)
   end)
 
-  it("keeps every line inside the panel in both franchises", function()
+  it("keeps every line inside the panel in her world", function()
     local long = vim.tbl_extend("force", song, { title = ("Malenia "):rep(10) })
     local long_verse = { kind = "synced", lines = { { time = 1, text = ("Inde "):rep(40) } } }
-    for _, lore in ipairs({ elden, evil }) do
+    for _, lore in ipairs({ elizabeth }) do
       for _, lyrics in ipairs({ date_night, long_verse }) do
         local looks = view({ lyrics = lyrics, focus = 1, eq_ms = 900, style = lore.skin.music })
         for _, line in ipairs(panel.panel(long, looks).lines) do

@@ -19,10 +19,10 @@ describe("Companion stories", function()
     assert.is_false(stories.chapters("Test Companion"))
   end)
   it("preserves existing relationships and rejects invalid lore", function()
-    assert.equal("Triss", stories.margin_from("Shadowheart"))
+    assert.equal("Aelith", stories.margin_from("Shadowheart"))
     assert.equal("_limbo", stories.handoff_suffix("Magik"))
     assert.is_false(stories.register({ name = "Invalid", scenes = { broken = true } }))
-    assert.is_false(stories.register({ name = "Triss" }))
+    assert.is_false(stories.register({ name = "Aelith" }))
     local data = {}
     assert.is_nil(director.advance(data, "Unknown Companion", "morning", { time = 1 }))
     assert.same({}, data)
@@ -31,7 +31,7 @@ end)
 
 describe("Scarlet Witch continuity", function()
   it("remembers test setbacks without changing another companion's state", function()
-    local data = { roles = { Triss = { commits = 12 } } }
+    local data = { roles = { Aelith = { commits = 12 } } }
     local ctx = { time = 1, project = "haligtree" }
     assert.is_true(stories.has("Scarlet Witch"))
     assert.is_true(stories.chapters("Scarlet Witch"))
@@ -39,7 +39,7 @@ describe("Scarlet Witch continuity", function()
     director.advance(data, "Scarlet Witch", "trial_failed", ctx)
     local line = director.advance(data, "Scarlet Witch", "trial_failed", ctx)
     assert.equal(stories.writing("Scarlet Witch", "third"), line)
-    assert.same({ commits = 12 }, data.roles.Triss)
+    assert.same({ commits = 12 }, data.roles.Aelith)
     assert.equal(
       stories.writing("Scarlet Witch", "recovered"),
       director.advance(data, "Scarlet Witch", "trial_passed", ctx)

@@ -14,7 +14,7 @@ local said = nil
 local speaking = nil
 local waiting = nil
 local voices_started = 0
--- the moments that came while the title screen's music played, said in order once it ends
+-- the moments that came while the title screen's music or a travel played, said in order once it ends
 local held = {}
 -- the held moments the music already let go, each one waiting for the voice before it to end
 local backlog = {}
@@ -374,12 +374,17 @@ function M.say(moment, vars, opts)
   return deliver(moment, vars, opts)
 end
 
--- says a moment now, later or never, by the title's music and the voice already speaking
-function deliver(moment, vars, opts)
-  -- the title's music announces the franchise, nobody talks over it. Only a title already loaded
-  -- can be playing, so the voice never loads it
+-- the title's music announces the franchise and a travel owns the screen, nobody talks over them.
+-- Only a module already loaded can be playing, so the voice never loads them
+local function hushed()
   local title = package.loaded["yggdrasil.title"]
-  if title and title.music_playing() then
+  local signpost = package.loaded["yggdrasil.signpost"]
+  return (title and title.music_playing()) or (signpost and signpost.traveling()) or false
+end
+
+-- says a moment now, later or never, by what holds the screen and the voice already speaking
+function deliver(moment, vars, opts)
+  if hushed() then
     held = actions.hold(held, { moment = moment, vars = vars, opts = opts })
     return true
   end
@@ -405,10 +410,10 @@ end
 local MORNING_FILE = vim.fn.stdpath("state") .. "/yggdrasil_morning"
 -- after the HUD is up and the title screen started, whose music holds the greeting until it ends
 local MORNING_DELAY_MS = 4000
--- a breath between the title's music ending and the first character speaking
+-- a breath between the title's music or a travel ending and the first character speaking
 local AFTER_TITLE_MS = 300
 
--- the title's music ended: the moments held for it speak in the order they came, the first one
+-- the title's music or the travel ended: the moments held for it speak in the order they came, the first one
 -- now and each next one once the voice before it is over
 local function release_held()
   for _, entry in ipairs(held) do
@@ -440,10 +445,11 @@ function M.setup()
   require("yggdrasil.voice.dialogue").setup()
   local group = vim.api.nvim_create_augroup("yggdrasil_voice", { clear = true })
   require("yggdrasil.voice.director").setup(group)
-  vim.api.nvim_create_autocmd(
-    "User",
-    { group = group, pattern = "YggdrasilTitleMusicOver", callback = release_held }
-  )
+  vim.api.nvim_create_autocmd("User", {
+    group = group,
+    pattern = { "YggdrasilTitleMusicOver", "YggdrasilTravelOver" },
+    callback = release_held,
+  })
   vim.api.nvim_create_autocmd("UIEnter", {
     group = group,
     once = true,

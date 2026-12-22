@@ -14,7 +14,7 @@ local hovered
 
 local function open(url)
   if not url then
-    vim.notify("No link here", vim.log.levels.WARN)
+    vim.notify("No link here", vim.log.levels.WARN, { title = "Links" })
     return
   end
   vim.ui.open(url)

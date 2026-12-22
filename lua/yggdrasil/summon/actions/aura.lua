@@ -1,6 +1,6 @@
 -- The aura around Claude's panel: the color its border and crown wear for what Claude is doing,
--- in the franchise's own way. The Lands Between breathe in the region's accent, Raccoon City reads
--- the ECG (Fine, Caution, Danger) and the stage lights warm up, with the red tally while it rolls.
+-- in the franchise's own way. The Lands Between breathe in the region's accent and Raccoon City
+-- reads the ECG (Fine, Caution, Danger).
 -- Pure logic only, yggdrasil/summon/aura.lua paints it on yggdrasil/motion's clock.
 local blend = require("yggdrasil.themes.actions").blend
 
@@ -28,14 +28,6 @@ local LOOKS = {
     running = { to = "red" },
     waiting = { from = "surface1", to = "red", wave = "blink" },
     compacting = { from = "overlay0", to = "teal", wave = "breath" },
-  },
-  stage_lights = {
-    idle = { to = "surface2" },
-    thinking = { from = "peach", to = "yellow", wave = "breath" },
-    editing = { to = "yellow" },
-    running = { to = "red" },
-    waiting = { from = "surface2", to = "pink", wave = "pulse" },
-    compacting = { from = "overlay0", to = "lavender", wave = "breath" },
   },
 }
 
@@ -75,7 +67,7 @@ function M.moves(mechanic, phase)
 end
 
 --- The color the aura wears right now.
----@param mechanic string "breath", "ecg" or "stage_lights"
+---@param mechanic string "breath" or "ecg"
 ---@param phase string from yggdrasil.summon.actions PHASES
 ---@param palette table<string, string> the region's palette
 ---@param elapsed integer|nil ms since the phase began, nil when motion is stilled
@@ -88,14 +80,6 @@ function M.color(mechanic, phase, palette, elapsed)
   end
   local from = palette[look.from] or palette.overlay0
   return blend(to, from, amount(look.wave, elapsed))
-end
-
---- Whether the tally light shows in the crown: only the stage lights have one, red while rolling.
----@param mechanic string
----@param phase string
----@return boolean
-function M.tally(mechanic, phase)
-  return mechanic == "stage_lights" and phase == "running"
 end
 
 return M

@@ -154,7 +154,7 @@ local function guard(win, opened)
   fill(panel)
 end
 
--- the panel takes the editor behind the franchise's way of travel (fog, door or curtain), named
+-- the panel takes the editor behind the franchise's way of travel (fog, door or portal), named
 -- like the panel, unless the summoned panel is turned off
 local function enter_arena(win)
   if vim.g.yggdrasil_summon == false then

@@ -20,7 +20,7 @@ M.ENTRIES = {
   {
     icon = "󰐊",
     name = "Companion motion",
-    desc = "Finite expression study, starting with Triss",
+    desc = "Finite expression study, starting with Aelith",
     cmd = "CompanionMotion",
   },
   {
@@ -110,12 +110,6 @@ M.ENTRIES = {
     name = "Dialogue",
     desc = "Choose compact, immersive or cinematic dialogue",
     cmd = "YggDialogue",
-  },
-  {
-    icon = "󰆋 ",
-    name = "Triss outfit",
-    desc = "Choose classic or armor at 90 affinity",
-    cmd = "TrissOutfit ",
   },
   { icon = "󰆋 ", name = "Memories", desc = "Companion milestones", cmd = "YggMemories" },
   { icon = "󰚩 ", name = "Agents", desc = "Inspect provider activity", cmd = "YggAgents" },
@@ -236,6 +230,12 @@ M.ENTRIES = {
     desc = "Claude reviews a PR's diff",
     key = "<leader>pr",
     cmd = "Review",
+  },
+  {
+    icon = "󰓎 ",
+    name = "Queue",
+    desc = "Ask Jira and GitHub again, then show what comes next",
+    cmd = "Queue",
   },
   {
     icon = "󰃭 ",
@@ -527,6 +527,7 @@ M.ENTRIES = {
     key = "<leader>se",
     cmd = "ResizeReset",
   },
+  { icon = "󰐅 ", name = "Opening", desc = "The World Tree opening", cmd = "Opening" },
   { icon = "󰔟 ", name = "Title", desc = "The franchise title screen", cmd = "Title" },
   { icon = "󰛐 ", name = "Boss", desc = "Toggle boss fights", key = "<leader>ub", cmd = "Boss" },
   { icon = "󰖨 ", name = "Fog", desc = "Walk through a fog wall", cmd = "Fog" },

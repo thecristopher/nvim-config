@@ -43,20 +43,6 @@ local function paint_groups(elapsed)
     "YggTitleDrip",
     { fg = color.mix(veil, color.mix(title, 0x000000, 0.3), alpha), bg = ground }
   )
-  local bulb = color.mix(color.to_int(p.peach), 0xFFFFFF, 0.35)
-  vim.api.nvim_set_hl(0, "YggTitleBulbOn", { fg = color.mix(veil, bulb, alpha), bg = ground })
-  vim.api.nvim_set_hl(
-    0,
-    "YggTitleBulbOff",
-    { fg = color.mix(veil, color.to_int(p.surface2), alpha), bg = ground }
-  )
-  local tone = color.mix(color.to_int(p.pink), 0xFFFFFF, 0.35)
-  vim.api.nvim_set_hl(0, "YggTitleBulbTone", { fg = color.mix(veil, tone, alpha), bg = ground })
-  vim.api.nvim_set_hl(
-    0,
-    "YggTitleHeader",
-    { fg = color.mix(veil, color.mix(title, 0xFFFFFF, 0.2), alpha), bg = ground, bold = true }
-  )
   local particles = scene.title.particles
   -- particles wear the title's color unless the world names a palette tone for them, like ash
   local mote = particles and particles.tone and color.to_int(p[particles.tone]) or title
@@ -130,24 +116,6 @@ local function draw_drips(elapsed)
   end
 end
 
-local function draw_bulbs(elapsed)
-  for index, bulb in ipairs(scene.bulbs) do
-    local group = "YggTitleBulbOff"
-    if actions.bulb_lit(index, elapsed) then
-      group = actions.bulb_tone(index) == 1 and "YggTitleBulbOn" or "YggTitleBulbTone"
-    end
-    put(scene.top + bulb.row, scene.col + bulb.col, { { "●", group } })
-  end
-  if scene.title.header then
-    local header = banner.spaced(scene.title.header)
-    put(
-      scene.top - 3,
-      banner.center_col(scene.width, vim.fn.strdisplaywidth(header)),
-      { { header, "YggTitleHeader" } }
-    )
-  end
-end
-
 -- the box the name, its ring and its subtitle fill, kept clear of particles
 local function covered(row, col)
   local box = scene.box
@@ -199,9 +167,6 @@ local function draw(elapsed)
   if scene.title.style == "drip" then
     draw_drips(elapsed)
   end
-  if scene.title.style == "marquee" then
-    draw_bulbs(elapsed)
-  end
   local sub, sub_width = subtitle_chunks(elapsed)
   put(scene.subtitle_row, banner.center_col(scene.width, sub_width), sub)
   local hint = scene.title.hint or "press any key"
@@ -220,18 +185,18 @@ end
 local function open_scene()
   local width, height = vim.o.columns, vim.o.lines
   scene = { width = width, height = height, title = lore().skin.title }
-  scene.rows = title_rows(scene.title.text, width, scene.title.style)
+  local region = require("yggdrasil.themes").current()
+  local stop = require("yggdrasil.franchise.universe").stop(lore(), region)
+  -- a route is written under the name of the world you are in, any other franchise under its own
+  local name = stop and region.title or scene.title.text
+  scene.rows = title_rows(name, width, scene.title.style)
   scene.drips = #scene.rows > 1 and actions.drips(scene.rows[#scene.rows]) or {}
   -- the drips start from the clean letters, then the sign wears down around them
   if scene.title.style == "drip" and #scene.rows > 1 then
     scene.rows = actions.grime(scene.rows)
   end
-  -- a marquee bills who she plays tonight, every other world keeps its own line
-  local region = require("yggdrasil.themes").current()
-  scene.subtitle = scene.title.billing and actions.billing(region.character, region.title)
-    or scene.title.subtitle
+  scene.subtitle = stop and actions.billing(region.character, nil, stop) or scene.title.subtitle
   local letters_width = vim.fn.strdisplaywidth(scene.rows[1])
-  scene.bulbs = actions.bulbs(letters_width, #scene.rows)
   scene.top = math.floor(height * 0.32)
   scene.col = banner.center_col(width, letters_width)
   -- the Lands Between write their name under the arc of the ring
@@ -308,25 +273,32 @@ function M.music_playing()
   return music.playing
 end
 
---- Shows the franchise's title screen, unless animations are stilled.
-function M.show()
-  if scene or not motion.enabled() then
-    return
-  end
-  open_scene()
+--- Starts the title's music and holds the characters' lines until it ends. The opening plays it too.
+---@return table|nil sound what is playing, to stop it when the screen lifts
+function M.start_music()
   music.show = music.show + 1
   local show = music.show
   local over = function()
     music_over(show)
   end
-  scene.sound = require("yggdrasil.sound").play("title", { on_done = over })
-  music.playing = scene.sound ~= nil
+  local sound = require("yggdrasil.sound").play("title", { on_done = over })
+  music.playing = sound ~= nil
   if music.playing then
     -- a player that never says the music ended still lets the characters speak
     vim.defer_fn(over, actions.MUSIC_MAX_MS)
   end
   -- held by yggdrasil/voice until the music ends
   require("yggdrasil.voice").say("title_shown", nil, { quiet = true })
+  return sound
+end
+
+--- Shows the franchise's title screen, unless animations are stilled.
+function M.show()
+  if scene or not motion.enabled() then
+    return
+  end
+  open_scene()
+  scene.sound = M.start_music()
   scene.loop = motion.loop({ interval = 50, on_tick = draw })
 end
 
@@ -356,6 +328,15 @@ local function show_and_remember()
   M.show()
 end
 
+-- the day starts with the World Tree where the terminal can draw it, the title screen elsewhere
+local function greet_the_day()
+  if vim.g.yggdrasil_title == false then
+    return
+  end
+  remember_today()
+  require("yggdrasil.opening").greet(M.show)
+end
+
 function M.setup()
   vim.on_key(function()
     if not scene then
@@ -370,7 +351,7 @@ function M.setup()
     group = group,
     callback = function()
       if first_today() then
-        vim.defer_fn(show_and_remember, 400)
+        vim.defer_fn(greet_the_day, 400)
       end
     end,
   })

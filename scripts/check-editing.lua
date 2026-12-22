@@ -57,7 +57,7 @@ input("0vl")
 vim.wait(420)
 run([[assert(hint_text()=="")]])
 input("<F4>")
-run([[assert(hint_text():find("y Copiar",1,true) and vim.fn.mode()=="v")]])
+run([[assert(hint_text():find("y Copy",1,true) and vim.fn.mode()=="v")]])
 input("<BS>")
 run([[assert(vim.api.nvim_get_current_line()=="ghij" and vim.fn.getreg('"')=="KEEP")]])
 input("0i<S-Right>ñ<Esc>")
@@ -126,7 +126,6 @@ for _, agent in ipairs({ "Codex", "Claude" }) do
 end
 run([[
 vim.cmd.enew({bang=true})
-vim.g.yggdrasil_opt_in={"elizabeth"}
 vim.g.yggdrasil_franchise="elizabeth"
 vim.g.yggdrasil_region="haligtree"
 local group=vim.api.nvim_create_augroup("CheckFeedback",{clear=true})

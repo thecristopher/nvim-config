@@ -121,19 +121,16 @@ describe("EVENTS", function()
     end
   end)
 
-  it(
-    "gives the Raccoon City safe room a sound for every event but the other worlds' travels",
-    function()
-      local folder = vim.fn.getcwd() .. "/sounds/resident_evil"
-      local present = vim.fn.readdir(folder)
-      local travels_elsewhere = { fog = true, curtain = true, shutter = true }
-      for _, event in ipairs(actions.EVENTS) do
-        if not travels_elsewhere[event] then
-          assert.is_true(#actions.candidates(present, event) > 0, event .. " has no file")
-        end
-      end
+  it("gives the journey a sound for every moment that announces itself", function()
+    local present = vim.fn.readdir(vim.fn.getcwd() .. "/sounds/elizabeth")
+    local moments =
+      { "title", "portal", "fog", "door", "rest", "boss", "felled", "great", "died", "grace" }
+    vim.list_extend(moments, { "cleansed", "region", "zone", "summon", "trophy", "welcome" })
+    vim.list_extend(moments, { "hud_open", "hud_close", "hud_move", "hud_select", "hud_back" })
+    for _, event in ipairs(moments) do
+      assert.is_true(#actions.candidates(present, event) > 0, event .. " has no file")
     end
-  )
+  end)
 end)
 
 describe("debounce_ms", function()
@@ -194,8 +191,8 @@ end)
 describe("player_line", function()
   it("asks the resident player for Jill's door on the moments' channel", function()
     assert.are.equal(
-      "play moment 7 0.6 /sounds/resident_evil/door.wav\n",
-      actions.player_line("moment", 7, "/sounds/resident_evil/door.wav")
+      "play moment 7 0.6 /sounds/elizabeth/shutter.wav\n",
+      actions.player_line("moment", 7, "/sounds/elizabeth/shutter.wav")
     )
   end)
 end)
@@ -266,5 +263,29 @@ describe("proves_use", function()
     assert.is_false(actions.proves_use("<ScrollWheelDown>"))
     assert.is_false(actions.proves_use("<C-ScrollWheelUp>"))
     assert.is_false(actions.proves_use("<MouseMove>"))
+  end)
+end)
+
+describe("places", function()
+  it("looks in Malenia's world before the sounds every world shares", function()
+    assert.same({ "/s/worlds/limgrave", "/s" }, actions.places("/s", "limgrave"))
+  end)
+
+  it("leaves the worlds out while Claire still has none", function()
+    assert.same({ "/s" }, actions.places("/s", nil))
+  end)
+end)
+
+describe("the music of the worlds", function()
+  local folder = vim.fn.getcwd() .. "/sounds/elizabeth"
+
+  it("gives every world Inde can visit its own opening and its own rest", function()
+    local lore = require("yggdrasil.franchise.lore.elizabeth")
+    for _, region in ipairs(require("yggdrasil.franchise.universe").open_regions(lore)) do
+      local files = require("yggdrasil.utils").list_dir(actions.places(folder, region.name)[1])
+      for _, event in ipairs({ "title", "rest" }) do
+        assert.equal(1, #actions.candidates(files, event), region.name .. " has no " .. event)
+      end
+    end
   end)
 end)

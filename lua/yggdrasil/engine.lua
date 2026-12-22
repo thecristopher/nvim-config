@@ -22,7 +22,7 @@ function M.emit(name, data)
   local valid, problem = require("yggdrasil.events").validate(name, data)
   if not valid then
     vim.schedule(function()
-      vim.notify(problem or "Invalid engine event", vim.log.levels.ERROR)
+      vim.notify(problem or "Invalid engine event", vim.log.levels.ERROR, { title = "Engine" })
     end)
     return false
   end
@@ -34,7 +34,7 @@ function M.emit(name, data)
   )
   if not ok then
     vim.schedule(function()
-      vim.notify(tostring(err), vim.log.levels.ERROR)
+      vim.notify(tostring(err), vim.log.levels.ERROR, { title = "Engine" })
     end)
   end
   return ok

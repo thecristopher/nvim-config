@@ -4,8 +4,9 @@ local ease = require("yggdrasil.motion.actions")
 
 local M = {}
 
--- every travel lasts the same, so fog, door and curtain feel like one gesture in three costumes
+-- every travel lasts the same, into a project, a branch or Claude's fullscreen, so they feel like one gesture
 M.DURATION = 2200
+M.FRAME_MS = 33
 -- share of the travel the sign takes to fade in or out
 M.FADE = 0.07
 -- the plate keeps this many clear columns beside the name, then fades over EDGE more
@@ -16,6 +17,13 @@ M.LEVELS = 8
 M.PLATE = 0.92
 -- the ornament on the rule above the name
 M.MARK = "◆"
+
+--- When the next place loads: covered, and with its name already in sight.
+---@param covered number progress where the travel hides the screen
+---@return number
+function M.load_at(covered)
+  return covered + M.FADE
+end
 
 --- Returns how visible the sign is: it fades in after `from` and is gone by `to`.
 ---@param raw number progress of the travel from 0 to 1

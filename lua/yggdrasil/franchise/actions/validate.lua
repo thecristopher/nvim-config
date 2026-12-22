@@ -61,7 +61,7 @@ M.SKIN = {
 M.COMBAT = { "lockon", "reticle", "parry", "rewind", "seal", "relic" }
 -- what an optional skin.signature needs, see yggdrasil/signature
 M.SIGNATURE = { "name", "color", "monogram", "kiss" }
-M.LOCKONS = { "reticle", "laser", "spotlight" }
+M.LOCKONS = { "reticle", "laser" }
 -- what yggdrasil/chrome reads: the mode names, the command line, the preview and the notification titles
 M.CHROME = { "modes", "cmdline", "search", "examine", "history", "notify", "tree" }
 M.CHROME_MODES = { "normal", "insert", "visual", "replace", "command", "terminal" }
@@ -146,11 +146,6 @@ M.HUD_VIEWS = {
     tabs = { "item", "keys", "box", "file", "map", "exit" },
     stats = { "fine", "caution", "danger", "ribbons" },
   },
-  wardrobe = {
-    tabs = RAIL_TABS,
-    tab_icons = RAIL_ICONS,
-    stats = { "scene", "cast", "location", "call" },
-  },
 }
 
 M.WORDS = {
@@ -177,7 +172,7 @@ M.MECHANIC_WORDS = {
   { mechanic = "rest", value = "typewriter", words = { "ink_ribbons", "typewriter" } },
   { mechanic = "rest", value = "embers", words = { "grace_menu" } },
   { mechanic = "travel", value = "door", words = { "loading" } },
-  { mechanic = "rest", value = "golden_hour", words = { "intermission", "back_soon" } },
+  { mechanic = "rest", value = "world_tree", words = { "resting", "back_soon", "grace_menu" } },
   { mechanic = "ranking", value = true, words = { "last_run", "rank", "saves", "fixes" } },
 }
 
@@ -187,58 +182,58 @@ M.CHOICES = {
     table = "mechanics",
     key = "travel",
     label = "mechanics",
-    values = { "fog", "door", "curtain", "shutter" },
+    values = { "fog", "door", "portal" },
   },
   {
     table = "mechanics",
     key = "boss",
     label = "mechanics",
-    values = { "duel", "stalker", "scene" },
+    values = { "duel", "stalker" },
   },
   {
     table = "mechanics",
     key = "status",
     label = "mechanics",
-    values = { "grace", "ecg", "heartbeat", "lightmeter" },
+    values = { "grace", "ecg", "heartbeat" },
   },
   {
     table = "mechanics",
     key = "rest",
     label = "mechanics",
-    values = { "embers", "typewriter", "golden_hour" },
+    values = { "embers", "typewriter", "world_tree" },
   },
   {
     table = "mechanics",
     key = "summon",
     label = "mechanics",
-    values = { "sign", "radio", "clapper" },
+    values = { "sign", "radio" },
   },
   {
     table = "mechanics",
     key = "context",
     label = "mechanics",
-    values = { "estus", "typewriter", "reel" },
+    values = { "estus", "typewriter" },
   },
   {
     table = "mechanics",
     key = "aura",
     label = "mechanics",
-    values = { "breath", "ecg", "stage_lights" },
+    values = { "breath", "ecg" },
   },
   {
     table = "skin",
     key = "dashboard",
     label = "skin",
-    values = { "roundtable", "inventory", "wardrobe" },
+    values = { "roundtable", "inventory" },
   },
   {
     table = "skin",
     key = "picker",
     label = "skin",
-    values = { "grace", "inventory", "vanity", "default" },
+    values = { "grace", "inventory", "default" },
   },
 }
-M.TITLE_STYLES = { "shimmer", "drip", "marquee" }
+M.TITLE_STYLES = { "shimmer", "drip" }
 -- how a banner sits on the screen, see yggdrasil/banner/actions
 M.BANNER_LOOKS = require("yggdrasil.banner.actions").LOOKS
 -- the borders every plugin that frames a float accepts: nvim takes "bold" too, but nvim-ufo
@@ -254,10 +249,37 @@ local function unknown_choice(value, values, name, problems)
   end
 end
 
+-- a world may only bring mechanics that exist
+local function check_world(name, world, problems)
+  for _, choice in ipairs(M.CHOICES) do
+    if choice.table == "mechanics" then
+      local value = (world.mechanics or {})[choice.key]
+      local label = ("universes.%s.mechanics.%s"):format(name, choice.key)
+      unknown_choice(value, choice.values, label, problems)
+    end
+  end
+end
+
+-- whether the lore or any world of its route plays a mechanic this way
+local function plays(lore, mechanic, value)
+  if (lore.mechanics or {})[mechanic] == value then
+    return true
+  end
+  for _, world in pairs(lore.universes or {}) do
+    if (world.mechanics or {})[mechanic] == value then
+      return true
+    end
+  end
+  return false
+end
+
 local function check_choices(lore, problems)
   for _, choice in ipairs(M.CHOICES) do
     local value = (lore[choice.table] or {})[choice.key]
     unknown_choice(value, choice.values, choice.label .. "." .. choice.key, problems)
+  end
+  for name, world in pairs(lore.universes or {}) do
+    check_world(name, world, problems)
   end
   local title = (lore.skin or {}).title or {}
   unknown_choice(title.style, M.TITLE_STYLES, "skin.title.style", problems)
@@ -290,7 +312,7 @@ end
 local function check_words(lore, problems)
   missing_keys(lore.words, M.WORDS, "words", problems)
   for _, rule in ipairs(M.MECHANIC_WORDS) do
-    if (lore.mechanics or {})[rule.mechanic] == rule.value then
+    if plays(lore, rule.mechanic, rule.value) then
       missing_keys(lore.words, rule.words, "words", problems)
     end
   end
@@ -532,6 +554,8 @@ local function check_region(lore, region, portrait_exists, problems)
     return
   end
   unknown_choice((region.skin or {}).border, M.BORDERS, region.name .. ".skin.border", problems)
+  local scenes = vim.tbl_keys(require("yggdrasil.opening.actions").SCENES)
+  unknown_choice((region.skin or {}).scene, scenes, region.name .. ".skin.scene", problems)
   if not (lore.bosses or {})[region.name] then
     table.insert(problems, region.name .. " has no boss")
   end
