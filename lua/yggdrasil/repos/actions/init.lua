@@ -281,4 +281,16 @@ function M.should_change_root(file, cwd, root)
   return not M.is_inside(file, cwd)
 end
 
+--- A session script that leaves the floats open: its `:only` becomes one that closes splits alone.
+---@param lines string[] the script `:mksession` wrote
+---@return string[]
+function M.keep_floats(lines)
+  return vim.tbl_map(function(line)
+    if line == "silent only" or line == "silent only!" then
+      return 'silent lua require("yggdrasil.repos.session").close_splits()'
+    end
+    return line
+  end, lines)
+end
+
 return M

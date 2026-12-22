@@ -2913,7 +2913,9 @@ callbacks run at once.
 sight (`load_at`) and starts opening only when that is over, so a slow project never eats the way out.
 One frame moves it `MAX_STEP_MS` at most (`max_step` in yggdrasil/motion's tween), so an editor still busy
 with the new project pauses the travel instead of skipping part of it. Loading a session runs `:only`,
-which closes every float, so each frame takes the travel's float back when it is gone (`keep_cover`).
+which closes every float and would leave the page in sight while the rest loads, so
+`yggdrasil/repos/session` sources a copy of it that closes splits alone. If anything else closes the
+travel's float, the next frame takes it back (`keep_cover`).
 A travel is drawn over banners, toasts and the dialogue box (`ZINDEX`). While `signpost.traveling()`
 is true the characters hold their lines, the dialogue box waits and the newest banner is kept, and
 `User YggdrasilTravelOver` lets them go.

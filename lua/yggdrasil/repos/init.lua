@@ -211,12 +211,6 @@ local function buffer_infos()
   end, vim.api.nvim_list_bufs())
 end
 
-local function has_session()
-  local persistence = require("persistence")
-  return vim.fn.filereadable(persistence.current()) == 1
-    or vim.fn.filereadable(persistence.current({ branch = false })) == 1
-end
-
 -- the tree window would come back as an empty husk, so it never goes into a session
 local function save_session()
   pcall(vim.api.nvim_command, "Neotree close")
@@ -263,7 +257,7 @@ function M.restore_branch_session()
     return false
   end
   close_project_buffers(buffer_infos())
-  persistence.load()
+  require("yggdrasil.repos.session").load()
   return true
 end
 
@@ -278,8 +272,8 @@ local function arrive(repo, first_visit, picker)
   if not first_visit then
     require("yggdrasil.sound").play("continue")
   end
-  if sessions and has_session() then
-    require("persistence").load()
+  if sessions then
+    require("yggdrasil.repos.session").load()
   end
   local arrival = actions.after_travel(first_visit, picker)
   if arrival then
