@@ -129,12 +129,16 @@ local function show(win, buf, face, important)
   last = vim.uv.now()
   active = anchor
   owner = { win = win, frame = frame(win) }
-  require("yggdrasil.voice.motion.player").show(win, path, anchor, slot, { hero = hero })
+  local duration = 5000
+  require("yggdrasil.voice.motion.player").show(win, path, anchor, slot, {
+    hero = hero,
+    duration = duration,
+  })
   vim.defer_fn(function()
     if active == anchor then
       close()
     end
-  end, 5000)
+  end, duration)
 end
 
 local faces =

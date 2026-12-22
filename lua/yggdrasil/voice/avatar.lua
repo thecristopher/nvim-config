@@ -135,15 +135,6 @@ end
 
 function M.setup()
   require("yggdrasil.voice.editor_avatar").setup()
-  vim.api.nvim_create_user_command("AelithOutfit", function(cmd)
-    wardrobe.equip("Aelith", cmd.args)
-  end, {
-    nargs = "?",
-    desc = "Show or equip Aelith's outfit",
-    complete = function()
-      return { "classic", "armor" }
-    end,
-  })
   vim.api.nvim_create_user_command("Companion", function(cmd)
     local name, face = require("yggdrasil.voice.characters").parse(
       cmd.args,

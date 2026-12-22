@@ -67,6 +67,7 @@ local function play(session, opts)
   local motion = require("yggdrasil.motion")
   local profile = opts.profile or session.sheet.face
   if not session.sheet.ready or not profiles.has(profile) or not motion.enabled() then
+    rest(session)
     return
   end
   if session.handle then
@@ -78,8 +79,12 @@ local function play(session, opts)
   display(session, "neutral")
   local spec = opts.hero and require("yggdrasil.voice.characters").get(opts.hero)
   local speed = opts.speed or 1
+  local interval = math.max(33, math.ceil(profiles.beat / speed))
+  if opts.duration then
+    interval = profiles.interval(profile, spec and spec.motion, opts.duration)
+  end
   session.handle = motion.loop({
-    interval = math.max(33, math.ceil(profiles.beat / speed)),
+    interval = interval,
     from_start = true,
     on_tick = function(ms)
       if sessions[session.slot] ~= session then
@@ -89,7 +94,8 @@ local function play(session, opts)
         M.close(session.slot)
         return false
       end
-      local pose, playing = profiles.pose(ms * speed, profile, spec and spec.motion)
+      local pose, playing =
+        profiles.pose(ms * profiles.beat / interval, profile, spec and spec.motion)
       display(session, pose)
       if not playing and not opts.studio then
         rest(session)

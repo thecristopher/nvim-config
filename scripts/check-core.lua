@@ -148,23 +148,13 @@ assert(vim.api.nvim_buf_get_lines(0, 1, 2, false)[1]:find(("%d of"):format(earne
 vim.cmd.close()
 do
   local avatar = require("yggdrasil.voice.avatar")
-  local function armor()
-    return avatar.file("Aelith", "happy"):find("/armor/", 1, true)
-  end
   vim.g.yggdrasil_region = "limgrave"
-  vim.cmd("AelithOutfit armor")
-  assert(not armor())
-  for _ = 1, 100 do
-    approval.tally("trial_passed")
-  end
-  assert(approval.aelith_armor() and not armor())
-  vim.cmd("AelithOutfit armor")
-  assert(armor())
+  assert(vim.fn.exists(":AelithOutfit") == 0)
   for _, face in ipairs(avatar.faces) do
-    assert(vim.fn.filereadable(assert(avatar.file("Aelith", face))) == 1)
+    local file = assert(avatar.file("Aelith", face))
+    assert(file:find("/companions/aelith/" .. face .. ".png", 1, true))
+    assert(vim.fn.filereadable(file) == 1)
   end
-  vim.cmd("AelithOutfit classic")
-  assert(not armor())
   require("yggdrasil.voice.dialogue").hide()
   vim.g.yggdrasil_region = "shadowfell"
 end
@@ -472,7 +462,7 @@ for _, motion in ipairs({ false, true }) do
         finished = true
       end,
     })
-    assert(vim.wait(2000, function()
+    assert(vim.wait(5000, function()
       return finished
     end) and arrivals == 1, effect)
   end

@@ -155,8 +155,7 @@ The Westview portrait stays available if an expression file is missing.
 
 `:Approval` shows the active role's week, affinity and unlocked memories.
 `:YggMemories` gathers remembered milestones. `:YggDialogue compact|immersive|cinematic`
-changes presentation. Aelith's `:AelithOutfit classic|armor` keeps its existing 90 affinity
-requirement and saved selection. `:Yggdrasil avatars` toggles portraits; setting
+changes presentation. `:Yggdrasil avatars` toggles portraits; setting
 `vim.g.yggdrasil_glances = false` disables only editor corner reactions.
 
 ## Adding a character
@@ -228,7 +227,7 @@ and final stages for earned changes in trust. Keep routine editing quiet.
    `M.faces` in `lua/yggdrasil/voice/characters.lua`. The current set is
    `neutral`, `happy`, `smug`, `angry`, `thinking`, `worried`, `flustered`, `sleepy`,
    `proud`, `affectionate`, `laughing` and `surprised`. Check each requested outfit
-   separately. Keep Aelith's classic top and unlocked armor in their own sets.
+   separately.
 4. Review a labeled sheet at full size and in the small editor slot. Verify that a
    change of expression keeps the same face in place. A still image can support
    dialogue while art is pending. Duplicating it across filenames proves nothing.
@@ -378,12 +377,10 @@ available. **Timing on neutral** explicitly borrows the current outfit's neutral
 portrait to demonstrate timing. Changing faces exits this comparison.
 The preview never equips an outfit or changes affinity.
 
-Both Aelith outfits have seven frames for each of the twelve expressions.
+Aelith has seven frames for each of the twelve expressions.
 Open `:CompanionStudio Aelith angry` and press `l` to switch to thinking.
-Use `o` to compare the same expression in armor once unlocked. Sleepy keeps
-her eyes closed with a slight nod. Laughing tightens her squint as she smiles.
-
-![Angry and thinking in the classic outfit, proud in armor](../images/demo/aelith-expressions.gif)
+Sleepy keeps her eyes closed with a slight nod. Laughing tightens her squint
+as she smiles.
 
 Press `t` to compare the timing on the neutral face. Press it again to return
 to the selected expression. The example below uses one face for three rhythms.
@@ -1244,7 +1241,6 @@ images still fall back to text during dialogue. Registration does not change lor
 voice scripts, memories or affinity.
 
 Outfits declare their folder, unlock predicate and existing state filename.
-Aelith keeps her original `:AelithOutfit` command, 90 affinity requirement and state.
 
 ### Characters: Story declarations
 
@@ -1840,7 +1836,7 @@ Inside a repository, `:Hud` returns to the local view. After finishing a quest i
 
 Elizabeth declares shared labels, symbols, victory wording and project travel effects in `lua/yggdrasil/franchise/lore/elizabeth/universes.lua`. In `regions.lua`, set `universe` to a key from this table and optionally set `atlas` to override individual fields. For example, Limbo overrides the home name of the X-Men world. Other franchises retain their own layouts. Missing fields fall back to the generic Atlas labels and franchise travel.
 
-Project travel uses the world's `travel` (`eclipse`, `grace`, `disc`, `portal`, `flame`, `fog` or `door`) and lasts a second plus whatever the project takes to load. Motion settings and the fog toggle still apply. The global greeting can refer to a confirmed delivery in the last week with a different companion. A recovery line requires multiple recorded failures followed by a passing Trial. The greeting stays local and uses the ticket key, previous companion and failure count. It never reads notes, PR contents or terminal text.
+Project travel uses the world's `travel` (`eclipse`, `grace`, `disc`, `portal`, `flame`, `fog` or `door`) and lasts as long as every other travel (2.2 seconds) plus whatever the project takes to load. Motion settings and the fog toggle still apply. The global greeting can refer to a confirmed delivery in the last week with a different companion. A recovery line requires multiple recorded failures followed by a passing Trial. The greeting stays local and uses the ticket key, previous companion and failure count. It never reads notes, PR contents or terminal text.
 
 Atlas uses one expression portrait for Shadowheart, Aelith or Magik with her name,
 four diamonds for the bond stage and the latest line. Tab changes and new
@@ -2887,7 +2883,7 @@ skins still only name glyphs the Nerd Font has. yggdrasil/terminal maps the rang
 `lua/yggdrasil/signpost/`: the sign every travel shows, the same for fog, door and portal: the project
 or branch you arrive at in spaced capitals between two gold rules on a dark plate that fades at its
 edges, solid behind the letters so it reads over anything. Every travel lasts `DURATION` from
-`yggdrasil/signpost/actions` (`PROJECT_MS` into a project), names when the screen is `COVERED` and its
+`yggdrasil/signpost/actions`, into a project too, names when the screen is `COVERED` and its
 `SIGN` window, and takes `{ on_covered, on_done }`: `yggdrasil/repos` swaps the session behind the cover and the `grace` banner of a
 first visit waits for `on_done`, `yggdrasil/git` checks out the branch behind it. Without motion both
 callbacks run at once.
@@ -2908,8 +2904,8 @@ that answers how lit each cell is, nil where the page still shows:
 | Limbo | `disc` | A stepping disc opens on the floor and rises through the page, its runes turn around the name and it sinks back |
 
 A new one is a function there and a row in `KINDS` (`yggdrasil/portal/actions`), with its palette slots
-and, when it has one, its `sound`. Branches and Claude's fullscreen keep the longer travel, which is the
-fog in Limgrave.
+and, when it has one, its `sound`. Branches and Claude's fullscreen last the same, but take the
+world's own way of traveling, which is the fog in Limgrave.
 
 ## Skills reference
 

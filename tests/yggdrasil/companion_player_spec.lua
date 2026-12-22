@@ -13,6 +13,18 @@ describe("shared motion profiles", function()
     end
   end)
 
+  it("finishes every editor reaction with a visible pause before dismissal", function()
+    for _, face in ipairs({ "happy", "smug", "proud" }) do
+      for _, timing in ipairs({ {}, { breath = 1.2, rest = 1.1 } }) do
+        local interval = profiles.interval(face, timing, 5000)
+        assert.is_true(interval <= profiles.beat)
+        assert.equal("neutral", profiles.pose(4750 * profiles.beat / interval, face, timing))
+        assert.is_false(select(2, profiles.pose(5000 * profiles.beat / interval, face, timing)))
+      end
+    end
+    assert.equal(profiles.beat, profiles.interval("happy", nil, 10000))
+  end)
+
   it("lets Claire hold a blink without slowing the first pause", function()
     local slow = { blink = 2 }
     assert.equal("lowered", profiles.pose(675, "neutral", slow))
@@ -51,16 +63,14 @@ describe("shared motion profiles", function()
     end
   end)
 
-  it("keeps all twelve classic and armored expressions on their own complete sheets", function()
-    local root = require("yggdrasil.utils").root() .. "/images/companions/aelith/"
-    for _, folder in ipairs({ root, root .. "armor/" }) do
-      for _, face in ipairs(characters.faces) do
-        local sheet = assets.inspect(folder .. face .. ".png")
-        assert.is_true(sheet.ready, sheet.file)
-        assert.equal(#profiles.poses, sheet.count)
-        for pose, path in pairs(sheet.frames) do
-          assert.equal(folder .. "motion/" .. face .. "/" .. pose .. ".png", path)
-        end
+  it("keeps all twelve classic expressions on their own complete sheets", function()
+    local folder = require("yggdrasil.utils").root() .. "/images/companions/aelith/"
+    for _, face in ipairs(characters.faces) do
+      local sheet = assets.inspect(folder .. face .. ".png")
+      assert.is_true(sheet.ready, sheet.file)
+      assert.equal(#profiles.poses, sheet.count)
+      for pose, path in pairs(sheet.frames) do
+        assert.equal(folder .. "motion/" .. face .. "/" .. pose .. ".png", path)
       end
     end
   end)
@@ -128,6 +138,15 @@ describe("a finite portrait player", function()
     assert.equal(1, stopped)
     assert.is_false(ticks[1](750))
     assert.same({ [slot] = angry }, shown)
+  end)
+
+  it("drops the active blink when Studio replays with motion disabled", function()
+    player.show(win, file, anchor, slot, { studio = true })
+    assert.is_true(ticks[1](750))
+    enabled = false
+    player.show(win, file, anchor, slot, { studio = true })
+    assert.same({ [slot] = file }, shown)
+    assert.equal(1, stopped)
   end)
 
   it("keeps only the base when motion is disabled", function()

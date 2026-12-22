@@ -198,10 +198,6 @@ local function recast_once()
   if line ~= actions.recast_region(line) then
     utils.write_state(region, { actions.recast_region(line) })
   end
-  local outfit = vim.fs.joinpath(state, "yggdrasil_aelith_outfit.json")
-  if not vim.uv.fs_stat(outfit) then
-    vim.uv.fs_rename(vim.fs.joinpath(state, "yggdrasil_triss_outfit.json"), outfit)
-  end
   utils.write_state(RECAST_MARKER, { tostring(os.time()) })
 end
 

@@ -161,13 +161,6 @@ function M.progress(region)
   return actions.stage(state, role.arc), #bond.unlocked
 end
 
--- Wardrobe previews can run while another franchise is active.
-function M.aelith_armor()
-  local lore = require("yggdrasil.franchise.actions").lore("elizabeth")
-  local _, bond = load({ key = "elizabeth/limgrave", arc = lore.script.limgrave.arc })
-  return bond.affinity >= bonds.thresholds[2]
-end
-
 function M.stage(region)
   return (M.progress(region))
 end
@@ -259,12 +252,6 @@ local function report(region, role)
   local next_unlock = bonds.thresholds[#bond.unlocked + 1]
   local lines = top.progress(state, role.arc, bond.affinity, next_unlock)
   vim.list_extend(lines, { "", "Moved by  " .. top.moved_by(role.arc) })
-  if role.key == "elizabeth/limgrave" then
-    table.insert(
-      lines,
-      bond.unlocked[2] and "Armor unlocked · :AelithOutfit armor" or "Armor unlocks at 90 affinity"
-    )
-  end
   for i, week in ipairs(bond.unlocked) do
     local line = require("yggdrasil.voice.continuity").line(region.character, "bond" .. i)
     if line then

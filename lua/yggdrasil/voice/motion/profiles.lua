@@ -149,6 +149,27 @@ end
 
 local kinds = { neutral = "rest", lowered = "blink", breath1 = "breath" }
 
+local function beats(hold, factor)
+  return math.max(1, math.floor(hold[2] * factor + 0.5))
+end
+
+--- Fits a complete expression into a timed placement without slowing shorter gestures.
+---@param profile string
+---@param personality? table
+---@param duration integer milliseconds
+---@return integer
+function M.interval(profile, personality, duration)
+  local total = 0
+  for _, gesture in ipairs(profiles[profile] or {}) do
+    local kind = kinds[gesture[1][1]]
+    local factor = personality and personality[kind] or 1
+    for _, hold in ipairs(gesture) do
+      total = total + beats(hold, factor)
+    end
+  end
+  return math.min(M.beat, math.max(33, math.floor(duration / math.max(1, total))))
+end
+
 --- Resolves a pose from elapsed time, returning to rest after the last hold.
 ---@param ms number
 ---@param profile? string
@@ -159,7 +180,7 @@ function M.pose(ms, profile, personality)
     local kind = kinds[gesture[1][1]]
     local factor = personality and personality[kind] or 1
     for _, hold in ipairs(gesture) do
-      ms = ms - math.max(1, math.floor(hold[2] * factor + 0.5)) * M.beat
+      ms = ms - beats(hold, factor) * M.beat
       if ms < 0 then
         return hold[1], true
       end

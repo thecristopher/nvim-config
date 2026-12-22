@@ -111,12 +111,6 @@ M.ENTRIES = {
     desc = "Choose compact, immersive or cinematic dialogue",
     cmd = "YggDialogue",
   },
-  {
-    icon = "󰆋 ",
-    name = "Aelith outfit",
-    desc = "Choose classic or armor at 90 affinity",
-    cmd = "AelithOutfit ",
-  },
   { icon = "󰆋 ", name = "Memories", desc = "Companion milestones", cmd = "YggMemories" },
   { icon = "󰚩 ", name = "Agents", desc = "Inspect provider activity", cmd = "YggAgents" },
   {
