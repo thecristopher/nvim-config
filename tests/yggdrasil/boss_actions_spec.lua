@@ -44,22 +44,46 @@ describe("width", function()
   end)
 end)
 
-describe("segments", function()
-  it("fills the whole bar at full health", function()
-    assert.same({ fill = 40, chip = 0, empty = 0 }, actions.segments(40, 1, 1))
+describe("bar", function()
+  local function wide(tone, runs)
+    local total = 0
+    for _, run in ipairs(runs) do
+      if run[2]:match("^" .. tone) then
+        total = total + vim.fn.strdisplaywidth(run[1])
+      end
+    end
+    return total
+  end
+
+  it("is all health before Claire lands a hit", function()
+    local runs = actions.bar(42, 1, 1)
+    assert.equal(40, wide("fill", runs))
+    assert.equal(0, wide("chip", runs))
+    assert.equal(0, wide("empty", runs))
   end)
 
-  it("shows the gold chip between health and the old reach", function()
-    assert.same({ fill = 20, chip = 10, empty = 10 }, actions.segments(40, 0.5, 0.75))
+  it("shows the gold chip between what is left and what is gone", function()
+    local runs = actions.bar(42, 0.5, 0.75)
+    assert.same({ 20, 10, 10 }, { wide("fill", runs), wide("chip", runs), wide("empty", runs) })
   end)
 
-  it("never lets the chip fall below the health", function()
-    assert.same({ fill = 20, chip = 0, empty = 20 }, actions.segments(40, 0.5, 0.2))
+  it("ends on half a cell when the health does", function()
+    local runs = actions.bar(12, 0.25, 0.25)
+    assert.equal("╸", runs[#runs - 2][1])
   end)
 
-  it("always adds up to the bar width", function()
-    local parts = actions.segments(33, 0.37, 0.81)
-    assert.equal(33, parts.fill + parts.chip + parts.empty)
+  it("burns white at the tip right after Malenia's blow", function()
+    assert.equal(1, wide("tip", actions.bar(42, 0.5, 0.75, 20)))
+    assert.equal(0, wide("tip", actions.bar(42, 0.5, 0.75, 2000)))
+  end)
+
+  it("always fills its width", function()
+    for step = 0, 20 do
+      for _, since in ipairs({ 10, 9000 }) do
+        local total = wide("", actions.bar(33, step / 20, math.min(1, step / 20 + 0.13), since))
+        assert.equal(33, total)
+      end
+    end
   end)
 end)
 

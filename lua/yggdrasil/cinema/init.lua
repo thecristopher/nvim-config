@@ -1,6 +1,7 @@
 -- The cinema: moments shot like a game's cutscenes. Big banners play inside letterbox bars, every
 -- foe an edit fells pops a damage number, a window moving to another buffer burns the old page
--- away, a commit crosses the screen and a PR plays its world (sendoff.lua), and :Lantern leaves only the lines around the cursor in the light.
+-- away, a commit hits its branch's boss and a PR fells it
+-- (sendoff.lua), and :Lantern leaves only the lines around the cursor in the light.
 -- vim.g.yggdrasil_cinema = false turns the moments off, the lantern stays a choice of its own.
 local M = {}
 
@@ -69,11 +70,14 @@ function M.setup()
   vim.api.nvim_create_user_command("Cutscene", function(cmd)
     require("yggdrasil.cinema.sendoff").preview(cmd.args)
   end, {
-    nargs = "?",
-    complete = function()
+    nargs = "*",
+    complete = function(_, line)
+      if line:match("^%S+%s+%l+%s") then
+        return require("yggdrasil.cinema.battle").drawn()
+      end
       return { "commit", "pr" }
     end,
-    desc = "Preview the scene of a commit or a PR: :Cutscene [commit|pr]",
+    desc = "Preview the scene of a commit or a PR: :Cutscene [commit|pr] [boss]",
   })
 end
 

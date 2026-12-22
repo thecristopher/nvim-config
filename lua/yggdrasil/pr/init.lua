@@ -309,9 +309,12 @@ end
 -- the character's word on a new PR: what it solved when the draft said so, else the branch's boss
 -- falling, else the PR itself. A boss with a voice says its last words first. Returns whether they
 -- spoke and the banner the PR earns
-local function celebrate(ctx, url)
+local function celebrate(ctx, url, fought)
   local root = ctx.root
-  local boss = root and require("yggdrasil.branch_fight").pr_opened(root, ctx.branch)
+  local boss, foe
+  if root then
+    boss, foe = require("yggdrasil.branch_fight").pr_opened(root, ctx.branch, fought)
+  end
   local plan, banner = require("yggdrasil.deed").plan(ctx.deed or {}, ctx.branch)
   if not plan and boss then
     plan = { moment = "boss_felled", vars = { boss = boss } }
@@ -320,7 +323,6 @@ local function celebrate(ctx, url)
   local vars = require("yggdrasil.git").voice_vars(root, ctx.branch)
   plan.vars = vim.tbl_extend("force", plan.vars or {}, vars)
   local voice = require("yggdrasil.voice")
-  local foe = boss and require("yggdrasil.ladder").boss()
   if foe and voice.can_say("boss_fell", foe) then
     return voice.say("boss_fell", vars, { as = foe, next = plan }), banner
   end
@@ -329,11 +331,11 @@ end
 
 -- what waits for the scene to end: the character's word, the page in the browser, which would take
 -- the focus from it, and the banner when no scene played
-local function arrived(ctx, title, url, played)
+local function arrived(ctx, title, url, played, fought)
   -- only a new PR is worth a word from the character, an update keeps the great banner
   local spoke, banner = false, "great"
   if not ctx.pr then
-    spoke, banner = celebrate(ctx, url)
+    spoke, banner = celebrate(ctx, url, fought)
   end
   if played then
     require("yggdrasil.runes").after_banner(banner, { merchant = false })
@@ -359,17 +361,18 @@ local function published(buf, ctx, title, url)
   )
   local number = ctx.pr and ctx.pr.number or url:match("/pull/(%d+)") or ""
   local sendoff = require("yggdrasil.cinema.sendoff")
-  -- a new PR gets its world's whole scene, an update crosses as fast as a commit
+  -- a new PR fells its branch's boss or gets its world's whole scene, an update crosses as fast as a commit
   local play = ctx.pr and sendoff.crossing or sendoff.premiere
   play(buf, {
+    foe = require("yggdrasil.branch_fight").foe(ctx.root, ctx.branch),
     banner = "great",
     subtitle = title,
     caption = say("scene", { number = number, branch = ctx.branch, base = ctx.base }),
     on_covered = function()
       draft.finish(buf)
     end,
-    on_done = function(played)
-      arrived(ctx, title, url, played)
+    on_done = function(played, fought)
+      arrived(ctx, title, url, played, fought)
     end,
     settles = true,
   })

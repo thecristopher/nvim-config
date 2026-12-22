@@ -221,6 +221,12 @@ M.CHOICES = {
     values = { "breath", "ecg" },
   },
   {
+    table = "mechanics",
+    key = "finisher",
+    label = "mechanics",
+    values = { "fists", "moonlight", "soulsword" },
+  },
+  {
     table = "skin",
     key = "dashboard",
     label = "skin",

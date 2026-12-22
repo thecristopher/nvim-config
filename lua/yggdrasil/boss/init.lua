@@ -24,7 +24,14 @@ local function define_highlights()
   -- the space around the text stays see through, only the bar and its letters are drawn
   local clear = { bg = p.base, blend = 100 }
   vim.api.nvim_set_hl(0, "YggBossVeil", clear)
-  vim.api.nvim_set_hl(0, "YggBossName", vim.tbl_extend("force", clear, { fg = p.text }))
+  vim.api.nvim_set_hl(
+    0,
+    "YggBossName",
+    vim.tbl_extend("force", clear, { fg = p.text, bold = true })
+  )
+  for tone, fg in pairs(actions.bar_colors(p)) do
+    vim.api.nvim_set_hl(0, "YggBoss_" .. tone, vim.tbl_extend("force", clear, { fg = fg }))
+  end
   vim.api.nvim_set_hl(
     0,
     "YggBossDamage",
@@ -105,34 +112,31 @@ local function open_view()
   view = { buf = buf, win = win, width = width }
 end
 
-local function bar_line(segments)
-  local runs = {
-    { segments.fill, "YggBossFill" },
-    { segments.chip, "YggBossChip" },
-    { segments.empty, "YggBossEmpty" },
-  }
-  local text, marks, byte = "", {}, 0
-  for _, run in ipairs(runs) do
-    local piece = ("━"):rep(run[1])
-    table.insert(marks, { byte, byte + #piece, run[2] })
-    text, byte = text .. piece, byte + #piece
-  end
-  return text, marks
-end
-
-local function hall_line(hall)
-  local runs = {
-    { "●", "YggBossChip" },
-    { ("┈"):rep(hall.near), "YggBossFill" },
-    { "◆", "YggBossFill" },
-    { ("┈"):rep(hall.far), "YggBossEmpty" },
-  }
+local function joined(runs)
   local text, marks = "", {}
   for _, run in ipairs(runs) do
     table.insert(marks, { #text, #text + #run[1], run[2] })
     text = text .. run[1]
   end
   return text, marks
+end
+
+local function bar_line(fight, frame)
+  local since = fight.hit_at and now() - fight.hit_at
+  local runs = {}
+  for index, run in ipairs(actions.bar(view.width, frame.fill, frame.chip, since)) do
+    runs[index] = { run[1], "YggBoss_" .. run[2] }
+  end
+  return joined(runs)
+end
+
+local function hall_line(hall)
+  return joined({
+    { "●", "YggBossChip" },
+    { ("┈"):rep(hall.near), "YggBossFill" },
+    { "◆", "YggBossFill" },
+    { ("┈"):rep(hall.far), "YggBossEmpty" },
+  })
 end
 
 local function paint(header, name_end, line, marks)
@@ -188,7 +192,7 @@ local function render(fight)
   end
   local frame = actions.frame(fight, now())
   local header = actions.header(fight.name, frame.damage, view.width)
-  local bar, marks = bar_line(actions.segments(view.width, frame.fill, frame.chip))
+  local bar, marks = bar_line(fight, frame)
   paint(header, #fight.name, bar, marks)
 end
 
@@ -358,16 +362,27 @@ function M.moment(buf, moment)
   end, actions.ENTRANCE_MS)
 end
 
---- Returns the boss guarding this week's region, carrying the cycle past the first year like a second journey.
+--- Returns who guards this week's region today: the rung of a week's ladder, or its one boss.
 ---@return string
-function M.region_boss()
-  -- a region with a week's ladder sends today's rung, the others their one boss
-  local name = require("yggdrasil.ladder").boss()
+function M.guard()
+  return require("yggdrasil.ladder").boss()
     or actions.boss_for(require("yggdrasil.themes").current().name)
+end
+
+--- Returns a boss's name carrying the cycle past the first year, like a second journey.
+---@param name string
+---@return string
+function M.titled(name)
   local ok, label = pcall(function()
     return require("yggdrasil.feats").cycle_label()
   end)
   return (ok and label) and ("%s, %s"):format(name, label) or name
+end
+
+--- Returns today's boss by its full name.
+---@return string
+function M.region_boss()
+  return M.titled(M.guard())
 end
 
 --- Tells whether a boss is fighting in a buffer, so other celebrations can step aside.

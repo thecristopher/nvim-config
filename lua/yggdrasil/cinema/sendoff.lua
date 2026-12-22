@@ -1,6 +1,7 @@
--- How work leaves your hands. A commit crosses the screen in its world's light with its subject
--- under the world's own words, and a new PR plays the whole world. The draft closes behind the
--- cover and the character waits for the end. With no scene to play, the banner says it as always.
+-- How work leaves your hands. A commit lands a blow on its branch's boss, or crosses the screen in its
+-- world's light where there is nobody to fight, and a new PR fells that boss, or plays the whole world
+-- where no finishing move is known. The draft closes behind the cover and the character waits for the
+-- end. With no scene to play, the banner says it as always.
 local actions = require("yggdrasil.cinema.actions.sendoff")
 
 local M = {}
@@ -10,7 +11,11 @@ local M = {}
 ---@field subtitle string the commit's subject or the PR's title
 ---@field caption? string the line under the title of a premiere
 ---@field on_covered fun() closes the draft, once nothing of it shows
----@field on_done fun(played: boolean) what waits for the screen to clear
+---@field on_done fun(played: boolean, fought?: boolean) what waits for the screen to clear, fought when
+---the scene felled the boss
+---@field foe? BattleFoe who the branch fights
+---@field left? number the boss's health after a commit's blow
+---@field diff? { added: string[], removed: string[], power: string } what a commit's blow is made of
 ---@field settles? boolean on_done pays the runes and shows the banner by itself
 
 local function may_play(buf)
@@ -23,7 +28,7 @@ local function may_play(buf)
   })
 end
 
-local function finish(opts, played)
+local function finish(opts, played, fought)
   if not opts.settles then
     -- a commit pays its runes without the merchant, he only comes for the purse elsewhere
     if played then
@@ -32,7 +37,7 @@ local function finish(opts, played)
       require("yggdrasil.banner").show(opts.banner, { subtitle = opts.subtitle, merchant = false })
     end
   end
-  opts.on_done(played)
+  opts.on_done(played, fought)
 end
 
 local function without_scene(opts)
@@ -63,12 +68,60 @@ local function has_room()
   return vim.o.columns >= stage.MIN_COLUMNS and vim.o.lines >= stage.MIN_LINES
 end
 
---- Plays the week's world over the whole screen, or the crossing where it does not fit.
+-- how the world fights, nil where it has no move or the fights are off
+local function move_for(opts)
+  if not opts.foe or vim.g.yggdrasil_boss == false then
+    return nil
+  end
+  return require("yggdrasil.franchise").mechanic("finisher")
+end
+
+--- Lands a commit on its branch's boss, or crosses the screen without one.
+---@param buf integer the draft being sent, the scene only plays while it is in front
+---@param opts SendoffOpts
+function M.strike(buf, opts)
+  local move = move_for(opts)
+  if not move or not may_play(buf) or not has_room() then
+    return M.crossing(buf, opts)
+  end
+  require("yggdrasil.cinema.battle").strike({
+    move = move,
+    foe = opts.foe,
+    left = opts.left,
+    diff = opts.diff,
+    title = opts.subtitle,
+    on_covered = opts.on_covered,
+    on_done = function()
+      finish(opts, true, true)
+    end,
+  })
+end
+
+local function fell(move, opts)
+  require("yggdrasil.cinema.battle").finish({
+    move = move,
+    foe = opts.foe,
+    deed = require("yggdrasil.banner.actions").kind(opts.banner).text,
+    title = opts.subtitle,
+    caption = opts.caption or "",
+    on_covered = opts.on_covered,
+    on_done = function()
+      finish(opts, true, true)
+    end,
+  })
+end
+
+--- Lands the week's finishing move on the boss, or plays its world where the world has none, or the
+--- crossing where neither fits.
 ---@param buf integer the draft being sent, the scene only plays while it is in front
 ---@param opts SendoffOpts
 function M.premiere(buf, opts)
   if not may_play(buf) or not has_room() then
     return M.crossing(buf, opts)
+  end
+  local move = move_for(opts)
+  if move then
+    return fell(move, opts)
   end
   require("yggdrasil.opening.tree").plant(function(planted)
     -- counting the commits takes a moment, enough to go somewhere else
@@ -87,24 +140,61 @@ function M.premiere(buf, opts)
   end, { arriving = true, owner = "Premiere" })
 end
 
---- Plays a scene with nothing sent and no runes paid.
----@param kind string commit or pr, commit when empty
-function M.preview(kind)
+-- the commits previewed so far, so their cracks add up until a previewed PR ends that fight
+local rehearsed = { done = {} }
+local POWERS = { "jab", "hook", "heavy" }
+
+local function rehearse(kind, boss)
+  local fight = require("yggdrasil.branch_fight.actions")
+  local before, blows = fight.health(rehearsed), fight.blows(rehearsed)
+  local power = POWERS[#blows % #POWERS + 1]
+  rehearsed = kind == "pr" and { done = {} } or fight.strike(rehearsed, power)
+  local lines = vim.tbl_map(function(line)
+    return "+" .. line
+  end, vim.api.nvim_buf_get_lines(0, 0, 60, false))
+  local diff = require("yggdrasil.cinema.actions.strike").read_diff(
+    "@@\n"
+      .. table.concat(lines, "\n")
+      .. "\n-the days before I met you\n-every night without a letter"
+  )
+  diff.power = power
+  return {
+    foe = {
+      boss = boss,
+      name = require("yggdrasil.boss").titled(boss),
+      health = before,
+      scars = blows,
+      seed = require("yggdrasil.utils").hash(boss),
+    },
+    left = fight.health(rehearsed),
+    diff = diff,
+  }
+end
+
+--- Plays a scene with nothing sent and no runes paid. Every commit previewed hits harder than the one
+--- before and leaves its crack, and a PR ends that fight.
+---@param args string commit or pr, commit when empty, and after it the boss, today's by default
+function M.preview(args)
+  local kind, boss = args:match("^(%S*)%s*(.-)%s*$")
+  boss = boss ~= "" and boss or require("yggdrasil.boss").guard()
   local salute = require("yggdrasil.franchise").current().words.salute
-  local play = kind == "pr" and M.premiere or M.crossing
+  local play = kind == "pr" and M.premiere or M.strike
   local caption = { number = 1, branch = "feature/love-letter", base = "main" }
-  play(vim.api.nvim_get_current_buf(), {
-    banner = kind == "pr" and "great" or "felled",
-    subtitle = salute or "",
-    caption = require("yggdrasil.franchise").line("pr.scene", caption),
-    on_covered = function() end,
-    on_done = function(played)
-      if not played then
-        vim.notify("No scene can play here now", vim.log.levels.WARN, { title = "Cutscene" })
-      end
-    end,
-    settles = true,
-  })
+  play(
+    vim.api.nvim_get_current_buf(),
+    vim.tbl_extend("force", rehearse(kind, boss), {
+      banner = kind == "pr" and "great" or "felled",
+      subtitle = salute or "",
+      caption = require("yggdrasil.franchise").line("pr.scene", caption),
+      on_covered = function() end,
+      on_done = function(played)
+        if not played then
+          vim.notify("No scene can play here now", vim.log.levels.WARN, { title = "Cutscene" })
+        end
+      end,
+      settles = true,
+    })
+  )
 end
 
 return M
