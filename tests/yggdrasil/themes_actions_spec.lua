@@ -525,6 +525,32 @@ describe("daylight", function()
     assert.equal("#C0C0FF", actions.daylight(own, actions.phase(23)).palette.rosewater)
   end)
 
+  it("calms the page and the accents of a world that would tire Inde, never its errors", function()
+    local calm = vim.tbl_extend("force", region, {
+      calm = { page = 0.01, main = 0.1, accents = 0.09 },
+    })
+    local loud = actions.daylight(region, actions.phase(13)).palette
+    local soft = actions.daylight(calm, actions.phase(13)).palette
+    local function chroma(color)
+      return (select(2, oklch.to_lch(color)))
+    end
+    assert.is_true(chroma(soft.base) < 0.013)
+    assert.is_true(chroma(soft.yellow) < 0.105)
+    assert.is_true(chroma(soft.peach) < 0.095)
+    assert.is_true(math.abs(chroma(soft.red) - chroma(loud.red)) < 0.01)
+  end)
+
+  it("keeps the page of every open world quiet enough to code on, at any hour", function()
+    for _, name in ipairs(actions.names()) do
+      for _, phase in ipairs(actions.DAYLIGHT) do
+        local p = actions.daylight(assert(actions.find(name)), phase).palette
+        local _, chroma = oklch.to_lch(p.base)
+        assert.is_true(chroma < 0.035, name .. " " .. phase.phase)
+        assert.is_true(actions.contrast(p.text, p.base) >= 10, name .. " " .. phase.phase)
+      end
+    end
+  end)
+
   it("keeps the night out of Claire's day", function()
     local own = vim.tbl_extend("force", region, { night = { color = "blue" } })
     assert.same(

@@ -3379,6 +3379,10 @@ chroma, so HUD cards and brightened text stay in the page's tone. `validate.lua`
 region's night the same way it checks the region. Catppuccin compiles per franchise, region and
 phase.
 
+A region may also be `calm = { color, page, main, accents }`: the most chroma its page, its main color and
+its accents keep in every phase, and the slot that tints the page when the phase names none. Limbo is,
+since red and gold tire the eye sooner than blue. Its errors keep their full red.
+
 With Elizabeth selected, `:Region limgrave` gives Aelith the fields of Limgrave: a green page, fern
 strings, misty teal keywords and a cursor the color of sunlit grass. Dawn is teal mist, the golden hour
 dries the grass to straw and the night is a stormy teal. The gold of Grace is only a detail (`peach`:

@@ -246,12 +246,13 @@ end
 ---@param color string "#RRGGBB"
 ---@param dim number lightness taken away
 ---@param page string "#RRGGBB"
+---@param most? number the most chroma it may keep, the band's own by default
 ---@return string
-function M.accent(color, dim, page)
+function M.accent(color, dim, page, most)
   local lightness, chroma, hue = oklch.to_lch(color)
   return M.readable(
     clamp(lightness, M.ACCENT_LIGHTNESS) - dim,
-    clamp(chroma, M.ACCENT_CHROMA),
+    math.min(clamp(chroma, M.ACCENT_CHROMA), most or 1),
     hue,
     page
   )
@@ -263,22 +264,27 @@ end
 ---@param p table the region's palette as the lore writes it
 ---@param phase table from M.DAYLIGHT
 ---@param main string "#RRGGBB" the color the page is tinted with
+---@param calm? { page?: number, main?: number, accents?: number } the most chroma each may keep, for
+---a world whose colors tire the eye at the strength the others wear them
 ---@return table palette
-function M.lit_palette(p, phase, main)
+function M.lit_palette(p, phase, main, calm)
+  calm = calm or {}
   local _, main_chroma, main_hue = oklch.to_lch(main)
-  local tint = clamp(main_chroma * M.PAGE_TINT.share, M.PAGE_TINT)
+  local tint = math.min(clamp(main_chroma * M.PAGE_TINT.share, M.PAGE_TINT), calm.page or 1)
   local dim = phase.dim or 0
   local lit = {}
   for slot, step in pairs(M.LADDER) do
     lit[slot] = oklch.from_lch(phase.page + step.lift, tint * step.color, main_hue)
   end
   for _, slot in ipairs(M.ACCENTS) do
-    lit[slot] = p[slot] and M.accent(p[slot], dim, lit.base)
+    -- an error still has to look like one, however calm the world is
+    local most = slot ~= "red" and calm.accents or nil
+    lit[slot] = p[slot] and M.accent(p[slot], dim, lit.base, most)
   end
   local main_lightness, accent_chroma, accent_hue = oklch.to_lch(p.yellow)
   lit.yellow = M.readable(
     clamp(main_lightness, M.ACCENT_LIGHTNESS) - dim,
-    clamp(accent_chroma * M.MAIN_CHROMA.boost, M.MAIN_CHROMA),
+    math.min(clamp(accent_chroma * M.MAIN_CHROMA.boost, M.MAIN_CHROMA), calm.main or 1),
     accent_hue,
     lit.base
   )
@@ -288,7 +294,9 @@ end
 --- A region as it looks in a phase of the day, a copy named after the phase so its compiled colors
 --- never mix with another phase's. Its main color is its accent (yellow). A region may carry a
 --- table named after the phase (`night = { color, palette }`): its color names the slot the page
---- is tinted with instead, and its palette slots are worn as they are, over everything built.
+--- is tinted with instead, and its palette slots are worn as they are, over everything built. Its
+--- `calm` caps how much color the page and the accents keep in every phase, and its color tints the
+--- page wherever the phase names none.
 ---@param region table with name and palette
 ---@param phase table from M.phase
 ---@return table region
@@ -296,8 +304,9 @@ function M.daylight(region, phase)
   local own = region[phase.phase] or {}
   local lit = vim.deepcopy(region)
   lit.phase = phase.phase
-  local main = region.palette[own.color or "yellow"]
-  lit.palette = vim.tbl_extend("force", lit.palette, M.lit_palette(region.palette, phase, main))
+  local main = region.palette[own.color or (region.calm or {}).color or "yellow"]
+  lit.palette =
+    vim.tbl_extend("force", lit.palette, M.lit_palette(region.palette, phase, main, region.calm))
   for slot, color in pairs(own.palette or {}) do
     lit.palette[slot] = color
   end

@@ -581,13 +581,17 @@ return {
       syntax = {
         keyword = {
           color = "red",
-          style = { "bold" },
+          style = {},
         },
       },
     },
     tagline = "a soulsword lit out of Limbo",
     -- at night: Limbo's fires behind the soulsword
     night = { color = "red" },
+    -- red and gold tire the eye sooner than blue: the page is black leather with an ember in it (gold
+    -- this dark turns olive) and the gold is worn metal, so the fire stays in the scenes and the code
+    -- stays easy to read
+    calm = { color = "peach", page = 0.014, main = 0.125, accents = 0.115 },
     palette = {
       base = "#0D0B07",
       mantle = "#090805",
