@@ -135,48 +135,46 @@ local function right_edge(share)
   return { x = M.WIDTH * (1 - share), y = 0, w = M.WIDTH * share, h = M.HEIGHT }
 end
 
--- Limgrave: the Elden Ring's broken arcs hanging in a faint golden haze in the top right corner,
--- the Erdtree's light falling from it and a few golden motes along the right edge, all of it kept
--- out of the middle where the code sits
-local function limgrave(p, seed)
-  local parts = header(p)
-  vim.list_extend(parts, glow("grace", p.yellow, 0.10))
-  parts[#parts + 1] = "</defs>"
-  parts[#parts + 1] = ('<rect width="%d" height="%d" fill="%s"/>'):format(M.WIDTH, M.HEIGHT, p.base)
-  local cx, cy = M.WIDTH * 0.88, M.HEIGHT * 0.14
-  parts[#parts + 1] = ('<circle cx="%.0f" cy="%.0f" r="620" fill="url(#grace)"/>'):format(cx, cy)
-  local rings =
-    { { 330, 2.5, 0.12, "120 34" }, { 370, 1.2, 0.08, "60 22 200 30" }, { 415, 1, 0.05, "16 18" } }
-  for _, circle in ipairs(rings) do
-    parts[#parts + 1] = (
-      '<circle cx="%.0f" cy="%.0f" r="%d" fill="none" stroke="%s" stroke-width="%.1f" '
-      .. 'stroke-opacity="%.2f" stroke-dasharray="%s"/>'
-    ):format(cx, cy, circle[1], p.yellow, circle[2], circle[3], circle[4])
+-- a rolling line of hills from edge to edge, everything under it filled
+local function hills(parts, top, swell, phase, color, alpha)
+  local points = {}
+  for step = 0, 40 do
+    local at = step / 40
+    local wave = math.sin(at * 7 + phase) * 0.6 + math.sin(at * 17 + phase * 2) * 0.25
+    points[#points + 1] = ("L %.0f %.0f"):format(at * M.WIDTH, top - wave * swell)
   end
-  for index = 1, 7 do
-    local spread = (index - 4) * 70
-    parts[#parts + 1] = (
-      '<path d="M %.0f %.0f Q %.0f %.0f %.0f %d" fill="none" stroke="%s" stroke-width="1.2" '
-      .. 'stroke-opacity="%.2f"/>'
-    ):format(
-      cx,
-      cy + 300,
-      cx + spread * 0.5,
-      cy + 800,
-      cx + spread * 1.2,
-      M.HEIGHT,
-      p.yellow,
-      0.025 + 0.005 * (4 - math.abs(index - 4))
-    )
-  end
-  motes(
+  add(
     parts,
-    seed,
-    35,
-    p.yellow,
-    { x = M.WIDTH * 0.76, y = 0, w = M.WIDTH * 0.24, h = M.HEIGHT },
-    0.6
+    '<path d="M 0 %d %s L %d %d Z" fill="%s" fill-opacity="%.2f"/>',
+    M.HEIGHT,
+    table.concat(points, " "),
+    M.WIDTH,
+    M.HEIGHT,
+    color,
+    alpha
   )
+end
+
+-- Limgrave: hills rolling along the bottom under the mist, pollen drifting up the right edge and the
+-- Elden Ring's broken arcs barely there in the top right corner, all of it out of the middle where the
+-- code sits
+local function limgrave(p, seed)
+  local parts = begin(p, glow("mist", p.teal, 0.12))
+  add(
+    parts,
+    '<ellipse cx="%.0f" cy="%.0f" rx="%.0f" ry="%.0f" fill="url(#mist)"/>',
+    M.WIDTH * 0.7,
+    M.HEIGHT * 0.86,
+    M.WIDTH * 0.7,
+    M.HEIGHT * 0.34
+  )
+  hills(parts, M.HEIGHT * 0.86, M.HEIGHT * 0.045, 0.6, p.teal, 0.06)
+  hills(parts, M.HEIGHT * 0.91, M.HEIGHT * 0.035, 2.3, p.green, 0.07)
+  hills(parts, M.HEIGHT * 0.96, M.HEIGHT * 0.025, 4.1, p.yellow, 0.08)
+  local x, y = M.WIDTH * 0.88, M.HEIGHT * 0.14
+  ring(parts, x, y, 330, p.peach, 2, 0.07, "120 34")
+  ring(parts, x, y, 370, p.peach, 1.2, 0.05, "60 22 200 30")
+  motes(parts, seed, 40, p.yellow, right_edge(0.26), 0.55)
   return footer(parts)
 end
 

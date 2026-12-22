@@ -1,5 +1,5 @@
--- Limgrave: the Erdtree over the hills of the Lands Between, Stormveil on its cliff, the church in ruins
--- and a site of grace whose ray points at the tree. The commits fill the crown and every day of work
+-- Limgrave: green hills under a misty sky, Stormveil on its cliff, the church in ruins, the Erdtree far
+-- behind them and a site of grace whose ray points at it. The commits fill the crown and every day of work
 -- is another grace lit on the hills. Pure logic only.
 local canvas = require("yggdrasil.opening.actions.canvas")
 local growth = require("yggdrasil.opening.actions.growth")
@@ -9,7 +9,7 @@ local noise, lay = kit.noise, kit.lay
 local M = {}
 
 M.BODY = { far = 0.85, castle = 0.9, hill = 0.9, wood = 0.5 }
-M.PURE = { thread = true, light = true, hill = true, castle = true }
+M.PURE = { ray = true, light = true, hill = true, castle = true, leaf = true, bud = true }
 
 --- The colors only this world has.
 ---@param p table<string, string> palette
@@ -17,15 +17,20 @@ M.PURE = { thread = true, light = true, hill = true, castle = true }
 ---@return table<string, integer>
 function M.colors(p, tone)
   return {
-    sky = tone(p.teal, p.crust, 0.58),
-    water = tone(p.crust, p.teal, 0.12),
-    wood = tone(p.yellow, p.peach, 0.35),
-    leaf = tone(p.yellow, "#FFFFFF", 0.12),
-    bud = tone(p.yellow, p.peach, 0.55),
-    far = tone(p.surface1, p.teal, 0.14),
-    castle = tone(p.surface0, p.crust, 0.35),
-    hill = tone(p.surface1, p.green, 0.16),
-    grass = tone(p.green, p.surface2, 0.45),
+    sky = tone(p.teal, p.crust, 0.5),
+    water = tone(p.crust, p.teal, 0.14),
+    -- the tree is far away, its gold faded by the air of the fields
+    wood = tone(p.peach, p.surface2, 0.35),
+    leaf = tone(p.peach, p.text, 0.3),
+    bud = tone(p.peach, p.surface2, 0.45),
+    dawn = tone(p.teal, p.yellow, 0.45),
+    -- Grace is the one thing here that keeps its gold
+    light = tone(p.peach, "#FFFFFF", 0.6),
+    ray = tone(p.peach, "#FFFFFF", 0.15),
+    far = tone(p.surface2, p.teal, 0.32),
+    castle = tone(p.surface1, p.overlay0, 0.3),
+    hill = tone(p.surface1, p.green, 0.26),
+    grass = tone(p.yellow, p.green, 0.3),
   }
 end
 
@@ -239,7 +244,7 @@ function M.plant(scene, opts)
   end
   local x = scene.columns - unit * 0.52
   scene.grace = { x, top(x) - 1 }
-  scene.dawnlight = kit.light(scene, scene.columns, unit * 0.3, unit * 0.62, "leaf", 1.7)
+  scene.dawnlight = kit.light(scene, scene.columns, unit * 0.3, unit * 0.62, "dawn", 1.7)
   scene.gracelight = kit.light(scene, x, top(x) - 4, unit * 0.14, "light", 1.2)
 end
 
@@ -319,7 +324,7 @@ function M.frame(scene, elapsed, beat)
   lay(cells, scene.hill, "hill", dawn * (0.6 + 0.4 * wake), true)
   lay(cells, scene.grass, "grass", dawn * lit)
   kit.lay_lanterns(cells, scene, scene.lanterns, wake, elapsed)
-  lay(cells, draw_ray(scene, beat("thread"), elapsed), "thread", 0.9)
+  lay(cells, draw_ray(scene, beat("thread"), elapsed), "ray", 0.9)
   lay(cells, draw_grace(scene, elapsed, dawn), "light", dawn)
   scene.dawnlight.power = 0.4 * bloom + wake * (0.8 + 0.06 * math.sin(elapsed / 1500))
   scene.gracelight.power = dawn * (0.8 + 0.2 * math.sin(elapsed / 700))

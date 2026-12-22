@@ -3,6 +3,7 @@
 -- draws the rows that changed.
 local actions = require("yggdrasil.opening.actions")
 local color = require("yggdrasil.motion.actions")
+local dive = require("yggdrasil.opening.actions.dive")
 
 local M = {}
 
@@ -50,7 +51,7 @@ function M.night()
 end
 
 -- on the page the night is the page itself, so the tree stands on it without an edge
-local function colors(page, here, stage)
+local function colors(page, here, stage, tints)
   local p = require("yggdrasil.themes").palette()
   local function tone(from, to, share)
     return color.mix(color.to_int(from), color.to_int(to), share)
@@ -85,6 +86,9 @@ local function colors(page, here, stage)
     if not (page and (name == "sky" or name == "water")) then
       tones[name] = own
     end
+  end
+  for order, hex in pairs(tints or {}) do
+    tones["world" .. order] = color.to_int(hex)
   end
   return tones
 end
@@ -134,8 +138,8 @@ function M.caption()
 end
 
 local function plant(facts, place)
-  local here = this_world()
-  local scene = require("yggdrasil.themes").current().skin.scene
+  local here = place.here or this_world()
+  local scene = place.scene or require("yggdrasil.themes").current().skin.scene
   local name = place.name
   if name == nil then
     name = M.world_name()
@@ -156,22 +160,33 @@ local function plant(facts, place)
     here = here,
     sealed = sealed_worlds(),
   })
-  tree.facts, tree.place, tree.colors = facts, place, colors(place.page, here, tree.stage)
+  tree.facts, tree.place = facts, place
+  tree.colors = colors(place.page, here, tree.stage, place.tints)
   undress(tree)
   return tree
 end
 
---- Plants the same tree again for the size the screen has now.
+--- Plants the same tree again for the size the screen has now, or another one in its place.
 ---@param tree table
+---@param place? table the tree's own by default, see plant
 ---@return table
-function M.replant(tree)
-  return plant(tree.facts, tree.place)
+function M.replant(tree, place)
+  return plant(tree.facts, place or tree.place)
+end
+
+--- Points a World Tree at another world, which stays its own when the tree is planted again.
+---@param tree table
+---@param here integer
+function M.aim(tree, here)
+  tree.place.here = here
+  tree.stage.aim(tree, here)
 end
 
 --- Plants this repo's tree and hands over its scene.
 ---@param done fun(tree: table)
----@param place? { columns?: integer, lines?: integer, grown?: boolean, water?: number, name?: string|false, page?: boolean, owner?: string, arriving?: boolean, melt?: integer, footer?: integer } the whole screen by default, owner tells
----its colors from another tree's, page stands it on the editor's background
+---@param place? { columns?: integer, lines?: integer, grown?: boolean, water?: number, name?: string|false, page?: boolean, owner?: string, arriving?: boolean, melt?: integer, footer?: integer, scene?: string, here?: integer, tints?: table<integer, string> } the whole screen by
+---default, owner tells its colors from another tree's, page stands it on the editor's background, scene,
+---here and tints stand in for the region's scene, its world and the colors of the worlds
 function M.plant(done, place)
   local root = require("yggdrasil.git").repo()
   local seed = require("yggdrasil.utils").hash(vim.fs.basename(root or vim.fn.getcwd()))
@@ -211,7 +226,7 @@ end
 local function write_words(tree, line, row)
   for _, words in ipairs(tree.words or {}) do
     if words.row == line - 1 then
-      local col = math.floor((tree.columns - vim.fn.strdisplaywidth(words.text)) / 2)
+      local col = words.col or math.floor((tree.columns - vim.fn.strdisplaywidth(words.text)) / 2)
       for index, letter in ipairs(vim.fn.split(words.text, "\\zs")) do
         local cell = row[col + index]
         if cell then
@@ -223,8 +238,8 @@ local function write_words(tree, line, row)
   end
 end
 
---- Draws the tree at a moment. Its words are lines centered over it, each one with its row, text,
---- fg and alpha, in tree.words.
+--- Draws the tree at a moment. Its words are lines over it, each one with its row, text, fg, alpha
+--- and col, centered without one, in tree.words. tree.dived is how far the view is into its world.
 ---@param buf integer
 ---@param ns integer
 ---@param tree table
@@ -235,7 +250,11 @@ function M.draw(buf, ns, tree, elapsed, at)
     undress(tree)
   end
   local top, left = at and at.row or 0, at and at.col or 0
-  for line, row in ipairs(actions.compose(tree, elapsed, tree.colors)) do
+  local rows = actions.compose(tree, elapsed, tree.colors)
+  if tree.dived then
+    rows = dive.through(rows, tree, tree.dived, tree.colors)
+  end
+  for line, row in ipairs(rows) do
     write_words(tree, line, row)
     local chunks = chunks_of(tree, row)
     if not vim.deep_equal(chunks, tree.drawn[line]) then

@@ -5,8 +5,9 @@
 -- figure is the whole photo, for views that show her standing, the portrait the crop everything else uses.
 local presentation = require("yggdrasil.franchise.lore.elizabeth.presentation")
 
--- Keep the landscape separate from the light of Grace on Aelith's equipment.
-local function limgrave(light, base, panel, line, gold)
+-- Limgrave at an hour: the page and its panels are the land under that light, the accent the grass
+-- it falls on. The gold of Grace stays in the peach slot, a detail and never the light of the page.
+local function limgrave(light, base, panel, line, grass)
   local blend = require("yggdrasil.themes.actions").blend
   return {
     color = light,
@@ -16,11 +17,11 @@ local function limgrave(light, base, panel, line, gold)
       crust = blend("#000000", base, 0.35),
       surface0 = panel,
       surface1 = line,
-      surface2 = blend("#9DBB92", line, 0.09),
-      subtext0 = "#B2BEB5",
-      subtext1 = "#CDD4C8",
-      yellow = gold,
-      text = "#E9E5D8",
+      surface2 = blend("#8CC49C", line, 0.09),
+      subtext0 = "#AEBFB0",
+      subtext1 = "#CAD5C6",
+      yellow = grass,
+      text = "#E5E8DA",
     },
   }
 end
@@ -710,29 +711,29 @@ return {
       },
     },
     tagline = "a Tarnished resting at the first grace",
-    dawn = limgrave("teal", "#131C1D", "#1B2828", "#233333", "#DFBF89"),
-    morning = limgrave("green", "#1A2420", "#222F29", "#2B3A32", "#EDD39A"),
-    noon = limgrave("teal", "#141918", "#1D2522", "#252F2A", "#EBC778"),
-    afternoon = limgrave("green", "#131816", "#1C2420", "#242D27", "#E7BA72"),
-    golden = limgrave("green", "#151713", "#20241D", "#2C2C21", "#F1B765"),
-    night = limgrave("blue", "#0E141D", "#18202C", "#202B39", "#E3C689"),
+    dawn = limgrave("teal", "#0F1F1E", "#172A28", "#1F3331", "#A6D0B4"),
+    morning = limgrave("green", "#18251B", "#202F24", "#28382C", "#BAD78A"),
+    noon = limgrave("green", "#121C13", "#1C281C", "#243124", "#B2D070"),
+    afternoon = limgrave("green", "#141B0F", "#1F2719", "#273021", "#BFCB6A"),
+    golden = limgrave("green", "#17180B", "#232414", "#2B2D1D", "#D2C468"),
+    night = limgrave("teal", "#03171E", "#0B242D", "#152D36", "#9CCDB6"),
     palette = {
-      base = "#141918",
-      mantle = "#101514",
-      crust = "#0B100F",
-      surface0 = "#1D2522",
-      surface1 = "#252F2A",
-      surface2 = "#323E39",
-      overlay0 = "#62736C",
-      overlay1 = "#81948C",
-      overlay2 = "#95A79E",
-      subtext0 = "#B2BEB5",
-      subtext1 = "#CDD4C8",
-      text = "#E9E5D8",
-      yellow = "#EBC778",
-      peach = "#C58B60",
-      green = "#9DBB92",
-      teal = "#75BCB8",
+      base = "#121C13",
+      mantle = "#0F1710",
+      crust = "#0C120C",
+      surface0 = "#1C281C",
+      surface1 = "#243124",
+      surface2 = "#2D3E2F",
+      overlay0 = "#60735F",
+      overlay1 = "#7F947F",
+      overlay2 = "#93A793",
+      subtext0 = "#AEBFB0",
+      subtext1 = "#CAD5C6",
+      text = "#E5E8DA",
+      yellow = "#B2D070",
+      peach = "#E0B56A",
+      green = "#8CC49C",
+      teal = "#72BCC0",
       lavender = "#B0A6E8",
       mauve = "#C99AD8",
       red = "#F2666A",

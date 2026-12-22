@@ -168,7 +168,7 @@ return {
       glyphs = { "·", "∙", "˙" },
       drift = "float",
       speed = { 0.3, 0.8 },
-      from = "peach",
+      from = "green",
       to = "yellow",
     },
     -- ash falling over the burning city

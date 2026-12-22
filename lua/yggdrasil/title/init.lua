@@ -334,7 +334,7 @@ local function greet_the_day()
     return
   end
   remember_today()
-  require("yggdrasil.opening").play(M.show)
+  require("yggdrasil.opening").greet(M.show)
 end
 
 function M.setup()

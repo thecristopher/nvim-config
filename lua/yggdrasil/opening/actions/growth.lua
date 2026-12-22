@@ -161,8 +161,11 @@ local function thicken(nodes, trunk)
   end
 end
 
--- the way from the ground up to the world you are in
-local function find_thread(nodes, world)
+--- The way from the ground up to a world.
+---@param nodes table[]
+---@param world { x: number, y: number, r: number }
+---@return number[][] path from the ground, each point as x and y
+function M.find_thread(nodes, world)
   local best, near = 1, math.huge
   for at, node in ipairs(nodes) do
     local gap = (node.x - world.x) ^ 2 + (node.y - world.y - world.r) ^ 2
@@ -216,7 +219,7 @@ function M.grow(width, ground, seed, here)
   return {
     nodes = nodes,
     worlds = worlds,
-    thread = find_thread(nodes, worlds[here or 1] or worlds[1]),
+    thread = M.find_thread(nodes, worlds[here or 1] or worlds[1]),
     shape = shape,
     oldest = oldest,
   }

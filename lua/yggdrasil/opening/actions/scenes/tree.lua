@@ -266,6 +266,15 @@ function M.plant(scene, opts)
   light_map(scene)
 end
 
+--- Points the thread at another world.
+---@param scene table
+---@param here integer
+function M.aim(scene, here)
+  scene.here = here
+  scene.tree.thread = growth.find_thread(scene.tree.nodes, scene.tree.worlds[here])
+  light_map(scene)
+end
+
 --- What the tree shows at a moment.
 ---@param scene table
 ---@param elapsed number

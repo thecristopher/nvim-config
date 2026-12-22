@@ -59,6 +59,10 @@ function M.beat(name, elapsed, times)
 end
 
 local function beat_of(scene, name, elapsed)
+  -- a journey keeps some beats in its own hands
+  if scene.held and scene.held[name] then
+    return scene.held[name]
+  end
   if scene.arriving and M.ARRIVAL[name] then
     return M.beat(name, elapsed, M.ARRIVAL)
   end

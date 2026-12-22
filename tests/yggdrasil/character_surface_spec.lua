@@ -422,14 +422,14 @@ describe("Limgrave daylight", function()
     return item.name == "limgrave"
   end, regions)[1]
 
-  it("keeps Grace gold on charcoal at noon and blue slate at night", function()
+  it("wears sunlit grass on a green page at noon and stormy teal at night", function()
     local noon = colors.daylight(region, colors.phase(12))
     local groups = art.groups(noon)
-    assert.equal("#141918", noon.palette.base)
-    assert.equal("#1D2522", groups.NormalFloat.bg)
-    assert.equal("#252F2A", groups.CursorLine.bg)
-    assert.equal("#EBC778", groups.Cursor.bg)
-    assert.equal("#0E141D", colors.daylight(region, colors.phase(23)).palette.base)
+    assert.equal("#121C13", noon.palette.base)
+    assert.equal("#1C281C", groups.NormalFloat.bg)
+    assert.equal("#243124", groups.CursorLine.bg)
+    assert.equal("#B2D070", groups.Cursor.bg)
+    assert.equal("#03171E", colors.daylight(region, colors.phase(23)).palette.base)
   end)
 
   it("keeps panels apart from the page and code legible in every phase", function()

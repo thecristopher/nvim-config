@@ -657,7 +657,7 @@ Everything works in iTerm. A few extras are worth turning on:
   config-file = ?~/.config/ghostty/yggdrasil
   ```
 
-- **A scene behind the code.** In Ghostty the franchise hangs its own backdrop behind the editor: broken golden arcs over Limgrave or rain under Raccoon City's red emergency light, painted with the region's colors and rendered once with `rsvg-convert`. `vim.g.yggdrasil_backdrop = false` turns it off.
+- **A scene behind the code.** In Ghostty the franchise hangs its own backdrop behind the editor: misty hills under Limgrave or rain under Raccoon City's red emergency light, painted with the region's colors and rendered once with `rsvg-convert`. `vim.g.yggdrasil_backdrop = false` turns it off.
 - **The Dock and the window speak too.** Ghostty's Dock icon wears the franchise's frame and colors, its own progress bar follows every long wait and a desktop notification tells you when one ends while you are in another app.
 - **Fonts and sigils.** With `font-monaspice-nerd-font` installed each franchise writes in its own Monaspace (Xenon, Krypton or Argon) with handwritten Radon italics, and the Yggdrasil Sigils font (`fonts/`, copied by `./scripts/install.sh`) draws the franchise's own marks, a grace, a herb, a heart, where the Nerd Font glyphs were.
 - **Cutscenes.** Big banners play inside letterbox bars, every diagnostic an edit fells pops its damage and its name, opening another buffer burns the old page away, and `:Lantern` leaves only the lines around the cursor in the light.
@@ -859,6 +859,7 @@ On macOS, F11 shows the desktop unless "Use F1, F2, etc. keys as standard functi
 | `:Region`                                      | Switch region theme                                                       |
 | `:Opacity [90\|skin]`                          | Override the terminal opacity, or go back to the skin's                   |
 | `:Opening`                                     | Play the week's world opening                                             |
+| `:Opening yggdrasil`                          | Play the journey of the week and choose its world                         |
 | `:Title`                                       | Show the franchise's title screen                                         |
 | `:Hud`                                         | Open the inventory HUD                                                    |
 | `:Sound <event>`                               | Preview one of the franchise's sounds                                     |
@@ -2239,6 +2240,26 @@ the world's (`world_name` in `opening/tree.lua`), YGGDRASIL only when a letter o
 `letters.lua`. The line under it says who walks with you and which stop of the route this week is
 (`caption`).
 
+### Opening: The journey of the week
+
+The first start of every week begins at Yggdrasil. The World Tree grows with its name on the water
+and waits for you to choose one of the open worlds, each disc in its world's color. The thread climbs
+to the one you pick, the view dives into it and the opening of that world plays.
+
+| Key | What it does |
+|---|---|
+| `h` `l`, the arrows or `Tab` | Walk the worlds |
+| `Enter` or `Space` | Travel there, and the pick holds until the week ends |
+| `Esc` or `q` | Go on to the world you were already in |
+
+A key while the tree grows jumps to the choice, and one on the way there jumps to the opening. The
+rest of the week only plays the world's own. `:Opening yggdrasil` plays the journey again, and what
+you pick there counts too. A region pinned with `vim.g.yggdrasil_region` leaves nothing to choose, so
+the journey stays home, and a small window or motion off leaves it for the next day that can play it.
+
+`opening/actions/journey.lua` holds the phases, the keys and the words, `opening/actions/dive.lua` the
+camera and `opening/journey.lua` the worlds and the week it already played.
+
 ### Opening: The scene of each world
 
 | World | What happens | Commits of two weeks | Days with work in four weeks |
@@ -3310,15 +3331,16 @@ the region's color. Every accent keeps its own hue, its lightness and chroma cla
 the accents by `dim`. A region writes its own night in the lore (`night = { color, palette }`):
 `color` is the slot that becomes the main color instead of the accent, and `palette` slots are worn
 as they are over everything derived (Shadowheart's moon turns her accent colder, Aelith's grace
-burns gold). After the light, `lift_to_floors` lifts any slot a leaning base sank under
+wears moonlit grass). After the light, `lift_to_floors` lifts any slot a leaning base sank under
 `SLOT_FLOORS` toward the text. `in_tone_of` pulls a mixed color back into the page's OKLCH hue and
 chroma, so HUD cards and brightened text stay in the page's tone. `validate.lua` checks each
 region's night the same way it checks the region. Catppuccin compiles per franchise, region and
 phase.
 
-With Elizabeth selected, `:Region limgrave` gives Aelith a charcoal page, sage strings,
-teal keywords and a gold cursor. The morning mist gives way to amber highlights at
-sunset and blue slate at night. Her `editor.use_surfaces` setting uses `surface0`
+With Elizabeth selected, `:Region limgrave` gives Aelith the fields of Limgrave: a green page, fern
+strings, misty teal keywords and a cursor the color of sunlit grass. Dawn is teal mist, the golden hour
+dries the grass to straw and the night is a stormy teal. The gold of Grace is only a detail (`peach`:
+constants, warnings, the site of grace in her scene). Her `editor.use_surfaces` setting uses `surface0`
 for panels, `surface1` for the active line and `surface2` while typing.
 
 `:Daylight` / `<leader>jl` (or `D` on the HUD) holds a phase until midnight instead of the hour's:
