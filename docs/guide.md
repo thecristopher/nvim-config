@@ -466,7 +466,7 @@ git clone https://github.com/thecristopher/nvim-config $env:LOCALAPPDATA\nvim
 
 Launch `nvim` and lazy.nvim bootstraps itself and installs every plugin on the first run. Mason installs the language servers.
 
-On a new Mac, `./scripts/install.sh` does the rest in one go: it installs every tool in the `Brewfile` (ripgrep, fd, gh, lazygit, chafa, ImageMagick and the Nerd Font among them), links `~/.config/nvim` to the clone when nothing is there yet, and installs each plugin at the version `lazy-lock.json` pins. Without Homebrew it lists what is missing instead. `:checkhealth yggdrasil` then says what each missing tool would unlock.
+On a new Mac, `./scripts/install.sh` does the rest in one go: it installs every tool in the `Brewfile` (ripgrep, fd, gh, lazygit, chafa, ImageMagick and the Nerd Font among them), links `~/.config/nvim` to the clone when nothing is there yet, turns on the pre-commit checks, and installs each plugin at the version `lazy-lock.json` pins. Without Homebrew it lists what is missing instead. `:checkhealth yggdrasil` then says what each missing tool would unlock.
 
 Every option is a global with the `yggdrasil_` prefix (`vim.g.yggdrasil_sound = false`, `vim.g.yggdrasil_franchise = "elizabeth"`), set them in `lua/yggdrasil/options.lua`, or in `lua/yggdrasil/options_local.lua` (git ignores it) for the ones only your machine wants.
 
@@ -875,6 +875,7 @@ On macOS, F11 shows the desktop unless "Use F1, F2, etc. keys as standard functi
 | `:Hud`                                         | Open the inventory HUD                                                    |
 | `:Sound <event>`                               | Preview one of the franchise's sounds                                     |
 | `:Banner felled\|great\|died\|grace\|cleansed` | Fire a banner                                                             |
+| `:Cutscene commit\|pr`                        | Preview the scene of a commit or a PR                                     |
 | `:Motion`                                      | Toggle animations                                                         |
 | `:Fog`                                         | Walk through a fog wall                                                   |
 | `:Rest`                                        | Rest at a Site of Grace now                                               |
@@ -922,7 +923,12 @@ Specs live in `tests/` and run with plenary busted in a headless Neovim.
 ./scripts/test.sh
 ```
 
-CI runs them on Linux with stable Neovim for every PR, checks the format with `stylua --check lua tests init.lua` and lints with `selene lua tests init.lua` (`selene.toml`, with the Neovim globals in `vim.yml`) and checks the types with `./scripts/luals.sh`, lua-language-server reading Neovim's runtime the way the editor does. Run all three before pushing, mason installs them.
+CI runs them on Linux with stable Neovim for every PR, checks the format with `stylua --check lua tests init.lua` and lints with `selene lua tests init.lua` (`selene.toml`, with the Neovim globals in `vim.yml`) and checks the types with `./scripts/luals.sh`, lua-language-server reading Neovim's runtime the way the editor does. Mason installs them.
+
+`./scripts/check.sh` runs everything CI runs, all at once, and prints only what failed. The pre-commit
+hook (`.githooks/pre-commit`) runs it on a copy of exactly what is staged, so a file left out of the
+commit fails here and not in CI. `./scripts/install.sh` turns it on, or
+`git config core.hooksPath .githooks` in a clone you already have.
 
 `./scripts/startup.sh [runs] [file]` measures median times to UIEnter, VeryLazy handlers and completion of the deferred queue in a pseudo-terminal. Open `:YggPerformance` for live module timings, memory, event counters and voice usage. `./scripts/check-core.sh` measures isolated core setup without plugins; CI uses a generous 3000 ms ceiling to catch large regressions. This is not a full startup benchmark.
 
@@ -1387,6 +1393,17 @@ while motion is stilled. `vim.g.yggdrasil_cinema = false` turns the moments off.
   (`burnt`, `BURN_SLANT`) with a ragged edge per row (`ragged_edges`) and glowing `BURN` glyphs in
   red, peach and yellow. Burnt cells turn fully see through (`YggBurnt`, `blend = 100`), so the new
   buffer shows underneath. The gutter is never covered
+- **Commit and PR scenes** (`sendoff.lua`): a commit made from `<leader>pc` crosses the screen in its
+  world's light (`crossing`, the same light that takes you into a project, about 2 seconds), with the
+  world's `felled` words and the commit's subject under them. A new PR from `<leader>pp` plays the
+  week's world over the whole screen (`premiere`, `premiere.lua`, 5.6 seconds), with its title, number
+  and branches on the water. An updated PR crosses like a commit. The draft closes behind the cover,
+  any key skips the scene, and the character, the branch's boss and the browser wait for its end.
+  The scene takes the place of the banner and pays the same runes. It only plays while the draft is in
+  front and the terminal has the focus (`may_play`), so a slow hook or push never covers the code you
+  went back to: the banner says it then, and also with `yggdrasil_cinema` or `yggdrasil_banners` off or
+  motion stilled. A PR crosses instead on a window under 80 columns or 24 lines. `:Cutscene commit` and
+  `:Cutscene pr` preview them, with nothing sent and no runes paid
 - **Lantern** (`lantern.lua`): `:Lantern` or `<leader>ul` leaves `LANTERN_LIT` lines either side of
   the cursor in full light and darkens the rest of the visible lines in steps (`lantern_level`,
   `LANTERN_KEEP`), above every syntax color. Off until lit, and it does not follow motion's switch
@@ -1500,7 +1517,8 @@ When the PR is created, `celebrate` has the character say `shipped_<kind>` (`mom
 (`voice.can_say`). Otherwise the PR speaks as before: `boss_felled` when it fells the branch's
 boss, `pr_opened` otherwise, and the branch fight still takes its last hit either way. A release or
 a large or epic change earns the great banner, the rest the felled one (`banner`). Updating an open
-PR celebrates nothing and keeps the great banner.
+PR celebrates nothing and keeps the great banner. When the PR's scene plays
+([CInema](#cinema-reference)) it takes the banner's place and the runes stay the same.
 
 The celebrations are optional moments (`CELEBRATIONS` in yggdrasil/voice), urgent, written and
 voiced like the others, with the `{deed}` hole in the studio. A role that has one keeps two takes
@@ -2921,7 +2939,8 @@ Claude's panel lands on the file used last instead of `[No Name]`. A project wit
 back opens its HUD.
 A travel is drawn over banners, toasts and the dialogue box (`ZINDEX`). While `signpost.traveling()`
 is true the characters hold their lines, the dialogue box waits and the newest banner is kept, and
-`User YggdrasilTravelOver` lets them go.
+`User YggdrasilTravelOver` lets them go. A commit and a PR play on this same road, with a `caption`
+under the name, their own `sound` and `skippable`, which lets any key end it (`signpost.skip`).
 
 The crossings into a project live in `yggdrasil/portal/actions/crossings.lua`, one function per world
 that answers how lit each cell is, nil where the page still shows:

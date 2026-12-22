@@ -69,6 +69,15 @@ function M.text(name, screen_width)
   return truncate(name:upper(), max_width)
 end
 
+--- Returns the line under the sign, cut to fit, and the column that centers it.
+---@param caption string
+---@param screen_width integer
+---@return string text, integer col
+function M.caption(caption, screen_width)
+  local text = truncate(caption, math.max(1, screen_width - 2 * M.PAD))
+  return text, math.max(0, math.floor((screen_width - vim.fn.strdisplaywidth(text)) / 2))
+end
+
 --- Returns where the sign goes: the name on the middle row, a rule above and below it, and the
 --- plate spanning both with room to fade.
 ---@param screen_width integer

@@ -17,7 +17,11 @@ M.SWITCHES = {
   { name = "full_rate", desc = "Full animation rate", group = "Motion and effects" },
   { name = "motion", desc = "Every animation, <leader>um", group = "Motion and effects" },
   { name = "drift", desc = "Weather under the last line of prose", group = "Motion and effects" },
-  { name = "cinema", desc = "Letterbox, damage numbers, page burns", group = "Motion and effects" },
+  {
+    name = "cinema",
+    desc = "Commit and PR scenes, letterbox, damage",
+    group = "Motion and effects",
+  },
   { name = "combat", desc = "Lock on, parry, rewind and coins", group = "Motion and effects" },
   { name = "pixels", desc = "The region's sprite on saves", group = "Motion and effects" },
   { name = "banners", desc = "Banners on commits, PRs and trials", group = "Motion and effects" },

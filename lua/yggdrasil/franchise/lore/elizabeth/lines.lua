@@ -60,6 +60,7 @@ return {
   ["pr.updating"] = "Retelling PR #{number} on GitHub…",
   ["pr.created"] = "The gate is open: {url}",
   ["pr.updated"] = "PR #{number} retold: {url}",
+  ["pr.scene"] = "PR #{number} crosses · {branch} → {base}",
   ["pr.lost"] = "the gate stayed shut",
   ["pr.window_create"] = "Open the Gate",
   ["pr.window_update"] = "Retell PR #{number}",

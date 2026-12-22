@@ -7,6 +7,8 @@ local motion = require("yggdrasil.motion")
 
 local M = {}
 
+local skip_ns = vim.api.nvim_create_namespace("yggdrasil_signpost_skip")
+
 -- a breath behind the cover for what the arrival scheduled (the tree, a language server), so the
 -- way out never starts on a busy editor and skips its first frames
 local SETTLE_MS = 30
@@ -49,6 +51,12 @@ function M.paint(alpha, solid)
     bg = p.crust,
     blend = letters,
   })
+  vim.api.nvim_set_hl(0, "YggSignCaption", {
+    fg = color.mix(plate, color.to_int(p.subtext0), alpha),
+    bg = p.crust,
+    blend = letters,
+    italic = true,
+  })
 end
 
 local function put(buf, ns, row, col, chunks, priority)
@@ -68,7 +76,7 @@ local function plate_chunks(width)
 end
 
 --- Draws the sign on a travel's full screen float. Call it after the travel drew its own frame.
----@param state { buf: integer, width: integer, height: integer, name: string|nil }
+---@param state { buf: integer, width: integer, height: integer, name: string|nil, caption: string|nil }
 ---@param ns integer the travel's namespace, cleared by the travel on every frame
 ---@param alpha number how visible the sign is
 ---@param solid? boolean see paint, the plate then stays right around the name
@@ -90,6 +98,10 @@ function M.draw(state, ns, alpha, solid)
   put(state.buf, ns, spot.row, spot.col, { { text, "YggSignName" } }, 210)
   local rule_below = actions.rule(spot.rule_width, false)
   put(state.buf, ns, spot.row + 1, spot.rule_col, { { rule_below, "YggSignRule" } }, 210)
+  if state.caption and state.caption ~= "" and spot.row + 2 < state.height then
+    local caption, at = actions.caption(state.caption, state.width)
+    put(state.buf, ns, spot.row + 2, at, { { caption, "YggSignCaption" } }, 210)
+  end
 end
 
 --- Runs the travel's arrival once, the moment the screen is covered (or right away without motion).
@@ -137,6 +149,7 @@ function M.finish(state)
   local traveled = traveler == state
   if traveled then
     traveler = nil
+    vim.on_key(nil, skip_ns)
   end
   M.arrive(state)
   if state.on_done then
@@ -147,20 +160,52 @@ function M.finish(state)
   end
 end
 
+--- Ends a travel at once, with everything it promised done.
+---@param state table
+---@param close fun() gives the screen back
+function M.skip(state, close)
+  if traveler ~= state then
+    return
+  end
+  if state.tween then
+    state.tween:stop()
+  end
+  state.closed = true
+  close()
+  M.finish(state)
+end
+
+-- any key ends this travel, and is swallowed so it never lands in the page underneath
+local function listen(state, close)
+  vim.on_key(function()
+    if traveler ~= state then
+      vim.on_key(nil, skip_ns)
+      return
+    end
+    vim.schedule(function()
+      M.skip(state, close)
+    end)
+    return ""
+  end, skip_ns)
+end
+
 --- Plays a travel: covers the screen, loads the next place behind the cover with its name in
 --- sight, and only then opens, however long the place took. A travel cut short (`state.closed`)
 --- stops where it was.
 ---@param state table the travel, its `tween` is kept here so it can be stopped
----@param opts { duration: integer, covered: number, frame: fun(raw: number), close: fun() }
+---@param opts { duration: integer, covered: number, frame: fun(raw: number), close: fun(), frame_ms?: integer, skippable?: boolean }
 function M.play(state, opts)
   local load_at = actions.load_at(opts.covered)
   traveler = state
+  if opts.skippable then
+    listen(state, opts.close)
+  end
 
   local function leg(from, to, on_done)
     state.tween = motion.tween({
       duration = math.floor(opts.duration * (to - from)),
       easing = "linear",
-      frame_ms = actions.FRAME_MS,
+      frame_ms = opts.frame_ms or actions.FRAME_MS,
       max_step = actions.MAX_STEP_MS,
       on_frame = function(_, raw)
         opts.frame(from + (to - from) * raw)

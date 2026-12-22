@@ -93,6 +93,9 @@ end
 ---@field duration? integer ms the travel lasts, the same as every other one by default
 ---@field on_covered? fun() runs once the screen is covered, the moment to load the new place
 ---@field on_done? fun() runs once the screen is clear again
+---@field caption? string a quieter line under the name, only the crossings of light show it
+---@field sound? string plays instead of the crossing's own
+---@field skippable? boolean any key ends it
 
 -- the module that plays a travel: a region's own way into a project first (every one but the fog
 -- and the door is a crossing of light), then the franchise's

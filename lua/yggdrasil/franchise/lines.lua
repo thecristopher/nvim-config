@@ -60,6 +60,7 @@ return {
   ["pr.updating"] = "Updating PR #{number} on GitHub…",
   ["pr.created"] = "Created PR: {url}",
   ["pr.updated"] = "Updated PR #{number}: {url}",
+  ["pr.scene"] = "PR #{number} · {branch} → {base}",
   ["pr.lost"] = "the pull request did not survive",
   ["pr.window_create"] = "Create PR",
   ["pr.window_update"] = "Update PR #{number}",

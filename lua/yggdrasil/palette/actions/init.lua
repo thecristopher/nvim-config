@@ -552,6 +552,12 @@ M.ENTRIES = {
     desc = "Voice studio: status, stats, live, local, write, last, ban, export",
     cmd = "Voice ",
   },
+  {
+    icon = "󰐊 ",
+    name = "Cutscene",
+    desc = "Preview the scene of a commit or a PR",
+    cmd = "Cutscene ",
+  },
   { icon = "󰀦 ", name = "Banner", desc = "Show a banner", cmd = "Banner " },
   { icon = "󰋩 ", name = "Pixel", desc = "Preview the region's 8 bit sprite", cmd = "Pixel" },
   {
