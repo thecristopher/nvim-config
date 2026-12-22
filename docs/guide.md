@@ -2912,7 +2912,8 @@ callbacks run at once.
 `signpost.play` is the road they share. It covers the screen, loads the next place once its name is in
 sight (`load_at`) and starts opening only when that is over, so a slow project never eats the way out.
 One frame moves it `MAX_STEP_MS` at most (`max_step` in yggdrasil/motion's tween), so an editor still busy
-with the new project pauses the travel instead of skipping part of it.
+with the new project pauses the travel instead of skipping part of it. Loading a session runs `:only`,
+which closes every float, so each frame takes the travel's float back when it is gone (`keep_cover`).
 A travel is drawn over banners, toasts and the dialogue box (`ZINDEX`). While `signpost.traveling()`
 is true the characters hold their lines, the dialogue box waits and the newest banner is kept, and
 `User YggdrasilTravelOver` lets them go.

@@ -126,9 +126,7 @@ function M.roll(name, opts)
     duration = opts.duration or actions.DURATION,
     covered = actions.COVERED,
     frame = function(raw)
-      if not vim.api.nvim_win_is_valid(state.win) then
-        return
-      end
+      signpost.keep_cover(state, open_float)
       paint_groups(actions.density_at(raw))
       draw_clouds(state, raw)
       local sign = signpost.actions.alpha(raw, actions.SIGN.from, actions.SIGN.to)

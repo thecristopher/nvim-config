@@ -116,6 +116,28 @@ describe("a travel", function()
     assert.same({ short, long, short, long, short, long }, lengths)
   end)
 
+  it("keeps covering the screen when the session of Inde's project closes every float", function()
+    for _, way in ipairs({ "fog", "door", "portal" }) do
+      tweens = {}
+      local before = #vim.api.nvim_list_wins()
+      local travel = require("yggdrasil." .. way)
+      local go = travel.roll or travel.open
+      go("anniversary-playlist", {
+        effect = way,
+        on_covered = function()
+          vim.cmd("silent only")
+        end,
+      })
+      assert.equal(before + 1, #vim.api.nvim_list_wins())
+      tweens[1].on_done()
+      assert.is_true(next_leg(2))
+      assert.equal(before + 1, #vim.api.nvim_list_wins(), way .. " lost its cover")
+      tweens[2].on_frame(0.5, 0.5)
+      tweens[2].on_done()
+      assert.equal(before, #vim.api.nvim_list_wins())
+    end
+  end)
+
   it("never lets a busy editor skip part of the way to Claire", function()
     play()
     assert.equal(signpost.actions.MAX_STEP_MS, tweens[1].max_step)
