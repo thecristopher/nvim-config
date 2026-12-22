@@ -100,13 +100,21 @@ local function committed(buf, ctx, msg)
   require("yggdrasil.engine").emit("Committed", { root = ctx.root, branch = ctx.branch })
   local subject = msg:match("^([^\n]+)") or ""
   local root = ctx.root
-  require("yggdrasil.cinema.sendoff").crossing(buf, {
+  local diff = require("yggdrasil.cinema.actions.strike").read_diff(ctx.diff)
+  local blow = require("yggdrasil.branch_fight").strike(root, ctx.branch, diff.power)
+  require("yggdrasil.cinema.sendoff").strike(buf, {
+    foe = blow and blow.foe,
+    left = blow and blow.left,
+    diff = diff,
     banner = "felled",
     subtitle = subject,
     on_covered = function()
       draft.finish(buf)
     end,
-    on_done = function()
+    on_done = function(_, fought)
+      if blow and not fought then
+        blow.show()
+      end
       require("yggdrasil.voice").say(
         "committed",
         require("yggdrasil.git").voice_vars(root, ctx.branch)

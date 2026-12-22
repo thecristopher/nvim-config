@@ -40,19 +40,63 @@ function M.width(columns)
   return math.max(20, math.min(M.MAX_WIDTH, math.floor(columns * 0.55)))
 end
 
+-- the bar warms from its root to its tip
+local GRADIENT = 4
+-- ms the tip burns white after a hit
+local TIP_MS = 180
+M.CAPS = { "◆", "◆" }
+
 local function cells(width, fraction)
   return math.floor(width * math.max(0, math.min(1, fraction)) + 0.5)
 end
 
---- Splits the bar into health left, the gold chip of damage just taken, and what is already gone.
----@param width integer bar width in cells
+--- Draws the bar: health with half a cell of precision, the gold chip of the damage just taken and a
+--- thin line where nothing is left, between two caps.
+---@param width integer cells, the caps included
 ---@param health number fraction still standing
 ---@param chip number fraction the gold chip still reaches
----@return { fill: integer, chip: integer, empty: integer }
-function M.segments(width, health, chip)
-  local filled = cells(width, health)
-  local chipped = math.max(filled, cells(width, chip))
-  return { fill = filled, chip = chipped - filled, empty = width - chipped }
+---@param since_hit number|nil ms since the last hit
+---@return { [1]: string, [2]: string }[] runs each text with its tone: cap, fill1 to fill4, tip, chip or empty
+function M.bar(width, health, chip, since_hit)
+  local room = width - 2
+  local halves = cells(room * 2, health)
+  local full, half = math.floor(halves / 2), halves % 2
+  local chipped = math.max(full + half, cells(room, chip))
+  local runs = { { M.CAPS[1], "cap" } }
+  local function add(count, glyph, tone)
+    if count > 0 then
+      runs[#runs + 1] = { glyph:rep(count), tone }
+    end
+  end
+  local hot = since_hit and since_hit >= 0 and since_hit < TIP_MS and full > 0
+  local body = hot and full - 1 or full
+  for step = 1, GRADIENT do
+    local from, to = math.floor(room * (step - 1) / GRADIENT), math.floor(room * step / GRADIENT)
+    add(math.min(body, to) - from, "━", "fill" .. step)
+  end
+  add(hot and 1 or 0, "━", "tip")
+  add(half, "╸", "fill" .. math.min(GRADIENT, math.floor(full * GRADIENT / room) + 1))
+  add(chipped - full - half, "━", "chip")
+  add(room - chipped, "─", "empty")
+  runs[#runs + 1] = { M.CAPS[2], "cap" }
+  return runs
+end
+
+--- The bar's colors.
+---@param p table<string, string> palette
+---@return table<string, integer>
+function M.bar_colors(p)
+  local red, dark = ease.to_int(p.red), ease.to_int(p.crust)
+  return {
+    cap = ease.to_int(p.peach),
+    fill1 = ease.mix(red, dark, 0.45),
+    fill2 = ease.mix(red, dark, 0.3),
+    fill3 = ease.mix(red, dark, 0.15),
+    fill4 = red,
+    tip = 0xFFFFFF,
+    chip = ease.to_int(p.peach),
+    empty = ease.to_int(p.surface2),
+  }
 end
 
 --- Returns where the gold chip reaches: it holds for a beat, then drains down to the new health.

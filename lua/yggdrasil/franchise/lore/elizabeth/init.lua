@@ -15,6 +15,8 @@ return {
   script = require("yggdrasil.franchise.lore.elizabeth.script"),
   -- the ladder's bosses who speak in their own voice (yggdrasil/ladder)
   foes = require("yggdrasil.franchise.lore.elizabeth.foes"),
+  -- the bosses as a PR's finishing move shows them (yggdrasil/cinema/battle)
+  figures = require("yggdrasil.franchise.lore.elizabeth.figures"),
   -- the answers Cris may give to an arc's scenes (yggdrasil/approval)
   choices = require("yggdrasil.franchise.lore.elizabeth.choices"),
   -- the 8 bit sprites each world pops on a save or a win, see lua/yggdrasil/pixel

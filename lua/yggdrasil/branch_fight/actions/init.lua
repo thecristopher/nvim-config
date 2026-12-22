@@ -70,6 +70,67 @@ function M.key(root, branch)
   return root .. "\t" .. branch
 end
 
+-- a commit takes a share of what the boss can still lose, a larger one for a larger diff, and so does
+-- the push. The breath it keeps is the PR's to take
+M.BITES = { jab = 0.12, hook = 0.2, heavy = 0.32 }
+M.PUSH_BITE = 0.2
+M.BREATH = 0.15
+-- the commits whose cracks a fight remembers
+M.MOST_BLOWS = 12
+
+--- How hard each commit of a fight hit. One started before they were counted knows of one at most.
+---@param fight { done: table<string, boolean>, blows?: string[] }
+---@return string[] keys of BITES
+function M.blows(fight)
+  return fight.blows or (fight.done.committed and { "hook" } or {})
+end
+
+--- What is left of the boss: every commit takes a little less than the one before and none of them
+--- fells it.
+---@param fight { done: table<string, boolean>, blows?: string[], worn?: number }
+---@return number from 0 to 1
+function M.health(fight)
+  if fight.done.pr_opened then
+    return 0
+  end
+  local standing = fight.worn or 1
+  for _, power in ipairs(M.blows(fight)) do
+    standing = standing * (1 - (M.BITES[power] or M.BITES.hook))
+  end
+  if fight.done.pushed then
+    standing = standing * (1 - M.PUSH_BITE)
+  end
+  return M.BREATH + (1 - M.BREATH) * standing
+end
+
+--- Adds a commit's blow to a fight. The oldest cracks leave past the last few, their damage stays.
+---@param fight table
+---@param power string a key of BITES
+---@return table fight
+function M.strike(fight, power)
+  local after = vim.deepcopy(fight)
+  after.blows = vim.list_extend({}, M.blows(fight))
+  table.insert(after.blows, power)
+  after.done.committed = true
+  if #after.blows > M.MOST_BLOWS then
+    local oldest = table.remove(after.blows, 1)
+    after.worn = (fight.worn or 1) * (1 - (M.BITES[oldest] or M.BITES.hook))
+  end
+  return after
+end
+
+--- Joins a moment nobody saw with the next one of the same branch, so its bar drops from where it was
+--- last seen. Another branch's moment takes its place.
+---@param waiting table|nil
+---@param moment { boss: string, branch: string, from: integer, to: integer, banner?: string|false }
+---@return table
+function M.merge(waiting, moment)
+  if not waiting or waiting.branch ~= moment.branch then
+    return moment
+  end
+  return vim.tbl_extend("force", moment, { from = math.max(waiting.from, moment.from) })
+end
+
 --- Names the boss of a branch: the region's boss, then the branch it guards.
 ---@param boss string
 ---@param branch string

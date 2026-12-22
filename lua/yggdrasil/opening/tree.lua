@@ -1,43 +1,13 @@
 -- Draws the world of the week, or the World Tree when it has no scene of its own, wherever it lives:
--- the opening, the HUD and the rest. Turns the colors of every cell into highlight groups and only
--- draws the rows that changed.
+-- the opening, the HUD and the rest. yggdrasil/ui/cells paints its rows.
 local actions = require("yggdrasil.opening.actions")
+local cells = require("yggdrasil.ui.cells")
 local color = require("yggdrasil.motion.actions")
 local dive = require("yggdrasil.opening.actions.dive")
 
 local M = {}
 
 local FORTNIGHT = "--since=14.days"
-
--- a colorscheme clears every group, so each tree paints its own again
-local generation = 0
-vim.api.nvim_create_autocmd("ColorScheme", {
-  group = vim.api.nvim_create_augroup("yggdrasil_tree_colors", { clear = true }),
-  callback = function()
-    generation = generation + 1
-  end,
-})
-
--- nvim never frees a group's name and stops at about twenty thousand, so each place numbers its
--- own and the next tree there wears the same ones. Past this many the tree starts over from its
--- first name and paints every row again
-local FULL = 3000
-
-local function group_for(tree, front, back)
-  local key = front * 16777216 + back
-  local name = tree.groups[key]
-  if not name then
-    tree.count = tree.count + 1
-    name = ("YggTree%s%d"):format(tree.place.owner or "Opening", tree.count)
-    vim.api.nvim_set_hl(0, name, { fg = front, bg = back })
-    tree.groups[key] = name
-  end
-  return name
-end
-
-local function undress(tree)
-  tree.groups, tree.count, tree.drawn, tree.generation = {}, 0, {}, generation
-end
 
 local function night()
   local p = require("yggdrasil.themes").palette()
@@ -162,7 +132,7 @@ local function plant(facts, place)
   })
   tree.facts, tree.place = facts, place
   tree.colors = colors(place.page, here, tree.stage, place.tints)
-  undress(tree)
+  tree.painter = cells.painter(place.owner or "Opening")
   return tree
 end
 
@@ -205,23 +175,6 @@ function M.plant(done, place)
   )
 end
 
--- neighbors in the same colors share a chunk, and the row's own signature tells if it changed
-local function chunks_of(tree, row)
-  local chunks, text, last = {}, {}, nil
-  for _, cell in ipairs(row) do
-    -- a blank cell has no ink, so its front color never splits a chunk
-    local name = group_for(tree, cell[1] == " " and cell[3] or cell[2], cell[3])
-    if name ~= last and last then
-      chunks[#chunks + 1] = { table.concat(text), last }
-      text = {}
-    end
-    text[#text + 1] = cell[1]
-    last = name
-  end
-  chunks[#chunks + 1] = { table.concat(text), last }
-  return chunks
-end
-
 -- writes the tree's words over a row, on whatever stands behind them
 local function write_words(tree, line, row)
   for _, words in ipairs(tree.words or {}) do
@@ -246,27 +199,14 @@ end
 ---@param elapsed number
 ---@param at? { row: integer, col: integer } its top left corner, the buffer's own by default
 function M.draw(buf, ns, tree, elapsed, at)
-  if tree.generation ~= generation or tree.count > FULL then
-    undress(tree)
-  end
-  local top, left = at and at.row or 0, at and at.col or 0
+  cells.begin(tree.painter)
   local rows = actions.compose(tree, elapsed, tree.colors)
   if tree.dived then
     rows = dive.through(rows, tree, tree.dived, tree.colors)
   end
   for line, row in ipairs(rows) do
     write_words(tree, line, row)
-    local chunks = chunks_of(tree, row)
-    if not vim.deep_equal(chunks, tree.drawn[line]) then
-      tree.drawn[line] = chunks
-      vim.api.nvim_buf_set_extmark(
-        buf,
-        ns,
-        top + line - 1,
-        0,
-        { id = line, virt_text = chunks, virt_text_win_col = left, priority = 50 }
-      )
-    end
+    cells.row(tree.painter, buf, ns, line, row, at)
   end
 end
 

@@ -44,7 +44,7 @@ local function draw()
   if tick ~= shown.tick then
     -- the HUD wrote its lines again and took the marks with them
     vim.api.nvim_buf_clear_namespace(shown.buf, ns, 0, -1)
-    shown.tick, shown.tree.drawn = tick, {}
+    shown.tick, shown.tree.painter.drawn = tick, {}
   end
   local elapsed = vim.uv.now() - shown.since
   shown.tree.words = words_at(shown, elapsed)

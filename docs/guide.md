@@ -509,7 +509,7 @@ Each franchise is a folder in `lua/yggdrasil/franchise/lore/<name>/`, found on i
 | Module                   | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `yggdrasil/boss`         | The region's boss arrives with a health bar at moments you can see coming: a new branch of work, merge conflicts and the final level of a back-to-basics path. Each step lands a hit, the last one fells it. In Elizabeth the villain steals the scene: every hit owed is a broken heart and each one mends it. `:Boss` or `<leader>ub`                                                                                                                                                                                   |
-| `yggdrasil/branch_fight` | Creating a `feature/`, `bugfix/`, `hotfix/`, `dev/` or `develop/` branch calls the region's boss. Its first commit, its first push and its PR (`<leader>pp`) each land a hit, and the PR fells it. The bar only shows at those moments, the fights live in `yggdrasil_branch_fights.json` in state                                                                                                                                                                                                                                                                                                               |
+| `yggdrasil/branch_fight` | Creating a `feature/`, `bugfix/`, `hotfix/`, `dev/` or `develop/` branch calls the region's boss. Every commit made with `<leader>pc` lands a hit as hard as its diff, each taking a little less than the last and none of them felling it, a commit made elsewhere counts only when it is the first, its first push takes some more and its PR (`<leader>pp`) fells it. The branch keeps the boss that called it out, whatever day its PR opens. The bar only shows at those moments, over code: a hit that lands under the HUD, Claude's panel or a draft waits for the next page of code. The fights live in `yggdrasil_branch_fights.json` in state                                                                                                                                                                                                                                                                                                               |
 | `yggdrasil/conflicts`    | Merge conflicts fight back: a buffer with conflict markers brings The Understudy to steal the scene, each conflict resolved lands a hit and the header counts the conflicted files left in the repo                                                                                                                                                                                                                                                                                                                                                                                |
 | `yggdrasil/banner`       | Banners fired by commits, PRs, test runs, new projects, region changes and long fights with errors. `:Banner felled\|great\|died\|grace\|cleansed`                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `yggdrasil/voice`        | The character of the week's region speaks up when tests pass or fail, CI finishes, a push lands or a boss falls, in their own dialogue box at the bottom center, never in the notification stack, and only one speaks at a time. Lines live in each lore's `voices.lua`, written from the sheets in `docs/voices/`, and roles cast with a Fish Audio voice say them out loud (cached takes first, `:Voice` shows the studio). Every role has her own, and `:checkhealth yggdrasil` asks each region for every moment. `vim.g.yggdrasil_voice = false` silences them |
@@ -875,7 +875,7 @@ On macOS, F11 shows the desktop unless "Use F1, F2, etc. keys as standard functi
 | `:Hud`                                         | Open the inventory HUD                                                    |
 | `:Sound <event>`                               | Preview one of the franchise's sounds                                     |
 | `:Banner felled\|great\|died\|grace\|cleansed` | Fire a banner                                                             |
-| `:Cutscene commit\|pr`                        | Preview the scene of a commit or a PR                                     |
+| `:Cutscene commit\|pr [boss]`                 | Preview the scene of a commit or a PR on the boss you name                |
 | `:Motion`                                      | Toggle animations                                                         |
 | `:Fog`                                         | Walk through a fog wall                                                   |
 | `:Rest`                                        | Rest at a Site of Grace now                                               |
@@ -1393,17 +1393,38 @@ while motion is stilled. `vim.g.yggdrasil_cinema = false` turns the moments off.
   (`burnt`, `BURN_SLANT`) with a ragged edge per row (`ragged_edges`) and glowing `BURN` glyphs in
   red, peach and yellow. Burnt cells turn fully see through (`YggBurnt`, `blend = 100`), so the new
   buffer shows underneath. The gutter is never covered
-- **Commit and PR scenes** (`sendoff.lua`): a commit made from `<leader>pc` crosses the screen in its
+- **Commit and PR scenes** (`sendoff.lua`): a commit made from `<leader>pc` lands a blow on its branch's
+  boss (`strike`, below), or, without a fight or a move for the world, crosses the screen in its
   world's light (`crossing`, the same light that takes you into a project, about 2 seconds), with the
-  world's `felled` words and the commit's subject under them. A new PR from `<leader>pp` plays the
-  week's world over the whole screen (`premiere`, `premiere.lua`, 5.6 seconds), with its title, number
-  and branches on the water. An updated PR crosses like a commit. The draft closes behind the cover,
+  world's `felled` words and the commit's subject under them. A new PR from `<leader>pp` lands the
+  world's finishing move on the branch's boss (`battle.lua`, below), or plays the week's world over
+  the whole screen where the world has none (`premiere`, `premiere.lua`, 5.6 seconds), with its title,
+  number and branches on the water. An updated PR crosses like a commit. The draft closes behind the cover,
   any key skips the scene, and the character, the branch's boss and the browser wait for its end.
   The scene takes the place of the banner and pays the same runes. It only plays while the draft is in
   front and the terminal has the focus (`may_play`), so a slow hook or push never covers the code you
   went back to: the banner says it then, and also with `yggdrasil_cinema` or `yggdrasil_banners` off or
-  motion stilled. A PR crosses instead on a window under 80 columns or 24 lines. `:Cutscene commit` and
-  `:Cutscene pr` preview them, with nothing sent and no runes paid
+  motion stilled. A PR crosses instead on a window under 80 columns or 24 lines. `:Cutscene commit [boss]`
+  and `:Cutscene pr [boss]` preview them, with nothing sent and no runes paid: each commit previewed
+  leaves its crack and the PR ends that fight
+- **A commit's blow** (`battle.lua`, `actions/strike.lua`, about 2 seconds): the boss shows behind the page
+  with every crack the branch's commits left, the lines the commit adds fly into the fist, the ones it
+  removes fall as ash, and one blow lands with the subject under it. `read_diff` picks the lines and how
+  hard it hits: a `jab` up to 20 changed lines, a `hook` up to 150, `heavy` past them (`POWERS` in
+  `actions/battle.lua`). The branch's name seeds the glass, so a crack is always in its place
+- **Finishing moves** (`battle.lua`, `actions/finisher.lua`, 4.7 seconds): what is on screen becomes a
+  pane of glass, the boss rises behind it with its health bar, every blow cracks it, and the last one
+  breaks it with the boss inside and leaves the PR's name in the light. The world's `finisher` mechanic
+  names the move, shared with its commits and one file each in `actions/moves/`: `fists` (Limgrave, the
+  screen breaks like glass), `moonlight` (Shadowfell, everything goes dark, a spear of moonlight falls and
+  the screen turns to silver ash) and `soulsword` (Limbo, one cut from corner to corner, the two halves
+  slide apart over the fire). A new move fills in `BattleMove` and joins the `finisher` values in
+  `franchise/actions/validate.lua`. The lore's `figures` draw the bosses in braille from
+  a few paths each (`actions/figure.lua`, a file per world in `figures/`), every boss of the three ladders
+  among them and a shadow standing in for any other. A part with `mirror` is drawn on both sides and one
+  with `sway` moves. A spec keeps every body where the blows land. The boss is
+  the one that called the branch out, or today's without a fight. `actions/glass.lua` cuts the shards
+  and throws them. A terminal that changes size ends the scene
 - **Lantern** (`lantern.lua`): `:Lantern` or `<leader>ul` leaves `LANTERN_LIT` lines either side of
   the cursor in full light and darkens the rest of the visible lines in steps (`lantern_level`,
   `LANTERN_KEEP`), above every syntax color. Off until lit, and it does not follow motion's switch

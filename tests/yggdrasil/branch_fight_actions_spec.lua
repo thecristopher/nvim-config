@@ -76,6 +76,45 @@ describe("left", function()
   end)
 end)
 
+describe("health", function()
+  it(
+    "drops with every commit of Claire's, each time a little less, and never to nothing",
+    function()
+      local fight, before, bite = { done = {} }, 1, 1
+      for _ = 1, 40 do
+        fight = actions.strike(fight, "hook")
+        local left = actions.health(fight)
+        assert.is_true(left < before and before - left < bite)
+        assert.is_true(left > actions.BREATH)
+        before, bite = left, before - left
+      end
+    end
+  )
+
+  it("remembers the last cracks and all of the damage", function()
+    local fight, standing = { done = {} }, 1
+    for _ = 1, actions.MOST_BLOWS + 3 do
+      fight = actions.strike(fight, "heavy")
+      standing = standing * (1 - actions.BITES.heavy)
+    end
+    assert.equal(actions.MOST_BLOWS, #fight.blows)
+    local expected = actions.BREATH + (1 - actions.BREATH) * standing
+    assert.is_true(math.abs(expected - actions.health(fight)) < 1e-9)
+  end)
+
+  it("leaves the last breath to Inde's PR", function()
+    assert.equal(
+      0,
+      actions.health({ done = { committed = true, pushed = true, pr_opened = true } })
+    )
+  end)
+
+  it("knows of one commit in a fight from before they were counted", function()
+    assert.same({ "hook" }, actions.blows({ done = { committed = true } }))
+    assert.same({}, actions.blows({ done = {} }))
+  end)
+end)
+
 describe("key", function()
   it("keeps the same branch in two repos as two fights", function()
     assert.are_not.equal(
@@ -91,6 +130,25 @@ describe("name", function()
       "Malenia, Blade of Miquella  ·  feature/love-notes",
       actions.name("Malenia, Blade of Miquella", "feature/love-notes")
     )
+  end)
+end)
+
+describe("merge", function()
+  local commit = { boss = "Margit", branch = "feature/love-notes", from = 3, to = 2 }
+  local push = { boss = "Margit", branch = "feature/love-notes", from = 2, to = 1 }
+
+  it("drops the bar from where Inde last saw it", function()
+    local due = actions.merge(commit, push)
+    assert.same({ 3, 1 }, { due.from, due.to })
+  end)
+
+  it("forgets the moment of a branch she left", function()
+    local other = { boss = "Morgott", branch = "bugfix/dates", from = 3, to = 3 }
+    assert.same(other, actions.merge(commit, other))
+  end)
+
+  it("keeps a moment with nothing before it", function()
+    assert.same(push, actions.merge(nil, push))
   end)
 end)
 
