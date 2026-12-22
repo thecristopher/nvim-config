@@ -186,9 +186,10 @@ function M.play(state, opts)
       if not ok then
         vim.notify(tostring(err), vim.log.levels.ERROR, { title = "Travel" })
       end
-      -- the load may have closed the cover, drawn again here the new project never flashes through
+      -- the load may have closed the cover, and an editor still busy would leave the page in sight
       if not state.closed then
         opts.frame(load_at)
+        vim.cmd.redraw()
       end
       vim.defer_fn(open, SETTLE_MS)
     end)
