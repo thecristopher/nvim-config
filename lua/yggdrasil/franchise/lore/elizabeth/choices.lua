@@ -158,12 +158,12 @@ return {
         {
           answer = "Then let's fell a boss before sundown. Together.",
           delta = 6,
-          reply = "Now you're talking. You lead, I punch. Don't fall behind, Tarnished.",
+          reply = "Race you to the fog. Last one there has to listen to the whole speech.",
         },
         {
           answer = "Keep the blade. Stay at the grace with me.",
           delta = 3,
-          reply = "Bold. Liar ahead? Maybe not. Ask me again after you hit something.",
+          reply = "One flask. Then I'm going. [break] You brought the big one, didn't you?",
         },
         {
           answer = "The Fingers know best. Take it to them.",
@@ -177,7 +177,7 @@ return {
         {
           answer = "Give me tonight. One more boss, then the lake.",
           delta = 6,
-          reply = "Deal. Boss first, then Agheel. Winner picks the be... Ahem. The bedroll side. The dry one.",
+          reply = "Deal. Whoever lands the last hit gets to pick where we stop for the night. I know a spot.",
         },
         {
           answer = "The brand doesn't own you. I'm right here.",
@@ -194,12 +194,12 @@ return {
         {
           answer = "Then I'll keep making you laugh.",
           delta = 3,
-          reply = "Try it. Praise the fist, and the fool who makes me laugh.",
+          reply = "Start with whoever wrote 'Behold, dog' under a tortoise. I nearly swallowed my flask.",
         },
         {
           answer = "Tell me about Dane and the footwork in the rain.",
           delta = 2,
-          reply = "Rain, mud and Dane yelling again. I fell a hundred times. Never fell for anyone, though. Ahem. Fell over. A hundred times.",
+          reply = "Dane drew a circle in the mud. I had to keep one foot inside. [break] Took me all morning to think of moving the circle.",
         },
         {
           answer = "Careful, the Finger Reader is watching.",
