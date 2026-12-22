@@ -127,7 +127,11 @@ end
 function M.pick()
   local franchise = require("yggdrasil.franchise")
   if #trail == 0 then
-    return vim.notify(franchise.line("summon.trail_empty"), vim.log.levels.INFO)
+    return vim.notify(
+      franchise.line("summon.trail_empty"),
+      vim.log.levels.INFO,
+      { title = "Summon" }
+    )
   end
   local items = {}
   for index = #trail, 1, -1 do

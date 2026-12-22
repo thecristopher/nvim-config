@@ -18,7 +18,11 @@ function M.open()
   local name = provider(target)
   local chan = vim.bo[target].channel
   if not name or chan <= 0 then
-    return vim.notify("Focus a Claude or Codex terminal first")
+    return vim.notify(
+      "Focus a Claude or Codex terminal first",
+      vim.log.levels.INFO,
+      { title = "Prompt" }
+    )
   end
   vim.cmd.stopinsert()
   local buf = api.nvim_create_buf(false, true)
@@ -61,19 +65,24 @@ function M.open()
     then
       return vim.notify(
         "Original terminal is unavailable. Copy the draft before closing.",
-        vim.log.levels.WARN
+        vim.log.levels.WARN,
+        { title = "Prompt" }
       )
     end
     local text = table.concat(api.nvim_buf_get_lines(buf, 0, -1, false), "\n")
     if text:find("[%z\1-\8\11-\31\127]") or vim.trim(text) == "" then
-      return vim.notify("Empty draft or control characters")
+      return vim.notify(
+        "Empty draft or control characters",
+        vim.log.levels.INFO,
+        { title = "Prompt" }
+      )
     end
     local forge = require("yggdrasil.summon.actions.forge")
     local ok, written = pcall(vim.fn.chansend, chan, forge.PASTE_START .. text .. forge.PASTE_END)
     if ok and written > 0 then
       close()
     else
-      vim.notify("Paste failed. Draft kept open.")
+      vim.notify("Paste failed. Draft kept open.", vim.log.levels.INFO, { title = "Prompt" })
     end
   end, { buffer = buf })
   vim.cmd.startinsert()

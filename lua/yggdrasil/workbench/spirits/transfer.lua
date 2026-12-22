@@ -176,7 +176,11 @@ function M.open(item)
       return warn(err)
     end
     if #ctx.files == 0 then
-      return vim.notify("No changes since the spirit's base commit")
+      return vim.notify(
+        "No changes since the spirit's base commit",
+        vim.log.levels.INFO,
+        { title = "Spirits" }
+      )
     end
     local lines = {}
     for _, file in ipairs(ctx.files) do

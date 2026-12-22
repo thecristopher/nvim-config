@@ -4,10 +4,11 @@ local oklch = require("yggdrasil.themes.actions.oklch")
 -- Every palette fills the same catppuccin slots, so the highlight rules never change.
 local M = {}
 
---- Returns the regions of the franchise in use, in picker order.
+--- The regions of the franchise in use anybody can choose, in picker order. The sealed ones stay out.
 ---@return table[]
 function M.regions()
-  return require("yggdrasil.franchise").current().regions
+  local lore = require("yggdrasil.franchise").current()
+  return require("yggdrasil.franchise.universe").open_regions(lore)
 end
 
 function M.names()
@@ -16,8 +17,11 @@ function M.names()
   end, M.regions())
 end
 
+--- A region by its name. It finds sealed ones too, so vim.g.yggdrasil_region can still pin one.
+---@param name string|nil
+---@return table|nil
 function M.find(name)
-  for _, region in ipairs(M.regions()) do
+  for _, region in ipairs(require("yggdrasil.franchise").current().regions) do
     if region.name == name then
       return region
     end
@@ -66,7 +70,7 @@ end
 ---@return string|nil region name
 function M.choice_for(line, week)
   local saved_week, name = (line or ""):match("^(%S+)%s+(%S+)$")
-  if saved_week ~= week or not M.find(name) then
+  if saved_week ~= week or not vim.tbl_contains(M.names(), name) then
     return nil
   end
   return name

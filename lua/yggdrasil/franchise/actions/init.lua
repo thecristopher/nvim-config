@@ -2,8 +2,8 @@
 -- Every folder in lua/yggdrasil/franchise/lore/ is a franchise, dropping one in is all it takes.
 local M = {}
 
--- Inspection keeps a default lore even when the machine plays another world.
-M.DEFAULT = "elden_ring"
+-- The world everything falls back to when a name is unknown or left out.
+M.DEFAULT = "elizabeth"
 
 local discovered, playable, preferences
 
@@ -112,6 +112,18 @@ function M.week_number(date)
   return math.floor((M.day_number(date) + 3) / 7)
 end
 
+--- Reads a date written as YYYY-MM-DD.
+---@param text string
+---@return { year: integer, month: integer, day: integer }
+function M.read_date(text)
+  local year, month, day = text:match("^(%d+)%-(%d+)%-(%d+)$")
+  return {
+    year = tonumber(year) --[[@as integer]],
+    month = tonumber(month) --[[@as integer]],
+    day = tonumber(day) --[[@as integer]],
+  }
+end
+
 --- Returns the Monday a date's week starts on, the key every weekly pick is saved under.
 ---@param date { year: integer, month: integer, day: integer }
 ---@return string date as YYYY-MM-DD
@@ -135,7 +147,7 @@ end
 --- Returns the franchise and region a rotation hands a date's week, taking turns one week at a
 --- time, so the same characters come back every other week.
 ---@param date { year: integer, month: integer, day: integer }
----@param rotation any like { "elizabeth/moonrise_towers", "elizabeth/limgrave" }
+---@param rotation any like { "elizabeth/shadowfell", "elizabeth/limgrave" }
 ---@return { franchise: string, region: string }|nil nil without a rotation or with a malformed turn
 function M.rotation_of_the_week(date, rotation)
   if type(rotation) ~= "table" or #rotation == 0 then

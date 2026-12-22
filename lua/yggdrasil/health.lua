@@ -18,7 +18,12 @@ local function check_franchises()
     else
       local problems = validate.problems(lore, portrait_exists)
       if #problems == 0 then
-        vim.health.ok(("%s is ready, %d regions"):format(lore.title, #lore.regions))
+        vim.health.ok(
+          ("%s is ready, %d regions"):format(
+            lore.title,
+            #require("yggdrasil.franchise.universe").open_regions(lore)
+          )
+        )
       end
       for _, problem in ipairs(problems) do
         vim.health.warn(problem)

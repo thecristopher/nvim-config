@@ -121,19 +121,16 @@ describe("EVENTS", function()
     end
   end)
 
-  it(
-    "gives the Raccoon City safe room a sound for every event but the other worlds' travels",
-    function()
-      local folder = vim.fn.getcwd() .. "/sounds/resident_evil"
-      local present = vim.fn.readdir(folder)
-      local travels_elsewhere = { fog = true, curtain = true, shutter = true }
-      for _, event in ipairs(actions.EVENTS) do
-        if not travels_elsewhere[event] then
-          assert.is_true(#actions.candidates(present, event) > 0, event .. " has no file")
-        end
-      end
+  it("gives the journey a sound for every moment that announces itself", function()
+    local present = vim.fn.readdir(vim.fn.getcwd() .. "/sounds/elizabeth")
+    local moments =
+      { "title", "portal", "fog", "door", "rest", "boss", "felled", "great", "died", "grace" }
+    vim.list_extend(moments, { "cleansed", "region", "zone", "summon", "trophy", "welcome" })
+    vim.list_extend(moments, { "hud_open", "hud_close", "hud_move", "hud_select", "hud_back" })
+    for _, event in ipairs(moments) do
+      assert.is_true(#actions.candidates(present, event) > 0, event .. " has no file")
     end
-  )
+  end)
 end)
 
 describe("debounce_ms", function()
@@ -194,8 +191,8 @@ end)
 describe("player_line", function()
   it("asks the resident player for Jill's door on the moments' channel", function()
     assert.are.equal(
-      "play moment 7 0.6 /sounds/resident_evil/door.wav\n",
-      actions.player_line("moment", 7, "/sounds/resident_evil/door.wav")
+      "play moment 7 0.6 /sounds/elizabeth/shutter.wav\n",
+      actions.player_line("moment", 7, "/sounds/elizabeth/shutter.wav")
     )
   end)
 end)

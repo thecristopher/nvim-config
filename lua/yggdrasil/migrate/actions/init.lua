@@ -82,4 +82,57 @@ end
 M.GHOSTTY = { { "~/.config/ghostty/eldentree", "~/.config/ghostty/yggdrasil" } }
 M.CLAUDE = { { '"custom:eldentree"', '"custom:yggdrasil"' } }
 
+-- on 2026-12-21 Triss became Aelith and Moonrise Towers the Shadowfell
+local CAST = { Triss = "Aelith" }
+local OLD_WORLD, NEW_WORLD = "elizabeth/moonrise_towers", "elizabeth/shadowfell"
+local SPOKEN = { { "Triss", "Aelith" }, { "Moonrise Towers", "The Shadowfell" } }
+
+-- a name or a role's key under its new name, any other text as it was
+local function recast(text)
+  if CAST[text] then
+    return CAST[text]
+  end
+  local rest = text:sub(#OLD_WORLD + 1)
+  if vim.startswith(text, OLD_WORLD) and (rest == "" or rest:sub(1, 1) == "/") then
+    return NEW_WORLD .. rest
+  end
+  return text
+end
+
+local function respoken(text)
+  for _, pair in ipairs(SPOKEN) do
+    text = text:gsub(pair[1], pair[2])
+  end
+  return text
+end
+
+--- A decoded state file with the cast and the worlds under their new names. When both names hold
+--- something the old one wins, since it has the longer story.
+---@param value any
+---@param spoken? boolean whether its texts are lines said out loud, renamed inside too
+---@return any
+function M.recast(value, spoken)
+  if type(value) == "string" then
+    return spoken and respoken(recast(value)) or recast(value)
+  end
+  if type(value) ~= "table" then
+    return value
+  end
+  local out = setmetatable({}, getmetatable(value))
+  for key, held in pairs(value) do
+    local new = type(key) == "string" and recast(key) or key
+    if new ~= key or out[key] == nil then
+      out[new] = M.recast(held, spoken)
+    end
+  end
+  return out
+end
+
+--- The saved region with its new name.
+---@param line string like "2026-12-21 moonrise_towers"
+---@return string
+function M.recast_region(line)
+  return (line:gsub(" moonrise_towers$", " shadowfell"))
+end
+
 return M

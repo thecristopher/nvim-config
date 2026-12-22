@@ -45,7 +45,7 @@ local function bind_rewrite(buf, opts)
       return
     end
     if #history == 0 then
-      return vim.notify("No earlier drafts")
+      return vim.notify("No earlier drafts", vim.log.levels.INFO, { title = "Drafts" })
     end
     local tick = api.nvim_buf_get_changedtick(buf)
     vim.ui.select(history, {
@@ -87,7 +87,11 @@ local function bind_rewrite(buf, opts)
           return
         end
         if api.nvim_buf_get_changedtick(buf) ~= tick or not vim.bo[buf].modifiable then
-          return vim.notify("Draft changed. Kept your edits.", vim.log.levels.WARN)
+          return vim.notify(
+            "Draft changed. Kept your edits.",
+            vim.log.levels.WARN,
+            { title = "Drafts" }
+          )
         end
         replace(lines)
       end)

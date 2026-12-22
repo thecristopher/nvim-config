@@ -1,7 +1,7 @@
 -- Each world's own life on top of the HUD's modern surface, drawn by changing a few highlight
 -- groups per frame instead of the buffer: the light of grace flowing out along the Roundtable's
--- rules, the CRT of the Resident Evil case (scanlines, a refresh bar rolling down the screen and a
--- lamp that fails now and then) and the marquee bulbs chasing around the dressing room's sign.
+-- rules, and the CRT of the attaché case (scanlines, a refresh bar rolling down the screen and a
+-- lamp that fails now and then).
 -- Pure: time in, looks and rows out.
 local surface = require("yggdrasil.hud.actions.surface")
 
@@ -24,10 +24,6 @@ M.GRACE = { period = 3200, travel = 1800, width = 1.3, boost = 0.4 }
 M.ROLL = { period = 7000, travel = 2600 }
 -- the lamp over the banner fails for these moments of every cycle, in ms from its start
 M.LAMP = { period = 9000, dark = { { 4200, 4260 }, { 4340, 4380 }, { 4520, 4640 } } }
--- the marquee's bulbs light one phase out of three at a time
-M.BULB_PHASES = 3
-M.BULB_STEP_MS = 180
-M.BULB = "●"
 
 --- How much brighter each shade of a fading rule burns at this moment of the grace's pulse.
 ---@param elapsed integer ms since the ambient began
@@ -96,46 +92,16 @@ function M.lamp_dark(elapsed)
   return false
 end
 
---- The group of one bulb of the marquee, so neighbors take turns lighting up.
----@param index integer the bulb's place around the sign, from 1
----@return string
-function M.bulb_group(index)
-  return "YggHudBulb" .. ((index - 1) % M.BULB_PHASES + 1)
-end
-
---- The phase of bulbs lit at this moment.
----@param elapsed integer
----@return integer from 1 to BULB_PHASES
-function M.bulb_phase(elapsed)
-  return math.floor(elapsed / M.BULB_STEP_MS) % M.BULB_PHASES + 1
-end
-
---- The looks of the marquee's bulbs at this moment: one phase lit, the others glowing low.
----@param p table region palette
----@param blend fun(fg: string, bg: string, alpha: number): string
----@param elapsed integer
----@return table<string, table>
-function M.bulb_looks(p, blend, elapsed)
-  local lit = M.bulb_phase(elapsed)
-  local looks = {}
-  for phase = 1, M.BULB_PHASES do
-    looks["YggHudBulb" .. phase] = phase == lit
-        and { fg = blend(p.yellow, "#FFFFFF", 0.7), bold = true }
-      or { fg = blend(p.yellow, p.base, 0.35) }
-  end
-  return looks
-end
-
---- The groups the CRT and the marquee paint with at rest.
+--- The groups the CRT paints with at rest.
 ---@param p table region palette
 ---@param blend fun(fg: string, bg: string, alpha: number): string
 ---@return table<string, table>
 function M.groups(p, blend)
-  local groups = M.bulb_looks(p, blend, 0)
-  groups.YggHudScan = { bg = blend(p.crust, p.base, 0.55) }
-  groups.YggHudRoll = { bg = surface.tones(p, blend).ghost }
-  groups.YggHudLamp = { fg = p.yellow, bold = true }
-  return groups
+  return {
+    YggHudScan = { bg = blend(p.crust, p.base, 0.55) },
+    YggHudRoll = { bg = surface.tones(p, blend).ghost },
+    YggHudLamp = { fg = p.yellow, bold = true },
+  }
 end
 
 --- The lamp over the banner, lit or failing.

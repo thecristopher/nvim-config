@@ -32,21 +32,23 @@ function M.equip(name, outfit)
       parts[#parts + 1] = key
         .. (item.unlocked() and " unlocked" or " at " .. (item.requirement or "a later milestone"))
     end
-    return vim.notify(table.concat(parts, " · "))
+    return vim.notify(table.concat(parts, " · "), vim.log.levels.INFO, { title = "Voice" })
   end
   if outfit ~= "classic" and not option then
-    return vim.notify("Unknown outfit: " .. outfit, vim.log.levels.WARN)
+    return vim.notify("Unknown outfit: " .. outfit, vim.log.levels.WARN, { title = "Voice" })
   end
   if option and not option.unlocked() then
     return vim.notify(
-      name .. " unlocks " .. outfit .. " at " .. (option.requirement or "a later milestone")
+      name .. " unlocks " .. outfit .. " at " .. (option.requirement or "a later milestone"),
+      vim.log.levels.INFO,
+      { title = "Voice" }
     )
   end
   require("yggdrasil.state").update(path(spec), function()
     return { name = outfit }
   end, function(ok)
     if not ok then
-      return vim.notify("Could not save outfit", vim.log.levels.WARN)
+      return vim.notify("Could not save outfit", vim.log.levels.WARN, { title = "Voice" })
     end
     local hud = package.loaded["yggdrasil.hud"]
     if hud then

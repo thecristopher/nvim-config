@@ -39,7 +39,7 @@ function M.update(path, change, done, attempts)
     done(ok and written == true, result)
   end
   if not ok then
-    vim.notify(tostring(written), vim.log.levels.ERROR)
+    vim.notify(tostring(written), vim.log.levels.ERROR, { title = "State" })
   end
 end
 return M

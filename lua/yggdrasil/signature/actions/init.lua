@@ -1,4 +1,4 @@
--- The pure side of a skin's signature: the color that stays the same under every costume, made
+-- The pure side of a skin's signature: the color that stays the same in every world, made
 -- readable on the page of the hour, and the groups her monogram, kiss and handwritten name wear.
 local themes = require("yggdrasil.themes.actions")
 

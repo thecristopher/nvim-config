@@ -128,13 +128,13 @@ describe("with_shaders", function()
     local settings = assert(
       actions.with_shaders(
         { ["font-size"] = 16 },
-        { "resident_evil/crt", "resident_evil/cursor_laser" },
+        { "elizabeth/crt", "elizabeth/cursor_laser" },
         "/yggdrasil/shaders"
       )
     )
     assert.same({
-      "/yggdrasil/shaders/resident_evil/crt.glsl",
-      "/yggdrasil/shaders/resident_evil/cursor_laser.glsl",
+      "/yggdrasil/shaders/elizabeth/crt.glsl",
+      "/yggdrasil/shaders/elizabeth/cursor_laser.glsl",
     }, settings["custom-shader"])
   end)
 
@@ -145,13 +145,13 @@ describe("with_shaders", function()
 
   it("keeps the font Inde picked when it stacks the shaders", function()
     local settings =
-      assert(actions.with_shaders({ ["font-size"] = 16 }, { "elden_ring/grace_bloom" }, "/s"))
+      assert(actions.with_shaders({ ["font-size"] = 16 }, { "elizabeth/grace_bloom" }, "/s"))
     assert.equal(16, settings["font-size"])
   end)
 
   it("leaves the skin's table untouched for Malenia's next fight", function()
     local skin = { ["font-size"] = 16 }
-    actions.with_shaders(skin, { "elden_ring/grace_bloom" }, "/s")
+    actions.with_shaders(skin, { "elizabeth/grace_bloom" }, "/s")
     assert.is_nil(skin["custom-shader"])
   end)
 
@@ -164,7 +164,7 @@ end)
 describe("franchise shaders", function()
   local root = require("yggdrasil.utils").root()
 
-  for _, name in ipairs({ "elden_ring", "resident_evil", "elizabeth" }) do
+  for _, name in ipairs({ "elizabeth" }) do
     it(("finds every shader the %s skin names on disk"):format(name), function()
       local shaders = require("yggdrasil.franchise.actions").lore(name).skin.terminal.shaders
       assert.is_true(#shaders > 0)

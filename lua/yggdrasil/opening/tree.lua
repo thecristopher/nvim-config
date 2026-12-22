@@ -1,5 +1,6 @@
--- Draws the World Tree in the opening's window: turns the colors of every cell into highlight groups and
--- only draws the rows that changed.
+-- Draws the world of the week, or the World Tree when it has no scene of its own, wherever it lives:
+-- the opening, the HUD and the rest. Turns the colors of every cell into highlight groups and only
+-- draws the rows that changed.
 local actions = require("yggdrasil.opening.actions")
 local color = require("yggdrasil.motion.actions")
 
@@ -7,29 +8,58 @@ local M = {}
 
 local FORTNIGHT = "--since=14.days"
 
--- every group made for this tree, forgotten on the next since a new colorscheme clears them
-local groups = {}
+-- a colorscheme clears every group, so each tree paints its own again
+local generation = 0
+vim.api.nvim_create_autocmd("ColorScheme", {
+  group = vim.api.nvim_create_augroup("yggdrasil_tree_colors", { clear = true }),
+  callback = function()
+    generation = generation + 1
+  end,
+})
 
-local function group_for(front, back)
+-- nvim never frees a group's name and stops at about twenty thousand, so each place numbers its
+-- own and the next tree there wears the same ones. Past this many the tree starts over from its
+-- first name and paints every row again
+local FULL = 3000
+
+local function group_for(tree, front, back)
   local key = front * 16777216 + back
-  local name = groups[key]
+  local name = tree.groups[key]
   if not name then
-    name = ("YggTree%06x%06x"):format(front, back)
+    tree.count = tree.count + 1
+    name = ("YggTree%s%d"):format(tree.place.owner or "Opening", tree.count)
     vim.api.nvim_set_hl(0, name, { fg = front, bg = back })
-    groups[key] = name
+    tree.groups[key] = name
   end
   return name
 end
 
-local function colors()
+local function undress(tree)
+  tree.groups, tree.count, tree.drawn, tree.generation = {}, 0, {}, generation
+end
+
+local function night()
+  local p = require("yggdrasil.themes").palette()
+  return color.mix(color.to_int(p.crust), 0, 0.45)
+end
+
+--- The color behind the tree where nothing shines, for whatever stands beside it.
+---@return string hex
+function M.night()
+  return ("#%06X"):format(night())
+end
+
+-- on the page the night is the page itself, so the tree stands on it without an edge
+local function colors(page, here, stage)
   local p = require("yggdrasil.themes").palette()
   local function tone(from, to, share)
     return color.mix(color.to_int(from), color.to_int(to), share)
   end
-  return {
-    night = tone(p.crust, "#000000", 0.45),
-    sky = tone(p.blue, p.crust, 0.55),
-    water = tone(p.crust, p.blue, 0.12),
+  local base = color.to_int(p.base)
+  local tones = {
+    night = page and base or night(),
+    sky = page and base or tone(p.blue, p.crust, 0.55),
+    water = page and base or tone(p.crust, p.blue, 0.12),
     bark = tone(p.peach, p.surface2, 0.5),
     ground = tone(p.green, p.surface2, 0.5),
     leaf = color.to_int(p.yellow),
@@ -47,6 +77,16 @@ local function colors()
     world8 = color.to_int(p.sapphire),
     world9 = color.to_int(p.rosewater),
   }
+  -- the world you are in wears the region's own color, and lends its old one to the world on top
+  local mine = "world" .. (here or 1)
+  tones.world1, tones[mine] = tones[mine], tones.world1
+  for name, own in pairs(stage.colors and stage.colors(p, tone) or {}) do
+    -- on the page only its own shapes keep their color
+    if not (page and (name == "sky" or name == "water")) then
+      tones[name] = own
+    end
+  end
+  return tones
 end
 
 -- the days with work in the last four weeks
@@ -62,16 +102,62 @@ local function lit_days()
   return days
 end
 
-local function plant(facts)
+-- where this week's world hangs, nil when the franchise has no route
+local function this_world()
+  local lore = require("yggdrasil.franchise").current()
+  local region = require("yggdrasil.themes").current()
+  local stop = require("yggdrasil.franchise.universe").stop(lore, region)
+  return stop and stop.order
+end
+
+local function sealed_worlds()
+  return require("yggdrasil.franchise.universe").sealed(require("yggdrasil.franchise").current())
+end
+
+--- The name to carve: the world you are in, nil when its letters cannot be carved.
+---@return string|nil
+function M.world_name()
+  local name = (require("yggdrasil.themes").current().title or ""):upper()
+  return actions.carvable(name) and name or nil
+end
+
+--- The line under the name: who walks this world with you and where it is on the route. It names the
+--- world only when the water could not, and it is the franchise's own when the region names nobody.
+---@return string
+function M.caption()
+  local region = require("yggdrasil.themes").current()
+  local lore = require("yggdrasil.franchise").current()
+  local stop = require("yggdrasil.franchise.universe").stop(lore, region)
+  local place = not M.world_name() and region.title or nil
+  local billing = require("yggdrasil.title.actions").billing(region.character, place, stop)
+  return billing or lore.skin.title.subtitle or ""
+end
+
+local function plant(facts, place)
+  local here = this_world()
+  local scene = require("yggdrasil.themes").current().skin.scene
+  local name = place.name
+  if name == nil then
+    name = M.world_name()
+  end
   local tree = actions.plant({
-    columns = vim.o.columns,
-    lines = vim.o.lines,
+    scene = scene,
+    columns = place.columns or vim.o.columns,
+    lines = place.lines or vim.o.lines,
     seed = facts.seed,
     commits = facts.commits,
     days = facts.days,
+    grown = place.grown,
+    water = place.water,
+    name = name,
+    arriving = place.arriving,
+    melt = place.melt,
+    footer = place.footer,
+    here = here,
+    sealed = sealed_worlds(),
   })
-  groups = {}
-  tree.facts, tree.colors, tree.drawn = facts, colors(), {}
+  tree.facts, tree.place, tree.colors = facts, place, colors(place.page, here, tree.stage)
+  undress(tree)
   return tree
 end
 
@@ -79,16 +165,18 @@ end
 ---@param tree table
 ---@return table
 function M.replant(tree)
-  return plant(tree.facts)
+  return plant(tree.facts, tree.place)
 end
 
 --- Plants this repo's tree and hands over its scene.
 ---@param done fun(tree: table)
-function M.plant(done)
+---@param place? { columns?: integer, lines?: integer, grown?: boolean, water?: number, name?: string|false, page?: boolean, owner?: string, arriving?: boolean, melt?: integer, footer?: integer } the whole screen by default, owner tells
+---its colors from another tree's, page stands it on the editor's background
+function M.plant(done, place)
   local root = require("yggdrasil.git").repo()
   local seed = require("yggdrasil.utils").hash(vim.fs.basename(root or vim.fn.getcwd()))
   local function ready(commits)
-    done(plant({ seed = seed, commits = commits, days = lit_days() }))
+    done(plant({ seed = seed, commits = commits, days = lit_days() }, place or {}))
   end
   if not root then
     return ready(0)
@@ -103,11 +191,11 @@ function M.plant(done)
 end
 
 -- neighbors in the same colors share a chunk, and the row's own signature tells if it changed
-local function chunks_of(row)
+local function chunks_of(tree, row)
   local chunks, text, last = {}, {}, nil
   for _, cell in ipairs(row) do
     -- a blank cell has no ink, so its front color never splits a chunk
-    local name = group_for(cell[1] == " " and cell[3] or cell[2], cell[3])
+    local name = group_for(tree, cell[1] == " " and cell[3] or cell[2], cell[3])
     if name ~= last and last then
       chunks[#chunks + 1] = { table.concat(text), last }
       text = {}
@@ -119,22 +207,45 @@ local function chunks_of(row)
   return chunks
 end
 
---- Draws the tree at a moment.
+-- writes the tree's words over a row, on whatever stands behind them
+local function write_words(tree, line, row)
+  for _, words in ipairs(tree.words or {}) do
+    if words.row == line - 1 then
+      local col = math.floor((tree.columns - vim.fn.strdisplaywidth(words.text)) / 2)
+      for index, letter in ipairs(vim.fn.split(words.text, "\\zs")) do
+        local cell = row[col + index]
+        if cell then
+          row[col + index] =
+            { letter, color.mix(cell[3], color.to_int(words.fg), words.alpha), cell[3] }
+        end
+      end
+    end
+  end
+end
+
+--- Draws the tree at a moment. Its words are lines centered over it, each one with its row, text,
+--- fg and alpha, in tree.words.
 ---@param buf integer
 ---@param ns integer
 ---@param tree table
 ---@param elapsed number
-function M.draw(buf, ns, tree, elapsed)
+---@param at? { row: integer, col: integer } its top left corner, the buffer's own by default
+function M.draw(buf, ns, tree, elapsed, at)
+  if tree.generation ~= generation or tree.count > FULL then
+    undress(tree)
+  end
+  local top, left = at and at.row or 0, at and at.col or 0
   for line, row in ipairs(actions.compose(tree, elapsed, tree.colors)) do
-    local chunks = chunks_of(row)
+    write_words(tree, line, row)
+    local chunks = chunks_of(tree, row)
     if not vim.deep_equal(chunks, tree.drawn[line]) then
       tree.drawn[line] = chunks
       vim.api.nvim_buf_set_extmark(
         buf,
         ns,
-        line - 1,
+        top + line - 1,
         0,
-        { id = line, virt_text = chunks, virt_text_win_col = 0, priority = 50 }
+        { id = line, virt_text = chunks, virt_text_win_col = left, priority = 50 }
       )
     end
   end

@@ -68,13 +68,13 @@ return {
     comment = { color = "comment", style = { "italic" } },
     property = { color = "func", style = {} },
   },
-  -- the snacks picker layout, see lua/plugins/snacks.lua: "grace", "inventory", "vanity" or "default"
+  -- the snacks picker layout, see lua/plugins/snacks.lua: "grace", "inventory" or "default"
   picker = "default",
   -- the command line popup's glyphs
   cmdline = { icon = "󰆍", search = "󰍉" },
-  -- the HUD style, see yggdrasil/hud/views: "roundtable", "inventory" or "wardrobe"
+  -- the HUD style, see yggdrasil/hud/views: "roundtable" or "inventory"
   dashboard = "roundtable",
-  -- style: "shimmer", "drip" or "marquee"
+  -- style: "shimmer" or "drip"
   title = { text = "__title__", subtitle = "press any key", color = "#D8B45A", style = "shimmer" },
   -- the now playing panel: progress bar, dividers around the lyrics, marks around the sung line
   music = {
@@ -90,7 +90,7 @@ return {
     kitty_opacity = 1.0,
     ghostty = { ["background-opacity"] = 1 },
   },
-  -- the combat flourishes (yggdrasil/combat): lockon is "reticle", "laser" or "spotlight", reticle the
+  -- the combat flourishes (yggdrasil/combat): lockon is "reticle" or "laser", reticle the
   -- corners that close on the symbol, then the parry's spark, the big undo's mark, the glyphs a
   -- closed fold picks from and what a modified buffer's tab carries
   combat = {

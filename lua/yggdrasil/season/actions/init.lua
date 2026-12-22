@@ -1,5 +1,5 @@
--- Seasons: a few days of the year dress every world the same way. Halloween brings Resident Evil
--- and rising embers, the end of the year snows, the first day sparkles, and the anniversary set in
+-- Seasons: a few days of the year dress every world the same way. Halloween brings
+-- rising embers, the end of the year snows, the first day sparkles, and the anniversary set in
 -- vim.g.yggdrasil_anniversary ("MM-DD") brings Elizabeth and hearts. Pure logic only.
 local M = {}
 
@@ -25,7 +25,6 @@ M.SEASONS = {
     tagline = "Something stirs in the dark",
     from = { 10, 24 },
     to = { 10, 31 },
-    franchise = "resident_evil",
     weather = {
       glyphs = { "·", "∙", "•" },
       drift = "rise",

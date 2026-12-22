@@ -167,47 +167,51 @@ local function typewriter_lines(words, region_title, ribbons)
   }
 end
 
--- a card's line: its text centered between the card's sides
-local function card_line(text, inner, group)
-  local free = inner - vim.fn.strdisplaywidth(text)
-  local left = math.floor(free / 2)
+--- What the rest says under the repo's tree: where you are, and how to come back.
+---@param words table the lore's words
+---@param region_title string
+---@param screen { words_row: integer, lines: integer }
+---@return { text: string, row: integer, tone: string, fg?: string, alpha?: number }[] tone is a palette slot
+function M.tree_words(words, region_title, screen)
+  local under = table.concat({ region_title, words.back_soon or "" }, "   ·   ")
   return {
-    text = "│" .. (" "):rep(left) .. text .. (" "):rep(free - left) .. "│",
-    group = group,
-    gap = 0,
+    { text = under, tone = "text", row = screen.words_row },
+    { text = words.rise, tone = "subtext0", row = screen.lines - 1 },
   }
 end
 
--- the stage lights go down to the afternoon sun and an intermission card hangs in front of the
--- curtain, the heart on it waiting for the show to go on
-local function golden_hour_lines(words, region_title)
-  local title = banner.spaced(words.intermission or words.site)
-  local texts = { "󰋑", title, region_title, words.back_soon or "" }
-  local inner = 0
-  for _, text in ipairs(texts) do
-    inner = math.max(inner, vim.fn.strdisplaywidth(text))
-  end
-  inner = inner + 8
-  return {
-    { text = "╭" .. ("─"):rep(inner) .. "╮", group = "YggRestSub", gap = 0 },
-    card_line("", inner, "YggRestSub"),
-    card_line("󰋑", inner, "YggRestTitle"),
-    card_line(title, inner, "YggRestTitle"),
-    card_line("", inner, "YggRestSub"),
-    card_line(region_title, inner, "YggRestSub"),
-    card_line(words.back_soon or "", inner, "YggRestSub"),
-    card_line("", inner, "YggRestSub"),
-    { text = "╰" .. ("─"):rep(inner) .. "╯", group = "YggRestSub", gap = 0 },
-    { text = words.rise, group = "YggRestHint", gap = 2 },
-  }
+--- The word carved on the water while you rest, the plain one when the world's cannot be carved.
+---@param words table the lore's words
+---@return string
+function M.carved_word(words)
+  local word = (words.resting or ""):upper()
+  return require("yggdrasil.opening.actions").carvable(word) and word or "REST"
+end
+
+--- Which rest fits here: the tree needs room for its crown and its word, a small screen rests by
+--- the fire instead.
+---@param style string
+---@param columns integer
+---@param lines integer
+---@return string
+function M.style_for(style, columns, lines)
+  local opening = require("yggdrasil.opening.actions")
+  local cramped = columns < opening.MIN_COLUMNS or lines < opening.MIN_LINES
+  return style == "world_tree" and cramped and "embers" or style
+end
+
+--- Whether the tree needs another frame: out of focus it stops once the night has settled, so the
+--- tabs nobody looks at cost nothing.
+---@param elapsed number
+---@param focused boolean
+---@return boolean
+function M.sways(elapsed, focused)
+  return focused or elapsed < M.FADE_MS * 2
 end
 
 local function lines_for(style, words, region_title, ribbons)
   if style == "typewriter" then
     return typewriter_lines(words, region_title, ribbons)
-  end
-  if style == "golden_hour" then
-    return golden_hour_lines(words, region_title)
   end
   return grace_lines(words, region_title)
 end
@@ -216,8 +220,7 @@ end
 ---@param width integer
 ---@param height integer
 ---@param region_title string
----@param opts { style: string|nil, ribbons: integer|nil }|nil style "typewriter" writes the save
----prompt, "golden_hour" rests under the sun
+---@param opts { style: string|nil, ribbons: integer|nil }|nil style "typewriter" writes the save prompt
 ---@return { text: string, row: integer, col: integer }[]
 function M.layout(width, height, region_title, opts)
   opts = opts or {}
@@ -245,35 +248,6 @@ function M.layout(width, height, region_title, opts)
     row = row + 1
   end
   return placed
-end
-
--- the window of afternoon sun laid across the editor: where it starts and how wide it is as
--- fractions of the screen, how far each row leans, and the blinds that cut it into slats
-M.SUN = { left = 0.18, width = 0.34, lean = 0.7, slat = 4, sway_ms = 24000, sway = 0.04 }
-
---- Returns the patches of sunlight on the screen at a moment: every row the blinds let through,
---- leaning like light from a low sun and swaying slowly as the afternoon goes by.
----@param width integer screen columns
----@param height integer screen rows
----@param elapsed number milliseconds since the rest began
----@return { row: integer, from: integer, to: integer }[] spans inside the screen with `to` exclusive
-function M.sun_spans(width, height, elapsed)
-  local sun = M.SUN
-  local sway = math.sin(2 * math.pi * elapsed / sun.sway_ms) * sun.sway * width
-  local span_width = math.floor(width * sun.width)
-  local spans = {}
-  for row = 0, height - 1 do
-    -- the last row of every slat is the blind itself, so it stays in the shade
-    if row % sun.slat ~= sun.slat - 1 then
-      local from = math.floor(width * sun.left + row * sun.lean + sway)
-      local to = math.min(width, from + span_width)
-      from = math.max(0, from)
-      if to > from then
-        table.insert(spans, { row = row, from = from, to = to })
-      end
-    end
-  end
-  return spans
 end
 
 return M

@@ -7,6 +7,10 @@ describe("spaced", function()
     assert.equal("E N E M Y   F E L L E D", actions.spaced("Enemy Felled"))
   end)
 
+  it("keeps a mark that is not a letter whole, like the dot in Claire's title", function()
+    assert.equal("4   ·   R A C C O O N", actions.spaced("4 · Raccoon"))
+  end)
+
   it("handles a single word region", function()
     assert.equal("C A E L I D", actions.spaced("caelid"))
   end)
@@ -42,9 +46,9 @@ describe("letter_alpha", function()
     assert.is_true(actions.letter_alpha(1, early, felled) > actions.letter_alpha(10, early, felled))
   end)
 
-  it("lets YOU DIED rise as one word", function()
-    local died = actions.kind("died")
-    assert.equal(actions.letter_alpha(1, 500, died), actions.letter_alpha(6, 500, died))
+  it("lets a banner without stagger rise as one word", function()
+    local whole = vim.tbl_extend("force", felled, { stagger = 0 })
+    assert.equal(actions.letter_alpha(1, 500, whole), actions.letter_alpha(6, 500, whole))
   end)
 end)
 
@@ -128,25 +132,8 @@ describe("drip_alpha", function()
 end)
 
 describe("kind styles", function()
-  before_each(function()
-    vim.g.yggdrasil_franchise = "resident_evil"
-  end)
-  after_each(function()
-    vim.g.yggdrasil_franchise = "elden_ring"
-  end)
-
-  it("makes Leon's death drip in Raccoon City", function()
-    assert.is_true(actions.kind("died").drip)
-  end)
-
   it("keeps the other banners clean", function()
     assert.is_nil(actions.kind("felled").drip)
-  end)
-end)
-
-describe("kind styles in the Lands Between", function()
-  it("lets Malenia's death fade without dripping", function()
-    assert.is_nil(actions.kind("died").drip)
   end)
 end)
 
@@ -181,13 +168,6 @@ describe("geometry", function()
     local blackout = vim.tbl_extend("force", felled, { look = "blackout" })
     assert.equal(40, actions.geometry(blackout, 40).height)
   end)
-
-  it("leaves room for Inde's slate over the words", function()
-    local clapper = vim.tbl_extend("force", felled, { look = "clapper" })
-    local geometry = actions.geometry(clapper, 40)
-    assert.is_true(geometry.text >= actions.CLAPPER.rows)
-    assert.equal(0, geometry.slate)
-  end)
 end)
 
 describe("ground_alpha", function()
@@ -198,35 +178,6 @@ describe("ground_alpha", function()
 
   it("melts the band at the edges", function()
     assert.equal(0, actions.ground_alpha(felled, 3, 0, 100, 7))
-  end)
-end)
-
-describe("clapper_alpha", function()
-  local clapper = vim.tbl_extend("force", felled, { look = "clapper" })
-
-  it("holds the stick up while Claire's words arrive", function()
-    local open, shut = actions.clapper_alpha(clapper.fade_in, clapper)
-    assert.is_true(open > 0)
-    assert.equal(0, shut)
-  end)
-
-  it("snaps it shut once the words are in", function()
-    local open, shut = actions.clapper_alpha(clapper.duration / 2, clapper)
-    assert.equal(0, open)
-    assert.is_true(shut > 0)
-  end)
-end)
-
-describe("slate", function()
-  it("draws the raised stick, its hinge, the shut stick and the slate inside the width", function()
-    local pieces = actions.slate(10, 60)
-    local parts = vim.tbl_map(function(piece)
-      return piece.part
-    end, pieces)
-    assert.same({ "open", "hinge", "shut", "slate" }, parts)
-    for _, piece in ipairs(pieces) do
-      assert.is_true(piece.col + vim.fn.strdisplaywidth(piece.text) <= 60)
-    end
   end)
 end)
 

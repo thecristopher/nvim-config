@@ -798,8 +798,11 @@ function M.atlas_tabs(snapshot)
     end
   else
     quests = campaign.items()
-    home = { campaign.next_item() }
-    vim.list_extend(home, M.today())
+    -- the player under the lists already shows the song
+    home = vim.tbl_filter(function(item)
+      return item.source ~= "yggdrasil.music"
+    end, M.today())
+    table.insert(home, 1, campaign.next_item())
   end
   local memories = {
     {

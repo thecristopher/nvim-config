@@ -15,14 +15,14 @@ return {
 
   -- which version of each mechanic this world plays
   mechanics = {
-    travel = "fog", -- "fog", "door", "curtain" or "shutter"
-    boss = "duel", -- "duel" (health bar), "stalker" (walks toward you) or "scene" (hearts to mend)
-    status = "grace", -- "grace" (breathing glyph), "ecg" (Fine, Caution, Danger), "heartbeat" or "lightmeter"
-    rest = "embers", -- "embers", "typewriter" or "golden_hour"
+    travel = "fog", -- "fog", "door" or "portal"
+    boss = "duel", -- "duel" (health bar) or "stalker" (walks toward you)
+    status = "grace", -- "grace" (breathing glyph), "ecg" (Fine, Caution, Danger) or "heartbeat"
+    rest = "embers", -- "embers", "typewriter" or "world_tree"
     ranking = false, -- true shows the last run's rank on the hub
-    summon = "sign", -- "sign", "radio" or "clapper": how Claude's panel opens
-    context = "estus", -- "estus", "typewriter" or "reel": what Claude has left and how it compacts
-    aura = "breath", -- "breath", "ecg" or "stage_lights": how the panel shows what Claude does
+    summon = "sign", -- "sign" or "radio": how Claude's panel opens
+    context = "estus", -- "estus" or "typewriter": what Claude has left and how it compacts
+    aura = "breath", -- "breath" or "ecg": how the panel shows what Claude does
   },
 
   currency = { glyph = "◈", stain = "󰈸" },

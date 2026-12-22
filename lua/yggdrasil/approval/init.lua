@@ -43,7 +43,7 @@ local function update(role, change, after)
   end, function(ok, result)
     finished = true
     if not ok then
-      vim.notify("Could not save approval", vim.log.levels.WARN)
+      vim.notify("Could not save approval", vim.log.levels.WARN, { title = "Approval" })
     elseif after and result and active(role, week) then
       require("yggdrasil.utils").refresh_statusline()
       after(result, week)
@@ -162,7 +162,7 @@ function M.progress(region)
 end
 
 -- Wardrobe previews can run while another franchise is active.
-function M.triss_armor()
+function M.aelith_armor()
   local lore = require("yggdrasil.franchise.actions").lore("elizabeth")
   local _, bond = load({ key = "elizabeth/limgrave", arc = lore.script.limgrave.arc })
   return bond.affinity >= bonds.thresholds[2]
@@ -255,25 +255,14 @@ end
 -- answers given and what each day was worth
 local function report(region, role)
   local state, bond = load(role)
-  local next_line = actions.next_line(state, role.arc)
-  local lines = {
-    ("%s: %s, approval %d"):format(region.character, actions.stage(state, role.arc), state.points),
-  }
-  if next_line then
-    lines[1] = lines[1] .. (", next stage at %d"):format(next_line)
-  end
+  local top = require("yggdrasil.approval.actions.report")
   local next_unlock = bonds.thresholds[#bond.unlocked + 1]
-  table.insert(
-    lines,
-    ("Lifetime affinity %d%s"):format(
-      bond.affinity,
-      next_unlock and (", next memory at " .. next_unlock) or ""
-    )
-  )
+  local lines = top.progress(state, role.arc, bond.affinity, next_unlock)
+  vim.list_extend(lines, { "", "Moved by  " .. top.moved_by(role.arc) })
   if role.key == "elizabeth/limgrave" then
     table.insert(
       lines,
-      bond.unlocked[2] and "Armor unlocked · :TrissOutfit armor" or "Armor unlocks at 90 affinity"
+      bond.unlocked[2] and "Armor unlocked · :AelithOutfit armor" or "Armor unlocks at 90 affinity"
     )
   end
   for i, week in ipairs(bond.unlocked) do
@@ -310,14 +299,16 @@ function M.show()
   local region = require("yggdrasil.themes").current()
   local role = arc_of(region)
   if not role then
-    return vim.notify(region.character .. " keeps no count this week", vim.log.levels.INFO)
+    return vim.notify(
+      region.character .. " keeps no count this week",
+      vim.log.levels.INFO,
+      { title = "Approval" }
+    )
   end
   local lines = report(region, role)
   local win = require("yggdrasil.ui.panel").open({
-    title = "Approval",
+    title = region.character .. "  ·  Approval",
     lines = lines,
-    width = 84,
-    height = #lines + 3,
   })
   vim.wo[win].wrap = true
   vim.wo[win].linebreak = true
@@ -344,8 +335,8 @@ function M.hub_item()
   end
   return {
     icon = HEART,
-    name = region.character,
-    slot = "Approval",
+    name = "Approval",
+    slot = region.character,
     count = state.points,
     desc = desc .. ".",
     use = M.show,

@@ -21,23 +21,15 @@ function M.meter(left, meter, cells)
   return meter.full:rep(full) .. meter.empty:rep(cells - full)
 end
 
---- The frames a compaction plays on the meter: the flask drunk and filled again, the ink ribbon
---- typing the page anew, or the reel spun out and threaded fresh.
----@param mechanic string "estus", "typewriter" or "reel"
+--- The frames a compaction plays on the meter: the flask drunk and filled again, or the
+--- ink ribbon typing the page anew.
+---@param mechanic string "estus" or "typewriter"
 ---@param meter { full: string, empty: string }
 ---@param cells? integer
 ---@return string[]
 function M.compact_frames(mechanic, meter, cells)
   cells = cells or M.METER_CELLS
   local frames = {}
-  if mechanic == "reel" then
-    -- the reel spins: one empty cell runs across, then it comes back full
-    for spin = 1, cells * 2 do
-      local hole = (spin - 1) % cells
-      table.insert(frames, meter.full:rep(hole) .. meter.empty .. meter.full:rep(cells - hole - 1))
-    end
-    return frames
-  end
   -- the flask and the page drain first, the page types back one cell at a time like keys
   for left = cells, 0, -1 do
     table.insert(frames, M.meter(left / cells, meter, cells))
@@ -84,7 +76,7 @@ end
 
 --- Every piece the crown could show, before it is fit into the panel.
 ---@param state table from yggdrasil.summon.actions
----@param ctx { glyphs: table, words: table<string, string>, meter_text?: string, tally?: boolean }
+---@param ctx { glyphs: table, words: table<string, string>, meter_text?: string }
 ---@return { text: string, group: string, priority: integer }[]
 function M.pieces(state, ctx)
   local glyphs = ctx.glyphs
@@ -93,9 +85,6 @@ function M.pieces(state, ctx)
     if text and text ~= "" then
       table.insert(pieces, { text = text, group = group, priority = priority })
     end
-  end
-  if ctx.tally then
-    add("●", "YggCrownTally", 1)
   end
   local sigil = glyphs.modes[state.mode] or glyphs.modes.default
   add(sigil .. " " .. (ctx.words[state.phase] or state.phase), "YggCrownPhase", 1)

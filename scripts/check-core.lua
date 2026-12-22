@@ -3,13 +3,12 @@ assert(
   vim.env.YGG_SMOKE_HOME and vim.env.XDG_STATE_HOME == vim.env.YGG_SMOKE_HOME .. "/state",
   "Run through scripts/check-core.sh"
 )
-vim.g.yggdrasil_opt_in = { "elizabeth" }
 vim.opt.rtp:prepend(vim.fn.getcwd())
 vim.o.columns = 136
 vim.o.lines = 48
 assert(vim.api.nvim_win_get_width(0) == vim.o.columns, "Smoke test needs a resized UI")
 vim.g.yggdrasil_franchise = "elizabeth"
-vim.g.yggdrasil_region = "moonrise_towers"
+vim.g.yggdrasil_region = "shadowfell"
 for _, flag in ipairs({
   "motion",
   "studio",
@@ -142,32 +141,32 @@ vim.g.yggdrasil_region = "limgrave"
 assert(approval.hub_item().count == 0)
 approval.tally("trial_passed")
 assert(approval.hub_item().count > 0)
-vim.g.yggdrasil_region = "moonrise_towers"
+vim.g.yggdrasil_region = "shadowfell"
 assert(approval.hub_item().count == earned)
 approval.show()
-assert(vim.api.nvim_buf_get_lines(0, 1, 2, false)[1]:find("Lifetime affinity " .. earned))
+assert(vim.api.nvim_buf_get_lines(0, 1, 2, false)[1]:find(("%d of"):format(earned), 1, true))
 vim.cmd.close()
 do
   local avatar = require("yggdrasil.voice.avatar")
   local function armor()
-    return avatar.file("Triss", "happy"):find("/armor/", 1, true)
+    return avatar.file("Aelith", "happy"):find("/armor/", 1, true)
   end
   vim.g.yggdrasil_region = "limgrave"
-  vim.cmd("TrissOutfit armor")
+  vim.cmd("AelithOutfit armor")
   assert(not armor())
   for _ = 1, 100 do
     approval.tally("trial_passed")
   end
-  assert(approval.triss_armor() and not armor())
-  vim.cmd("TrissOutfit armor")
+  assert(approval.aelith_armor() and not armor())
+  vim.cmd("AelithOutfit armor")
   assert(armor())
   for _, face in ipairs(avatar.faces) do
-    assert(vim.fn.filereadable(assert(avatar.file("Triss", face))) == 1)
+    assert(vim.fn.filereadable(assert(avatar.file("Aelith", face))) == 1)
   end
-  vim.cmd("TrissOutfit classic")
+  vim.cmd("AelithOutfit classic")
   assert(not armor())
   require("yggdrasil.voice.dialogue").hide()
-  vim.g.yggdrasil_region = "moonrise_towers"
+  vim.g.yggdrasil_region = "shadowfell"
 end
 do
   local panel = require("yggdrasil.claude_panel")
@@ -282,32 +281,32 @@ local function dashboard()
 end
 assert(not slots.hud)
 if slots.hud_face then
-  assert(slots.hud_face:find("/companions/triss/", 1, true))
+  assert(slots.hud_face:find("/companions/aelith/", 1, true))
 end
-local initial = dashboard()
-assert(initial:find("█   █", 1, true))
+-- the sheet's own list has no name, only the rule with the place of the cursor
+local function sheet()
+  return dashboard():find("─ 1 / %d") ~= nil
+end
+assert(sheet())
+local first_tab = dashboard()
 vim.fn.maparg("<Tab>", "n", false, true).callback()
-assert(dashboard():find("02 / 03", 1, true))
+assert(dashboard() ~= first_tab)
 vim.cmd("YggHUD classic")
 assert(not slots.hud_face)
-assert(not dashboard():find("█   █", 1, true))
+assert(not sheet())
 vim.cmd("YggHUD atlas")
 assert(not slots.hud)
-assert(dashboard():find("01 / 03", 1, true))
+assert(sheet())
 local world = require("yggdrasil.hud.world")
-for _, name in ipairs({ "elden_ring", "resident_evil", "elizabeth" }) do
-  vim.g.yggdrasil_franchise = name
-  vim.api.nvim_exec_autocmds("User", { pattern = "YggdrasilFranchise" })
-  assert(world.layout() == (name == "elizabeth" and "atlas" or "classic"), name)
-  assert((dashboard():find("█   █", 1, true) ~= nil) == (name == "elizabeth"), name)
-end
-assert(dashboard():find("01 / 03", 1, true))
+vim.api.nvim_exec_autocmds("User", { pattern = "YggdrasilFranchise" })
+assert(world.layout() == "atlas")
+assert(sheet())
 vim.o.columns = 70
 vim.api.nvim_exec_autocmds("VimResized", {})
-assert(not dashboard():find("█   █", 1, true))
+assert(not sheet())
 vim.o.columns = 136
 vim.api.nvim_exec_autocmds("VimResized", {})
-assert(dashboard():find("01 / 03", 1, true))
+assert(sheet())
 local store = require("yggdrasil.campaign.store")
 local campaign = require("yggdrasil.campaign")
 local dir = require("yggdrasil.git").repo()
@@ -417,7 +416,7 @@ end)
 campaign.next()
 assert(
   vim.wait(5000, function()
-    return dashboard():find("0 active · 0 blocked", 1, true) ~= nil
+    return dashboard():find("Open folder", 1, true) ~= nil
   end),
   dashboard()
 )
@@ -459,7 +458,7 @@ rawset(repos, "open_folder", open_folder)
 rawset(repos, "list", old_list)
 rawset(repos, "open", old_open)
 vim.cmd("YggHUD atlas")
-assert(not dashboard():find("1 active · 0 blocked", 1, true))
+assert(not dashboard():find("%d active"))
 for _, motion in ipairs({ false, true }) do
   vim.g.yggdrasil_motion = motion
   for _, effect in ipairs({ "portal", "eclipse", "grace", "door" }) do

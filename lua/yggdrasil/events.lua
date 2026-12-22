@@ -58,7 +58,7 @@ function M.subscribe(name, callback)
         local ok, err = pcall(callback, vim.deepcopy(data))
         if not ok then
           vim.schedule(function()
-            vim.notify(tostring(err), vim.log.levels.ERROR)
+            vim.notify(tostring(err), vim.log.levels.ERROR, { title = "Engine" })
           end)
         end
       end

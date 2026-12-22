@@ -29,21 +29,6 @@ describe("character surfaces", function()
     assert.equal(0, scan)
   end)
 
-  it("preserves Claire's multiline note and link below the ornament", function()
-    local message =
-      { "Claire's anniversary note", "https://terrasave.org/playlist", "", "Love, Inde" }
-    local before = vim.deepcopy(message)
-    local lines = actions.lines(message, "S.T.A.R.S.", 32, regions[7].skin.presentation.surface)
-    assert.same(message, vim.list_slice(lines, 3))
-    assert.same(before, message)
-    assert.is_truthy(lines[1]:find("S.T.A.R.S.", 1, true))
-  end)
-
-  it("bounds header widths even on a tiny terminal", function()
-    assert.equal(1, actions.width({ "Claire" }, "S.T.A.R.S.", 5, 0.4))
-    assert.is_true(actions.width({ ("x"):rep(300) }, "S.T.A.R.S.", 80, 0.4) <= 28)
-  end)
-
   it("keeps every entering panel on screen and restores its resting bounds", function()
     local target = { row = 4, col = 8, width = 60, height = 12 }
     for _, region in ipairs(regions) do
@@ -263,8 +248,7 @@ describe("character editor wiring", function()
   end)
 
   it("reserves four distinct compact motifs for the companion regions", function()
-    local expected =
-      { westview = "hex", moonrise_towers = "seal", limbo = "rift", limgrave = "strike" }
+    local expected = { westview = "hex", shadowfell = "seal", limbo = "rift", limgrave = "strike" }
     local found = {}
     for _, region in ipairs(regions) do
       local surface = region.skin.presentation.surface
@@ -339,7 +323,7 @@ describe("character editor wiring", function()
     assert.is_false(require("plugins.ui")[1].opts().sections.lualine_y[1].cond())
   end)
 
-  it("keeps links on the correct row after the notification masthead", function()
+  it("keeps links on the row they were written in", function()
     local buf = vim.api.nvim_create_buf(false, true)
     local ctx = { opts = {}, hl = { title = "Title", footer = "Comment" } }
     require("yggdrasil.chrome.notify").style(buf, {
@@ -350,7 +334,7 @@ describe("character editor wiring", function()
     }, ctx)
     local ns = vim.api.nvim_get_namespaces().yggdrasil_notify_urls
     local links = vim.api.nvim_buf_get_extmarks(buf, ns, 0, -1, {})
-    assert.equal(2, links[1][2])
+    assert.equal(0, links[1][2])
     assert.equal("YggSurfaceError", ctx.opts.title[1][2])
     assert.equal(0, ctx.opts.wo.winblend)
     vim.o.columns = 30
@@ -410,7 +394,7 @@ describe("live character preview", function()
       vim.api.nvim_exec_autocmds("User", { pattern = "YggdrasilRegionSettled" })
       local lines = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
       local profile = active.skin.presentation
-      assert.is_truthy(lines[1]:find(profile.notify.caption, 1, true))
+      assert.equal((actions.stroke(profile.surface, vim.fn.strdisplaywidth(lines[1]), 1)), lines[1])
       assert.is_truthy(table.concat(lines):find(profile.surface.states.error, 1, true))
       assert.equal(win, vim.api.nvim_get_current_win())
       assert.is_false(vim.bo[buf].modifiable)

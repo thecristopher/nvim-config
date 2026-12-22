@@ -126,7 +126,6 @@ for _, agent in ipairs({ "Codex", "Claude" }) do
 end
 run([[
 vim.cmd.enew({bang=true})
-vim.g.yggdrasil_opt_in={"elizabeth"}
 vim.g.yggdrasil_franchise="elizabeth"
 vim.g.yggdrasil_region="haligtree"
 local group=vim.api.nvim_create_augroup("CheckFeedback",{clear=true})

@@ -2,6 +2,7 @@
 -- state, cache and data under stdpath, the snapshots folder, Ghostty's include, Claude Code's
 -- theme, the iTerm profiles link and the sigils font. Old `vim.g.eldentree_*` switches are read on
 -- every start under their new names, with a warning, so a config not renamed yet keeps working.
+-- Once more it hands Aelith and the Shadowfell what they earned under their old names.
 local actions = require("yggdrasil.migrate.actions")
 local utils = require("yggdrasil.utils")
 
@@ -161,6 +162,49 @@ local function move_once()
   end
 end
 
+local RECAST_MARKER = vim.fs.joinpath(vim.fn.stdpath("state"), "yggdrasil_recast")
+
+local function recast_json(path, keep, spoken)
+  local text = read(path)
+  local ok, held = pcall(vim.json.decode, text or "")
+  if not ok or type(held) ~= "table" then
+    return
+  end
+  local new = actions.recast(held, spoken)
+  if not vim.deep_equal(new, held) and vim.uv.fs_copyfile(path, keep(path)) then
+    utils.write_state(path, { vim.json.encode(new) })
+  end
+end
+
+-- Aelith and the Shadowfell take over what their old names earned. Every file that changes leaves a
+-- copy behind first
+local function recast_once()
+  if vim.uv.fs_stat(RECAST_MARKER) then
+    return
+  end
+  local state = vim.fn.stdpath("state") --[[@as string]]
+  local copies = vim.fs.joinpath(state, "yggdrasil_before_recast")
+  vim.fn.mkdir(copies, "p")
+  local function keep(path)
+    return vim.fs.joinpath(copies, vim.fs.basename(path))
+  end
+  for _, name in ipairs({ "approval", "companions", "portraits", "voice_recent" }) do
+    recast_json(vim.fs.joinpath(state, ("yggdrasil_%s.json"):format(name)), keep, false)
+  end
+  local data = vim.fn.stdpath("data") --[[@as string]]
+  recast_json(vim.fs.joinpath(data, "yggdrasil", "voices", "lines.json"), keep, true)
+  local region = vim.fs.joinpath(state, "yggdrasil_region")
+  local line = vim.trim(read(region) or "")
+  if line ~= actions.recast_region(line) then
+    utils.write_state(region, { actions.recast_region(line) })
+  end
+  local outfit = vim.fs.joinpath(state, "yggdrasil_aelith_outfit.json")
+  if not vim.uv.fs_stat(outfit) then
+    vim.uv.fs_rename(vim.fs.joinpath(state, "yggdrasil_triss_outfit.json"), outfit)
+  end
+  utils.write_state(RECAST_MARKER, { tostring(os.time()) })
+end
+
 local function adopt_globals()
   local old = vim.fn.getcompletion(actions.OLD .. "_", "var")
   if #old == 0 then
@@ -192,6 +236,7 @@ end
 --- time: one stat, and the old names are only listed.
 function M.run()
   move_once()
+  recast_once()
   adopt_globals()
 end
 

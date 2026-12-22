@@ -34,7 +34,11 @@ local function flush()
       for name, count in pairs(changes) do
         delta[name] = (delta[name] or 0) + count
       end
-      vim.notify("Practice totals could not be saved", vim.log.levels.WARN)
+      vim.notify(
+        "Practice totals could not be saved",
+        vim.log.levels.WARN,
+        { title = "Skill Tree" }
+      )
     end
   end)
 end
@@ -144,7 +148,11 @@ function M.open()
         else
           M.start()
         end
-        vim.notify(group and "Movement practice started" or "Movement practice paused")
+        vim.notify(
+          group and "Movement practice started" or "Movement practice paused",
+          vim.log.levels.INFO,
+          { title = "Skill Tree" }
+        )
       end,
     },
   })

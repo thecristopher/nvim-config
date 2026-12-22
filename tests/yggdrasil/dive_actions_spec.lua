@@ -68,20 +68,20 @@ describe("dive bindings", function()
 end)
 
 describe("item_category", function()
-  it("calls a method a sorcery", function()
-    assert.equal("Sorcery", actions.item_category({ "function.method.call" }))
+  it("calls a method a spell", function()
+    assert.equal("Spell", actions.item_category({ "function.method.call" }))
   end)
 
-  it("calls a plain function an incantation", function()
-    assert.equal("Incantation", actions.item_category({ "function.call" }))
+  it("calls a plain function an art", function()
+    assert.equal("Art", actions.item_category({ "function.call" }))
   end)
 
-  it("files a type away as a talisman", function()
-    assert.equal("Talisman", actions.item_category({ "type.builtin" }))
+  it("reads a type as a lineage", function()
+    assert.equal("Lineage", actions.item_category({ "type.builtin" }))
   end)
 
   it("reads the innermost capture first, like Claire's name inside a love letter", function()
-    assert.equal("Ash of War", actions.item_category({ "variable", "variable.parameter" }))
+    assert.equal("Reagent", actions.item_category({ "variable", "variable.parameter" }))
   end)
 
   it("does not confuse a prefix with a different capture", function()

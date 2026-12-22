@@ -22,7 +22,7 @@ local function card(profile)
   for _, state in ipairs({ "fine", "changed", "saved", "warning", "error" }) do
     local text, group = actions.instrument(style, state, 1)
     body[#body + 1] = "  " .. text
-    marks[#marks + 1] = { row = #body + 1, group = group }
+    marks[#marks + 1] = { row = #body, group = group }
   end
   body[#body + 1] = ""
   if small then
@@ -36,7 +36,7 @@ local function card(profile)
   end
   return {
     title = require("yggdrasil.themes").current().character or "Character UI",
-    lines = actions.lines(body, profile.notify.caption, width, style),
+    lines = vim.list_extend({ (actions.stroke(style, width, 1)) }, body),
     width = width,
     marks = marks,
     style = style,
@@ -109,7 +109,8 @@ function M.show()
   if not profile.surface then
     vim.notify(
       "This skin has no character surface. Choose a role with :Region.",
-      vim.log.levels.INFO
+      vim.log.levels.INFO,
+      { title = "Interface" }
     )
     return
   end

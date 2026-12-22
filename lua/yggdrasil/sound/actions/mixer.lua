@@ -16,8 +16,7 @@ local groups = {
   region = "ambient",
   zone = "ambient",
   fog = "ambient",
-  curtain = "ambient",
-  shutter = "ambient",
+  portal = "ambient",
   door = "ambient",
   expedition = "ambient",
 }

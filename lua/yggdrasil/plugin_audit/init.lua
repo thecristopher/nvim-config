@@ -25,13 +25,21 @@ end
 function M.open(issues)
   local config = package.loaded["lazy.core.config"]
   if not config or type(config.plugins) ~= "table" then
-    return vim.notify("lazy.nvim has not resolved the plugin specs", vim.log.levels.WARN)
+    return vim.notify(
+      "lazy.nvim has not resolved the plugin specs",
+      vim.log.levels.WARN,
+      { title = "Plugin audit" }
+    )
   end
   local lock_path = config.options and config.options.lockfile
   local raw = type(lock_path) == "string" and read(lock_path)
   local ok, lock = pcall(vim.json.decode, raw or "")
   if not ok or type(lock) ~= "table" then
-    return vim.notify("Plugin lock file unavailable or invalid", vim.log.levels.WARN)
+    return vim.notify(
+      "Plugin lock file unavailable or invalid",
+      vim.log.levels.WARN,
+      { title = "Plugin audit" }
+    )
   end
   local rows = actions.rows(config.plugins, lock, head)
   local counts = {}

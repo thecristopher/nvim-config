@@ -1,4 +1,4 @@
--- The sign every travel shows (fog, door and curtain alike): the name of the place you arrive at,
+-- The sign every travel shows (fog, door and portal alike): the name of the place you arrive at,
 -- between two gold rules on a dark plate, solid where the letters are so it reads over anything.
 -- Also keeps the travel's promises: the arrival runs once the screen is covered, the rest once it clears.
 local actions = require("yggdrasil.signpost.actions")

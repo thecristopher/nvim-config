@@ -45,7 +45,7 @@ describe("trial continuity", function()
     local data = {}
     local ctx = { time = 500, project = "x", failed_case = "a", stage = "devoted" }
     local function trial_event(name)
-      return director.advance(data, "Triss", name, ctx)
+      return director.advance(data, "Aelith", name, ctx)
     end
     trial_event("trial_failed")
     ctx.failed_case = "b"

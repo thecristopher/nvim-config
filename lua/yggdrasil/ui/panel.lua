@@ -33,6 +33,21 @@ function M.captions(place, title, footer)
   return place
 end
 
+--- The width a panel's lines ask for, with room to breathe and its captions whole.
+---@param lines string[]
+---@param captions string[] the title and the footer
+---@return integer
+function M.width(lines, captions)
+  local wanted = 40
+  for _, line in ipairs(lines) do
+    wanted = math.max(wanted, vim.fn.strdisplaywidth(line) + 2)
+  end
+  for _, caption in ipairs(captions) do
+    wanted = math.max(wanted, vim.fn.strdisplaywidth(caption) + 4)
+  end
+  return math.min(wanted, 100)
+end
+
 --- Opens a read only panel and returns its window and buffer.
 ---@param opts table
 ---@return integer, integer
@@ -42,9 +57,10 @@ function M.open(opts)
   local skin = require("yggdrasil.skin")
   local buf = api.nvim_create_buf(false, true)
   local function bounds()
-    local place =
-      M.geometry(vim.o.columns, vim.o.lines, opts.width or 78, opts.height or #opts.lines)
-    return M.captions(place, skin.title(opts.title), opts.footer or "q close")
+    local title, footer = skin.title(opts.title), opts.footer or "q close"
+    local width = opts.width or M.width(opts.lines, { title, footer })
+    local place = M.geometry(vim.o.columns, vim.o.lines, width, opts.height or #opts.lines)
+    return M.captions(place, title, footer)
   end
   local place = bounds()
   place.style = "minimal"

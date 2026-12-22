@@ -24,7 +24,11 @@ function M.send(provider, prompt)
     local ok =
       require("claudecode.terminal").send_to_terminal(prompt, { submit = false, focus = true })
     if not ok then
-      return vim.notify("Open Claude with <leader>acc first", vim.log.levels.WARN)
+      return vim.notify(
+        "Open Claude with <leader>acc first",
+        vim.log.levels.WARN,
+        { title = "Workspace" }
+      )
     end
   else
     return
@@ -42,7 +46,11 @@ function M.ask(prompt, skill, quest, dir)
           or not require("yggdrasil.campaign").matches(dir, quest)
         )
       then
-        return vim.notify("Quest changed. Reopen the request.", vim.log.levels.WARN)
+        return vim.notify(
+          "Quest changed. Reopen the request.",
+          vim.log.levels.WARN,
+          { title = "Workspace" }
+        )
       end
       if skill and (choice == "Codex" or quest) then
         local results = require("yggdrasil.workbench.results")
@@ -89,7 +97,7 @@ function M.skill(name, args, quest, dir)
       return
     end
     if not vim.tbl_contains(names, skill) then
-      return vim.notify("Unknown skill " .. skill, vim.log.levels.WARN)
+      return vim.notify("Unknown skill " .. skill, vim.log.levels.WARN, { title = "Workspace" })
     end
     if args and args ~= "" then
       return prepare(skill, args)

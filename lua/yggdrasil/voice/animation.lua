@@ -32,10 +32,10 @@ function M.stop()
 end
 
 --- Plays four existing expressions once; no video decoding or continuous process is used.
----@param hero? string defaults to Triss
+---@param hero? string defaults to Aelith
 function M.preview(hero)
   M.stop()
-  hero = hero or "Triss"
+  hero = hero or "Aelith"
   local avatar = require("yggdrasil.voice.avatar")
   local files = {}
   for _, face in ipairs(M.sequence) do
@@ -43,14 +43,19 @@ function M.preview(hero)
     if not file then
       return vim.notify(
         "Expression study needs installed portraits and an image renderer.",
-        vim.log.levels.INFO
+        vim.log.levels.INFO,
+        { title = "Voice" }
       )
     end
     files[#files + 1] = file
   end
   local width, height = 28, 14
   if vim.o.columns < 40 or vim.o.lines < 22 then
-    return vim.notify("Expression study needs at least 40 columns and 22 rows.")
+    return vim.notify(
+      "Expression study needs at least 40 columns and 22 rows.",
+      vim.log.levels.INFO,
+      { title = "Voice" }
+    )
   end
   local win = require("yggdrasil.ui.panel").open({
     title = hero,
@@ -98,7 +103,11 @@ end
 local function preview_owl()
   M.stop()
   if vim.o.columns < 36 or vim.o.lines < 18 then
-    return vim.notify("Owl preview needs at least 36 columns and 18 rows.")
+    return vim.notify(
+      "Owl preview needs at least 36 columns and 18 rows.",
+      vim.log.levels.INFO,
+      { title = "Voice" }
+    )
   end
   local win, buf = require("yggdrasil.ui.panel").open({
     title = "Night owl",

@@ -2,9 +2,9 @@ local characters = require("yggdrasil.voice.characters")
 
 describe("companion registry", function()
   it("keeps the existing companions and adds Scarlet Witch", function()
-    assert.same({ "Magik", "Scarlet Witch", "Shadowheart", "Triss" }, characters.names())
-    assert.equal(12, #assert(characters.get("Triss")).faces)
-    assert.equal("yggdrasil_triss_outfit.json", assert(characters.get("Triss")).outfit_state)
+    assert.same({ "Aelith", "Magik", "Scarlet Witch", "Shadowheart" }, characters.names())
+    assert.equal(12, #assert(characters.get("Aelith")).faces)
+    assert.equal("yggdrasil_aelith_outfit.json", assert(characters.get("Aelith")).outfit_state)
   end)
 
   it("lets Claire register a sheet with her own expressions", function()
@@ -50,8 +50,8 @@ describe("companion command names", function()
     assert.equal("neutral", face)
   end)
   it("keeps the current character when no name is supplied", function()
-    local name, face = characters.parse("", "Triss")
-    assert.equal("Triss", name)
+    local name, face = characters.parse("", "Aelith")
+    assert.equal("Aelith", name)
     assert.equal("neutral", face)
   end)
   it("completes expressions after the whole character name", function()
@@ -76,10 +76,10 @@ describe("companion command names", function()
     assert.is_true(characters.register({
       id = "claire_redfield",
       name = "Claire Redfield",
-      portrait = "claire.jpg",
+      portrait = "elizabeth_jill.jpg",
     }))
     local file = assert(require("yggdrasil.voice.avatar").file("Claire Redfield", "happy"))
-    assert.is_true(vim.endswith(file, "/images/portraits/claire.jpg"))
+    assert.is_true(vim.endswith(file, "/images/portraits/elizabeth_jill.jpg"))
     assert.equal(1, vim.fn.filereadable(file))
   end)
 end)

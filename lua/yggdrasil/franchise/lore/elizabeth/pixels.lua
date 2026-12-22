@@ -1,6 +1,6 @@
--- The tiny 8 bit sprite each role pops whenever something happens (a save, a commit, a PR, a win),
+-- The tiny 8 bit sprite each region pops whenever something happens (a save, a commit, a PR, a win),
 -- drawn by lua/yggdrasil/pixel. Every frame is a grid of pixels, two rows per editor cell, where "." is
--- transparent and every other letter names a slot of the role's palette in `colors`.
+-- transparent and every other letter names a slot of the region's palette in `colors`.
 return {
   westview = {
     colors = { a = "yellow", r = "red", p = "pink", w = "text" },
@@ -186,7 +186,7 @@ return {
       },
     },
   },
-  moonrise_towers = {
+  shadowfell = {
     colors = { w = "text", m = "mauve", l = "lavender" },
     -- Selune's silver crescent, then Shar's dark swallowing the moon
     frames = {
@@ -280,7 +280,7 @@ return {
   },
   limgrave = {
     colors = { r = "red", p = "peach", a = "yellow", w = "text" },
-    -- the flash of Triss' Dryleaf strike landing, a spark that swells into a burst
+    -- the flash of Aelith' Dryleaf strike landing, a spark that swells into a burst
     frames = {
       {
         "..........",
@@ -367,52 +367,6 @@ return {
         "....a.....",
         "..........",
         "w........w",
-      },
-    },
-  },
-  azarath = {
-    colors = { m = "mauve", l = "lavender", w = "text" },
-    -- Raven's soul self, a raven of dark energy that spreads its wings
-    frames = {
-      {
-        "..........",
-        "..........",
-        "....mm....",
-        "...mmmm...",
-        "...mmmm...",
-        "....mm....",
-        "..........",
-        "..........",
-      },
-      {
-        "m........m",
-        ".m......m.",
-        ".mm.mm.mm.",
-        "..mwmmwm..",
-        "...mmmm...",
-        "....mm....",
-        "..........",
-        "..........",
-      },
-      {
-        "..........",
-        "..........",
-        "....mm....",
-        "l..wmmw..l",
-        "lmmmmmmmml",
-        ".lmmmmmml.",
-        "..l.mm.l..",
-        "..........",
-      },
-      {
-        "l........l",
-        "..........",
-        "...m..m...",
-        "..........",
-        "..........",
-        "..m....m..",
-        "..........",
-        "l........l",
       },
     },
   },

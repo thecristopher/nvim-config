@@ -4,7 +4,7 @@ local ease = require("yggdrasil.motion.actions")
 
 local M = {}
 
--- every travel lasts the same, so fog, door and curtain feel like one gesture in three costumes
+-- every travel lasts the same, so fog, door and portal feel like one gesture
 M.DURATION = 2200
 -- share of the travel the sign takes to fade in or out
 M.FADE = 0.07

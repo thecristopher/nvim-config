@@ -67,12 +67,12 @@ return {
     recovered_turned = "[relieved] I nearly asked you to stop. I'm glad I sat down beside you instead.",
     recovered_devoted = "[tender] There's that little smile. [break] Keep the window open a moment, would you?",
     aftermath = "[warm] I've been thinking about that stubborn test we got past. You left me the last line to read. I liked that.",
-    rival = "[smug] Triss left me a tally of your victories. In the margin, in very small letters, she wrote 'ours'.",
+    rival = "[smug] Aelith left me a tally of your victories. In the margin, in very small letters, she wrote 'ours'.",
     third = "[dry] Red again. Shall we try asking it politely? I've nearly exhausted my other virtues.",
     fifth = "[thoughtful] Five attempts. Here, let me see where it first starts to hurt.",
     recovered = "[relieved] Green. [break] I knew you'd find it. I did have a rather good curse prepared, though.",
     century = "[tender] A hundred commits. I still remember the first. [break] I don't get to say that very often.",
-    handoff = "[dry] There's a dent in the terminal. And a note from Triss. That explains the dent.",
+    handoff = "[dry] There's a dent in the terminal. And a note from Aelith. That explains the dent.",
     night = "[sleepy] Committed. Good. I was beginning to envy that keyboard.",
     idle = "[smug] Are you waiting for that line to confess? I could help with that.",
     song = "[teasing] This one again? Should I leave the two of you alone?",
@@ -81,7 +81,7 @@ return {
     comment = "[thoughtful] A promise to your future self. How very optimistic.",
     returned = "[warm] Seven days at least. An observation, Cris. Certainly not a complaint.",
   },
-  Triss = {
+  Aelith = {
     campaign_return = "You and {other} closed {ticket}? Save me the next one!",
     campaign_recovered = "{count} misses on {ticket}, then you landed it with {other}!",
     quest_delegated = "[proud] Good pass! Let them take the next swing.",

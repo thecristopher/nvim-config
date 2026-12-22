@@ -47,7 +47,8 @@ local function announce()
   if not season or announced_today() then
     return
   end
-  if require("yggdrasil.banner").busy() then
+  -- the HUD already says where you are on the same rows, the season waits until you leave it
+  if require("yggdrasil.banner").busy() or require("yggdrasil.hud.tree").showing() then
     return vim.defer_fn(announce, 3000)
   end
   require("yggdrasil.utils").write_state(state_file, { tostring(os.date("%Y-%m-%d")) })

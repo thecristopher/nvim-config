@@ -30,7 +30,7 @@ function M.toggle(track, done)
     return saved
   end, function(ok)
     if not ok then
-      vim.notify("Could not save music favorites", vim.log.levels.WARN)
+      vim.notify("Could not save music favorites", vim.log.levels.WARN, { title = "Music" })
     elseif done then
       done()
     end
@@ -52,7 +52,7 @@ function M.pick(only_favorites)
   local rows = history.rows(records[year()] or {}, saved, only_favorites)
   local prompt = only_favorites and "Favorites" or year() .. " listening history"
   if #rows == 0 then
-    return vim.notify(prompt .. " is empty")
+    return vim.notify(prompt .. " is empty", vim.log.levels.INFO, { title = "Music" })
   end
   vim.ui.select(rows, {
     prompt = prompt .. " · copy title",

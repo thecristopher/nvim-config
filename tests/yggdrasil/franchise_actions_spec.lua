@@ -69,15 +69,15 @@ local monday_after = { year = 2026, month = 2, day = 16 }
 
 describe("resolve", function()
   it("keeps a franchise that exists", function()
-    assert.equal("resident_evil", actions.resolve("resident_evil"))
+    assert.equal("elizabeth", actions.resolve("elizabeth"))
   end)
 
-  it("falls back to Elden Ring for one it does not know", function()
-    assert.equal("elden_ring", actions.resolve("silent_hill"))
+  it("falls back to Elizabeth for one it does not know", function()
+    assert.equal("elizabeth", actions.resolve("silent_hill"))
   end)
 
-  it("falls back to Elden Ring when nothing was asked for", function()
-    assert.equal("elden_ring", actions.resolve(nil))
+  it("falls back to Elizabeth when nothing was asked for", function()
+    assert.equal("elizabeth", actions.resolve(nil))
   end)
 end)
 
@@ -87,7 +87,11 @@ describe("of_the_week", function()
   end)
 
   it("moves to the next franchise on Monday", function()
-    assert.are_not.equal(actions.of_the_week(sunday_after), actions.of_the_week(monday_after))
+    local names = { "elizabeth", "silent_hill" }
+    assert.are_not.equal(
+      actions.of_the_week(sunday_after, names),
+      actions.of_the_week(monday_after, names)
+    )
   end)
 
   it("rolls over the new year without skipping a day", function()
@@ -123,13 +127,13 @@ end)
 describe("choice_for", function()
   it("keeps what Malenia chose for this week", function()
     assert.equal(
-      "resident_evil",
-      actions.choice_for(actions.encode_choice("2026-10-19", "resident_evil"), "2026-10-19")
+      "elizabeth",
+      actions.choice_for(actions.encode_choice("2026-10-19", "elizabeth"), "2026-10-19")
     )
   end)
 
   it("forgets last week's choice", function()
-    assert.is_nil(actions.choice_for("2026-10-12 resident_evil", "2026-10-19"))
+    assert.is_nil(actions.choice_for("2026-10-12 elizabeth", "2026-10-19"))
   end)
 
   it("ignores a franchise it does not know", function()
@@ -143,7 +147,7 @@ end)
 
 describe("region borders", function()
   it("rejects a border nvim-ufo cannot display", function()
-    local lore = vim.deepcopy(actions.lore("elden_ring"))
+    local lore = vim.deepcopy(actions.lore("elizabeth"))
     local region = lore.regions[1]
     region.skin = region.skin or {}
     region.skin.border = "bold"
@@ -326,53 +330,24 @@ for _, name in ipairs(actions.all_names()) do
   end)
 end
 
-describe("resident evil", function()
-  before_each(function()
-    vim.g.yggdrasil_franchise = "resident_evil"
-  end)
-  after_each(function()
-    vim.g.yggdrasil_franchise = "elden_ring"
+describe("Elizabeth's world", function()
+  it("opens in the Shadowfell", function()
+    assert.equal("Shadowheart", themes.resolve(nil).character)
   end)
 
-  it("sends Claire into Raccoon City first", function()
-    assert.equal("Claire Redfield", themes.resolve(nil).character)
+  it("lets Nemesis stalk Raccoon City and Radahn the Haligtree", function()
+    local boss = require("yggdrasil.boss.actions")
+    assert.equal("Nemesis", boss.boss_for("raccoon_city"))
+    assert.equal("Radahn", boss.boss_for("haligtree"))
   end)
 
-  it("lets Nemesis stalk Raccoon City", function()
-    assert.equal("Nemesis T-Type", require("yggdrasil.boss.actions").boss_for("raccoon_city"))
-  end)
-
-  it("falls back to Nemesis where an Elden Ring boss used to stand", function()
-    assert.equal("Nemesis T-Type", require("yggdrasil.boss.actions").boss_for("haligtree"))
-  end)
-
-  it("announces death the way the mansion does", function()
-    assert.equal("YOU ARE DEAD", require("yggdrasil.banner.actions").kind("died").text)
-  end)
-
-  it("files Inde's tests under Umbrella's testing facility", function()
-    assert.equal(
-      "Umbrella Testing Facility",
-      require("yggdrasil.zones.actions").zone_name("tests/core")
-    )
-  end)
-
-  it("calls a function a weapon in the attaché case", function()
-    assert.equal("Weapon", require("yggdrasil.dive.actions").item_category({ "function.call" }))
-  end)
-
-  it("names Leon in the files he left behind", function()
+  it("names Leon in the traces he left behind", function()
     local phantom = require("yggdrasil.phantom.actions").describe(
       { author = "Leon Kennedy", sha = "4f9c2a1", time = 0, summary = "love note for Ada" },
       "other",
       60
     )
-    assert.equal("Files left by Leon Kennedy", phantom.title)
-  end)
-
-  it("lets Jill rest in a safe room", function()
-    local layout = require("yggdrasil.rest.actions").layout(80, 24, "Spencer Mansion")
-    assert.equal("S A F E   R O O M", layout[2].text)
+    assert.equal("Traces left by Leon Kennedy", phantom.title)
   end)
 end)
 
@@ -380,11 +355,11 @@ describe("plays", function()
   local claire = { name = "claire", opt_in = true }
 
   it("plays a franchise that never asked for an opt in", function()
-    assert.is_true(actions.plays({ name = "elden_ring" }, nil))
+    assert.is_true(actions.plays({ name = "malenia" }, nil))
   end)
 
   it("keeps Claire's franchise out until someone opts in", function()
-    assert.is_false(actions.plays(claire, { "elden_ring" }))
+    assert.is_false(actions.plays(claire, { "malenia" }))
   end)
 
   it("plays Claire's franchise once Inde opts in", function()
@@ -392,41 +367,23 @@ describe("plays", function()
   end)
 end)
 
-describe("opt in", function()
+describe("Elizabeth without an opt in", function()
+  local opted = vim.g.yggdrasil_opt_in
   after_each(function()
+    vim.g.yggdrasil_opt_in = opted
+    actions.rediscover()
+  end)
+
+  it("plays on a machine that never set one up", function()
     vim.g.yggdrasil_opt_in = nil
     actions.rediscover()
-  end)
-
-  it("leaves Elizabeth out of the rotation when nobody opted in", function()
-    vim.g.yggdrasil_opt_in = nil
-    actions.rediscover()
-    assert.is_false(vim.tbl_contains(actions.names(), "elizabeth"))
-    assert.is_true(vim.tbl_contains(actions.all_names(), "elizabeth"))
-  end)
-
-  it("brings Elizabeth into the rotation for the one who opted in", function()
-    vim.g.yggdrasil_opt_in = { "elizabeth" }
-    actions.rediscover()
-    assert.is_true(vim.tbl_contains(actions.names(), "elizabeth"))
-  end)
-
-  it("never resolves to Elizabeth for someone who did not opt in", function()
-    vim.g.yggdrasil_opt_in = nil
-    actions.rediscover()
-    assert.equal(actions.DEFAULT, actions.resolve("elizabeth"))
-  end)
-
-  it("still loads her lore by name for checkhealth", function()
-    assert.equal("elizabeth", actions.lore("elizabeth").name)
+    assert.same({ "elizabeth" }, actions.names())
   end)
 end)
 
 describe("names", function()
-  it("finds every franchise folder, Elden Ring and Resident Evil included", function()
-    local names = actions.names()
-    assert.is_truthy(vim.tbl_contains(names, "elden_ring"))
-    assert.is_truthy(vim.tbl_contains(names, "resident_evil"))
+  it("finds every franchise folder", function()
+    assert.same({ "elizabeth" }, actions.all_names())
   end)
 
   it("never mistakes the template for a franchise", function()
@@ -440,7 +397,7 @@ describe("of_the_week with a third franchise", function()
     for _, day in ipairs({ 2, 9, 16 }) do
       seen[actions.of_the_week(
         { year = 2026, month = 3, day = day },
-        { "elden_ring", "resident_evil", "silent_hill" }
+        { "elizabeth", "devil_may_cry", "silent_hill" }
       )] =
         true
     end
@@ -535,11 +492,11 @@ describe("every franchise's lines", function()
 end)
 
 describe("rotation_of_the_week", function()
-  local rotation = { "elizabeth/moonrise_towers", "elizabeth/limgrave" }
+  local rotation = { "elizabeth/shadowfell", "elizabeth/limgrave" }
   local claire_week = { year = 2026, month = 12, day = 17 }
   local next_week = { year = 2026, month = 12, day = 21 }
 
-  it("hands Shadowheart and Triss alternate weeks", function()
+  it("hands Shadowheart and Aelith alternate weeks", function()
     local this_turn = assert(actions.rotation_of_the_week(claire_week, rotation))
     local next_turn = assert(actions.rotation_of_the_week(next_week, rotation))
     assert.equal("elizabeth", this_turn.franchise)

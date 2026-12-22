@@ -8,7 +8,7 @@ describe("companion continuity", function()
     local scenes = require("yggdrasil.franchise.lore.elizabeth.scenes")
     local check = require("yggdrasil.voice.studio.actions.check")
     for hero, lines in pairs(scenes) do
-      local other = hero == "Shadowheart" and scenes.Triss or scenes.Shadowheart
+      local other = hero == "Shadowheart" and scenes.Aelith or scenes.Shadowheart
       for key, line in pairs(lines) do
         assert.is_truthy(other[key])
         assert.is_true(check.markup_ok(line), key)
@@ -29,30 +29,30 @@ describe("companion continuity", function()
     local data = {}
     local ctx = { project = "p", failed_case = "a", time = 1, hour = 12 }
     local function step(moment)
-      return director.advance(data, "Triss", moment, ctx)
+      return director.advance(data, "Aelith", moment, ctx)
     end
     step("trial_failed")
     ctx.time = 86402
-    assert.equal(stories.line("Triss", "long_fight"), step("trial_passed"))
-    assert.equal(stories.line("Triss", "regression"), step("trial_failed"))
+    assert.equal(stories.line("Aelith", "long_fight"), step("trial_passed"))
+    assert.equal(stories.line("Aelith", "regression"), step("trial_failed"))
     director.advance(data, "Shadowheart", "editor_done", ctx)
-    assert.equal("focused", stories.mood(data.roles.Triss, ctx))
+    assert.equal("focused", stories.mood(data.roles.Aelith, ctx))
     assert.equal("proud", stories.mood(data.roles.Shadowheart, ctx))
     ctx.time = ctx.time + 1801
-    assert.equal("relaxed", stories.mood(data.roles.Triss, ctx))
+    assert.equal("relaxed", stories.mood(data.roles.Aelith, ctx))
   end)
   it("preserves the greeting, advances once per day and unlocks a reply", function()
     local data = {}
     local function morning(day, name)
       return director.advance(
         data,
-        name or "Triss",
+        name or "Aelith",
         "morning",
         { time = 86400 * day, day = tostring(day) }
       )
     end
     assert.is_nil(morning(1))
-    assert.equal(stories.line("Triss", "page1"), morning(2))
+    assert.equal(stories.line("Aelith", "page1"), morning(2))
     assert.is_nil(morning(2))
     morning(3)
     morning(4)
@@ -65,11 +65,11 @@ describe("companion continuity", function()
     local function play(hero, moment)
       return director.advance(data, hero, moment, ctx)
     end
-    assert.equal(stories.line("Triss", "aside_legendary"), play("Triss", "editor_idle"))
+    assert.equal(stories.line("Aelith", "aside_legendary"), play("Aelith", "editor_idle"))
     assert.equal("legendary", data.gallery[1].rarity)
-    assert.equal(stories.line("Triss", "relaxed"), play("Triss", "editor_idle"))
-    assert.is_nil(play("Triss", "editor_idle"))
-    play("Triss", "song_noticed")
+    assert.equal(stories.line("Aelith", "relaxed"), play("Aelith", "editor_idle"))
+    assert.is_nil(play("Aelith", "editor_idle"))
+    play("Aelith", "song_noticed")
     assert.equal(stories.line("Shadowheart", "shared_song"), play("Shadowheart", "song_noticed"))
   end)
 end)

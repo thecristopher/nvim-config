@@ -57,3 +57,44 @@ describe("rewrite", function()
     assert.is_nil(actions.rewrite('{ "theme": "dark" }', actions.CLAUDE))
   end)
 end)
+
+describe("recast", function()
+  it("hands Aelith what she earned under her old name", function()
+    local state = {
+      previous = "Triss",
+      roles = { Triss = { commits = 7 }, Shadowheart = { commits = 2 } },
+    }
+    assert.same({
+      previous = "Aelith",
+      roles = { Aelith = { commits = 7 }, Shadowheart = { commits = 2 } },
+    }, actions.recast(state))
+  end)
+
+  it("moves the Shadowfell's keys whole, stage and all", function()
+    assert.same(
+      {
+        ["elizabeth/shadowfell/turned"] = 1,
+        ["elizabeth/shadowfell"] = { role = "elizabeth/shadowfell" },
+      },
+      actions.recast({
+        ["elizabeth/moonrise_towers/turned"] = 1,
+        ["elizabeth/moonrise_towers"] = { role = "elizabeth/moonrise_towers" },
+      })
+    )
+  end)
+
+  it("keeps the longer story when both names hold one", function()
+    local roles = { Triss = { commits = 7 }, Aelith = { commits = 1 } }
+    assert.same({ Aelith = { commits = 7 } }, actions.recast(roles))
+  end)
+
+  it("renames inside a line only when it is said out loud", function()
+    assert.equal("Triss, hit it", actions.recast("Triss, hit it"))
+    assert.equal("Aelith, hit it", actions.recast("Triss, hit it", true))
+  end)
+
+  it("keeps the date of the saved region", function()
+    assert.equal("2026-12-21 shadowfell", actions.recast_region("2026-12-21 moonrise_towers"))
+    assert.equal("2026-12-21 limgrave", actions.recast_region("2026-12-21 limgrave"))
+  end)
+end)

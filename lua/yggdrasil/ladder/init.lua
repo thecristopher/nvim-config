@@ -7,6 +7,9 @@ local actions = require("yggdrasil.ladder.actions")
 
 local M = {}
 
+-- the statusline's own groups carry its background, the HUD has one for each condition
+local HUD_LOOK = { fine = "YggHudFine", hurt = "YggHudCaution", danger = "YggHudDanger" }
+
 local state_file = vim.fn.stdpath("state") .. "/yggdrasil_ladder.json"
 
 local function today()
@@ -123,7 +126,7 @@ end
 function M.show()
   local ladder = ladder_of()
   if not ladder then
-    return vim.notify("No boss ladder in this region", vim.log.levels.INFO)
+    return vim.notify("No boss ladder in this region", vim.log.levels.INFO, { title = "Ladder" })
   end
   local rung = actions.rung(weekday(), #ladder)
   local lines = {}
@@ -149,7 +152,7 @@ function M.hub_item()
   local health = ("Health %d/%d, deaths today %d"):format(state.health, actions.MAX, state.deaths)
   return {
     icon = "󰋑",
-    icon_hl = "YggLadder" .. actions.condition(state.health),
+    icon_hl = HUD_LOOK[actions.condition(state.health)],
     name = boss,
     slot = "Ladder",
     count = state.deaths > 0 and state.deaths or nil,

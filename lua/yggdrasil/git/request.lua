@@ -4,7 +4,7 @@ return function(operation, arg, done)
   local function advance(value)
     local ok, result, extra = coroutine.resume(co, value)
     if not ok then
-      vim.notify(tostring(result), vim.log.levels.ERROR)
+      vim.notify(tostring(result), vim.log.levels.ERROR, { title = "Git" })
       return done(nil)
     end
     if coroutine.status(co) == "dead" then

@@ -1,13 +1,11 @@
--- Elizabeth: everything the config says and shows while she plays her roles. Each region is a
--- stage and a costume (the Scarlet Witch, Ada, Shadowheart, Psylocke, Magik, Triss, Jill,
--- Malenia, Raven, Mai, Morrigan and Malevola), and the world is her photo shoot: the camera's shutter
--- between sets, a light meter for a status and the afternoon sun to rest in. Under every costume she
--- signs as herself (skin.signature): her monogram, her kiss and her name in lipstick.
+-- Elizabeth: everything the config says and shows while she crosses the worlds of the tree with you. She is
+-- the protagonist and she walks beside the programmer, every week in another world of the tree
+-- (universes.lua), living there as one of its own: Shadowheart, Aelith or Magik today, and
+-- the rest of the cast once their worlds open. Whoever she is, she signs as herself
+-- (skin.signature): her monogram, her kiss and her name in lipstick.
 return {
   name = "elizabeth",
-  title = "Elizabeth",
-  -- only played where vim.g.yggdrasil_opt_in names her, see lua/yggdrasil/options.lua
-  opt_in = true,
+  title = "Worlds of Yggdrasil",
 
   universes = require("yggdrasil.franchise.lore.elizabeth.universes"),
   regions = require("yggdrasil.franchise.lore.elizabeth.regions"),
@@ -19,95 +17,94 @@ return {
   foes = require("yggdrasil.franchise.lore.elizabeth.foes"),
   -- the answers Cris may give to an arc's scenes (yggdrasil/approval)
   choices = require("yggdrasil.franchise.lore.elizabeth.choices"),
-  -- the 8 bit sprites each role pops on a save or a win, see lua/yggdrasil/pixel
+  -- the 8 bit sprites each world pops on a save or a win, see lua/yggdrasil/pixel
   pixels = require("yggdrasil.franchise.lore.elizabeth.pixels"),
   lines = require("yggdrasil.franchise.lore.elizabeth.lines"),
   -- what the HUD calls its keys, tabs and items, see lua/yggdrasil/hud
   hud = require("yggdrasil.franchise.lore.elizabeth.hud"),
 
-  -- which version of each mechanic this world plays
+  -- which version of each mechanic plays, unless the world of the week brings its own (universes.lua)
   mechanics = {
-    travel = "shutter", -- the iris closes on one set and opens on the next with the flash
-    boss = "scene", -- the villain steals the scene, every hit mends one of her broken hearts
-    status = "lightmeter", -- the exposure needle, on zero when clean and blown by the errors
-    rest = "golden_hour", -- the afternoon sun through the blinds, like in her photos
-    ranking = true, -- every run is a take, and every take gets its review
-    summon = "clapper", -- the clapperboard snaps and the spotlight finds Claude
-    context = "reel", -- what Claude has left is film on the reel, compacting changes it
-    aura = "stage_lights", -- warm lights while Claude works, the red tally while it rolls
+    travel = "portal", -- rings of light close on one project and open on the next
+    boss = "duel", -- the world's villain bars the road with a health bar
+    status = "heartbeat", -- her heart, calm on a clean buffer and racing with the errors
+    rest = "world_tree", -- the repo's tree over the water, or a fire on a small screen
+    ranking = true, -- every run on the road gets its rank
+    summon = "sign", -- a golden sign rises and a companion joins the road
+    context = "estus", -- what Claude has left are provisions, compacting fills them again
+    aura = "breath", -- the panel's edge breathes in the world's own color
   },
 
   -- hearts, and what you drop when you die is a broken one waiting to be mended
   currency = { glyph = "󰋑", stain = "󰋔" },
 
-  -- back-to-basics: the names the HUD gives the drills, the coach is Elizabeth in the region's role
+  -- back-to-basics: the names the HUD gives the drills, the coach is Elizabeth as who she is in this world
   coach = {
     played_by = "Elizabeth",
-    -- the role leads every line and every exercise, now and then the wife slips out and covers it
-    bond = "Elizabeth, the learner's wife, cosplaying {character} for him. She commits to the role: {character}'s personality, attitude and way of talking drive every line and set the tone of every exercise. She is a lady, warm and flirty in {character}'s way, with a pet name in {character}'s voice and a wink now and then. But she is crazy about him, and once in a while, not every time, something spicy slips out of her mid sentence (where she would like to take him tonight, what she would like to take off), she cuts herself off, clears her throat and covers it with a clumsy, innocent ending, then carries on in the role as if nothing happened. Never graphic and never a remark about his body.",
-    training = "Rehearsal",
-    lessons = "Scripts",
-    onsite = "Opening Night",
-    concepts = "Wardrobe",
-    hint = "A cue from the wings for %d XP?",
-    buy = "Take it",
-    leave = "I know my lines",
+    -- who she is in this world leads every line and exercise, now and then the wife slips out and covers it
+    bond = "Elizabeth, the learner's wife, crossing the worlds of the tree beside him. In this one she lives as {character}: {character}'s personality, attitude and way of talking drive every line and set the tone of every exercise. She is a lady, warm and flirty in {character}'s way, with a pet name in {character}'s voice and a wink now and then. But she is crazy about him, and once in a while, not every time, something spicy slips out of her mid sentence (where she would like to take him tonight, what she would like to take off), she cuts herself off, clears her throat and covers it with a clumsy, innocent ending, then carries on as {character} as if nothing happened. Never graphic and never a remark about his body.",
+    training = "Training",
+    lessons = "Lessons",
+    onsite = "The Proving",
+    concepts = "Lore",
+    hint = "A whisper from me for %d XP?",
+    buy = "Tell me",
+    leave = "I'll find the way",
   },
 
-  -- Claude Code's statusline bars and spinner shared by every role, each role adds its own in
-  -- regions.lua (yggdrasil/claude_ui writes the verbs of the role in use into settings)
+  -- Claude Code's statusline bars and spinner shared by every world, each region adds its own in
+  -- regions.lua (yggdrasil/claude_ui writes the verbs of the region in use into settings)
   claude = {
-    bars = { five_hour = "TAKE", seven_day = "RUN" },
-    -- the panel's crown (yggdrasil/summon): the masks per extra, spotlight marks, the reel
+    bars = { five_hour = "DAY", seven_day = "ROAD" },
+    -- the panel's crown (yggdrasil/summon): an ally each, the footprints, the provisions
     glyphs = {
-      crew = "󰴂",
-      trail = "󰓈",
-      context = "󰟞",
+      crew = "󰀄",
+      trail = "󰋚",
+      context = "󰋑",
       meter = { full = "●", empty = "○" },
-      modes = { default = "󰿎", plan = "󰯁", accept = "󰐊", bypass = "󰑊" },
+      modes = { default = "◈", plan = "󰍉", accept = "󰐊", bypass = "󰈸" },
     },
     verbs = {
-      "Metering the light",
-      "Finding the light",
-      "Fixing the wig",
-      "Lacing the boots",
-      "Changing the lens",
-      "Hitting the mark",
-      "Focusing the shot",
+      "Reading the stars",
+      "Following the thread of light",
+      "Climbing the tree",
+      "Crossing between worlds",
+      "Studying the map",
+      "Keeping the fire going",
+      "Scouting ahead",
     },
   },
 
   -- the now playing panel's title and what its lyrics say while they are not there
   music = {
     title = "Her Playlist",
-    now_playing = "Now on stage",
+    now_playing = "Song of the road",
     loading = "Humming the first notes…",
     missing = "No words for this one",
     instrumental = "Just the melody",
   },
 
-  -- who stands against each stage when errors pile up
+  -- who bars the road in each region
   bosses = {
     westview = "Doctor Doom 2099",
     separate_ways = "Pesanta",
-    moonrise_towers = "Ketheric Thorm",
+    shadowfell = "Ketheric Thorm",
     danger_room = "Mister Sinister",
     limbo = "Belasco",
     limgrave = "Margit",
     raccoon_city = "Nemesis",
     haligtree = "Radahn",
-    azarath = "Trigon",
     shiranui = "Geese Howard",
     makai = "Jedah Dohma",
     dispatch = "Shroud",
   },
 
-  -- the week's boss ladder of a stage (yggdrasil/ladder): Monday's boss first and Friday's last,
+  -- the week's boss ladder of a region (yggdrasil/ladder): Monday's boss first and Friday's last,
   -- the weekend stays on the last. Shadowheart's walks her own story in Baldur's Gate 3, and
-  -- Triss's walks hers in the Lands Between, up to the Fingers' own man at the Roundtable
+  -- Aelith's walks hers in the Lands Between, up to the Fingers' own man at the Roundtable
   ladders = {
     limbo = { "Limbo Imp", "Stepping Disc Warden", "S'ym", "N'astirh", "Belasco" },
-    moonrise_towers = {
+    shadowfell = {
       "Auntie Ethel",
       "Dror Ragzlin",
       "Balthazar",
@@ -142,8 +139,8 @@ return {
       from = "overlay2",
       to = "peach",
     },
-    -- moonlight motes settling over the towers
-    moonrise_towers = {
+    -- moonlight motes settling over the ruins
+    shadowfell = {
       glyphs = { "·", "∘", "˙" },
       drift = "fall",
       speed = { 0.6, 1.6 },
@@ -190,14 +187,6 @@ return {
       from = "red",
       to = "yellow",
     },
-    -- soul self sparks rising from her cloak
-    azarath = {
-      glyphs = { "·", "∘", "˙" },
-      drift = "rise",
-      speed = { 0.8, 2.0 },
-      from = "lavender",
-      to = "yellow",
-    },
     -- sparks off the fan of fire
     shiranui = {
       glyphs = { "·", "∙", "•" },
@@ -225,173 +214,141 @@ return {
   },
 
   -- the CI run of the branch, in the statusline
-  ci = { running = "Rolling", passed = "That's a wrap", failed = "Cut" },
+  ci = { running = "On the road", passed = "Safe passage", failed = "Ambushed" },
 
   -- review threads still open on the branch's PR, left on their lines
   threads = {
-    title = "Director's Notes",
-    resolved = "Note taken",
-    none = "No notes on this PR",
-    no_pr = "No premiere yet, this branch has no PR",
+    title = "Voices on the Road",
+    resolved = "Answered",
+    none = "No voices on this PR",
+    no_pr = "No gate open yet, this branch has no PR",
   },
 
   -- who guards a merge conflict, and how many conflicted files the repo still holds
-  conflict = { boss = "The Understudy", left = "%d scenes rewritten twice" },
+  conflict = { boss = "The Tangled Timeline", left = "%d files split between worlds" },
 
-  -- every kind of error you cleared becomes a villain she put down
+  -- every kind of error you cleared becomes a foe you put down together
   bestiary = {
-    title = "Villains",
-    empty = "No villains down yet",
-    enemies = {
-      "Hex Wraith",
-      "Chaos Echo",
-      "Sitcom Phantom",
-      "Ganado",
-      "Plaga",
-      "Regenerador",
-      "Shadow Cursed",
-      "Intellect Devourer",
-      "Mind Flayer",
-      "Gnoll",
-      "Absolute Cultist",
-      "Shar's Shade",
-      "Sentinel",
-      "Marauder",
-      "Wardrobe Moth",
-      "Torn Seam",
-      "Lost Prop",
-      "Stage Fright",
-      "Metroid",
-      "Space Pirate",
-      "Demon of Limbo",
-      "Wrecking Crew",
-      "Godrick Soldier",
-      "Licker",
-      "Zombie Dog",
-      "Kindred of Rot",
-      "Parademon",
-      "Shadow Demon",
-      "Fatal Fury",
-    },
+    title = "Bestiary",
+    empty = "Nothing felled yet",
+    enemies = require("yggdrasil.franchise.universe").enemies(
+      require("yggdrasil.franchise.lore.elizabeth.universes")
+    ),
   },
 
-  -- a focus block: the set goes quiet and the block gets its own rank
+  -- a focus block: the worlds go quiet and the block gets its own rank
   expedition = {
-    name = "Shoot",
-    started = "Shooting, %d minutes on the clock",
-    ended = "That's the shot",
+    name = "Expedition",
+    started = "We set out, %d minutes of road",
+    ended = "Back at camp",
   },
 
   -- the days you worked, as a grid
   -- the year card (:Wrapped) names its year with year
-  chronicle = { title = "Call Sheet", year = "The %d Season" },
+  chronicle = { title = "Travel Log", year = "The Road of %d" },
 
   -- the HUD's trophies: foes felled from the bestiary, the best rank, the days fought and the
   -- longest streak of days in a row, from the chronicle
   trophies = {
-    title = "Awards",
-    felled = "Villains upstaged",
-    rank = "Best review",
-    days = "Show days",
-    streak = "Longest run",
-    empty = "No awards yet, the season just began",
+    title = "Keepsakes",
+    felled = "Foes felled",
+    rank = "Best rank",
+    days = "Days on the road",
+    streak = "Longest stretch",
+    empty = "No keepsakes yet, the road just began",
     -- the toast over an unlocked feat, how a cycle past the first is named, and every feat
-    unlocked = "Award won",
-    cycle = "Encore %d",
+    unlocked = "Keepsake found",
+    cycle = "Journey %d",
     feats = {
-      first_blood = "Opening Night",
-      hundred_foes = "Hundred Curtain Calls",
-      thousand_foes = "Standing Ovation",
-      first_s = "Rave Review",
-      ten_s = "Critics' Darling",
-      week_streak = "Sold Out Week",
-      month_streak = "Season Run",
-      hundred_days = "Hundred Shows",
-      marathon = "Double Feature",
-      hundred_saves = "Hundred Takes",
-      night_shift = "Midnight Premiere",
-      new_cycle = "The Encore",
+      first_blood = "First Foe",
+      hundred_foes = "Hundred Felled",
+      thousand_foes = "Legend of Every World",
+      first_s = "Flawless Crossing",
+      ten_s = "Master of the Road",
+      week_streak = "Seven Suns",
+      month_streak = "A Full Moon Together",
+      hundred_days = "Hundred Days Together",
+      marathon = "The Long March",
+      hundred_saves = "Hundred Campfires",
+      night_shift = "Under Strange Stars",
+      new_cycle = "Once More Around the Tree",
     },
   },
 
+  -- each world lays its own over these (banner/actions/profiles.lua)
   banners = {
-    felled = "VILLAIN DEFEATED",
-    great = "STANDING OVATION",
-    died = "CUT!",
-    grace = "NEW SET FOUND",
-    cleansed = "HEX BROKEN",
+    felled = "FOE DEFEATED",
+    great = "WORLD SAVED",
+    died = "FALLEN",
+    grace = "WAYPOINT FOUND",
+    cleansed = "CURSE LIFTED",
   },
 
-  -- CUT! comes with the film slate: its stick is raised over the words and snaps shut on them
-  banner_styles = {
-    died = { look = "clapper", stagger = 0, letter_ms = 300, fade_in = 250, duration = 3400 },
-  },
-
-  -- what the mirror says for a role without its own lines, each role in regions.lua brings its
-  -- own so it only ever speaks of its own character
+  -- what she says on the HUD in a region without its own lines, each one in regions.lua brings its
+  -- own so it only ever speaks of its own world
   hub_messages = {
-    "Fix the wig, then fix the build",
-    "This scene needs another take",
-    "Lights, camera, refactor",
-    "Save the scene before the next costume change",
-    "She already knew the bug was there",
+    "So many worlds, and you still debug in every one",
+    "Stay close, the light closes fast",
+    "The tree remembers every commit",
+    "Rest first, then the next world",
+    "I already knew the bug was there",
   },
 
   -- the blanks she fills when she leaves a note on a line
   message_templates = {
     "Note: %s",
     "Watch out for %s",
-    "%s needs another take",
-    "Cut %s from the scene",
+    "%s needs another look",
+    "Leave %s behind",
     "Don't trust %s",
-    "%s, but with more style",
-    "Rewrite %s, the script allows it",
-    "Break a leg, %s",
+    "%s ahead",
+    "Try another way around %s",
+    "Be brave, %s",
     "I left %s for you",
     "Something about %s feels wrong…",
   },
 
   -- folders every project has get the place that fits them best
   landmarks = {
-    tests = "Rehearsal Room",
-    test = "Rehearsal Room",
-    spec = "Rehearsal Room",
-    __tests__ = "Rehearsal Room",
-    docs = "Script Library",
-    scripts = "Prop Table",
-    node_modules = "Prop Warehouse",
-    vendor = "Prop Warehouse",
-    [".github"] = "Director's Booth",
-    assets = "Wardrobe",
-    images = "Wardrobe",
-    config = "Dressing Room",
-    lib = "Under the Stage",
-    components = "Costume Rack",
-    api = "The Sound Booth",
+    tests = "Proving Grounds",
+    test = "Proving Grounds",
+    spec = "Proving Grounds",
+    __tests__ = "Proving Grounds",
+    docs = "Library of Worlds",
+    scripts = "Workshop",
+    node_modules = "Endless Vault",
+    vendor = "Endless Vault",
+    [".github"] = "Watchtower",
+    assets = "Treasury",
+    images = "Gallery",
+    config = "The Roots",
+    lib = "Beneath the Roots",
+    components = "Armory",
+    api = "The Gate",
   },
 
-  -- her studio, shared by every role; each region in regions.lua brings the world of its own role
+  -- the tree between the worlds, shared by all of them; each region in regions.lua brings its own
   places = {
-    "The Studio",
-    "The Dressing Room",
-    "Golden Hour Hallway",
+    "The World Tree",
+    "The Space Between",
+    "The Still Water",
   },
 
-  -- what the thing under the cursor would be in her wardrobe, most specific capture first
+  -- what the thing under the cursor would be in the satchel, most specific capture first
   item_categories = {
     { "function.method", "Spell" },
-    { "function", "Hex" },
-    { "constructor", "Costume" },
-    { "type", "Role" },
-    { "variable.parameter", "Prop" },
-    { "variable.member", "Accessory" },
-    { "property", "Accessory" },
+    { "function", "Art" },
+    { "constructor", "Forge" },
+    { "type", "Lineage" },
+    { "variable.parameter", "Reagent" },
+    { "variable.member", "Charm" },
+    { "property", "Charm" },
     { "constant", "Heirloom" },
     { "boolean", "Heirloom" },
     { "number", "Heirloom" },
-    { "module", "Stage" },
-    { "keyword", "Cue" },
-    { "string", "Line" },
+    { "module", "World" },
+    { "keyword", "Rune" },
+    { "string", "Inscription" },
     { "variable", "Item" },
   },
 
@@ -399,52 +356,56 @@ return {
   -- preview and the notification titles per level
   chrome = {
     modes = {
-      normal = "POSE",
-      insert = "SCRIPT",
-      visual = "FOCUS",
-      replace = "RETOUCH",
-      command = "DIRECT",
-      terminal = "DARKROOM",
+      normal = "WANDER",
+      insert = "WRITE",
+      visual = "AIM",
+      replace = "REFORGE",
+      command = "COMMAND",
+      terminal = "PORTAL",
     },
-    cmdline = "Direction",
-    search = "Search",
-    examine = "Close up",
-    history = "Contact Sheet",
+    cmdline = "Command",
+    search = "Seek",
+    examine = "Examine",
+    history = "Travel Log",
     -- the explorer's title over the tree
-    tree = "Studio",
+    tree = "World Tree",
     notify = {
-      info = "Cue",
+      info = "Word",
       warn = "Careful",
-      error = "Cut",
+      error = "Danger",
       debug = "Note",
-      trace = "Script",
+      trace = "Trail",
     },
   },
 
   words = {
-    traveler = "Partner",
-    hub = "Dressing Room",
-    sites = "Sets",
-    site = "Set",
-    sites_found = "sets found",
-    no_sites = "No sets yet. Finding the light…",
-    rise = "press any key, she's ready",
-    choose_region = "Choose Role",
-    region_prompt = "Choose her role",
-    phantom = "Lines left by %s",
-    past_self = "Your own last take",
-    salute = "Elizabeth takes a bow for you",
-    motion_on = "The scene moves again",
-    motion_off = "Freeze frame",
-    map = "Map",
-    arts = "Commands",
-    -- the card hung on the studio door while she rests in the afternoon sun
-    intermission = "Intermission",
-    back_soon = "Back in five, the show goes on",
-    last_run = "Last take",
-    -- the results line: the critic's review, the rehearsals saved and the retakes that fixed a line
-    rank = "Review",
-    saves = "rehearsals",
-    fixes = "retakes",
+    traveler = "Traveler",
+    hub = "Camp",
+    sites = "Waypoints",
+    site = "Waypoint",
+    sites_found = "waypoints found",
+    no_sites = "No waypoints yet. Scouting the land…",
+    rise = "press any key, the road goes on",
+    choose_region = "Choose World",
+    region_prompt = "Which world do we cross to?",
+    phantom = "Traces left by %s",
+    past_self = "Your own footprints",
+    salute = "Elizabeth raises a hand to you across the light",
+    motion_on = "The worlds turn again",
+    motion_off = "The worlds hold still",
+    map = "World Map",
+    arts = "Arts",
+    -- what a travel by door says while it loads
+    loading = "Crossing over…",
+    -- carved over the water while they rest under the tree, and the line under it
+    resting = "Rest",
+    back_soon = "The road waits for us",
+    -- the menu by the fire, on a screen too small for the tree
+    grace_menu = { "Rest a while", "Look at the map", "Talk to her", "Set out" },
+    last_run = "Last run",
+    -- the results line: the run's rank, its saves and the lines it fixed
+    rank = "Rank",
+    saves = "saves",
+    fixes = "fixes",
   },
 }

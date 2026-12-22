@@ -47,19 +47,6 @@ function M.reveal(label, t)
   return text .. (" "):rep(vim.api.nvim_strwidth(label) - vim.api.nvim_strwidth(text))
 end
 
---- Signs a popup while keeping warning and error timestamps visible.
----@param level string
----@param added integer
----@param signature string
----@return string
-function M.notify_footer(level, added, signature)
-  if level ~= "warn" and level ~= "error" then
-    return signature
-  end
-  local time = os.date("%H:%M", added) --[[@as string]]
-  return signature ~= "" and (signature .. "  " .. time) or time
-end
-
 local LEVELS = { [0] = "trace", "debug", "info", "warn", "error" }
 
 ---The title a notification wears: its own when it has one, the franchise's word for its level otherwise.
@@ -71,15 +58,6 @@ function M.notify_title(title, level, chrome)
   if title and vim.trim(title) ~= "" then
     return title
   end
-  local name = M.level_name(level)
-  return (chrome.notify or {})[name] or name
-end
-
----The franchise's word for a notification level, the way the history lists it.
----@param level string|integer|nil "warn" or vim.log.levels.WARN
----@param chrome table lore.chrome
----@return string
-function M.level_word(level, chrome)
   local name = M.level_name(level)
   return (chrome.notify or {})[name] or name
 end
@@ -98,8 +76,8 @@ function M.level_name(level)
 end
 local level_name = M.level_name
 
----The notification history as buffer lines and highlight marks: the hour, the icon, the
----franchise's word for the level and the title, then the message, its later lines indented.
+---The notification history as buffer lines and highlight marks: the hour, the icon, the title in the
+---color of its level and how many times it came, then the message, its later lines indented.
 ---@param notifs table[] snacks notifications, newest first
 ---@param chrome table lore.chrome
 ---@param icons table<string, string>|nil skin.icons, for notifications that brought no glyph
@@ -115,8 +93,8 @@ function M.history_lines(notifs, chrome, icons)
         level_icon(icons, name, notif.icon),
         "SnacksNotifierIcon" .. name:sub(1, 1):upper() .. name:sub(2),
       },
-      { M.level_word(name, chrome), level_group },
-      { notif.title or "", "SnacksNotifierHistoryTitle" },
+      { M.notify_title(notif.title, name, chrome), level_group },
+      { (notif.times or 1) > 1 and "×" .. notif.times or "", "SnacksNotifierHistoryTitle" },
     }
     local prefix, row = "", #lines
     for _, part in ipairs(parts) do
@@ -327,7 +305,6 @@ M.STATUS_MODULES = {
   grace = "yggdrasil.runes",
   ecg = "yggdrasil.ecg",
   heartbeat = "yggdrasil.heartbeat",
-  lightmeter = "yggdrasil.lightmeter",
 }
 
 -- the columns the other pieces of each tier take, so the path gets what is left. A wider tier
@@ -398,6 +375,10 @@ end
 
 -- Let the file breathe while typing and keep Git information prominent in a draft.
 function M.in_context(piece, kind, ft, mode)
+  -- the HUD already shows the branch, the song, the reviews and the bond in its own sheet
+  if ft == "yggdrasil_hud" then
+    return false
+  end
   if piece == "music" or piece == "approval" then
     return true
   end

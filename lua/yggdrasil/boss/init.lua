@@ -1,7 +1,7 @@
 -- A boss health bar for the fights other modules stage: a new branch, merge conflicts, the last
 -- level of a drill. Every step they count lands as a hit with a gold chip of damage, and the last
 -- one fells the boss. Worlds where the boss is a stalker draw a hall instead, with the boss walking
--- toward you, and worlds where it steals the scene draw a row of broken hearts that every hit mends.
+-- toward you.
 local actions = require("yggdrasil.boss.actions")
 local motion = require("yggdrasil.motion")
 
@@ -14,9 +14,6 @@ local stages = {}
 local view
 local animation
 local hunt
-
--- steps a freshly mended heart glows through on its way back to plain pink
-local GLOW_LEVELS = 4
 
 local function palette()
   return require("yggdrasil.themes").palette()
@@ -36,26 +33,10 @@ local function define_highlights()
   vim.api.nvim_set_hl(0, "YggBossFill", vim.tbl_extend("force", clear, { fg = p.red }))
   vim.api.nvim_set_hl(0, "YggBossChip", vim.tbl_extend("force", clear, { fg = p.yellow }))
   vim.api.nvim_set_hl(0, "YggBossEmpty", vim.tbl_extend("force", clear, { fg = p.surface2 }))
-  -- the scene's hearts: broken ones gray, mended ones in her pink, fresh ones glowing toward light
-  vim.api.nvim_set_hl(0, "YggBossBroken", vim.tbl_extend("force", clear, { fg = p.overlay1 }))
-  vim.api.nvim_set_hl(0, "YggBossMended", vim.tbl_extend("force", clear, { fg = p.pink }))
-  local blend = require("yggdrasil.themes.actions").blend
-  for level = 1, GLOW_LEVELS do
-    local glow = blend(blend(p.yellow, "#FFFFFF", 0.7), p.pink, level / GLOW_LEVELS)
-    vim.api.nvim_set_hl(
-      0,
-      "YggBossFresh" .. level,
-      vim.tbl_extend("force", clear, { fg = glow, bold = true })
-    )
-  end
 end
 
 local function stalker_mode()
   return require("yggdrasil.franchise").mechanic("boss") == "stalker"
-end
-
-local function scene_mode()
-  return require("yggdrasil.franchise").mechanic("boss") == "scene"
 end
 
 local function enabled()
@@ -154,33 +135,6 @@ local function hall_line(hall)
   return text, marks
 end
 
-local HEART_GROUPS = { broken = "YggBossBroken", mended = "YggBossMended" }
-
--- the hearts mended by the last hits, scaled when one heart stands for several
-local function fresh_hearts(fight, hearts, glow)
-  if glow <= 0 then
-    return 0
-  end
-  return math.min(hearts.mended, math.ceil((fight.damage or 0) * hearts.total / fight.peak))
-end
-
-local function heart_line(fight, width)
-  local moment = now()
-  local hearts = actions.hearts(fight.left, fight.peak, width)
-  local glow = actions.mend_glow(fight.hit_at and moment - fight.hit_at or nil)
-  local shown = actions.hearts_shown(hearts.total, moment - fight.entered_at)
-  local row = actions.heart_row(hearts, fresh_hearts(fight, hearts, glow), shown)
-  local fresh_group = "YggBossFresh" .. math.max(1, math.ceil(glow * GLOW_LEVELS))
-  local text = (" "):rep(math.max(0, math.floor((width - hearts.total * actions.HEART_CELLS) / 2)))
-  local marks = {}
-  for _, heart in ipairs(row) do
-    local piece = heart.glyph .. " "
-    table.insert(marks, { #text, #text + #heart.glyph, HEART_GROUPS[heart.state] or fresh_group })
-    text = text .. piece
-  end
-  return text, marks
-end
-
 local function paint(header, name_end, line, marks)
   vim.api.nvim_buf_set_lines(view.buf, 0, -1, false, { header, line })
   vim.api.nvim_buf_clear_namespace(view.buf, ns, 0, -1)
@@ -231,11 +185,6 @@ local function render(fight)
   end
   if stalker_mode() then
     return render_stalker(fight)
-  end
-  if scene_mode() then
-    local line, marks = heart_line(fight, view.width)
-    local header = actions.scene_header(fight.name, fight.health, view.width)
-    return paint(header, #fight.name, line, marks)
   end
   local frame = actions.frame(fight, now())
   local header = actions.header(fight.name, frame.damage, view.width)
@@ -432,7 +381,11 @@ end
 function M.toggle()
   vim.g.yggdrasil_boss = not enabled()
   M.refresh()
-  vim.notify("Boss fights " .. (enabled() and "on" or "off"))
+  vim.notify(
+    "Boss fights " .. (enabled() and "on" or "off"),
+    vim.log.levels.INFO,
+    { title = "Boss" }
+  )
 end
 
 local function follow_cursor()

@@ -31,13 +31,6 @@ function M.hud_groups(p, blend, plates)
     YggHudDesc = { fg = p.subtext0 },
     YggHudHint = { fg = p.overlay1 },
     YggHudBanner = { fg = p.yellow, bold = true },
-    -- the dressing room: hearts resting soft and dim, lit as the hub chases light around them,
-    -- and the dressing table under the mirror
-    YggHudHeart = { fg = blend(p.pink, p.base, 0.45) },
-    YggHudHeartLit = { fg = blend(p.pink, "#FFFFFF", 0.75), bold = true },
-    YggHudDesk = { fg = p.surface1 },
-    -- the dressing room's spotlight spills softly onto the pieces beside the selected one
-    YggHudSpotNear = { bg = blend(p.yellow, p.base, 0.06) },
     -- the Roundtable: the light that runs along the selected frame, the item's category and its lore
     YggHudGlint = { fg = blend(p.yellow, "#FFFFFF", 0.55), bold = true },
     YggHudCategory = { fg = p.peach, italic = true },

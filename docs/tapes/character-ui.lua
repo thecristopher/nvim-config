@@ -20,7 +20,6 @@ vim.opt.showmode = false
 vim.opt.swapfile = false
 vim.opt.shadafile = "NONE"
 vim.g.yggdrasil_franchise = "elizabeth"
-vim.g.yggdrasil_opt_in = { "elizabeth" }
 vim.g.yggdrasil_region = "raccoon_city"
 vim.g.yggdrasil_sound = false
 vim.g.yggdrasil_sigils = false

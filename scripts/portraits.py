@@ -12,7 +12,7 @@ Usage:
     python3 scripts/portraits.py claire ada   # just these
 
 Figures are 662x1186 (twice 331x593, the size of their originals), the shape of a phone photo, for the views that show someone whole, like
-the dressing room mirror.
+views that show her standing.
 """
 
 import glob
@@ -37,9 +37,7 @@ PHOTO_LIFT = "unsharp=3:3:0.25"
 
 # name: (face x, face y, crop height), all as fractions of the original image
 FACES = {
-    "ada": (0.58, 0.25, 0.50),
-    "claire": (0.50, 0.43, 0.90),
-    # the whole width of her photos, so the costume shows and not only her face
+    # the whole width of her photos, so what she wears shows and not only her face
     "elizabeth_ada": (0.50, 0.43, 1.0),
     "elizabeth_jill": (0.50, 0.42, 1.0),
     # she stands farther back than in the other photos, so her crop comes closer
@@ -47,16 +45,11 @@ FACES = {
     "elizabeth_mai": (0.50, 0.38, 1.0),
     "elizabeth_malenia": (0.50, 0.35, 1.0),
     "elizabeth_psylocke": (0.50, 0.46, 1.0),
-    "elizabeth_raven": (0.50, 0.38, 1.0),
     "elizabeth_scarlet_witch": (0.50, 0.42, 1.0),
     "elizabeth_shadowheart": (0.50, 0.39, 1.0),
     "elizabeth_shadowheart_2": (0.50, 0.38, 1.0),
     "elizabeth_shadowheart_3": (0.50, 0.38, 1.0),
-    "elizabeth_triss": (0.50, 0.42, 1.0),
-    "leon": (0.50, 0.38, 1.0),
-    "malenia": (0.50, 0.0, 1.0),
-    "maliketh": (0.50, 0.0, 1.0),
-    "ranni": (0.50, 0.0, 1.0),
+    "elizabeth_aelith": (0.50, 0.42, 1.0),
 }
 
 
@@ -68,12 +61,11 @@ PHOTOS = {
     "elizabeth_mai",
     "elizabeth_malenia",
     "elizabeth_psylocke",
-    "elizabeth_raven",
     "elizabeth_scarlet_witch",
     "elizabeth_shadowheart",
     "elizabeth_shadowheart_2",
     "elizabeth_shadowheart_3",
-    "elizabeth_triss",
+    "elizabeth_aelith",
 }
 
 
@@ -90,12 +82,11 @@ FIGURES = [
     "elizabeth_mai",
     "elizabeth_malenia",
     "elizabeth_psylocke",
-    "elizabeth_raven",
     "elizabeth_scarlet_witch",
     "elizabeth_shadowheart",
     "elizabeth_shadowheart_2",
     "elizabeth_shadowheart_3",
-    "elizabeth_triss",
+    "elizabeth_aelith",
 ]
 
 

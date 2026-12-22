@@ -84,7 +84,11 @@ local function draw(s)
       target = neutral
     else
       s.timing = false
-      vim.notify("Timing comparison requires a complete neutral sheet and a profile.")
+      vim.notify(
+        "Timing comparison requires a complete neutral sheet and a profile.",
+        vim.log.levels.INFO,
+        { title = "Voice" }
+      )
     end
   end
   local label, drawable = status(target, target.file, target ~= sheet)
@@ -172,19 +176,31 @@ end
 ---@return table?
 function M.open(stop, args)
   if vim.g.yggdrasil_avatars == false then
-    vim.notify("Enable portraits with :Yggdrasil avatars.")
+    vim.notify(
+      "Enable portraits with :Yggdrasil avatars.",
+      vim.log.levels.INFO,
+      { title = "Voice" }
+    )
     return
   end
   local default = require("yggdrasil.themes").current().character
-  local name, face = characters.parse(args, characters.get(default) and default or "Triss")
+  local name, face = characters.parse(args, characters.get(default) and default or "Aelith")
   local spec = name and characters.get(name)
   if not spec or not vim.tbl_contains(spec.faces, face) then
-    vim.notify("Unknown companion or expression. Use Tab to see available names.")
+    vim.notify(
+      "Unknown companion or expression. Use Tab to see available names.",
+      vim.log.levels.INFO,
+      { title = "Voice" }
+    )
     return
   end
   local height = math.min(26, math.floor((vim.o.columns - 4) / 2), vim.o.lines - 9)
   if height < 12 or vim.o.columns < 36 then
-    vim.notify("Companion Studio needs at least 36 columns and 21 rows.")
+    vim.notify(
+      "Companion Studio needs at least 36 columns and 21 rows.",
+      vim.log.levels.INFO,
+      { title = "Voice" }
+    )
     return
   end
   local s = { height = height, width = math.max(32, height * 2), face = face, speed = 2 }

@@ -120,7 +120,7 @@ function M.write()
     vim.notify(
       "Messages can only be left on files inside a repo",
       vim.log.levels.WARN,
-      { title = "Yggdrasil" }
+      { title = "Messages" }
     )
     return
   end
@@ -161,7 +161,7 @@ function M.erase()
     line
   )
   if not erased then
-    vim.notify("No message on this line", vim.log.levels.INFO, { title = "Yggdrasil" })
+    vim.notify("No message on this line", vim.log.levels.INFO, { title = "Messages" })
     return
   end
   write_store(store)
@@ -192,7 +192,7 @@ function M.pick()
     })
   end
   if #items == 0 then
-    vim.notify("No messages left in this repo yet", vim.log.levels.INFO, { title = "Yggdrasil" })
+    vim.notify("No messages left in this repo yet", vim.log.levels.INFO, { title = "Messages" })
     return
   end
 

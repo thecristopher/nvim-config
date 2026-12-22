@@ -1,5 +1,6 @@
 -- Watches for a long idle in normal mode, then lays a dim veil over the editor with embers
--- drifting up through it, a typewriter waiting, or the afternoon sun through the blinds. Inside
+-- drifting up through it, a typewriter waiting, or the repo's
+-- World Tree swaying over the water. Inside
 -- Ghostty the idle is Ghostty's as a whole (yggdrasil/rest/ghostty.lua), so every tab rests at once and
 -- the rest is shared (yggdrasil/rest/shared.lua): resting or waking in one tab does it in all of them.
 -- The key that wakes you is swallowed so it never edits anything.
@@ -10,10 +11,15 @@ local embers = require("yggdrasil.hub.actions")
 local banner = require("yggdrasil.banner.actions")
 local motion = require("yggdrasil.motion")
 local color = require("yggdrasil.motion.actions")
+local tree = require("yggdrasil.opening.tree")
 
 local M = {}
 
 local ns = vim.api.nvim_create_namespace("yggdrasil_rest")
+local tree_ns = vim.api.nvim_create_namespace("yggdrasil_rest_tree")
+local FRAME_MS = 50
+-- leaves in the wind need no more than this, and a rest can last the whole lunch
+local TREE_FRAME_MS = 160
 local last_input = vim.uv.now()
 local scene
 
@@ -35,9 +41,6 @@ local function paint_groups(elapsed)
     )
   end
   vim.api.nvim_set_hl(0, "YggRestVeil", { bg = veil, blend = blend })
-  -- the sun warms the dark without letting the editor through
-  local sun = require("yggdrasil.themes.actions").blend(p.peach, veil, 0.22)
-  vim.api.nvim_set_hl(0, "YggRestSun", { bg = sun, blend = blend })
   text_group("YggRestTitle", p.yellow, { bold = true })
   text_group("YggRestSub", p.subtext0, { italic = true })
   text_group("YggRestHint", p.overlay1, { italic = true })
@@ -62,22 +65,37 @@ local function line_text(line, elapsed)
   return written .. cursor
 end
 
--- the light goes under the words, so they stay readable wherever the sun falls
-local function draw_sun(s, elapsed)
-  for _, span in ipairs(actions.sun_spans(s.width, s.height, elapsed)) do
-    if not s.text_rows[span.row] then
-      vim.api.nvim_buf_set_extmark(s.buf, ns, span.row, 0, {
-        virt_text = { { (" "):rep(span.to - span.from), "YggRestSun" } },
-        virt_text_win_col = span.from,
-        priority = 100,
-      })
+-- the tree paints itself, so the veil under it only needs its fade, and again after a colorscheme
+-- clears it, or the editor would show through
+local function darken(s, elapsed)
+  if s.dark and next(vim.api.nvim_get_hl(0, { name = "YggRestVeil" })) then
+    return
+  end
+  paint_groups(elapsed)
+  s.dark = elapsed >= actions.FADE_MS
+end
+
+local function draw_tree(s, elapsed)
+  if not s.tree then
+    return
+  end
+  local age = elapsed - s.planted
+  if actions.sways(age, motion.focused()) then
+    for _, line in ipairs(s.tree.words) do
+      line.alpha = actions.text_alpha(age)
     end
+    tree.draw(s.buf, tree_ns, s.tree, age)
   end
 end
 
 local function draw(s, elapsed)
   if not vim.api.nvim_win_is_valid(s.win) then
     return false
+  end
+  s.elapsed = elapsed
+  if s.shown_style == "world_tree" then
+    darken(s, elapsed)
+    return draw_tree(s, elapsed)
   end
   paint_groups(elapsed)
   local dt = elapsed - (s.last or elapsed)
@@ -91,11 +109,7 @@ local function draw(s, elapsed)
       priority = 200,
     })
   end
-  if s.style == "golden_hour" then
-    draw_sun(s, elapsed)
-    return
-  end
-  if s.style ~= "embers" then
+  if s.shown_style ~= "embers" then
     return
   end
 
@@ -175,17 +189,40 @@ function M.wake(opts)
   end)
 end
 
--- the veil sized to the editor right now, with its words laid out and its clock ticking
-local function open_scene(s)
-  local width, height = vim.o.columns, vim.o.lines
-  s.width, s.height, s.embers, s.text_rows = width, height, {}, {}
-  s.text = actions.layout(width, height, require("yggdrasil.themes").current().title, {
-    style = s.style,
+local function lay_words(s)
+  s.text = actions.layout(s.width, s.height, require("yggdrasil.themes").current().title, {
+    style = s.shown_style,
     ribbons = require("yggdrasil.results").current().saves,
   })
+  s.text_rows = {}
   for _, line in ipairs(s.text) do
     s.text_rows[line.row] = true
   end
+end
+
+-- the tree lands a moment after the veil, git counts its leaves first
+local function plant_tree(s)
+  local buf, words = s.buf, require("yggdrasil.franchise").current().words
+  tree.plant(function(planted)
+    if s.buf ~= buf then
+      return
+    end
+    local themes = require("yggdrasil.themes")
+    planted.words = actions.tree_words(words, themes.current().title, planted)
+    for _, line in ipairs(planted.words) do
+      line.fg = themes.palette()[line.tone]
+    end
+    s.tree, s.planted = planted, s.elapsed
+  end, { grown = true, owner = "Rest", name = actions.carved_word(words) })
+end
+
+-- the veil sized to the editor right now, with its words laid out and its clock ticking
+local function open_scene(s)
+  local width, height = vim.o.columns, vim.o.lines
+  s.width, s.height, s.embers = width, height, {}
+  s.shown_style = actions.style_for(s.style, width, height)
+  s.tree, s.last, s.elapsed, s.dark = nil, nil, 0, false
+  lay_words(s)
 
   paint_groups(0)
   s.buf = vim.api.nvim_create_buf(false, true)
@@ -214,13 +251,17 @@ local function open_scene(s)
 
   -- the rest usually begins while another app is in front, a sleeping loop would leave the veil
   -- transparent on its first frame and only hide the HUD behind it
+  local on_tree = s.shown_style == "world_tree"
   s.loop = motion.loop({
-    interval = 50,
+    interval = on_tree and TREE_FRAME_MS or FRAME_MS,
     unfocused = true,
     on_tick = function(elapsed)
       return draw(s, elapsed)
     end,
   })
+  if on_tree then
+    plant_tree(s)
+  end
 end
 
 --- Rests, and every other tab with it unless this one only follows another.

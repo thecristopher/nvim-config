@@ -8,7 +8,7 @@ function M.presentation(skin)
   return M.for_region({
     chrome = {},
     motion = { mode_ms = 150, fade_ms = 220, save_ms = 740, easing = "out_cubic" },
-    notify = { title_pos = "center", caption = "" },
+    notify = { title_pos = "center" },
     banners = {},
   }, skin.presentation)
 end
@@ -138,7 +138,7 @@ function M.for_region(base, overrides)
 end
 
 --- A skin wearing its signature (`skin.signature`) over whatever its region chose: the monogram
---- leads every title and the kiss marks every cleared room, so the person under the costume shows
+--- leads every title and the kiss marks every cleared room, so she shows whoever she is there
 --- on every stage. A skin without one comes back as it was.
 ---@param skin table a dressed skin, changed in place
 ---@return table skin

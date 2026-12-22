@@ -1,7 +1,6 @@
 --# selene: allow(shadowing)
 local roundtable = require("yggdrasil.hud.views.roundtable")
 local inventory = require("yggdrasil.hud.views.inventory")
-local wardrobe = require("yggdrasil.hud.views.wardrobe")
 
 local function item(name, extra)
   return vim.tbl_extend(
@@ -390,168 +389,8 @@ describe("inventory", function()
   behaves_on_any_screen(inventory.render)
 end)
 
-describe("wardrobe", function()
-  local view = wardrobe.render(model({ hub = "Dressing Room", character = "Scarlet Witch" }))
-
-  it("hangs every tab from the rail and titles the open one", function()
-    assert.is_truthy(line_of(view, "┳"))
-    assert.is_truthy(line_of(view, "Tools"))
-  end)
-
-  it("lists every piece on the rack by name", function()
-    assert.is_truthy(line_of(view, "Love letter"))
-    assert.is_truthy(line_of(view, "Roses"))
-  end)
-
-  it("lists each stage with its branch", function()
-    assert.equal(line_of(view, "haligtree"), line_of(view, "anniversary-dinner"))
-  end)
-
-  it("marks the selected piece and puts the cursor on its icon", function()
-    local row = line_of(view, "▸")
-    assert.equal(line_of(view, "Playlist"), row)
-    assert.equal(row + 1, view.cursor.row)
-  end)
-
-  it("walks the rack one piece per row", function()
-    assert.equal(1, view.grids.items.columns)
-    assert.equal(3, view.grids.items.count)
-  end)
-
-  it("says so when the rack is empty", function()
-    assert.is_truthy(line_of(wardrobe.render(model({ tab = 2 })), "Nothing here yet"))
-  end)
-
-  it("rings the mirror with hearts on the left of the rack and the stages", function()
-    local roomy = wardrobe.render(model({ width = 200, height = 50, portrait = true }))
-    assert.is_false(roomy.plan.stacked)
-    assert.is_true(has_mark(roomy, "YggHudHeart"))
-    local mirror = roomy.anchors.portrait
-    assert.is_true(
-      mirror.col + mirror.width < roomy.plan.indent + roomy.plan.stage_width - roomy.plan.body_width
-    )
-  end)
-
-  it("stands the mirror above both lists when they cannot fit beside it", function()
-    local narrow = wardrobe.render(model({ width = 60, height = 50, portrait = true }))
-    assert.is_true(narrow.plan.stacked)
-    assert.is_true(narrow.anchors.portrait.row < line_of(narrow, "Love letter"))
-  end)
-
-  it("carves Malenia's name under the mirror", function()
-    local roomy = wardrobe.render(model({ width = 200, height = 50, portrait = true }))
-    local name = require("yggdrasil.hub.actions").spaced("Malenia")
-    assert.is_truthy(line_of(roomy, name))
-  end)
-
-  it("keeps her on the left beside a Claude split", function()
-    local split = wardrobe.render(model({ width = 99, height = 39, portrait = true }))
-    assert.equal("left", split.plan.shape)
-    assert.equal(split.plan.indent, split.anchors.portrait.col - 2)
-  end)
-
-  it(
-    "stands her whole figure on the left of a wide screen, the sign and the rail beside her",
-    function()
-      local wide =
-        wardrobe.render(model({ width = 160, height = 48, portrait = true, figure = true }))
-      assert.equal("left", wide.plan.shape)
-      assert.equal(wide.plan.indent + 2, wide.anchors.portrait.col)
-      assert.is_true(line_of(wide, "R O U N D T A B L E") < line_of(wide, "Current Quest"))
-    end
-  )
-
-  it("gives her photo every row the mirror leaves", function()
-    local wide =
-      wardrobe.render(model({ width = 160, height = 48, portrait = true, figure = true }))
-    local room = 48 - 2 - 3 - wardrobe.MIRROR_ROWS - wardrobe.NAME_ROWS
-    assert.equal(room, wide.anchors.portrait.height)
-  end)
-
-  it("never lets her photo grow past its tallest", function()
-    local huge =
-      wardrobe.render(model({ width = 400, height = 120, portrait = true, figure = true }))
-    assert.equal(wardrobe.PORTRAIT.max, huge.anchors.portrait.height)
-  end)
-
-  it("never gives her less than the share of the tallest photo any shape allows", function()
-    for _, size in ipairs({ { 120, 40 }, { 160, 48 }, { 200, 50 }, { 99, 39 } }) do
-      local view = wardrobe.render(
-        model({ width = size[1], height = size[2], portrait = true, figure = true })
-      )
-      local room = size[2] - 2 - 3 - wardrobe.MIRROR_ROWS - wardrobe.NAME_ROWS
-      assert.is_true(
-        view.anchors.portrait.height >= math.floor(room * wardrobe.LEFT_SHARE),
-        size[1] .. "x" .. size[2]
-      )
-    end
-  end)
-
-  it("shows her whole figure, taller than wide, when the region has one", function()
-    local mirror = wardrobe.render(
-      model({ width = 200, height = 50, portrait = true, figure = true })
-    ).anchors.portrait
-    assert.is_true(mirror.height * 2 > mirror.width * 1.5)
-  end)
-
-  it("frames a figure narrower than a portrait of the same height", function()
-    local portrait = wardrobe.render(model({ width = 200, height = 50, portrait = true }))
-    local figure =
-      wardrobe.render(model({ width = 200, height = 50, portrait = true, figure = true }))
-    assert.is_true(figure.plan.mirror_width < portrait.plan.mirror_width)
-  end)
-
-  it("leaves the mirror out when the terminal cannot draw it", function()
-    assert.is_nil(view.anchors.portrait)
-    assert.is_false(has_mark(view, "YggHudDesk"))
-  end)
-
-  it("rings the marquee sign over the rail with hearts", function()
-    assert.is_true(line_of(view, "D R E S S I N G") < line_of(view, "┳"))
-    assert.is_truthy(view.lines[line_of(view, "D R E S S I N G") + 1]:find(wardrobe.HEART, 1, true))
-  end)
-
-  it("frames Inde's marquee with bulbs that take turns lighting up", function()
-    local ambient = require("yggdrasil.hud.actions.ambient")
-    local top = view.lines[line_of(view, "D R E S S I N G")]
-    assert.is_truthy(top:find(ambient.BULB, 1, true))
-    assert.is_true(has_mark(view, "YggHudBulb1"))
-    assert.is_true(has_mark(view, "YggHudBulb2"))
-  end)
-
-  it("tells which tab hangs out of how many", function()
-    assert.is_truthy(line_of(view, "1 / 2"))
-  end)
-
-  it("frames the rack in gold while it has the focus", function()
-    local rack_top = line_of(view, "╭─ Tools")
-    local gold = false
-    for _, mark in ipairs(view.marks) do
-      gold = gold or (mark[1] == rack_top and mark[4] == "YggHudFrameSel")
-    end
-    assert.is_true(gold)
-  end)
-
-  it("counts what is left under the rack when it does not all fit", function()
-    local many = {}
-    for index = 1, 30 do
-      many[index] = item("Love note " .. index)
-    end
-    local tabs = { { title = "Tools", icon = "󱌣", items = many } }
-    local crowded = wardrobe.render(model({ width = 120, height = 32, tabs = tabs }))
-    assert.is_truthy(line_of(crowded, "▼ "))
-  end)
-
-  it("describes the selected piece in its close up", function()
-    local close_up = line_of(view, "Close up")
-    assert.is_truthy(view.lines[close_up + 2]:find("Playlist", 1, true))
-  end)
-
-  behaves_on_any_screen(wardrobe.render)
-end)
-
 describe("typewriter and player", function()
-  local views = { roundtable = roundtable, inventory = inventory, wardrobe = wardrobe }
+  local views = { roundtable = roundtable, inventory = inventory }
   local song = {
     title = "Lullaby for Malenia",
     artist = "Inde Navarrete",
@@ -595,7 +434,7 @@ describe("image_for", function()
   local westview =
     { portrait = "elizabeth_scarlet_witch.jpg", figure = "elizabeth_scarlet_witch_figure.jpg" }
 
-  it("hands the dressing room her whole figure", function()
+  it("hands her whole figure to a view that shows one", function()
     assert.same(
       { "elizabeth_scarlet_witch_figure.jpg", true },
       { actions.image_for(westview, true) }
@@ -632,13 +471,6 @@ describe("words", function()
       { { "⏎", "use" }, { "q", "quit" } }
     )
     assert.same({ "⏎ Wear", "q Quit" }, hints)
-  end)
-
-  it("titles the dressing room's call sheet with Elizabeth's words", function()
-    local view =
-      wardrobe.render(model({ words = { quest = "Tonight's Scene", hint_use = "Wear" } }))
-    assert.is_truthy(line_of(view, "Tonight's Scene"))
-    assert.is_truthy(line_of(view, "⏎ Wear"))
   end)
 end)
 
@@ -764,38 +596,6 @@ describe("each world's own look", function()
     local view = inventory.render(model({ tabs = files, cursor = { items = 1, chest = 1 } }))
     assert.is_truthy(line_of(view, "C U Á N D O"))
   end)
-
-  it("fills Elizabeth's call sheet with scene, cast, location and call", function()
-    local view = wardrobe.render(model({
-      character = "Scarlet Witch",
-      session_start = "21:40",
-      hud = { stats = { scene = "SCENE", cast = "CAST", location = "LOCATION", call = "CALL" } },
-    }))
-    assert.equal(line_of(view, "SCENE"), line_of(view, "feature/claire-and-inde"))
-    assert.equal(line_of(view, "CAST"), line_of(view, "Scarlet Witch"))
-    assert.equal(line_of(view, "LOCATION"), line_of(view, "love-letters"))
-    assert.is_truthy(line_of(view, "since 21:40"))
-  end)
-
-  it("starts every stage's branch in the same column", function()
-    local chest = {
-      title = "Stages",
-      items = {
-        item("haligtree", { key = "1", branch = "anniversary-dinner" }),
-        item("raccoon-city-letters", { key = "2", branch = "first-date" }),
-      },
-    }
-    local view = wardrobe.render(model({ chest = chest, width = 160 }))
-    local function column_of(needle)
-      local line = view.lines[line_of(view, needle) + 1]
-      return vim.api.nvim_strwidth(line:sub(1, line:find(needle, 1, true) - 1))
-    end
-    assert.equal(column_of("anniversary"), column_of("first-da"))
-  end)
-
-  it("lets the spotlight spill onto the pieces beside the selected one", function()
-    assert.is_true(has_mark(wardrobe.render(model()), "YggHudSpotNear"))
-  end)
 end)
 
 describe("whole words", function()
@@ -828,28 +628,6 @@ describe("whole words", function()
   it("knows when Malenia's attributes fit whole beside each other", function()
     assert.is_true(hud.stat_rows_fit({ { "Vigor", "14" } }, 22))
     assert.is_false(hud.stat_rows_fit({ { "Endurance", "120" } }, 13))
-  end)
-
-  it("keeps the stage's name whole and lets its branch go on a narrow rack", function()
-    local chest = {
-      title = "Stages",
-      items = {
-        item("nvim-config", { key = "1", branch = "bugfix/elizabeth-portraits", count = 201 }),
-      },
-    }
-    local view = wardrobe.render(model({ chest = chest, width = 75, height = 30 }))
-    assert.is_truthy(line_of(view, "nvim-config"))
-    assert.is_falsy(line_of(view, "nvim-conf…"))
-    assert.is_falsy(line_of(view, " b…"))
-  end)
-
-  it("drops the changes from the call time before cutting it", function()
-    local view = wardrobe.render(model({ width = 75, height = 30, session_start = "00:59" }))
-    for _, line in ipairs(view.lines) do
-      if line:find("since", 1, true) then
-        assert.is_falsy(line:find("…", 1, true), line)
-      end
-    end
   end)
 end)
 
@@ -884,13 +662,6 @@ describe("HUD grid across terminal sizes", function()
       [180] = { 46, 2, 23, 53, 32, 4, 100 },
       [220] = { 46, 2, 43, 53, 32, 4, 120 },
     },
-    wardrobe = {
-      [80] = { 22, 3, 4, 16, 10, 10, 32 },
-      [100] = { 27, 1, 4, 31, 19, 10, 46 },
-      [140] = { 42, 1, 4, 56, 34, 14, 72 },
-      [180] = { 47, 1, 7, 64, 39, 17, 83 },
-      [220] = { 62, 1, 15, 89, 54, 24, 115 },
-    },
   }
   local buf
 
@@ -912,7 +683,7 @@ describe("HUD grid across terminal sizes", function()
     return rows
   end
 
-  for name, view in pairs({ roundtable = roundtable, inventory = inventory, wardrobe = wardrobe }) do
+  for name, view in pairs({ roundtable = roundtable, inventory = inventory }) do
     it(
       name .. " keeps portraits, selection and highlights intact through a resize cycle",
       function()

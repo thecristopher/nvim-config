@@ -21,7 +21,7 @@ M.SWITCHES = {
   { name = "combat", desc = "Lock on, parry, rewind and coins", group = "Motion and effects" },
   { name = "pixels", desc = "The region's sprite on saves", group = "Motion and effects" },
   { name = "banners", desc = "Banners on commits, PRs and trials", group = "Motion and effects" },
-  { name = "fog", desc = "Fog, door or curtain on travel", group = "Motion and effects" },
+  { name = "fog", desc = "Fog, door or portal on travel", group = "Motion and effects" },
   { name = "title", desc = "The title screen once a day", group = "Motion and effects" },
   { name = "opening", desc = "The World Tree opens the day", group = "Motion and effects" },
   { name = "boss", desc = "Boss fights on branches and conflicts", group = "Motion and effects" },

@@ -124,7 +124,7 @@ describe("toast_row", function()
 end)
 
 describe("every franchise's combat", function()
-  for _, name in ipairs({ "elden_ring", "resident_evil", "elizabeth" }) do
+  for _, name in ipairs({ "elizabeth" }) do
     it(name .. " draws four reticle corners and a seal for every fold", function()
       local combat = require("yggdrasil.franchise.actions").lore(name).skin.combat
       assert.equal(4, #combat.reticle)

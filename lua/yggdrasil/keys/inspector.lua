@@ -51,7 +51,7 @@ end
 ---@param shadows boolean
 function M.open(buf, mode, shadows)
   if not vim.api.nvim_buf_is_valid(buf) then
-    return vim.notify("The source buffer is gone", vim.log.levels.WARN)
+    return vim.notify("The source buffer is gone", vim.log.levels.WARN, { title = "Keys" })
   end
   local rows = M.rows(vim.api.nvim_get_keymap(mode), vim.api.nvim_buf_get_keymap(buf, mode))
   local lines = { "  Key                 Scope     Description", "" }

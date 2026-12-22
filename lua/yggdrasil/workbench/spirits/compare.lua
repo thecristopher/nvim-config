@@ -154,7 +154,7 @@ local function describe(stats)
 end
 function M.open(a, b, review)
   if a.item.path == b.item.path then
-    return vim.notify("Choose a second spirit")
+    return vim.notify("Choose a second spirit", vim.log.levels.INFO, { title = "Spirits" })
   end
   local win, buf = api.nvim_get_current_win(), api.nvim_get_current_buf()
   local pair = {}
@@ -166,7 +166,7 @@ function M.open(a, b, review)
       end
       if not stats then
         failed = true
-        return vim.notify(err, vim.log.levels.WARN)
+        return vim.notify(err, vim.log.levels.WARN, { title = "Spirits" })
       end
       pair[index] = stats
       if not (pair[1] and pair[2]) then

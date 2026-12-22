@@ -210,6 +210,9 @@ return {
           lualine_z = {
             {
               "location",
+              cond = function()
+                return vim.bo.filetype ~= "yggdrasil_hud"
+              end,
               fmt = function(s)
                 return "󰍎 " .. s
               end,

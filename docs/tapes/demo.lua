@@ -1,12 +1,9 @@
 -- Settings for recording the README demos with vhs: quiet, the same world on every take, and only
 -- the made up repos scripts/record.sh builds. Loaded with `nvim --cmd "luafile $DEMO_LUA"`.
 vim.g.yggdrasil_sound = false
-vim.g.yggdrasil_franchise = vim.env.DEMO_FRANCHISE or "elden_ring"
-if vim.g.yggdrasil_franchise == "elizabeth" then
-  vim.g.yggdrasil_opt_in = { "elizabeth" }
-  vim.g.yggdrasil_voice = false
-  vim.g.yggdrasil_studio = false
-end
+vim.g.yggdrasil_franchise = "elizabeth"
+vim.g.yggdrasil_voice = false
+vim.g.yggdrasil_studio = false
 vim.g.yggdrasil_region = vim.env.DEMO_REGION
 vim.g.yggdrasil_title = vim.env.DEMO_TITLE == "1"
 vim.g.yggdrasil_music = vim.env.DEMO_MUSIC == "1"

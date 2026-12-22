@@ -20,7 +20,7 @@ M.ENTRIES = {
   {
     icon = "󰐊",
     name = "Companion motion",
-    desc = "Finite expression study, starting with Triss",
+    desc = "Finite expression study, starting with Aelith",
     cmd = "CompanionMotion",
   },
   {
@@ -113,9 +113,9 @@ M.ENTRIES = {
   },
   {
     icon = "󰆋 ",
-    name = "Triss outfit",
+    name = "Aelith outfit",
     desc = "Choose classic or armor at 90 affinity",
-    cmd = "TrissOutfit ",
+    cmd = "AelithOutfit ",
   },
   { icon = "󰆋 ", name = "Memories", desc = "Companion milestones", cmd = "YggMemories" },
   { icon = "󰚩 ", name = "Agents", desc = "Inspect provider activity", cmd = "YggAgents" },

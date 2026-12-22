@@ -1,4 +1,4 @@
--- Yggdrasil colorscheme: catppuccin mocha recolored per Elden Ring region (<leader>jr)
+-- Yggdrasil colorscheme: catppuccin mocha recolored per region (<leader>jr)
 
 return {
   {

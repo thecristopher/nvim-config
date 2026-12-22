@@ -16,8 +16,8 @@ M.WORLDS = {
 }
 
 local BUDS = 900
-local STEP = 2.5
-local REACHED = 5
+-- how long each piece of branch is, shorter on a small tree so its twigs do not curl
+local STEP = { min = 1.2, max = 2.5, share = 1 / 46 }
 local MAX_ROUNDS = 220
 -- how far a bud pulls, as a share of the crown: short, so boughs fork late instead of fanning out
 local PULL = 0.2
@@ -85,7 +85,7 @@ local function scatter_buds(shape, worlds, random)
 end
 
 -- tells every bud about a new piece of branch, and drops the ones it reached
-local function notice(buds, nodes, first)
+local function notice(buds, nodes, first, reached)
   for index = #buds, 1, -1 do
     local bud = buds[index]
     for at = first, #nodes do
@@ -94,7 +94,7 @@ local function notice(buds, nodes, first)
         bud.near, bud.node = gap, at
       end
     end
-    if bud.near < REACHED * REACHED then
+    if bud.near < reached * reached then
       buds[index] = buds[#buds]
       buds[#buds] = nil
     end
@@ -114,7 +114,7 @@ local function pulling(buds, reach)
   return #near > 0 and near or { closest }
 end
 
-local function grow_round(buds, nodes, random, reach)
+local function grow_round(buds, nodes, random, reach, step)
   local pulls = {}
   for _, bud in ipairs(pulling(buds, reach)) do
     local node = nodes[bud.node]
@@ -131,7 +131,7 @@ local function grow_round(buds, nodes, random, reach)
     if pull and nodes[at].children < 3 then
       local x, y = pull[1] + random() * 0.7 - 0.35, pull[2] + random() * 0.7 - 0.35
       local length = math.max(0.001, math.sqrt(x * x + y * y))
-      add(nodes, nodes[at].x + x / length * STEP, nodes[at].y + y / length * STEP, at)
+      add(nodes, nodes[at].x + x / length * step, nodes[at].y + y / length * step, at)
     end
   end
   return first
@@ -140,7 +140,7 @@ end
 local function raise_trunk(shape, nodes)
   local top = shape.ground * 0.55
   local last
-  for y = shape.ground, top, -STEP do
+  for y = shape.ground, top, -shape.step do
     local up = (shape.ground - y) / (shape.ground - top)
     local sway = math.sin(up * math.pi * 1.7) * shape.trunk * 0.4
     last = add(nodes, shape.center + sway, y, last)
@@ -161,7 +161,7 @@ local function thicken(nodes, trunk)
   end
 end
 
--- the way from the ground up to the world on top
+-- the way from the ground up to the world you are in
 local function find_thread(nodes, world)
   local best, near = 1, math.huge
   for at, node in ipairs(nodes) do
@@ -182,8 +182,9 @@ end
 ---@param width integer dots
 ---@param ground integer dots from the top down to where the trunk stands
 ---@param seed integer
+---@param here? integer the world its thread climbs to, the one on top by default
 ---@return table tree nodes, worlds, thread, shape and oldest, the age of its last twig
-function M.grow(width, ground, seed)
+function M.grow(width, ground, seed, here)
   local random = M.random(seed)
   local shape = {
     center = width / 2,
@@ -191,20 +192,21 @@ function M.grow(width, ground, seed)
     reach = math.min(width * 0.46, ground * 1.15),
     trunk = math.max(3, math.min(width * 0.042, ground * 0.095)),
     world = math.max(3, math.min(width * 0.03, ground * 0.07)),
+    step = math.max(STEP.min, math.min(STEP.max, ground * STEP.share)),
   }
   local worlds, nodes = hang_worlds(shape), {}
   raise_trunk(shape, nodes)
   local buds = scatter_buds(shape, worlds, random)
-  notice(buds, nodes, 1)
+  notice(buds, nodes, 1, shape.step * 2)
   for _ = 1, MAX_ROUNDS do
     if #buds == 0 then
       break
     end
-    local first = grow_round(buds, nodes, random, shape.reach * PULL)
+    local first = grow_round(buds, nodes, random, shape.reach * PULL, shape.step)
     if first > #nodes then
       break
     end
-    notice(buds, nodes, first)
+    notice(buds, nodes, first, shape.step * 2)
   end
   thicken(nodes, shape.trunk)
   local oldest = 1
@@ -214,7 +216,7 @@ function M.grow(width, ground, seed)
   return {
     nodes = nodes,
     worlds = worlds,
-    thread = find_thread(nodes, worlds[1]),
+    thread = find_thread(nodes, worlds[here or 1] or worlds[1]),
     shape = shape,
     oldest = oldest,
   }

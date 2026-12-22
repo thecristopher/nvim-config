@@ -28,13 +28,6 @@ local function stroke(buf, surface, width, progress)
     ns,
     0,
     0,
-    { end_row = 1, hl_group = "YggSurfaceCaption", hl_eol = true }
-  )
-  api.nvim_buf_set_extmark(
-    buf,
-    ns,
-    1,
-    0,
     { virt_text = chunks, virt_text_pos = "overlay", priority = 150 }
   )
 end

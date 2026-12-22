@@ -46,7 +46,6 @@ git -C "$haligtree" -c user.name="Malenia" -c user.email="malenia@haligtree.co" 
 # briefing, with a fake Claude, so no real progress shows up and nothing calls Claude
 btb_dir="${BTB_DIR:-$HOME/Documents/GitHub/back-to-basics}"
 if [ -f "$btb_dir/scripts/demo-sandbox.mjs" ]; then
-  export DEMO_BTB_RE=$(node "$btb_dir/scripts/demo-sandbox.mjs" "$sandbox/btb/re" claire llm throttled-converse)
   export DEMO_BTB_ER=$(node "$btb_dir/scripts/demo-sandbox.mjs" "$sandbox/btb/er" malenia python word-frequency)
 fi
 

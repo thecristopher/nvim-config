@@ -81,13 +81,6 @@ local function put_rule(rows, geometry, text, width)
   end
 end
 
-local SLATE_GROUPS = {
-  open = "YggBannerOpen",
-  hinge = "YggBannerOpen",
-  shut = "YggBannerShut",
-  slate = "YggBannerSlate",
-}
-
 -- every cell in the float, as { char, group } rows
 local function layout(kind, subtitle, width, geometry)
   local rows = ground(kind, geometry, width)
@@ -107,11 +100,6 @@ local function layout(kind, subtitle, width, geometry)
   end
   if kind.rule then
     put_rule(rows, geometry, text, width)
-  end
-  if geometry.slate then
-    for _, piece in ipairs(actions.slate(vim.fn.strdisplaywidth(text), width)) do
-      put_text(rows, geometry.slate + piece.row, piece.col, piece.text, SLATE_GROUPS[piece.part])
-    end
   end
   if subtitle and subtitle ~= "" then
     local chars = vim.fn.strcharpart(subtitle, 0, width - 8)
@@ -209,26 +197,6 @@ local function update_groups(state, elapsed)
   for depth = 1, kind.drip and actions.DRIP_DEPTH or 0 do
     vim.api.nvim_set_hl(0, "YggBannerDrip" .. depth, {
       fg = color.mix(band_int, target, actions.drip_alpha(depth, elapsed, kind)),
-      bg = band,
-      blend = text_blend,
-    })
-  end
-
-  if geometry.slate then
-    local open, shut = actions.clapper_alpha(elapsed, kind)
-    local chalk = color.to_int(p.text)
-    vim.api.nvim_set_hl(
-      0,
-      "YggBannerOpen",
-      { fg = color.mix(band_int, chalk, open), bg = band, blend = text_blend }
-    )
-    vim.api.nvim_set_hl(
-      0,
-      "YggBannerShut",
-      { fg = color.mix(band_int, chalk, shut), bg = band, blend = text_blend }
-    )
-    vim.api.nvim_set_hl(0, "YggBannerSlate", {
-      fg = color.mix(band_int, chalk, opacity * 0.85),
       bg = band,
       blend = text_blend,
     })
@@ -386,7 +354,11 @@ function M.setup()
     local kind
     if world then
       if not require("yggdrasil.banner.actions.profiles")[world] then
-        return vim.notify("Unknown banner world: " .. world, vim.log.levels.WARN)
+        return vim.notify(
+          "Unknown banner world: " .. world,
+          vim.log.levels.WARN,
+          { title = "Banner" }
+        )
       end
       kind = actions.resolve(name, require("yggdrasil.franchise").current(), { universe = world })
     end

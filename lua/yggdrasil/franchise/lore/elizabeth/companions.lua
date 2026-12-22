@@ -4,15 +4,15 @@ return {
   { id = "magik", name = "Magik" },
   { id = "shadowheart", name = "Shadowheart" },
   {
-    id = "triss",
-    name = "Triss",
-    outfit_state = "yggdrasil_triss_outfit.json",
+    id = "aelith",
+    name = "Aelith",
+    outfit_state = "yggdrasil_aelith_outfit.json",
     outfits = {
       armor = {
-        folder = "triss/armor",
+        folder = "aelith/armor",
         requirement = "90 lifetime affinity",
         unlocked = function()
-          return require("yggdrasil.approval").triss_armor()
+          return require("yggdrasil.approval").aelith_armor()
         end,
       },
     },

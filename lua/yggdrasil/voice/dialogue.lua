@@ -184,7 +184,7 @@ function M.setup()
     elseif vim.tbl_contains(modes, cmd.args) then
       M.mode(cmd.args)
     else
-      vim.notify("Choose compact, immersive or cinematic", vim.log.levels.WARN)
+      vim.notify("Choose compact, immersive or cinematic", vim.log.levels.WARN, { title = "Voice" })
     end
   end, {
     nargs = "?",

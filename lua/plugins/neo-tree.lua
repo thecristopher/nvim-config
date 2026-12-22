@@ -1,4 +1,4 @@
--- Neo-tree: file system explorer with Elden Ring aesthetic
+-- Neo-tree: file system explorer dressed by the franchise
 
 return {
   {

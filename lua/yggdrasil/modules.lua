@@ -48,7 +48,6 @@ M.ORDER = {
   "runes",
   "ecg",
   "heartbeat",
-  "lightmeter",
   "map",
   "results",
   "chronicle",

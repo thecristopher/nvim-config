@@ -135,10 +135,10 @@ local function right_edge(share)
   return { x = M.WIDTH * (1 - share), y = 0, w = M.WIDTH * share, h = M.HEIGHT }
 end
 
--- Elden Ring: the Elden Ring's broken arcs hanging in a faint golden haze in the top right corner,
+-- Limgrave: the Elden Ring's broken arcs hanging in a faint golden haze in the top right corner,
 -- the Erdtree's light falling from it and a few golden motes along the right edge, all of it kept
 -- out of the middle where the code sits
-local function elden_ring(p, seed)
+local function limgrave(p, seed)
   local parts = header(p)
   vim.list_extend(parts, glow("grace", p.yellow, 0.10))
   parts[#parts + 1] = "</defs>"
@@ -180,9 +180,9 @@ local function elden_ring(p, seed)
   return footer(parts)
 end
 
--- Resident Evil: rain slanting over the city at night, a red emergency light bleeding in from the
+-- Raccoon City: rain slanting over the city at night, a red emergency light bleeding in from the
 -- bottom left and the grain of an old tape
-local function resident_evil(p, seed)
+local function raccoon_city(p, seed)
   local parts = header(p)
   vim.list_extend(parts, glow("alarm", p.red, 0.24))
   parts[#parts + 1] =
@@ -211,35 +211,6 @@ local function resident_evil(p, seed)
     M.WIDTH,
     M.HEIGHT
   )
-  return footer(parts)
-end
-
--- Elizabeth: the stage between shows. Velvet curtains fold at both sides in the region's colors and
--- the floor keeps a faint glow at the right edge, the middle where the code sits stays plain
-local function elizabeth(p)
-  local parts = header(p)
-  vim.list_extend(parts, glow("floor", p.pink, 0.06))
-  parts[#parts + 1] = "</defs>"
-  parts[#parts + 1] = ('<rect width="%d" height="%d" fill="%s"/>'):format(M.WIDTH, M.HEIGHT, p.base)
-  parts[#parts + 1] = ('<ellipse cx="%.0f" cy="%d" rx="560" ry="160" fill="url(#floor)"/>'):format(
-    M.WIDTH * 0.86,
-    M.HEIGHT
-  )
-  local folds = 6
-  for side = 0, 1 do
-    for index = 1, folds do
-      local width = 46
-      local x = side == 0 and (index - 1) * width or M.WIDTH - index * width
-      local color = index % 2 == 0 and p.mauve or p.pink
-      parts[#parts + 1] = ('<rect x="%.0f" y="0" width="%d" height="%d" fill="%s" fill-opacity="%.2f"/>'):format(
-        x,
-        width,
-        M.HEIGHT,
-        color,
-        0.03 + 0.03 * (folds - index) / folds
-      )
-    end
-  end
   return footer(parts)
 end
 
@@ -278,113 +249,6 @@ local function haligtree(p, seed)
     )
   end
   leaves(parts, seed, 40, p.red, right_edge(0.22), { rx = 9, ry = 4, alpha = 0.22 })
-  return footer(parts)
-end
-
--- Ranni: the night over the academy, her cold moon hanging in the top right corner inside a ring of
--- glintstone light, and the stars along the right edge and the top
-local function raya_lucaria(p, seed)
-  local parts = begin(p, glow("moon", p.blue, 0.12))
-  local cx, cy = M.WIDTH * 0.86, M.HEIGHT * 0.17
-  glow_at(parts, "moon", cx, cy, 620)
-  add(
-    parts,
-    '<circle cx="%.0f" cy="%.0f" r="170" fill="%s" fill-opacity="0.07"/>',
-    cx,
-    cy,
-    p.lavender
-  )
-  ring(parts, cx, cy, 170, p.lavender, 2, 0.14)
-  ring(parts, cx, cy, 240, p.blue, 1, 0.07, "4 14")
-  motes(parts, seed, 50, p.text, right_edge(0.3), 0.55)
-  motes(parts, seed .. "top", 30, p.blue, { x = 0, y = 0, w = M.WIDTH, h = M.HEIGHT * 0.12 }, 0.5)
-  return footer(parts)
-end
-
--- Maliketh: Farum Azula crumbling in the storm, broken arches floating at the right edge, a bolt of
--- the ancient dragons' lightning and the black flame smouldering below
-local function farum_azula(p, seed)
-  local parts = begin(p, glow("flame", p.mauve, 0.10))
-  glow_at(parts, "flame", M.WIDTH * 0.9, M.HEIGHT * 1.0, 650)
-  for index = 1, 4 do
-    local x = M.WIDTH * (0.80 + unit(seed .. "ax" .. index) * 0.16)
-    local y = M.HEIGHT * (0.15 + unit(seed .. "ay" .. index) * 0.6)
-    local w = 60 + unit(seed .. "aw" .. index) * 70
-    local h = w * 1.4
-    add(
-      parts,
-      '<path d="M %.0f %.0f L %.0f %.0f A %.0f %.0f 0 0 1 %.0f %.0f L %.0f %.0f L %.0f %.0f L %.0f %.0f '
-        .. 'A %.0f %.0f 0 0 0 %.0f %.0f L %.0f %.0f Z" fill="%s" fill-opacity="0.30"/>',
-      x,
-      y + h,
-      x,
-      y + w * 0.5,
-      w * 0.5,
-      w * 0.5,
-      x + w,
-      y + w * 0.5,
-      x + w,
-      y + h,
-      x + w * 0.8,
-      y + h,
-      x + w * 0.8,
-      y + w * 0.5,
-      w * 0.3,
-      w * 0.3,
-      x + w * 0.2,
-      y + w * 0.5,
-      x + w * 0.2,
-      y + h,
-      p.surface1
-    )
-  end
-  local points = {}
-  local x, y = M.WIDTH * 0.9, 0
-  while y < M.HEIGHT * 0.55 do
-    points[#points + 1] = ("%.0f,%.0f"):format(x, y)
-    x = x + (unit(seed .. "bolt" .. #points) - 0.5) * 120
-    y = y + 50 + unit(seed .. "step" .. #points) * 60
-  end
-  add(
-    parts,
-    '<polyline points="%s" fill="none" stroke="%s" stroke-width="2" stroke-opacity="0.12"/>',
-    table.concat(points, " "),
-    p.yellow
-  )
-  motes(parts, seed, 25, p.mauve, right_edge(0.2), 0.6)
-  return footer(parts)
-end
-
--- Leon: the main hall of the police station, light falling through its tall windows in long beams
--- from the top right, dust hanging in them
-local function rpd(p, seed)
-  local parts = begin(p, {
-    '<linearGradient id="beam" x1="0" y1="0" x2="0" y2="1">',
-    ('<stop offset="0%%" stop-color="%s" stop-opacity="0.06"/>'):format(p.text),
-    ('<stop offset="100%%" stop-color="%s" stop-opacity="0"/>'):format(p.text),
-    "</linearGradient>",
-  })
-  for index = 0, 2 do
-    local x = M.WIDTH * (0.74 + index * 0.08)
-    add(
-      parts,
-      '<polygon points="%.0f,0 %.0f,0 %.0f,%d %.0f,%d" fill="url(#beam)"/>',
-      x,
-      x + 90,
-      x - 260,
-      M.HEIGHT,
-      x - 380,
-      M.HEIGHT
-    )
-  end
-  motes(
-    parts,
-    seed,
-    40,
-    p.subtext0,
-    { x = M.WIDTH * 0.6, y = 0, w = M.WIDTH * 0.4, h = M.HEIGHT },
-    0.5
-  )
   return footer(parts)
 end
 
@@ -484,9 +348,9 @@ local function westview(p, seed)
   return footer(parts)
 end
 
--- Shadowheart: Shar's dark moon over the towers in the top right corner, black at the heart
+-- Shadowheart: Shar's dark moon over the Shadowfell in the top right corner, black at the heart
 -- inside a thin silver rim, and a violet mist along the floor
-local function moonrise(p, seed)
+local function shadowfell(p, seed)
   local parts =
     begin(p, vim.list_extend(glow("corona", p.lavender, 0.12), glow("mist", p.mauve, 0.08)))
   local cx, cy = M.WIDTH * 0.86, M.HEIGHT * 0.18
@@ -547,25 +411,6 @@ local function limbo(p, seed)
   ring(parts, cx, cy, 262, p.yellow, 10, 0.08, "6 22")
   ring(parts, cx, cy, 230, p.peach, 1.5, 0.08)
   motes(parts, seed, 40, p.peach, right_edge(0.25), 0.8)
-  return footer(parts)
-end
-
--- Raven: Azarath at night, the soul self's violet glow in the top right corner inside a ring of
--- its sigils, and dark feathers drifting down the right edge
-local function azarath(p, seed)
-  local parts = begin(p, glow("soul", p.mauve, 0.12))
-  local cx, cy = M.WIDTH * 0.88, M.HEIGHT * 0.2
-  glow_at(parts, "soul", cx, cy, 560)
-  ring(parts, cx, cy, 210, p.mauve, 1.5, 0.12, "28 10 4 10")
-  add(parts, '<circle cx="%.0f" cy="%.0f" r="14" fill="%s" fill-opacity="0.22"/>', cx, cy, p.red)
-  leaves(
-    parts,
-    seed,
-    26,
-    p.crust,
-    right_edge(0.22),
-    { rx = 22, ry = 6, alpha = 0.5, stroke = p.mauve }
-  )
   return footer(parts)
 end
 
@@ -729,19 +574,14 @@ local function dispatch(p, seed)
 end
 
 M.SCENES = {
-  elden_ring = elden_ring,
-  resident_evil = resident_evil,
-  elizabeth = elizabeth,
+  limgrave = limgrave,
+  raccoon_city = raccoon_city,
   haligtree = haligtree,
-  raya_lucaria = raya_lucaria,
-  farum_azula = farum_azula,
-  rpd = rpd,
   the_island = the_island,
   westview = westview,
-  moonrise = moonrise,
+  shadowfell = shadowfell,
   danger_room = danger_room,
   limbo = limbo,
-  azarath = azarath,
   shiranui = shiranui,
   makai = makai,
   dispatch = dispatch,

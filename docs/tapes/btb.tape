@@ -1,4 +1,4 @@
-# back-to-basics in Elden Ring: Malenia briefs a Python exercise, then the fight opens beside its statement
+# back-to-basics in the Haligtree: Malenia briefs a Python exercise, then the fight opens beside its statement
 Source docs/tapes/settings.tape
 Hide
 Type `cd "$DEMO_REPO" && clear && BTB_CONFIG="$DEMO_BTB_ER" nvim --cmd "luafile $DEMO_LUA" lua/init.lua`

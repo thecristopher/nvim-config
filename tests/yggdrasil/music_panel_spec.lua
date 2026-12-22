@@ -18,7 +18,7 @@ describe("music panel", function()
       loaded[name] = package.loaded["yggdrasil." .. name]
       package.loaded["yggdrasil." .. name] = nil
     end
-    local lore = require("yggdrasil.franchise.actions").lore("elden_ring")
+    local lore = require("yggdrasil.franchise.actions").lore("elizabeth")
     package.loaded["yggdrasil.franchise"] = {
       current = function()
         return lore

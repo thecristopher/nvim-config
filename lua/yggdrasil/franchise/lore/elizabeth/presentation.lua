@@ -49,7 +49,7 @@ return {
       save_ms = 980,
       easing = "in_out_sine",
     },
-    notify = { title_pos = "center", caption = "SCARLET HEX" },
+    notify = { title_pos = "center" },
     banners = {
       style = {
         reveal = "center",
@@ -107,7 +107,7 @@ return {
       save_ms = 520,
       easing = "out_cubic",
     },
-    notify = { title_pos = "left", caption = "RED BUTTERFLY" },
+    notify = { title_pos = "left" },
     banners = {
       style = {
         label = "COVERT / FIELD REPORT",
@@ -116,7 +116,7 @@ return {
       },
     },
   },
-  moonrise_towers = {
+  shadowfell = {
     surface = {
       states = {
         fine = "VIGIL",
@@ -136,7 +136,7 @@ return {
       enter_ms = 720,
       command_row = 44,
       command_width = 58,
-      picker = "vanity",
+      picker = "default",
       picker_width = 0.84,
       picker_height = 0.88,
       preview_width = 0.56,
@@ -165,7 +165,7 @@ return {
       save_ms = 1100,
       easing = "in_out_sine",
     },
-    notify = { title_pos = "center", caption = "MOON PRAYER" },
+    notify = { title_pos = "center" },
     banners = {
       style = {
         emblem = "☽",
@@ -223,7 +223,7 @@ return {
       save_ms = 560,
       easing = "out_cubic",
     },
-    notify = { title_pos = "right", caption = "PSYCHIC BLADE" },
+    notify = { title_pos = "right" },
     banners = {
       style = {
         emblem = "◇",
@@ -282,7 +282,7 @@ return {
       save_ms = 620,
       easing = "out_cubic",
     },
-    notify = { title_pos = "left", caption = "SOULSWORD" },
+    notify = { title_pos = "left" },
     banners = {
       style = {
         emblem = "✧",
@@ -341,7 +341,7 @@ return {
       save_ms = 580,
       easing = "out_cubic",
     },
-    notify = { title_pos = "center", caption = "DRYLEAF ARTS" },
+    notify = { title_pos = "center" },
     banners = { style = {
       stagger = 15,
       letter_ms = 230,
@@ -396,7 +396,7 @@ return {
       save_ms = 480,
       easing = "out_cubic",
     },
-    notify = { title_pos = "left", caption = "S.T.A.R.S." },
+    notify = { title_pos = "left" },
     banners = {
       style = {
         label = "S.T.A.R.S. / TACTICAL REPORT",
@@ -424,7 +424,7 @@ return {
       enter_ms = 780,
       command_row = 46,
       command_width = 58,
-      picker = "vanity",
+      picker = "default",
       picker_width = 0.86,
       picker_height = 0.88,
       preview_width = 0.58,
@@ -453,71 +453,13 @@ return {
       save_ms = 1040,
       easing = "in_out_sine",
     },
-    notify = { title_pos = "center", caption = "SCARLET BLOOM" },
+    notify = { title_pos = "center" },
     banners = {
       style = {
         reveal = "center",
         stagger = 60,
         letter_ms = 650,
         fade_in = 650,
-      },
-    },
-  },
-  azarath = {
-    surface = {
-      states = {
-        fine = "CALM",
-        changed = "CHANNEL",
-        saved = "BALANCED",
-        warning = "SHADOW",
-        error = "CONTROL",
-      },
-      motif = "wings",
-      separators = "round",
-      mark = "\u{F01C8}",
-      accent = "mauve",
-      secondary = "blue",
-      border = "double",
-      align = "center",
-      enter_ms = 740,
-      command_row = 44,
-      command_width = 56,
-      picker = "vanity",
-      picker_width = 0.82,
-      picker_height = 0.88,
-      preview_width = 0.58,
-    },
-    chrome = {
-      modes = {
-        normal = "CALM",
-        insert = "CHANNEL",
-        visual = "BIND",
-        replace = "RESTORE",
-        command = "CHANT",
-        terminal = "PHASE",
-      },
-      notify = {
-        error = "Control lost",
-        warn = "Darkness stirs",
-        info = "Balance restored",
-        hint = "Premonition",
-      },
-      cmdline = "Azarath Metrion Zinthos",
-      search = "Read the shadows",
-    },
-    motion = {
-      mode_ms = 300,
-      fade_ms = 380,
-      save_ms = 1200,
-      easing = "in_out_sine",
-    },
-    notify = { title_pos = "center", caption = "AZARATH" },
-    banners = {
-      style = {
-        reveal = "center",
-        emblem = "◇",
-        letter_ms = 650,
-        fade_in = 700,
       },
     },
   },
@@ -569,7 +511,7 @@ return {
       save_ms = 420,
       easing = "out_cubic",
     },
-    notify = { title_pos = "right", caption = "SHIRANUI RYU" },
+    notify = { title_pos = "right" },
     banners = { style = {
       stagger = 0,
       letter_ms = 80,
@@ -595,7 +537,7 @@ return {
       enter_ms = 820,
       command_row = 46,
       command_width = 60,
-      picker = "vanity",
+      picker = "default",
       picker_width = 0.86,
       picker_height = 0.88,
       preview_width = 0.6,
@@ -624,7 +566,7 @@ return {
       save_ms = 1240,
       easing = "in_out_sine",
     },
-    notify = { title_pos = "center", caption = "MIDNIGHT WINGS" },
+    notify = { title_pos = "center" },
     banners = {
       style = {
         emblem = "☽",
@@ -682,7 +624,7 @@ return {
       save_ms = 660,
       easing = "out_cubic",
     },
-    notify = { title_pos = "left", caption = "HELLFIRE UNIT" },
+    notify = { title_pos = "left" },
     banners = {
       style = {
         label = "HELLFIRE / INCIDENT REPORT",

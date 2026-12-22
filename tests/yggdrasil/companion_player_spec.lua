@@ -52,7 +52,7 @@ describe("shared motion profiles", function()
   end)
 
   it("keeps all twelve classic and armored expressions on their own complete sheets", function()
-    local root = require("yggdrasil.utils").root() .. "/images/companions/triss/"
+    local root = require("yggdrasil.utils").root() .. "/images/companions/aelith/"
     for _, folder in ipairs({ root, root .. "armor/" }) do
       for _, face in ipairs(characters.faces) do
         local sheet = assets.inspect(folder .. face .. ".png")
@@ -71,7 +71,7 @@ describe("a finite portrait player", function()
   local anchor = { row = 0, col = 0, height = 8, width = 16 }
   local win = vim.api.nvim_get_current_win()
   local slot = "hud_face"
-  local root = require("yggdrasil.utils").root() .. "/images/companions/triss/"
+  local root = require("yggdrasil.utils").root() .. "/images/companions/aelith/"
   local file = root .. "neutral.png"
 
   before_each(function()

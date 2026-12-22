@@ -1,11 +1,12 @@
--- The opening: the World Tree grows out of the ground in dots, the thread climbs it, the
--- worlds light up over the water and the name rises on their reflection. Turns a moment into
--- cells with a glyph and two colors. Pure logic only, times are milliseconds.
+-- The opening: a world rises over the water in dots (scenes/ holds one per world, and the World Tree
+-- for the ones without their own) and the name rises on its reflection. This is the stage every
+-- scene shares: its beats, its water, its name. Pure logic only, times are milliseconds.
 local bit = require("bit")
 local canvas = require("yggdrasil.opening.actions.canvas")
-local growth = require("yggdrasil.opening.actions.growth")
+local kit = require("yggdrasil.opening.actions.kit")
 local letters = require("yggdrasil.opening.actions.letters")
 local ease = require("yggdrasil.motion.actions")
+local mix = kit.mix
 
 local M = {}
 
@@ -22,18 +23,52 @@ M.TIMES = {
   leave = { from = 9800, to = 10600 },
 }
 
+-- the same beats in a hurry, for a tree that rises behind something you can already use
+M.ARRIVAL = {
+  grow = { from = 0, to = 1100 },
+  bloom = { from = 450, to = 1700 },
+  thread = { from = 1300, to = 2200 },
+  wake = { from = 2000, to = 2700 },
+  name = { from = 1900, to = 2900 },
+  words = { from = 2400, to = 3000 },
+}
+
+-- where every beat stands once the tree is grown, for the places it lives in after the opening
+local GROWN = { grow = 1, bloom = 1, thread = 1, wake = 1, name = 1, words = 1, leave = 0 }
+
 local NAME = "YGGDRASIL"
 local LETTER_GAP = 17
-local DUSK = 0.42
+
+-- the scenes a region can name in its skin
+M.SCENES = {
+  tree = require("yggdrasil.opening.actions.scenes.tree"),
+  shadowfell = require("yggdrasil.opening.actions.scenes.shadowfell"),
+  limgrave = require("yggdrasil.opening.actions.scenes.limgrave"),
+  limbo = require("yggdrasil.opening.actions.scenes.limbo"),
+}
 
 --- How far a beat has come, eased.
 ---@param name string a key of M.TIMES
 ---@param elapsed number
+---@param times? table<string, { from: integer, to: integer }> the opening's by default
 ---@return number from 0 to 1
-function M.beat(name, elapsed)
-  local span = M.TIMES[name]
+function M.beat(name, elapsed, times)
+  local span = (times or M.TIMES)[name]
   local raw = ease.progress(math.max(0, elapsed - span.from), span.to - span.from)
   return ease.ease("in_out_sine", raw)
+end
+
+local function beat_of(scene, name, elapsed)
+  if scene.arriving and M.ARRIVAL[name] then
+    return M.beat(name, elapsed, M.ARRIVAL)
+  end
+  return scene.grown and GROWN[name] or M.beat(name, elapsed)
+end
+
+---@param elapsed number since the tree began to arrive
+---@return boolean
+function M.arrived(elapsed)
+  return elapsed >= M.ARRIVAL.words.to
 end
 
 ---@param elapsed number
@@ -64,113 +99,36 @@ function M.blocked(here)
   return nil
 end
 
---- How full the crown is: a repo at rest still has leaves, a busy fortnight fills it.
+--- How full a scene is: a repo at rest still has some life, a busy fortnight fills it.
 ---@param commits integer in the last two weeks
 ---@return number from 0.35 to 1
 function M.leafage(commits)
   return 0.35 + 0.65 * (1 - math.exp(-math.max(0, commits) / 20))
 end
 
-local function noise(a, b)
-  local x = math.sin(a * 12.9898 + b * 78.233) * 43758.5453
-  return x - math.floor(x)
-end
-
--- the bark as short strokes from the oldest wood to the last twig
-local function strokes(tree)
-  local out = {}
-  for _, node in ipairs(tree.nodes) do
-    local parent = node.parent and tree.nodes[node.parent]
-    if parent then
-      local up = (tree.shape.ground - node.y) / tree.shape.ground
-      local flare = 1 + 1.3 * math.exp(-up * 16)
-      local r = node.age < 40 and node.r * flare or node.r
-      out[#out + 1] = { parent.x, parent.y, node.x, node.y, r, node.age / tree.oldest }
-    end
-  end
-  -- the roots come first, spreading over the island
-  for index = -4, 4 do
-    if index ~= 0 then
-      local x, y = tree.shape.center + index * tree.shape.trunk * 0.35, tree.shape.ground - 3
-      local far = index * tree.shape.trunk * 1.15
-      for step = 1, 14 do
-        local t = step / 14
-        local nx = x + far * t
-        local ny = tree.shape.ground - 3 + 6 * t * t + math.sin(t * 7 + index) * 1.2
-        local px, py = out.px or x, out.py or y
-        out[#out + 1] = { px, py, nx, ny, tree.shape.trunk * 0.32 * (1 - t) + 0.7, t * 0.15 }
-        out.px, out.py = nx, ny
-      end
-      out.px, out.py = nil, nil
-    end
-  end
-  table.sort(out, function(a, b)
-    return a[6] < b[6]
-  end)
-  return out
-end
-
--- one stroke of bark, round in the light that falls from the upper left, cracked in the shade
-local function stamp(wood, s)
-  local length = math.max(math.abs(s[3] - s[1]), math.abs(s[4] - s[2]), 1)
-  local r = s[5]
-  local reach = math.floor(r)
-  for step = 0, length do
-    local x = s[1] + (s[3] - s[1]) * step / length
-    local y = s[2] + (s[4] - s[2]) * step / length
-    for dy = -reach, reach do
-      for dx = -reach, reach do
-        if dx * dx + dy * dy <= r * r then
-          local round = r < 1.5 and 0.75 or 0.62 - 0.42 * (dx / r) - 0.12 * (dy / r)
-          local px, py = math.floor(x + dx), math.floor(y + dy)
-          local crack = r > 2.5 and noise(px, math.floor(py / 5)) > round + 0.35
-          if not crack then
-            canvas.dot(wood, px, py, round)
-          end
-        end
-      end
-    end
-  end
-end
-
-local function find_leaves(tree, fullness, lanterns, seed)
-  local random = growth.random(seed + 7)
-  local leaves, tips = {}, {}
-  for _, node in ipairs(tree.nodes) do
-    if node.carries <= 5 and node.age > 30 then
-      tips[#tips + 1] = node
-    end
-  end
-  for _, node in ipairs(tips) do
-    for _ = 1, 8 do
-      local x, y = node.x + (random() - 0.5) * 19, node.y + (random() - 0.5) * 12
-      if random() < fullness and not growth.inside_world(tree.worlds, x, y) then
-        leaves[#leaves + 1] = {
-          x = x,
-          y = y,
-          age = node.age / tree.oldest,
-          tone = random() < 0.24 and 2 or 1,
-          shade = 0.45 + random() * 0.55,
-          sway = random() * 6.28,
-        }
-      end
-    end
-  end
-  local lit = {}
-  for index = 1, math.min(lanterns, #tips) do
-    local node = tips[1 + math.floor(random() * #tips)]
-    lit[index] = { x = node.x, y = node.y + 3, age = index / lanterns }
-  end
-  return leaves, lit
+--- Whether every letter of a word can be carved.
+---@param word string
+---@return boolean
+function M.carvable(word)
+  return word:match("^%u+$") ~= nil
+    and vim.iter(vim.split(word, "")):all(function(letter)
+      return letters[letter] ~= nil
+    end)
 end
 
 -- the name in dots, centered on the water
-local function carve(scene)
+local function carve(scene, word)
+  scene.name, scene.name_top = canvas.new(scene.columns, scene.lines), scene.lines
+  local footer = scene.footer
+  scene.words_row = scene.lines - footer + 2
+  if not word then
+    return
+  end
   local wide = -LETTER_GAP
-  for letter in NAME:gmatch(".") do
+  for letter in word:gmatch(".") do
     wide = wide + letters[letter].width + LETTER_GAP
   end
-  local room = (scene.lines - scene.water - 5) * 4
+  local room = (scene.lines - scene.water - footer) * 4
   local scale = math.min(scene.columns * 2 * 0.66 / wide, room / 104)
   local name = canvas.new(scene.columns, scene.lines)
   local x = scene.columns - wide * scale / 2
@@ -179,7 +137,7 @@ local function carve(scene)
   local function at(point)
     return { x + point[1] * scale, y + point[2] * scale }
   end
-  for letter in NAME:gmatch(".") do
+  for letter in word:gmatch(".") do
     local shape = letters[letter]
     for _, piece in ipairs(canvas.pieces(shape.strokes)) do
       canvas.line(name, at(piece[1]), at(piece[2]), radius, 1)
@@ -190,207 +148,58 @@ local function carve(scene)
     end
     x = x + (shape.width + LETTER_GAP) * scale
   end
-  scene.name = name
+  scene.name, scene.named = name, true
   scene.name_top = math.floor(y / 4)
-  scene.words_row = math.min(scene.lines - 3, math.ceil((y + 112 * scale) / 4))
+  scene.words_row = math.min(scene.words_row, math.ceil((y + 112 * scale) / 4))
 end
 
--- how strongly the thread lights each cell, and how far up the thread that light comes from
-local function light_map(scene)
-  local thread = scene.tree.thread
-  local reach = scene.tree.shape.trunk * 2.6
-  local glow, from = {}, {}
-  for line = 0, scene.water - 1 do
-    for column = 0, scene.columns - 1 do
-      local x, y = column * 2 + 1, line * 4 + 2
-      local best, near = 0, reach * reach * 4
-      for at = 1, #thread do
-        local gap = (thread[at][1] - x) ^ 2 + (thread[at][2] - y) ^ 2
-        if gap < near then
-          best, near = at, gap
-        end
-      end
-      if best > 0 then
-        local cell = line * scene.columns + column
-        glow[cell] = math.exp(-near / (reach * reach * 0.55))
-        from[cell] = best / #thread
-      end
-    end
-  end
-  scene.glow, scene.glow_from = glow, from
-end
-
--- a disc per world with a small horizon inside, dimmer toward its edge
-local function hang(scene)
-  scene.discs = {}
-  for index, world in ipairs(scene.tree.worlds) do
-    local disc = canvas.new(scene.columns, scene.lines)
-    local r = world.r
-    for dy = -math.ceil(r), math.ceil(r) do
-      for dx = -math.ceil(r), math.ceil(r) do
-        local far = math.sqrt(dx * dx + dy * dy) / r
-        local ridge = r * (0.15 + 0.35 * noise(math.floor(dx / 2), index) - 0.3 * math.abs(dx) / r)
-        local land = dy > r * 0.45 - ridge
-        if far <= 1 and (far > 0.84 or land or noise(dx + index, dy) > 0.45) then
-          canvas.dot(disc, world.x + dx, world.y + dy, land and 0.6 or 1)
-        end
-      end
-    end
-    scene.discs[index] = disc
-  end
-end
-
-local function scatter_stars(scene, seed)
-  local random = growth.random(seed + 3)
-  scene.stars = {}
-  for index = 1, math.floor(scene.columns * scene.water / 38) do
-    scene.stars[index] = {
-      cell = math.floor(random() * scene.water) * scene.columns
-        + math.floor(random() * scene.columns),
-      mask = random() < 0.5 and 1 or 16,
-      beat = random() * 6.28,
-    }
-  end
-end
-
---- Plants the scene for a screen, everything that never changes while it plays.
----@param opts { columns: integer, lines: integer, seed: integer, commits: integer, days: integer }
+--- Plants the scene for a screen, everything that never changes while it plays. A grown scene
+--- skips the opening's timeline, water is the share of the lines above it, and name false or a word
+--- it cannot carve leaves the water clear. here is the world the thread climbs to, sealed the ones
+--- that never light up. arriving grows it in a hurry, melt is how many of the last lines sink into
+--- the night and footer how many the name leaves free under it. scene names one of M.SCENES.
+---@param opts { columns: integer, lines: integer, seed: integer, commits: integer, days: integer, grown?: boolean, arriving?: boolean, water?: number, name?: string|false, here?: integer, sealed?: table<integer, true>, melt?: integer, footer?: integer, scene?: string }
 ---@return table scene
 function M.plant(opts)
-  local scene = { columns = opts.columns, lines = opts.lines }
-  scene.water = math.floor(opts.lines * 0.68)
-  scene.tree = growth.grow(opts.columns * 2, scene.water * 4 - 6, opts.seed)
-  scene.strokes = strokes(scene.tree)
-  scene.wood = canvas.new(opts.columns, opts.lines)
-  scene.stamped = 0
-  scene.leaves, scene.lanterns =
-    find_leaves(scene.tree, M.leafage(opts.commits), math.min(opts.days, 28), opts.seed)
-  scatter_stars(scene, opts.seed)
-  hang(scene)
-  carve(scene)
-  light_map(scene)
+  local scene = { columns = opts.columns, lines = opts.lines, grown = opts.grown }
+  scene.here, scene.sealed = opts.here, opts.sealed or {}
+  scene.arriving, scene.melt, scene.footer = opts.arriving, opts.melt or 0, opts.footer or 5
+  scene.water = math.floor(opts.lines * (opts.water or 0.68))
+  scene.stage = M.SCENES[opts.scene] or M.SCENES.tree
+  kit.scatter_stars(scene, opts.seed)
+  scene.stage.plant(scene, {
+    seed = opts.seed,
+    here = opts.here,
+    leafage = M.leafage(opts.commits),
+    days = math.min(opts.days, 28),
+  })
+  local name = opts.name == nil and NAME or opts.name
+  carve(scene, name and M.carvable(name) and name or nil)
   return scene
 end
 
-local function grow_wood(scene, grown)
-  while scene.stamped < #scene.strokes and scene.strokes[scene.stamped + 1][6] <= grown do
-    scene.stamped = scene.stamped + 1
-    stamp(scene.wood, scene.strokes[scene.stamped])
-  end
-end
+local CHANNELS = { 65536, 256, 1 }
 
--- the island the roots hold
-local function draw_island(scene)
-  if scene.island then
-    return
+-- fewer distinct colors, so the scene settles on a few hundred highlight groups. The steps are of
+-- strength over the night: rounding every channel alone would tint the grays, and an empty cell keeps
+-- the exact color of the page around it
+local function settle(color, step, night)
+  local apart, from, strongest = {}, {}, 0
+  for index, place in ipairs(CHANNELS) do
+    from[index] = math.floor(night / place) % 256
+    apart[index] = math.floor(color / place) % 256 - from[index]
+    strongest = math.max(strongest, math.abs(apart[index]))
   end
-  scene.island = canvas.new(scene.columns, scene.lines)
-  local shape = scene.tree.shape
-  local half = shape.reach * 0.62
-  for dx = -math.floor(half), math.floor(half) do
-    local tall = 8 * (1 - (dx / half) ^ 2) + noise(math.floor(dx / 3), 5) * 2.5
-    for up = 0, math.floor(tall) do
-      if noise(dx, up) > 0.22 then
-        canvas.dot(scene.island, shape.center + dx, scene.water * 4 - 1 - up, 0.3 + up / 14)
-      end
-    end
+  if strongest == 0 then
+    return night
   end
-end
-
--- the crown at this moment: leaves sway a dot, the ones let go fall to the water
-local function draw_leaves(scene, elapsed)
-  local out = { canvas.new(scene.columns, scene.lines), canvas.new(scene.columns, scene.lines) }
-  local bloom = M.beat("bloom", elapsed)
-  for index, leaf in ipairs(scene.leaves) do
-    if leaf.age * 0.85 + leaf.sway * 0.02 < bloom then
-      local wind = math.sin(elapsed / 900 + leaf.x / 38 + leaf.sway * 0.25)
-      local x, y = leaf.x + (wind > 0.45 and 1 or wind < -0.45 and -1 or 0), leaf.y
-      if index % 160 == 0 then
-        local fall = (elapsed / 5200 + leaf.sway) % 1
-        y = y + fall * (scene.water * 4 - 2 - y)
-        x = x + math.sin(fall * 14 + leaf.sway) * 7
-      end
-      canvas.dot(out[leaf.tone], x, y, leaf.shade)
-    end
+  local scale = math.floor(strongest / step + 0.5) * step / strongest
+  local hue, out = step / 3, 0
+  for index, place in ipairs(CHANNELS) do
+    local value = from[index] + math.floor(apart[index] * scale / hue + 0.5) * hue
+    out = out + math.max(0, math.min(255, math.floor(value + 0.5))) * place
   end
   return out
-end
-
-local function draw_thread(scene, climbed)
-  local out, thread = canvas.new(scene.columns, scene.lines), scene.tree.thread
-  local last = math.floor(climbed * (#thread - 1) + 0.5) + 1
-  for at = 2, last do
-    canvas.line(out, thread[at - 1], thread[at], 0.6, 1)
-  end
-  return out, climbed > 0 and climbed < 1 and thread[last] or nil
-end
-
-local function mix(from, to, t)
-  t = t < 0 and 0 or t > 1 and 1 or t
-  local r, g, b = math.floor(from / 65536), math.floor(from / 256) % 256, from % 256
-  local tr, tg, tb = math.floor(to / 65536), math.floor(to / 256) % 256, to % 256
-  return math.floor(r + (tr - r) * t) * 65536
-    + math.floor(g + (tg - g) * t) * 256
-    + math.floor(b + (tb - b) * t)
-end
-
--- fewer distinct colors, so the scene settles on a few hundred highlight groups
-local function settle(color, step)
-  local r, g, b = math.floor(color / 65536), math.floor(color / 256) % 256, color % 256
-  local function near(value)
-    return math.min(255, math.floor(value / step + 0.5) * step)
-  end
-  return near(r) * 65536 + near(g) * 256 + near(b)
-end
-
--- a layer shares its cells with the dots behind it, unless it is solid and hides them
-local function lay(cells, layer, tone, light, solid)
-  for cell, mask in pairs(layer.mask) do
-    local under = not solid and cells[cell]
-    local strength = light * (0.35 + 0.65 * layer.shade[cell])
-    cells[cell] = { bit.bor(under and under[1] or 0, mask), tone, strength }
-  end
-end
-
--- everything above the water, back to front, as { dots, tone, light }
-local function gather(scene, elapsed, light)
-  local cells = {}
-  for _, star in ipairs(scene.stars) do
-    local twinkle = 0.35 + 0.3 * math.sin(elapsed / 700 + star.beat)
-    cells[star.cell] = { star.mask, "star", twinkle }
-  end
-  lay(cells, scene.island, "ground", light)
-  lay(cells, scene.wood, "bark", light)
-  local wake = M.beat("wake", elapsed)
-  local grown = M.beat("grow", elapsed)
-  for index, disc in ipairs(scene.discs) do
-    local lit = math.min(1, math.max(0, wake * 2.2 - index * 0.13))
-    lay(cells, disc, "world" .. index, (0.16 + 0.84 * lit) * grown, true)
-  end
-  local leaves = draw_leaves(scene, elapsed)
-  lay(cells, leaves[1], "leaf", light)
-  lay(cells, leaves[2], "bud", light)
-  for _, lantern in ipairs(scene.lanterns) do
-    if lantern.age <= wake then
-      local cell = math.floor(lantern.y / 4) * scene.columns + math.floor(lantern.x / 2)
-      cells[cell] = { 54, "light", 0.8 + 0.2 * math.sin(elapsed / 500 + lantern.x) }
-    end
-  end
-  local thread, tip = draw_thread(scene, M.beat("thread", elapsed))
-  lay(cells, thread, "thread", 1)
-  return cells, tip
-end
-
--- how much of the thread's light reaches a cell, more around the spark at its tip
-local function glow_at(scene, cell, climbed, tip)
-  local glow = scene.glow[cell]
-  local lit = glow and scene.glow_from[cell] <= climbed and glow or 0
-  if tip then
-    local x, y = cell % scene.columns * 2 + 1, math.floor(cell / scene.columns) * 4 + 2
-    local gap = (tip[1] - x) ^ 2 + (tip[2] - y) ^ 2
-    lit = math.max(lit, 1.4 * math.exp(-gap / 130))
-  end
-  return lit
 end
 
 local function flip(mask)
@@ -424,27 +233,34 @@ end
 ---@param colors table<string, integer> a color per tone, with night, sky and water
 ---@return table[][] rows every cell as { glyph, front color, back color }
 function M.compose(scene, elapsed, colors)
-  grow_wood(scene, M.beat("grow", elapsed))
-  draw_island(scene)
-  local wake, climbed = M.beat("wake", elapsed), M.beat("thread", elapsed)
-  local out = 1 - M.beat("leave", elapsed)
+  local function beat(name)
+    return beat_of(scene, name, elapsed)
+  end
+  local wake = beat("wake")
+  local out = 1 - beat("leave")
   local dawn = math.min(1, elapsed / 1200) * out * (0.55 + 0.45 * wake)
-  local cells, tip = gather(scene, elapsed, DUSK + (1 - DUSK) * wake)
-  local named = M.beat("name", elapsed)
+  local cells, glow_at = scene.stage.frame(scene, elapsed, beat)
+  local body, pure = scene.stage.BODY, scene.stage.PURE
+  local named = scene.named and beat("name") or 0
+  -- a tree that stays up for hours settles on fewer colors than one that passes by
+  local ink, page = scene.grown and 32 or 12, scene.grown and 6 or 4
   local rows = {}
 
   local function above(line, column)
     local cell = line * scene.columns + column
-    local held, lit = cells[cell], glow_at(scene, cell, climbed, tip)
-    local back = mix(sky(scene, colors, line, column, dawn), colors.thread, lit * 0.3 * out)
+    local held = cells[cell]
+    local lit, lamp = glow_at(cell)
+    lamp = colors[lamp or "thread"]
+    local back = mix(sky(scene, colors, line, column, dawn), lamp, lit * 0.3 * out)
     if not held then
       return 0, back, back
     end
-    if held[2] == "bark" and held[1] == 255 then
-      back = mix(back, colors.bark, 0.3 * out)
+    local tone = held[2]
+    if body[tone] and held[1] == 255 then
+      back = mix(back, mix(colors.night, colors[tone], held[3]), body[tone] * out)
     end
-    local front = mix(colors.night, colors[held[2]], held[3] * out)
-    return held[1], mix(front, colors.thread, held[2] == "thread" and 0 or lit * 0.55 * out), back
+    local front = mix(colors.night, colors[tone], held[3] * out)
+    return held[1], mix(front, lamp, pure[tone] and 0 or lit * 0.55 * out), back
   end
 
   -- the water gives back what stands over it, broken by the waves and lost with the depth
@@ -462,10 +278,17 @@ function M.compose(scene, elapsed, colors)
     return flip(held), mix(front, colors.water, lost), mix(back, colors.water, 0.45)
   end
 
+  -- the last lines sink into the night, so whatever stands under the scene has no edge over it
+  local function melted(line)
+    local into = scene.melt > 0 and (line - scene.lines + scene.melt + 1) / scene.melt or 0
+    return ease.ease("in_out_sine", math.max(0, into))
+  end
+
   for line = 0, scene.lines - 1 do
-    local row = {}
+    local row, sunk = {}, melted(line)
     for column = 0, scene.columns - 1 do
       local mask, front, back = (line < scene.water and above or below)(line, column)
+      front, back = mix(front, colors.night, sunk), mix(back, colors.night, sunk)
       local letter = scene.name.mask[line * scene.columns + column]
       -- the name is lit from its middle letter outward
       local far = math.abs(column - scene.columns / 2) / (scene.columns / 2)
@@ -476,7 +299,8 @@ function M.compose(scene, elapsed, colors)
       elseif named > 0 and line >= scene.name_top - 1 and line <= scene.words_row + 1 then
         front = mix(front, back, 0.75 * named)
       end
-      row[column + 1] = { canvas.GLYPHS[mask], settle(front, 12), settle(back, 4) }
+      row[column + 1] =
+        { canvas.GLYPHS[mask], settle(front, ink, colors.night), settle(back, page, colors.night) }
     end
     rows[line + 1] = row
   end

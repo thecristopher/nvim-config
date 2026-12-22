@@ -50,7 +50,9 @@ end
 
 -- the stage sits in the middle of the window, the weather drifts through the margins around it
 local function frame_vertically(drawn, height)
-  local top = math.max(0, math.floor((height - #drawn.lines) / 2))
+  -- a scene reaches the top of the window
+  local scene = drawn.anchors.tree and drawn.anchors.tree.scene
+  local top = scene and 0 or math.max(0, math.floor((height - #drawn.lines) / 2))
   local lines = {}
   for _ = 1, top do
     table.insert(lines, "")
@@ -85,6 +87,19 @@ end
 local portrait_hidden = false
 -- where the HUD was left, so opening it again lands on the same tab and slot
 local last_place = nil
+
+-- under the tree's scene the whole window is its night
+local function dim_the_room(night)
+  state.night = night
+  if world.nightfall(night) then
+    life.define_highlights()
+  end
+  local wanted = night and "Normal:YggHudNight,NormalNC:YggHudNight,EndOfBuffer:YggHudNight" or ""
+  local options = vim.wo[state.win][0]
+  if options.winhighlight ~= wanted then
+    options.winhighlight = wanted
+  end
+end
 
 --- Redraws the HUD, and gathers its items again first when reload is true.
 ---@param reload boolean|nil
@@ -194,6 +209,7 @@ function M.refresh(reload)
   end
   local drawn = frame_vertically(renderer.render(data), data.height)
   state.grids, state.anchors = drawn.grids, drawn.anchors
+  dim_the_room(drawn.anchors.tree ~= nil and drawn.anchors.tree.scene == true)
   for focus, grid in pairs(drawn.grids) do
     state.offset[focus] = grid.offset
   end
@@ -218,6 +234,11 @@ function M.refresh(reload)
     images.show(state.win, face_file, face, "hud_face", { hero = data.character })
   else
     images.close("hud_face")
+  end
+  if drawn.anchors.tree then
+    require("yggdrasil.hud.tree").show(state.buf, drawn.anchors.tree, reload)
+  else
+    require("yggdrasil.hud.tree").close()
   end
   local portrait = drawn.anchors.portrait
   if portrait and not portrait_hidden then
@@ -618,6 +639,7 @@ local function cleanup()
   end
   require("yggdrasil.voice.motion.player").close("hud_face")
   require("yggdrasil.hud.portrait").close()
+  require("yggdrasil.hud.tree").close()
   require("yggdrasil.hub").stop()
   last_place = not state.campaign
       and { style = state.style, tab = state.tab, cursor = state.cursor }
@@ -771,7 +793,11 @@ function M.setup()
     elseif cmd.args == "classic" or cmd.args == "atlas" then
       world.layout(cmd.args)
     elseif cmd.args ~= "" then
-      return vim.notify("Use :YggHUD atlas, global or classic")
+      return vim.notify(
+        "Use :YggHUD atlas, global or classic",
+        vim.log.levels.INFO,
+        { title = "HUD" }
+      )
     end
     M.open()
   end, {

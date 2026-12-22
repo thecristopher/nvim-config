@@ -24,11 +24,11 @@ describe("coach_of", function()
     }, actions.coach_of({ character = "Malenia" }, "Inde", inde))
   end)
 
-  it("tells btb who Triss really is when the region leaves a note", function()
+  it("tells btb who Aelith really is when the region leaves a note", function()
     local inde = { played_by = "Inde Navarrete", bond = "his wife, cosplaying {character}" }
-    local limgrave = { character = "Triss", coach_note = "Not Triss Merigold, his own Tarnished." }
+    local limgrave = { character = "Aelith", coach_note = "His own Tarnished, from no book." }
     assert.are.equal(
-      "his wife, cosplaying Triss Not Triss Merigold, his own Tarnished.",
+      "his wife, cosplaying Aelith His own Tarnished, from no book.",
       actions.coach_of(limgrave, "Inde", inde).bond
     )
   end)
@@ -51,7 +51,7 @@ describe("coach_of", function()
 
   it("names every region's character as a persona btb can keep", function()
     assert.are.equal("mimic-tear", actions.persona_id("Mimic Tear"))
-    for _, name in ipairs({ "resident_evil", "elden_ring" }) do
+    for _, name in ipairs({ "elizabeth" }) do
       for _, region in ipairs(require("yggdrasil.franchise.actions").lore(name).regions) do
         local id = actions.persona_id(region.character)
         assert.is_nil(id:find("[^a-z0-9%-]"), id)

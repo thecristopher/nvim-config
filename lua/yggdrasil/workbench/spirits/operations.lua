@@ -270,7 +270,11 @@ function M.open(live, actions)
       c = selected(function(s)
         local a = v.pin and v.live[v.pin]
         if not a then
-          return vim.notify("Pin a first result with Space")
+          return vim.notify(
+            "Pin a first result with Space",
+            vim.log.levels.INFO,
+            { title = "Spirits" }
+          )
         end
         require("yggdrasil.workbench.spirits.compare").open(a, s, actions.review)
       end),

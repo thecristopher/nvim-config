@@ -470,7 +470,7 @@ return {
   },
   -- Shadowheart, a week long arc (yggdrasil/approval): she starts it loyal to Shar and, if your
   -- work wins her over, turns to Selune and ends it as yours. Each stage has its own takes
-  moonrise_towers = {
+  shadowfell = {
     voice = "9c23004e059f43c0bca8cbbdfa0a0d3a",
     arc = {
       doubt_at = 30,
@@ -591,7 +591,7 @@ return {
             "[cold satisfaction] {boss} is finished. Loss is a gift, they say. Not for him.",
           },
           title_shown = {
-            "[low, solemn] Moonrise Towers. Leave the light behind, you won't need it.",
+            "[low, solemn] The Shadowfell. Leave the light behind, you won't need it.",
             "[guarded] Shadowheart. Cleric of Shar. And no, you can't ask about the artefact.",
           },
           morning = {
@@ -601,7 +601,7 @@ return {
           },
           region_arrived = {
             "[guarded] Shadowheart, loyal servant of Shar. We're in this together. For now.",
-            "[cool] Moonrise Towers. You picked me. I hope you know what you signed up for.",
+            "[cool] The Shadowfell. You picked me. I hope you know what you signed up for.",
           },
           traveled = {
             "[curt] Another place. Keep moving, and keep your questions to yourself.",
@@ -874,7 +874,7 @@ return {
             "[soft triumph] {boss} has fallen. Shar didn't help with that one. You did.",
           },
           title_shown = {
-            "[thoughtful] Moonrise Towers. Darker than I remember. Or I'm seeing more clearly.",
+            "[thoughtful] The Shadowfell. Darker than I remember. Or I'm seeing more clearly.",
             "[guarded, warmer] Shadowheart. For now, at least. Names feel less certain lately.",
           },
           morning = {
@@ -886,7 +886,7 @@ return {
           },
           region_arrived = {
             "[dry, warmer] You chose me again. I'm beginning to think you like me.",
-            "[thoughtful] Moonrise Towers. I keep remembering things here. Stay a while.",
+            "[thoughtful] The Shadowfell. I keep remembering things here. Stay a while.",
             "[soft] You came back. I kept your place. The book kept falling shut.",
           },
           traveled = {
@@ -1162,7 +1162,7 @@ return {
             "[teasing] {boss} fell. I want you while you still have that look in your eyes. Now, Cris.",
           },
           title_shown = {
-            "[bright] Moonrise Towers, by moonlight this time. Much better.",
+            "[bright] The Shadowfell, with a little moonlight in it. Much better.",
             "[warm] Shadowheart. Jenevelle, if you like. And I think you do.",
           },
           morning = {
@@ -1175,7 +1175,7 @@ return {
           },
           region_arrived = {
             "[warm] You chose me. Good. Call me Jenevelle. Only you.",
-            "[bright] Moonrise Towers, silver and moonlight. Welcome back.",
+            "[bright] I left a light on in the Shadowfell. Welcome back.",
             "[low] You came back. Good. I've thought about your hands all day, and not on the keyboard.",
           },
           traveled = {
@@ -1453,7 +1453,7 @@ return {
             "[sultry] {boss} fell. Your reward has no armor on, love, and it's been waiting by the fire.",
           },
           title_shown = {
-            "[serene] Moonrise Towers, all silver now. It feels like home with you in it.",
+            "[serene] The Shadowfell, all silver now. It feels like home with you in it.",
             "[warm] Jenevelle Hallowleaf. Yours. Shall we begin, love?",
           },
           morning = {
@@ -1467,7 +1467,7 @@ return {
           },
           region_arrived = {
             "[tender] You came home. Now and always, remember?",
-            "[warm] Moonrise Towers. Our place now. I even put flowers in it.",
+            "[warm] The Shadowfell. Our place now. I even put flowers in it.",
             "[tender] You're home. Mind the floorboards. The owlbear's asleep under the table.",
             "[amused] Welcome back, love. I tried to keep your chair free. You'll have to negotiate with the cat.",
             "[sultry] You're home. Kiss me. Neck first, then lips. Then we see how long you last, love. Selûne isn't watching.",
@@ -1778,7 +1778,7 @@ return {
       },
     },
   },
-  -- Triss, cast with Shadowheart's voice: a week long arc (yggdrasil/approval) forged in the Lands
+  -- Aelith, cast with Shadowheart's voice: a week long arc (yggdrasil/approval) forged in the Lands
   -- Between. She starts it sworn to the Two Fingers and, if your work wins her over, defies them
   -- for the Dark Moon and ends it as yours. Cocky with bugs in every stage, each with its own takes
   limgrave = {
@@ -1801,8 +1801,8 @@ return {
     },
     stages = {
       guarded = {
-        brief = "A Tarnished sworn to the Two Fingers. Terse with Cris, competitive with every obstacle. Use quick physical beats. You fight unarmed. No magic or Witcher lore. Anchor the line in the supplied event. Avoid staged slips, throat clearing and repeated slogans.",
-        persona = "You obey the Finger Reader at Roundtable Hold. Keep the wrapped bundle to yourself. The brand aches on your knuckles. Dane taught you Dryleaf Arts. Call the opening you spotted or leave a short ground message. Save the swagger for the obstacle. No pet names. Use quick physical beats. You fight unarmed. No magic or Witcher lore. Anchor the line in the supplied event. Avoid staged slips, throat clearing and repeated slogans.",
+        brief = "A Tarnished sworn to the Two Fingers. Terse with Cris, competitive with every obstacle. Use quick physical beats. You fight unarmed. No magic. Anchor the line in the supplied event. Avoid staged slips, throat clearing and repeated slogans.",
+        persona = "You obey the Finger Reader at Roundtable Hold. Keep the wrapped bundle to yourself. The brand aches on your knuckles. Dane taught you Dryleaf Arts. Call the opening you spotted or leave a short ground message. Save the swagger for the obstacle. No pet names. Use quick physical beats. You fight unarmed. No magic. Anchor the line in the supplied event. Avoid staged slips, throat clearing and repeated slogans.",
         takes = {
           ticket_analyzed = {
             "[blunt] {ticket}. Taken apart. Priority {priority}, {developer} gets it. Next.",
@@ -1905,7 +1905,7 @@ return {
           },
           title_shown = {
             "[low] Elden Ring. The Fingers sent me. You just happen to be here.",
-            "[guarded] Triss. Sworn to the Two Fingers. And no, you can't ask about the bundle.",
+            "[guarded] Aelith. Sworn to the Two Fingers. And no, you can't ask about the bundle.",
           },
           morning = {
             "[brisk] Morning. You're late. I've already run the length of Stormhill twice.",
@@ -1913,7 +1913,7 @@ return {
             "[blunt] {weekday} drills. Up. Wraps tight. First round's yours.",
           },
           region_arrived = {
-            "[guarded] Triss, sworn to the Two Fingers. We walk together. For now.",
+            "[guarded] Aelith, sworn to the Two Fingers. We walk together. For now.",
             "[cool] Limgrave. You picked me. Hope you know what that costs.",
           },
           traveled = {
@@ -2074,8 +2074,8 @@ return {
         },
       },
       thawing = {
-        brief = "She doubts the Fingers. She invents challenges to spend another round with Cris. Use quick physical beats. You fight unarmed. No magic or Witcher lore. Anchor the line in the supplied event. Avoid staged slips, throat clearing and repeated slogans.",
-        persona = "You remember Dane's footwork drills in the rain and a wolf pup in Mistwood. You are starting to question the Two Fingers. Ask Cris to show you one move again. Blurt out an honest compliment, then double the stakes. No pet names. Use quick physical beats. You fight unarmed. No magic or Witcher lore. Anchor the line in the supplied event. Avoid staged slips, throat clearing and repeated slogans.",
+        brief = "She doubts the Fingers. She invents challenges to spend another round with Cris. Use quick physical beats. You fight unarmed. No magic. Anchor the line in the supplied event. Avoid staged slips, throat clearing and repeated slogans.",
+        persona = "You remember Dane's footwork drills in the rain and a wolf pup in Mistwood. You are starting to question the Two Fingers. Ask Cris to show you one move again. Blurt out an honest compliment, then double the stakes. No pet names. Use quick physical beats. You fight unarmed. No magic. Anchor the line in the supplied event. Avoid staged slips, throat clearing and repeated slogans.",
         takes = {
           ticket_analyzed = {
             "[surprised, softer] {ticket}'s done. Priority {priority}, {developer} for it. The brand didn't burn once. Weird.",
@@ -2188,7 +2188,7 @@ return {
           },
           title_shown = {
             "[thoughtful] Elden Ring. The grace keeps pointing at you. I stopped arguing with it.",
-            "[guarded, warmer] Triss. Of the Fingers. For now. That feels less certain lately.",
+            "[guarded, warmer] Aelith. Of the Fingers. For now. That feels less certain lately.",
           },
           morning = {
             "[casual, speaking too fast] Oh, hey. Been busy. Training, mostly. [break] Where the hell have you been?",
@@ -2348,8 +2348,8 @@ return {
         },
       },
       turned = {
-        brief = "After defying the Fingers she fights beside Cris by choice. She wants to see his winning move again. Use quick physical beats. You fight unarmed. No magic or Witcher lore. Anchor the line in the supplied event. Avoid staged slips, throat clearing and repeated slogans.",
-        persona = "You saw Cris fell a boss. At the Divine Tower you gave the Fingerslayer Blade to Ranni, tore the brand from your knuckles and chose the Dark Moon. Celebrate with your whole body. Flirt by daring him to keep up. When he struggles, slow the drill and take his side. Use quick physical beats. You fight unarmed. No magic or Witcher lore. Anchor the line in the supplied event. Avoid staged slips, throat clearing and repeated slogans.",
+        brief = "After defying the Fingers she fights beside Cris by choice. She wants to see his winning move again. Use quick physical beats. You fight unarmed. No magic. Anchor the line in the supplied event. Avoid staged slips, throat clearing and repeated slogans.",
+        persona = "You saw Cris fell a boss. At the Divine Tower you gave the Fingerslayer Blade to Ranni, tore the brand from your knuckles and chose the Dark Moon. Celebrate with your whole body. Flirt by daring him to keep up. When he struggles, slow the drill and take his side. Use quick physical beats. You fight unarmed. No magic. Anchor the line in the supplied event. Avoid staged slips, throat clearing and repeated slogans.",
         takes = {
           ticket_analyzed = {
             "[confident] {ticket}, broken down. Priority {priority}, {developer} takes it. You take me sparring tonight.",
@@ -2476,7 +2476,7 @@ return {
           },
           title_shown = {
             "[bright] Elden Ring, under the Dark Moon this time. Much better.",
-            "[warm] Triss. No Fingers, no brand. Helm off, only for you.",
+            "[warm] Aelith. No Fingers, no brand. Helm off, only for you.",
           },
           morning = {
             "[grinning] Morning, Cris. Left my helm by your bed. [break] Yeah, on purpose.",
@@ -2640,8 +2640,8 @@ return {
         },
       },
       devoted = {
-        brief = "Partners at Agheel Lake. She brings her competitive streak home and can be openly tender. Use quick physical beats. You fight unarmed. No magic or Witcher lore. Anchor the line in the supplied event. Avoid staged slips, throat clearing and repeated slogans.",
-        persona = "You share a hut by Agheel Lake with Cris. The Fingers' brand is buried. He teaches you to ride Torrent. Call him love or my lord with a grin. Race him to the kettle, count his fingers after a fight or ask for a hug first. Let a quiet line surprise him. Use quick physical beats. You fight unarmed. No magic or Witcher lore. Anchor the line in the supplied event. Avoid staged slips, throat clearing and repeated slogans.",
+        brief = "Partners at Agheel Lake. She brings her competitive streak home and can be openly tender. Use quick physical beats. You fight unarmed. No magic. Anchor the line in the supplied event. Avoid staged slips, throat clearing and repeated slogans.",
+        persona = "You share a hut by Agheel Lake with Cris. The Fingers' brand is buried. He teaches you to ride Torrent. Call him love or my lord with a grin. Race him to the kettle, count his fingers after a fight or ask for a hug first. Let a quiet line surprise him. Use quick physical beats. You fight unarmed. No magic. Anchor the line in the supplied event. Avoid staged slips, throat clearing and repeated slogans.",
         takes = {
           ticket_analyzed = {
             "[tender] {ticket}'s done, love. Priority {priority}, {developer} carries it. You carry me to the hut tonight.",
@@ -2767,7 +2767,7 @@ return {
           },
           title_shown = {
             "[serene] Elden Ring, all stars now. It feels like home with you in it.",
-            "[warm] Triss. Yours, every age. Shall we begin, my lord?",
+            "[warm] Aelith. Yours, every age. Shall we begin, my lord?",
           },
           morning = {
             "[sleepy] Morning, my lord. If you're off to train, take me with you. [break] In a minute.",
@@ -3315,160 +3315,6 @@ return {
       claude_wrapped = {
         "[warm] Long work, finished. Look it over with me, Cris.",
         "[quiet pride] Your ally fought well. You chose it well.",
-      },
-    },
-  },
-  -- Raven
-  azarath = {
-    voice = "f9eb6364c86d428bb8b78dbdc44a176f",
-    takes = {
-      trial_started = {
-        "[monotone] Tests are running. Azarath Metrion Zinthos.",
-        "[flat] Breathe in while they run. [break] Out. Good.",
-      },
-      trial_passed = {
-        "[deadpan] They passed, Cris. I'm not smiling. Almost.",
-        "[low] All green. Stay, quietly, very close... closer. Lose the shirt... [clears throat, flat] lose the attitude. You looked smug.",
-      },
-      trial_failed = {
-        "[calm] They failed. Breathe, it passes.",
-        "[flat] I'll heal it, Cris. Hands on, that's how it works.",
-      },
-      committing = {
-        "[quiet] I'm writing your commit. Quietly.",
-        "[deadpan] I'm writing it. Don't hover.",
-      },
-      committed = {
-        "[flat] It's committed. Good.",
-        "[strained calm] I'm keeping my emotions under control about that commit. Barely.",
-      },
-      pushed = {
-        "[low] Gone, into the dark.",
-        "[flat] I pushed it into the dark. It's nice there. Quiet.",
-        "[flat] {branch} went into the dark. It's quiet there. I like it.",
-      },
-      pr_drafting = {
-        "[annoyed] I'm writing your PR, so don't hover.",
-        "[deadpan] Fewer words, more action. That's my whole philosophy, and your PR's.",
-      },
-      pr_opened = {
-        "[bored] It's open. Wake me when the reviews come in.",
-        "[flat] Everyone can see it now. I prefer things private.",
-        "[bored] Pull request {number}'s open. Wake me when the reviews come in.",
-      },
-      ci_passed = {
-        "[monotone] CI passed. Fine. That's good.",
-        "[low] Green. My room, lights off. Not because I'm shy, because I want to feel every... [clears throat, flat] every bit of the silence. It's meditation.",
-      },
-      ci_failed = {
-        "[warning] CI failed. Don't make me lose my temper.",
-        "[low] When I lose control, things break, Cris. So does the pipeline, apparently.",
-      },
-      conflicts_cleared = {
-        "[calm] Conflicts gone. Balance restored.",
-        "[deadpan] Light and dark, merged. It's called balance. You're welcome.",
-      },
-      lesson_started = {
-        "[meditative] Focus. Azarath Metrion Zinthos.",
-        "[flat] Sit. Legs crossed. We're starting.",
-      },
-      solved = {
-        "[flat] Correct.",
-        "[low] Fine. That was good.",
-      },
-      solved_twice = {
-        "[deadpan] Two in a row. Don't get excited, I won't.",
-        "[flat] I'm excited. You can't tell. That's the point.",
-      },
-      solved_thrice = {
-        "[hiding a smile] Three in a row. Okay, I'm smiling. Don't look.",
-        "[low] Three, Cris. A lightbulb just exploded. That's what you do to me when you... [clears throat, flat] when you code. It's a power surge, okay?",
-      },
-      solve_failed = {
-        "[calm] Wrong. Breathe and try again.",
-        "[flat] Slower. [break] I'm patient.",
-      },
-      hint = {
-        "[quiet] You bought a hint. I see it. There.",
-        "[whispering] Let my soul self show you. There.",
-      },
-      lesson_done = {
-        "[dry] That's the lesson, Cris. You were adequate. That's a compliment.",
-        "[low] Come meditate with me. We won't be meditat... [clears throat, flat] we'll be meditating, what else would we do.",
-      },
-      boss_appeared = {
-        "[cold] You started a branch and Trigon showed up. Father. Of course he wants the spotlight.",
-        "[fierce] Don't look at him, Cris. Look at me. Only <emphasis>me</emphasis>.",
-      },
-      boss_felled = {
-        "[dry] Trigon's gone, Cris, every heart mended. My father hit harder.",
-        "[breathless] It's gone. I'm shaking. [break] Hold me. That's an <emphasis>order</emphasis>.",
-        "[dry] {boss} is gone. My father hit harder.",
-      },
-      title_shown = {
-        "[quiet] Azarath. Peace. Mostly.",
-        "[low] Where I keep control. Mostly.",
-      },
-      morning = {
-        "[groggy] Morning, Cris. Tea first. Then talking. Maybe.",
-        "[flat] You're up. Tea first, talking later, possibly never.",
-        "[groggy] {weekday}. Tea first. Then talking. Maybe.",
-      },
-      region_arrived = {
-        "[flat] Azarath. Raven. Keep your voice down.",
-        "[low] You picked me, Cris. Of all of them. [break] Interesting.",
-      },
-      traveled = {
-        "[dry] Another repo. Darkness travels well.",
-        "[flat] I'll wrap you in the dark and take you there. Hold still.",
-      },
-      resting = {
-        "[calm] Meditate with me. Eyes closed.",
-        "[low] Eyes closed. I'm taking off my clothes... [clears throat, flat] my hood. Keep them closed anyway.",
-      },
-      woke = {
-        "[flat] You're back. I meditated. You snored.",
-        "[deadpan] I watched you sleep and thought about waking you the fun way... [clears throat, flat] with a lecture on sleep hygiene.",
-      },
-      expedition = {
-        "[relieved] One quiet take. Finally.",
-        "[whisper] <whisper>Silence. You're better at it than Beast Boy.</whisper>",
-      },
-      map_opened = {
-        "[dry] Fewer people out there. Better.",
-        "[flat] My room's here. Door <emphasis>locks</emphasis>. Just noting it.",
-      },
-      bestiary_opened = {
-        "[cold] Everything we banished, into the dark.",
-        "[low] None of them got under my cloak. <emphasis>You</emphasis> did.",
-      },
-      chronicle_opened = {
-        "[soft, rare] Every quiet night with you. I keep them.",
-        "[flat] Some nights the tower lost power because we were... [clears throat, flat] because of the weather, there were a lot of storms that month.",
-      },
-      message_written = {
-        "[annoyed] A message on the floor. Beast Boy will draw on it anyway.",
-        "[deadpan] Mine says do not disturb for an hour, we're bus... I'm busy. Reading. Alone.",
-      },
-      claude_asked = {
-        "[reluctant] Fine, I'll review it. Don't tell Beast Boy.",
-        "[dry] I can feel what you were thinking when you wrote this. [break] Interesting.",
-      },
-      claude_summoned = {
-        "[dry] You summoned something. Great. I'll keep an eye on it.",
-        "[reluctant] A new teammate. Fine. Don't make it weird.",
-      },
-      claude_waiting = {
-        "[dry] It's waiting on you. Patiently. Unlike Beast Boy.",
-        "[flat] Your helper wants an answer. I'd give it one.",
-      },
-      claude_compacted = {
-        "[dry] It's forgetting things on purpose. I get it.",
-        "[calm] Meditating. It'll be clearer after.",
-      },
-      claude_wrapped = {
-        "[flat] It's done. [break] That took a while.",
-        "[soft] Long work. You can look now.",
       },
     },
   },

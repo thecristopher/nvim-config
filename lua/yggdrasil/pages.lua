@@ -6,20 +6,21 @@ local M = {}
 -- the slots the page reads, in the order every entry writes them
 M.SLOTS = { "base", "mantle", "crust", "surface0", "text", "subtext0", "yellow", "peach" }
 
---- One entry per region of every franchise that plays without an opt in.
+--- One entry per open region of every franchise that plays without an opt in.
 ---@param lores table[] franchise lores, each { name, title, opt_in?, regions }
 ---@return table[] { franchise, region, character?, colors }
 function M.palettes(lores)
   local entries = {}
   for _, lore in ipairs(lores) do
     if not lore.opt_in then
-      for _, region in ipairs(lore.regions) do
+      for _, region in ipairs(require("yggdrasil.franchise.universe").open_regions(lore)) do
         local colors = {}
         for _, slot in ipairs(M.SLOTS) do
           colors[slot] = region.palette[slot]
         end
         table.insert(entries, {
-          franchise = lore.title,
+          franchise = (require("yggdrasil.franchise.universe").resolve(lore, region) or {}).title
+            or lore.title,
           region = region.title,
           character = region.character,
           colors = colors,

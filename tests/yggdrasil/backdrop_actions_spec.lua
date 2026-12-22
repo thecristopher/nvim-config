@@ -20,14 +20,6 @@ for _, slot in ipairs({
 end
 
 describe("svg", function()
-  for _, franchise in ipairs({ "elden_ring", "resident_evil", "elizabeth" }) do
-    it(("paints a whole scene for %s, as Malenia would frame it"):format(franchise), function()
-      local svg = assert(actions.svg(franchise, palette))
-      assert.truthy(svg:match("^<svg "))
-      assert.truthy(svg:match("</svg>$"))
-    end)
-  end
-
   for scene in pairs(actions.SCENES) do
     it(
       ("paints %s whole and only with the region's colors, as Claire would frame it"):format(scene),
@@ -47,7 +39,7 @@ describe("svg", function()
   end)
 
   it("paints with the region's colors, never ones of its own", function()
-    local svg = assert(actions.svg("resident_evil", palette))
+    local svg = assert(actions.svg("raccoon_city", palette))
     for color in svg:gmatch("#%x%x%x%x%x%x") do
       assert.equal("#112233", color)
     end
@@ -62,8 +54,8 @@ describe("file_name", function()
   it("names the file after the franchise and Inde's region", function()
     assert.truthy(
       actions
-        .file_name("elden_ring", "Leyndell, Royal Capital", "<svg/>")
-        :match("^elden_ring_leyndell_royal_capital_%x+%.png$")
+        .file_name("elizabeth", "Leyndell, Royal Capital", "<svg/>")
+        :match("^elizabeth_leyndell_royal_capital_%x+%.png$")
     )
   end)
 
@@ -77,7 +69,7 @@ end)
 
 describe("characters", function()
   local root = require("yggdrasil.utils").root()
-  for _, franchise in ipairs({ "elden_ring", "resident_evil", "elizabeth" }) do
+  for _, franchise in ipairs({ "elizabeth" }) do
     for _, region in ipairs(require("yggdrasil.franchise.lore." .. franchise .. ".regions")) do
       local terminal = (region.skin or {}).terminal or {}
       it(

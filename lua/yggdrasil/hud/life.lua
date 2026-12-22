@@ -1,6 +1,5 @@
 -- The HUD's colors and how they move: its highlights, the transitions that fade to rest and each
--- world's ambient life (grace along the Roundtable's rules, the Resident Evil CRT, the marquee's
--- bulbs). Everything runs on yggdrasil/motion's clock, so <leader>um, an expedition and a macro still it.
+-- world's ambient life (grace along the Roundtable's rules, the inventory's CRT). Everything runs on yggdrasil/motion's clock, so <leader>um, an expedition and a macro still it.
 local actions = require("yggdrasil.hud.actions")
 local ambient = require("yggdrasil.hud.actions.ambient")
 local world = require("yggdrasil.hud.world")
@@ -21,6 +20,8 @@ function M.define_highlights()
   for name, look in pairs(rest_looks()) do
     vim.api.nvim_set_hl(0, name, look)
   end
+  local p = world.palette_and_blend()
+  vim.api.nvim_set_hl(0, "YggHudNight", { fg = p.text, bg = p.base })
 end
 
 local function fade_to_rest(from, duration)
@@ -65,6 +66,8 @@ function M.pulse_tab(atlas)
 end
 
 local cascading
+-- how long the words take to come out of the night under the tree
+local RISE_MS = 700
 
 function M.stop_entrance()
   if cascading then
@@ -107,6 +110,10 @@ function M.entrance(current, refresh)
   end
   local p, blend = world.palette_and_blend()
   local shown = current()
+  if shown.night then
+    -- the tree grows over it, so the words only have to come out of the dark
+    return fade_to_rest(actions.sunk(rest_looks(), p.base, blend, 0.1), RISE_MS)
+  end
   if shown.atlas then
     return marquee(current, shown, p, blend)
   end
@@ -179,8 +186,6 @@ local function ambient_looks(elapsed)
   local style = world.style()
   if style == "roundtable" then
     return ambient.grace_looks(p, blend, elapsed)
-  elseif style == "wardrobe" then
-    return ambient.bulb_looks(p, blend, elapsed)
   elseif style == "inventory" then
     return { YggHudLamp = ambient.lamp_look(p, blend, ambient.lamp_dark(elapsed)) }
   end

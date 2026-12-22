@@ -95,8 +95,7 @@ describe("travels", function()
   local travels = {
     fog = require("yggdrasil.fog.actions"),
     door = require("yggdrasil.door.actions"),
-    curtain = require("yggdrasil.curtain.actions"),
-    shutter = require("yggdrasil.shutter.actions"),
+    portal = require("yggdrasil.portal.actions"),
   }
 
   for name, travel in pairs(travels) do

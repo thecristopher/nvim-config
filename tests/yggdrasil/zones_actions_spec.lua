@@ -26,12 +26,12 @@ describe("zone_key", function()
 end)
 
 describe("zone_name", function()
-  it("buries tests in the Stranded Graveyard, wherever they nest", function()
-    assert.equal("Stranded Graveyard", actions.zone_name("tests/core"))
+  it("sends tests to the Proving Grounds, wherever they nest", function()
+    assert.equal("Proving Grounds", actions.zone_name("tests/core"))
   end)
 
-  it("sinks node_modules into the Lake of Rot", function()
-    assert.equal("Lake of Rot", actions.zone_name("node_modules"))
+  it("stores node_modules in the Endless Vault", function()
+    assert.equal("Endless Vault", actions.zone_name("node_modules"))
   end)
 
   it("gives any other folder a place that never changes", function()
@@ -88,10 +88,10 @@ describe("zone_names", function()
     end
   end)
 
-  it("keeps Malenia's tests in the graveyard and numbers the second wing", function()
+  it("keeps Malenia's tests in the Proving Grounds and numbers the second wing", function()
     local names = actions.zone_names({ "tests/core", "tests/unit" })
-    assert.equal("Stranded Graveyard", names["tests/core"])
-    assert.equal("Stranded Graveyard II", names["tests/unit"])
+    assert.equal("Proving Grounds", names["tests/core"])
+    assert.equal("Proving Grounds II", names["tests/unit"])
   end)
 
   it("names a lone folder exactly as zone_name does", function()
@@ -102,8 +102,11 @@ end)
 describe("places_of", function()
   it("sends Inde's folders into her role's own world before the shared stage", function()
     local lore = { places = { "Backstage" } }
-    local azarath = { places = { "Azarath", "Titans Tower" } }
-    assert.are.same({ "Azarath", "Titans Tower", "Backstage" }, actions.places_of(lore, azarath))
+    local shiranui = { places = { "South Town", "Shiranui Dojo" } }
+    assert.are.same(
+      { "South Town", "Shiranui Dojo", "Backstage" },
+      actions.places_of(lore, shiranui)
+    )
   end)
 
   it("keeps Malenia's lore places when the region brings none", function()
@@ -111,7 +114,7 @@ describe("places_of", function()
     assert.are.same({ "Elphael" }, actions.places_of({ places = { "Elphael" } }, nil))
   end)
 
-  it("never names a Danger Room folder after Azarath", function()
+  it("never names a Danger Room folder after Elphael", function()
     local lore = require("yggdrasil.franchise.actions").lore("elizabeth")
     local danger_room = vim.iter(lore.regions):find(function(region)
       ---@cast region { name: string } vim.iter in 0.13 drops the element type
@@ -119,6 +122,6 @@ describe("places_of", function()
     end)
     local places = actions.places_of(lore, danger_room)
     assert.is_true(vim.tbl_contains(places, "The Danger Room"))
-    assert.is_false(vim.tbl_contains(places, "Titans Tower"))
+    assert.is_false(vim.tbl_contains(places, "Elphael"))
   end)
 end)

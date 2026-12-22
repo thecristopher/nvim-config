@@ -147,7 +147,7 @@ function M.capture(first, last, opts)
   local region = require("yggdrasil.themes").current()
   local svg = actions.svg(rows, {
     title = display_name(buf),
-    region = ("YGGDRASIL  ·  %s"):format(region.title:upper()),
+    region = region.title:upper(),
     first_line = first,
     colors = colors(),
   })
@@ -171,7 +171,7 @@ function M.card(rows, opts)
   local region = require("yggdrasil.themes").current()
   local svg = actions.svg(rows, {
     title = opts.title,
-    region = ("YGGDRASIL  ·  %s"):format(region.title:upper()),
+    region = region.title:upper(),
     colors = colors(),
   })
   local dir = vim.fn.expand("~/Pictures/Yggdrasil")

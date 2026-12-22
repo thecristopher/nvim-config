@@ -329,22 +329,6 @@ describe("ruler_applies", function()
   end)
 end)
 
-describe("level_word", function()
-  local chrome = { notify = { info = "Message", warn = "Omen" } }
-
-  it("lists Malenia's warning by the franchise's word", function()
-    assert.equal("Omen", actions.level_word("warn", chrome))
-  end)
-
-  it("takes the level as a number too", function()
-    assert.equal("Message", actions.level_word(vim.log.levels.INFO, chrome))
-  end)
-
-  it("keeps the plain level when the lore has no word for it", function()
-    assert.equal("error", actions.level_word("error", chrome))
-  end)
-end)
-
 describe("history_lines", function()
   local chrome = { notify = { info = "Message", warn = "Omen" } }
   local added = os.time({ year = 2026, month = 11, day = 14, hour = 21, min = 5 })
@@ -370,8 +354,13 @@ describe("history_lines", function()
     local notif =
       { level = "info", title = "Malenia", msg = "first date\nsecond date", added = added }
     local lines = actions.history_lines({ notif }, chrome)
-    assert.equal("21:05 Message Malenia first date", lines[1])
-    assert.equal("                      " .. "second date", lines[2])
+    assert.equal("21:05 Malenia first date", lines[1])
+    assert.equal((" "):rep(14) .. "second date", lines[2])
+  end)
+
+  it("tells how many times Inde wrote the same", function()
+    local notif = { level = "info", title = "Inde", msg = "Call me", times = 3, added = added }
+    assert.equal("21:05 Inde ×3 Call me", actions.history_lines({ notif }, chrome)[1])
   end)
 end)
 

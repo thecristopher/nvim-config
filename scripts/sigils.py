@@ -274,7 +274,7 @@ SIGILS = [
             ellipse(CX, CY - 150, 70, 45, clockwise=True),
         ],
     ),
-    # sparkle: the glint of a spotlight
+    # sparkle: the glint of a star
     ("sparkle", [star(CX, CY, 300, 40), star(CX + 170, CY + 190, 90, 16)]),
     # the newer sigils run every filled contour clockwise and every hole counterclockwise
     # rot_flower: Malenia's scarlet aeonia in bloom, five broad petals over five younger ones, open
@@ -428,7 +428,7 @@ SIGILS = [
         "fan",
         [filled(sector(CX, CY - 270, 90, 290, 590, 40 + 17 * k, 54 + 17 * k)) for k in range(6)] + [filled(circle(CX, CY - 270, 55))],
     ),
-    # marigold: Triss Merigold's flower, two rings of short petals around a hollow heart
+    # marigold: the gold of Grace in a flower, two rings of short petals around a hollow heart
     (
         "marigold",
         [filled(petal(*polar(CX, CY, 118, 360 * k / 12), 172, 92, 360 * k / 12, 0.5)) for k in range(12)]
@@ -444,7 +444,7 @@ SIGILS = [
             filled(star(CX, CY + 10, 105, 44, points=5)),
         ],
     ),
-    # raven: Raven's soul self, a raven seen from below with its wings raised, its head and its tail
+    # raven: nobody wears it now, it keeps the place of the ones after it. A raven seen from below with its wings raised, its head and its tail
     (
         "raven",
         [

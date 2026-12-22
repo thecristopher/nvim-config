@@ -30,7 +30,7 @@ describe("Magik in Limbo", function()
     end
   end)
   it("recognizes who came from Limbo even after a queued greeting", function()
-    for _, hero in ipairs({ "Shadowheart", "Triss" }) do
+    for _, hero in ipairs({ "Shadowheart", "Aelith" }) do
       local data = {}
       director.advance(data, hero, "morning", { time = 1 })
       director.advance(data, "Magik", "song_noticed", { time = 2, song = "a" })

@@ -81,8 +81,8 @@ describe("weather", function()
     end
   end)
 
-  it("falls back to the Haligtree's petals for a region it does not know", function()
-    assert.equal(lore.weather.haligtree, actions.weather("raccoon_city"))
+  it("falls back to the first stage's sky for a region it does not know", function()
+    assert.equal(lore.weather.westview, actions.weather("umbrella_hq"))
   end)
 
   it("lets Malenia's rot petals drift down from the top", function()
@@ -103,7 +103,7 @@ describe("weather", function()
     local petal = actions.spawn_ember(always(0.5), 100, 40, petals)
     actions.step_ember(petal, petal.life * 0.15)
     local glyph = actions.ember_look(petal, petals)
-    assert.equal("󰧰", glyph)
+    assert.is_true(vim.tbl_contains(lore.weather.haligtree.glyphs, glyph))
   end)
 end)
 
@@ -126,27 +126,6 @@ describe("occupied", function()
   it("marks both cells of a wide character", function()
     local taken = actions.occupied({ { " ", 1 }, { "龍", 2 }, { " ", 1 } })
     assert.same({ [1] = true, [2] = true }, taken)
-  end)
-end)
-
-describe("heart_lit", function()
-  it("lights one heart in every few along a row", function()
-    local lit = 0
-    for index = 1, 9 do
-      lit = lit + (actions.heart_lit(index, 1, 0) and 1 or 0)
-    end
-    assert.equal(9 / actions.HEART_EVERY, lit)
-  end)
-
-  it(
-    "walks the light one heart along on the next step, like the hearts around her mirror",
-    function()
-      assert.equal(actions.heart_lit(1, 1, 0), actions.heart_lit(2, 1, actions.HEART_STEP_MS))
-    end
-  )
-
-  it("starts every row one heart later so the ring reads as one chase", function()
-    assert.equal(actions.heart_lit(2, 1, 0), actions.heart_lit(1, 2, 0))
   end)
 end)
 

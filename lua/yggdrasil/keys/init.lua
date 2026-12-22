@@ -19,7 +19,7 @@ function M.setup()
     if vim.tbl_contains(modes, cmd.args) then
       inspector.open(buf, cmd.args, false)
     else
-      vim.notify("Choose n, i, x, s, o, t or c", vim.log.levels.WARN)
+      vim.notify("Choose n, i, x, s, o, t or c", vim.log.levels.WARN, { title = "Keys" })
     end
   end, {
     nargs = "?",

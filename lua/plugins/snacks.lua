@@ -5,6 +5,11 @@ return {
     "folke/snacks.nvim",
     priority = 900,
     lazy = false,
+    config = function(_, opts)
+      require("snacks").setup(opts)
+      -- snacks takes vim.notify in its setup, so repeats can only be gathered from here on
+      require("yggdrasil.chrome.notify").setup()
+    end,
     opts = {
       -- the start screen is the inventory HUD (yggdrasil/hud), this stays off so the two never fight
       dashboard = { enabled = false },
@@ -132,7 +137,6 @@ return {
         layouts = {
           grace = require("yggdrasil.chrome.picker").GRACE,
           inventory = require("yggdrasil.chrome.picker").INVENTORY,
-          vanity = require("yggdrasil.chrome.picker").VANITY,
         },
         layout = {
           cycle = true,

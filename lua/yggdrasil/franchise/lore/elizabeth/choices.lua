@@ -94,7 +94,7 @@ return {
     },
   },
   -- Shadowheart: pragmatism and kindness win her over, prying into her faith costs you
-  moonrise_towers = {
+  shadowfell = {
     guarded = {
       last_call = {
         {
@@ -151,7 +151,7 @@ return {
       },
     },
   },
-  -- Triss: a fight shared wins her over, telling her to obey the Fingers costs you
+  -- Aelith: a fight shared wins her over, telling her to obey the Fingers costs you
   limgrave = {
     guarded = {
       last_call = {

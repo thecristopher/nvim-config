@@ -149,7 +149,11 @@ local function prepare(item, ticket)
     s.status = "draft ready"
     s.prompt = M.prompt(item, request, s.run):gsub("[%c]", " ")
     redraw()
-    vim.notify("Open the terminal and press Ctrl-G then p to paste the draft.")
+    vim.notify(
+      "Open the terminal and press Ctrl-G then p to paste the draft.",
+      vim.log.levels.INFO,
+      { title = "Spirits" }
+    )
   end)
 end
 
@@ -330,7 +334,7 @@ function M.open(root, ticket, focus)
           o = selected(function(item)
             vim.cmd.tabnew()
             vim.cmd.tcd(vim.fn.fnameescape(item.path))
-            vim.notify("Worktree · " .. item.path)
+            vim.notify("Worktree · " .. item.path, vim.log.levels.INFO, { title = "Spirits" })
           end),
         },
       })

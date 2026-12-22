@@ -3,7 +3,7 @@ local actions = require("yggdrasil.approval.actions")
 local arc = { doubt_at = 15, turn_at = 45, devoted_at = 100 }
 local week = "2026-12-07"
 local day = "2026-12-08"
-local role = "elizabeth/moonrise_towers"
+local role = "elizabeth/shadowfell"
 
 -- a state with this many points, and anything else it needs
 local function at(points, extra)
@@ -443,20 +443,17 @@ end)
 describe("choices", function()
   local promise = { answer = "One more green build for Inde.", delta = 6, reply = "Go on, then." }
   local pry = { answer = "What does Wesker give you?", delta = -3, reply = "Not yours to ask." }
-  local lore = { moonrise_towers = { guarded = { last_call = { promise, pry } } } }
+  local lore = { shadowfell = { guarded = { last_call = { promise, pry } } } }
 
   it("finds the answers Claire may give to the last call while she is guarded", function()
-    assert.same(
-      { promise, pry },
-      actions.choices_for(lore, "moonrise_towers", "guarded", "last_call")
-    )
+    assert.same({ promise, pry }, actions.choices_for(lore, "shadowfell", "guarded", "last_call"))
   end)
 
   it("finds no answers for a scene, stage or region that asks nothing", function()
-    assert.is_nil(actions.choices_for(lore, "moonrise_towers", "thawing", "last_call"))
-    assert.is_nil(actions.choices_for(lore, "moonrise_towers", "guarded", "doubting"))
+    assert.is_nil(actions.choices_for(lore, "shadowfell", "thawing", "last_call"))
+    assert.is_nil(actions.choices_for(lore, "shadowfell", "guarded", "doubting"))
     assert.is_nil(actions.choices_for(lore, "haligtree", "guarded", "last_call"))
-    assert.is_nil(actions.choices_for(nil, "moonrise_towers", "guarded", "last_call"))
+    assert.is_nil(actions.choices_for(nil, "shadowfell", "guarded", "last_call"))
   end)
 
   it("moves her approval by the answer and keeps it", function()

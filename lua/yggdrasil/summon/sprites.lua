@@ -1,5 +1,5 @@
 -- The sprite each way of summoning pops as Claude's panel opens, drawn by yggdrasil/pixel: the golden
--- summon sign rising, the radio crackling to life and the clapperboard snapping shut. Letters name
+-- summon sign rising and the radio crackling to life. Letters name
 -- palette slots in `colors`, "." is transparent, two pixel rows per editor cell.
 return {
   sign = {
@@ -79,51 +79,6 @@ return {
         "..dddd.w..",
         "..drrd....",
         "..dddd....",
-      },
-    },
-  },
-  clapper = {
-    colors = { k = "crust", w = "text", y = "yellow" },
-    frames = {
-      {
-        "..........",
-        ".wkwkw....",
-        "..wkwkw...",
-        "...wkwkw..",
-        "..........",
-        ".kkkkkkkk.",
-        ".kwwwwwwk.",
-        ".kkkkkkkk.",
-      },
-      {
-        "..........",
-        "..........",
-        ".wkwkwkw..",
-        "..wkwkwkw.",
-        "..........",
-        ".kkkkkkkk.",
-        ".kwwwwwwk.",
-        ".kkkkkkkk.",
-      },
-      {
-        "..........",
-        "..........",
-        "..........",
-        "..........",
-        ".wkwkwkwk.",
-        ".kkkkkkkk.",
-        ".kwwwwwwk.",
-        ".kkkkkkkk.",
-      },
-      {
-        ".y......y.",
-        "..y....y..",
-        "..........",
-        "..........",
-        ".wkwkwkwk.",
-        ".kkkkkkkk.",
-        ".kwwwwwwk.",
-        ".kkkkkkkk.",
       },
     },
   },

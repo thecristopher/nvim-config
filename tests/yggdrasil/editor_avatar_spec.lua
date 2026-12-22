@@ -35,7 +35,7 @@ describe("editor avatar window lifecycle", function()
     vim.g.yggdrasil_glances, vim.g.yggdrasil_avatars = true, true
     package.loaded["yggdrasil.themes"] = {
       current = function()
-        return { character = "Triss" }
+        return { character = "Aelith" }
       end,
     }
     package.loaded["yggdrasil.voice.avatar"] = {

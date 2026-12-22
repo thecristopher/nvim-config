@@ -6,7 +6,7 @@ local api = vim.api
 describe("companion reactions", function()
   it("ships a full set of expressions for both characters", function()
     assert.equal(12, #avatar.faces)
-    for _, who in ipairs({ "triss", "shadowheart" }) do
+    for _, who in ipairs({ "aelith", "shadowheart" }) do
       for _, face in ipairs(avatar.faces) do
         local path = ("images/companions/%s/%s.png"):format(who, face)
         assert.equal(1, vim.fn.filereadable(path), path)
@@ -59,24 +59,24 @@ describe("companion reactions", function()
     local data = {}
     local ctx = { time = 12345, hour = 10, roll = 0.1, project = "a" }
     for _ = 1, 2 do
-      assert.is_nil(director.advance(data, "Triss", "trial_failed", ctx))
+      assert.is_nil(director.advance(data, "Aelith", "trial_failed", ctx))
     end
-    assert.is_truthy(director.advance(data, "Triss", "trial_failed", ctx):find("Round three"))
+    assert.is_truthy(director.advance(data, "Aelith", "trial_failed", ctx):find("Round three"))
     ctx.project = "b"
-    assert.is_nil(director.advance(data, "Triss", "trial_passed", ctx))
+    assert.is_nil(director.advance(data, "Aelith", "trial_passed", ctx))
     ctx.project = "a"
     assert.is_nil(director.advance(data, "Shadowheart", "trial_passed", ctx))
-    assert.is_truthy(director.advance(data, "Triss", "trial_passed", ctx):find("STAY DOWN"))
-    assert.is_nil(director.advance(data, "Triss", "trial_passed", ctx))
+    assert.is_truthy(director.advance(data, "Aelith", "trial_passed", ctx):find("STAY DOWN"))
+    assert.is_nil(director.advance(data, "Aelith", "trial_passed", ctx))
     assert.equal(2, #data.gallery)
   end)
   it("remembers a victory track and caps gallery size", function()
     local data = {}
     local ctx = { time = 12345, hour = 10, roll = 0, project = "a", song = "song" }
     for _ = 1, 45 do
-      director.advance(data, "Triss", "boss_felled", ctx)
+      director.advance(data, "Aelith", "boss_felled", ctx)
     end
-    assert.is_truthy(director.advance(data, "Triss", "song_noticed", ctx):find("victory"))
+    assert.is_truthy(director.advance(data, "Aelith", "song_noticed", ctx):find("victory"))
     assert.equal(40, #data.gallery)
   end)
 end)
@@ -131,7 +131,7 @@ describe("shared UI", function()
     local voice = require("yggdrasil.voice.dialogue")
     local before = #api.nvim_list_wins()
     local source = api.nvim_get_current_win()
-    local old = voice.speak("Triss", "Hello", "happy")
+    local old = voice.speak("Aelith", "Hello", "happy")
     local finish = voice.speak("Shadowheart", "Hello", "smug")
     old()
     assert.equal(source, api.nvim_get_current_win())

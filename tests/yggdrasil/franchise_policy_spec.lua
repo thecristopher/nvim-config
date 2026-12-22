@@ -1,9 +1,25 @@
 local actions = require("yggdrasil.franchise.actions")
 
+-- worlds that only exist for these specs, each one a folder like any other franchise
+local WORLDS = { haligtree = "", terrasave = "", velvet = ", opt_in = true" }
+
+local function build_worlds()
+  local root = vim.fn.tempname()
+  for name, extra in pairs(WORLDS) do
+    local folder = root .. "/lua/yggdrasil/franchise/lore/" .. name
+    vim.fn.mkdir(folder, "p")
+    local lore = ('return { name = "%s", title = "%s"%s }'):format(name, name, extra)
+    vim.fn.writefile({ lore }, folder .. "/init.lua")
+  end
+  return root
+end
+
 describe("franchise policy", function()
+  local worlds = build_worlds()
   local opted, enabled, pinned, franchise, season, rotation
 
   before_each(function()
+    vim.opt.rtp:append(worlds)
     opted, enabled = vim.g.yggdrasil_opt_in, vim.g.yggdrasil_franchises
     pinned = vim.g.yggdrasil_franchise
     franchise = package.loaded["yggdrasil.franchise"]
@@ -17,6 +33,10 @@ describe("franchise policy", function()
   end)
 
   after_each(function()
+    vim.opt.rtp:remove(worlds)
+    for name in pairs(WORLDS) do
+      package.loaded["yggdrasil.franchise.lore." .. name] = nil
+    end
     vim.g.yggdrasil_opt_in, vim.g.yggdrasil_franchises = opted, enabled
     vim.g.yggdrasil_franchise = pinned
     package.loaded["yggdrasil.franchise"] = franchise
@@ -25,25 +45,26 @@ describe("franchise policy", function()
     actions.rediscover()
   end)
 
-  it("keeps Triss's world as the only selectable franchise", function()
+  it("keeps Aelith's world as the only selectable franchise", function()
     assert.same({ "elizabeth" }, actions.names())
-    assert.equal("elizabeth", actions.resolve("elden_ring"))
+    assert.equal("elizabeth", actions.resolve("haligtree"))
     assert.equal("elizabeth", actions.resolve(nil))
   end)
 
   it("preserves Malenia's disabled lore for inspection", function()
-    assert.is_true(vim.tbl_contains(actions.all_names(), "elden_ring"))
-    assert.equal("elden_ring", actions.lore("elden_ring").name)
+    assert.is_true(vim.tbl_contains(actions.all_names(), "haligtree"))
+    assert.equal("haligtree", actions.lore("haligtree").name)
   end)
 
   it("updates the cached selection when Claire's allowlist changes", function()
     actions.names()
-    vim.g.yggdrasil_franchises = { "resident_evil" }
-    assert.same({ "resident_evil" }, actions.names())
-    assert.equal("resident_evil", actions.resolve(nil))
+    vim.g.yggdrasil_franchises = { "terrasave" }
+    assert.same({ "terrasave" }, actions.names())
+    assert.equal("terrasave", actions.resolve(nil))
   end)
 
-  it("requires an opt in even when Triss's franchise is allowed", function()
+  it("requires an opt in even when Inde's franchise is allowed", function()
+    vim.g.yggdrasil_franchises = { "velvet" }
     vim.g.yggdrasil_opt_in = nil
     assert.has_error(function()
       actions.names()
@@ -58,7 +79,7 @@ describe("franchise policy", function()
   end)
 
   it("rejects malformed and unknown names in Claire's policy", function()
-    for _, value in ipairs({ "resident_evil", { "terrasave" }, { world = "resident_evil" } }) do
+    for _, value in ipairs({ "terrasave", { "umbrella" }, { world = "terrasave" } }) do
       vim.g.yggdrasil_franchises = value
       assert.has_error(function()
         actions.names()
@@ -73,18 +94,18 @@ describe("franchise policy", function()
   end)
 
   it("ignores Claire's saved choice after her franchise is disabled", function()
-    assert.is_nil(actions.choice_for("2026-12-21 resident_evil", "2026-12-21"))
+    assert.is_nil(actions.choice_for("2026-12-21 terrasave", "2026-12-21"))
   end)
 
-  it("keeps Triss selected when a pin names a disabled franchise", function()
-    vim.g.yggdrasil_franchise = "elden_ring"
+  it("keeps Aelith selected when a pin names a disabled franchise", function()
+    vim.g.yggdrasil_franchise = "haligtree"
     assert.equal("elizabeth", require("yggdrasil.franchise").name())
   end)
 
   it("does not let a season bring Claire's disabled world back", function()
     package.loaded["yggdrasil.season"] = {
       franchise = function()
-        return "resident_evil"
+        return "terrasave"
       end,
     }
     assert.equal("elizabeth", require("yggdrasil.franchise").name())
@@ -93,12 +114,12 @@ describe("franchise policy", function()
   it("drops a cached world when Malenia changes the policy", function()
     local current = require("yggdrasil.franchise")
     assert.equal("elizabeth", current.name())
-    vim.g.yggdrasil_franchises = { "elden_ring" }
-    assert.equal("elden_ring", current.name())
+    vim.g.yggdrasil_franchises = { "haligtree" }
+    assert.equal("haligtree", current.name())
   end)
 
   it("ignores Claire's weekly turn when her franchise is disabled", function()
-    vim.g.yggdrasil_rotation = { "resident_evil/raccoon_city" }
+    vim.g.yggdrasil_rotation = { "terrasave/rooftop" }
     assert.is_nil(require("yggdrasil.franchise").rotation())
   end)
 
@@ -116,11 +137,11 @@ describe("franchise policy", function()
     vim.notify = function(message)
       notices[#notices + 1] = message
     end
-    local ok, err = pcall(require("yggdrasil.franchise").switch, "resident_evil")
+    local ok, err = pcall(require("yggdrasil.franchise").switch, "terrasave")
     vim.notify = notify
     vim.api.nvim_del_augroup_by_id(group)
     assert.is_true(ok, err)
     assert.equal(0, events)
-    assert.same({ "Franchise unavailable: resident_evil" }, notices)
+    assert.same({ "Franchise unavailable: terrasave" }, notices)
   end)
 end)

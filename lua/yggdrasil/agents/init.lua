@@ -61,7 +61,11 @@ function M.open(filter)
   end
   filter = filter or "all"
   if not vim.tbl_contains(actions.FILTERS, filter) then
-    return vim.notify("Choose all, claude, codex, reported or attention", vim.log.levels.WARN)
+    return vim.notify(
+      "Choose all, claude, codex, reported or attention",
+      vim.log.levels.WARN,
+      { title = "Agents" }
+    )
   end
   local win = require("yggdrasil.ui.panel").open({
     title = "Agents · " .. filter,
