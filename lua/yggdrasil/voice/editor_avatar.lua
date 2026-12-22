@@ -124,7 +124,7 @@ local function settle(request, hero)
   end
   local path = require("yggdrasil.voice.avatar").file(hero, "neutral")
   local sheet = path and require("yggdrasil.voice.motion.assets").inspect(path)
-  if not sheet or not sheet.ready then
+  if not path or not sheet or not sheet.ready then
     return close()
   end
   require("yggdrasil.voice.motion.player").show(request.win, path, active, slot, {
