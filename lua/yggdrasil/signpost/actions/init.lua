@@ -4,9 +4,13 @@ local ease = require("yggdrasil.motion.actions")
 
 local M = {}
 
--- every travel lasts the same, into a project, a branch or Claude's fullscreen, so they feel like one gesture
+-- a branch and Claude's fullscreen last the same, so they feel like one gesture
 M.DURATION = 2200
+-- crossing into a project is a journey: its name and its world need time to be seen
+M.PROJECT_MS = 4000
 M.FRAME_MS = 33
+-- the most one frame may move the travel, so a project still loading pauses it and never skips it
+M.MAX_STEP_MS = 100
 -- share of the travel the sign takes to fade in or out
 M.FADE = 0.07
 -- the plate keeps this many clear columns beside the name, then fades over EDGE more

@@ -44,6 +44,16 @@ function M.paced(duration, pace)
   return math.floor(duration * clamped + 0.5)
 end
 
+--- How far a tween has come after one more tick. A steady one never counts more than `max_step`
+--- per tick, so a busy editor pauses it instead of making it skip ahead.
+---@param elapsed integer ms counted so far
+---@param since integer ms since the last tick
+---@param max_step integer|nil nil follows the clock whatever it skips
+---@return integer
+function M.advance(elapsed, since, max_step)
+  return elapsed + (max_step and math.min(since, max_step) or since)
+end
+
 function M.ease(name, t)
   return (M.easings[name] or M.easings.linear)(M.progress(t, 1))
 end

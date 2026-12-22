@@ -113,7 +113,7 @@ function M.open(name, opts)
   current = state
   paint_groups(state.kind)
   signpost.play(state, {
-    duration = actions.DURATION,
+    duration = opts.duration or actions.DURATION,
     covered = actions.COVERED,
     frame = function(raw)
       if not vim.api.nvim_win_is_valid(state.win) then

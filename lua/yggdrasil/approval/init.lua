@@ -56,16 +56,27 @@ local function update(role, change, after)
   end
 end
 
-local play
+-- nf-md-comment_question, she asked something and waits for your answer
+local ASKING = "\u{f0817}"
 
--- how long the answers wait for her line to start before they are offered anyway, and how long
--- after it starts they show, so her words come first
+-- how long the question waits for her line to be over before it is asked anyway: a line that lost
+-- its turn in the voice's queue never ends
 local ANSWER_WAIT_MS = 90000
-local ANSWER_POLL_MS = 500
-local ANSWER_AFTER_MS = 1500
 
--- her reply to the answer picked, then the scene the answer took her to, if any
-local function answer(region, role, scene, choice, index)
+local open_question, scene_opts
+
+-- what her stage still asks this week, with its answers, or whether one scene does
+local function pending(region, role, state, only)
+  local lore = require("yggdrasil.franchise").current()
+  return actions.pending(state, role.arc, lore.choices, region.name, only)
+end
+
+local function announce_stage()
+  vim.api.nvim_exec_autocmds("User", { pattern = "YggdrasilApprovalStage", modeline = false })
+end
+
+-- her reply to the answer picked, out loud, then the scene the answer took her to, if any
+local function answer(role, scene, choice, index)
   update(role, function(state)
     if not actions.can_choose(state, scene) then
       return
@@ -74,77 +85,74 @@ local function answer(region, role, scene, choice, index)
       actions.settle(actions.choose(state, scene, choice, index), role.arc)
     return next_state, { reached = reached }
   end, function(result, week)
-    require("yggdrasil.voice.dialogue").write(region.character, choice.reply)
-    if result.reached then
-      play(result.reached, role, week)
+    local reached = result.reached
+    require("yggdrasil.voice").say("answered", nil, {
+      line = choice.reply,
+      next = reached and { moment = reached, opts = scene_opts(reached, role, week) } or nil,
+    })
+    if reached then
+      announce_stage()
     end
   end)
 end
 
--- the answers Cris may give to a scene, in a menu framed by the skin, once her line is heard.
--- Closing it answers nothing
-local function ask(region, role, scene, choices, week)
-  local title = require("yggdrasil.skin").title(region.character)
-  vim.ui.select(choices, {
-    prompt = title,
-    format_item = function(choice)
-      return choice.answer
-    end,
-  }, function(choice, index)
-    if choice and index and active(role, week) then
-      answer(region, role, scene, choice, index)
-    end
-  end)
-end
-
--- waits for the scene's line to start (it may queue behind another one), then offers the answers
-local function offer(scene, before, week)
+-- asks for the answer to the scene still open, with what she said over the answers. Putting it off
+-- keeps it open for `:Approval`
+function open_question(role, week, only, said)
   local region = require("yggdrasil.themes").current()
-  local role = arc_of(region)
-  if not role then
+  local scene, choices = pending(region, role, (load(role)), only)
+  if not (scene and choices) then
     return
   end
-  local state = load(role)
-  local lore = require("yggdrasil.franchise").current()
-  local stage = actions.stage(state, role.arc)
-  local choices = actions.choices_for(lore.choices, region.name, stage, scene)
-  if not (choices and actions.can_choose(state, scene)) then
-    return
+  require("yggdrasil.approval.question").ask({
+    character = region.character,
+    line = said or require("yggdrasil.voice").line(scene),
+    choices = choices,
+    current = function()
+      return active(role, week) == true
+    end,
+    on_answer = function(choice, index)
+      answer(role, scene, choice, index)
+    end,
+  })
+end
+
+-- voices every reply while she speaks, so the one you earn plays at once
+local function prepare_replies(role, scene)
+  local region = require("yggdrasil.themes").current()
+  local _, choices = pending(region, role, (load(role)), scene)
+  if choices then
+    local replies = vim.tbl_map(function(choice)
+      return choice.reply
+    end, choices)
+    require("yggdrasil.voice.studio").prepare(region, replies)
   end
-  local voice = require("yggdrasil.voice")
-  local waited = 0
-  local function poll()
-    if not active(role, week) then
+end
+
+-- how a scene is said: once her line is over its question opens, if it has one
+function scene_opts(scene, role, week)
+  local asked = false
+  local function ask(line)
+    if asked or not active(role, week) then
       return
     end
-    local said = voice.last()
-    local heard = said ~= before and said and said.moment == scene
-    if heard or waited >= ANSWER_WAIT_MS then
-      return vim.defer_fn(function()
-        if active(role, week) then
-          ask(region, role, scene, choices, week)
-        end
-      end, ANSWER_AFTER_MS)
-    end
-    waited = waited + ANSWER_POLL_MS
-    vim.defer_fn(poll, ANSWER_POLL_MS)
+    asked = true
+    open_question(role, week, scene, line)
   end
-  poll()
+  prepare_replies(role, scene)
+  vim.defer_fn(ask, ANSWER_WAIT_MS)
+  return { on_over = ask }
 end
 
 -- a scene speaks after whatever brought it, the voice queues it behind the line playing now, and
--- everything that follows her stage (Claude's output style) hears she moved. A scene with answers
--- offers them once her line is heard
-function play(scene, role, week)
+-- everything that follows her stage (Claude's output style) hears she moved
+local function play(scene, role, week)
   vim.schedule(function()
     if not active(role, week) then
       return
     end
-    local voice = require("yggdrasil.voice")
-    local before = voice.last()
-    voice.say(scene)
-    vim.api.nvim_exec_autocmds("User", { pattern = "YggdrasilApprovalStage", modeline = false })
-    offer(scene, before, week)
+    require("yggdrasil.voice").say(scene, nil, scene_opts(scene, role, week))
+    announce_stage()
   end)
 end
 
@@ -293,9 +301,21 @@ function M.show()
     )
   end
   local lines = report(region, role)
+  local asking = pending(region, role, (load(role)))
+  if asking then
+    table.insert(lines, 1, region.character .. " is waiting for your answer, press a")
+    table.insert(lines, 2, "")
+  end
   local win = require("yggdrasil.ui.panel").open({
     title = region.character .. "  ·  Approval",
     lines = lines,
+    footer = asking and "a answer  ·  q close" or nil,
+    keys = asking and {
+      a = function(_, close)
+        close()
+        open_question(role, require("yggdrasil.franchise").week())
+      end,
+    } or nil,
   })
   vim.wo[win].wrap = true
   vim.wo[win].linebreak = true
@@ -320,6 +340,9 @@ function M.hub_item()
   if waiting then
     desc = desc .. ", waiting on " .. table.concat(waiting, " or ")
   end
+  if pending(region, role, state) then
+    desc = desc .. ", waiting for your answer"
+  end
   return {
     icon = HEART,
     name = "Approval",
@@ -336,7 +359,8 @@ end
 ---The character's approval in the statusline, colored by her stage, empty when she has no arc.
 ---@return string
 function M.statusline()
-  local role = arc_of(require("yggdrasil.themes").current())
+  local region = require("yggdrasil.themes").current()
+  local role = arc_of(region)
   if not role then
     return ""
   end
@@ -348,6 +372,9 @@ function M.statusline()
   )
   if actions.waiting_on(state, role.arc) then
     text = text .. " " .. WAITING
+  end
+  if pending(region, role, state) then
+    text = text .. " " .. ASKING
   end
   return text
 end

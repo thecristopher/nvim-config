@@ -90,6 +90,7 @@ end
 
 ---@class TravelOpts
 ---@field effect? string regional project transition
+---@field duration? integer ms the travel lasts, the same as every other one by default
 ---@field on_covered? fun() runs once the screen is covered, the moment to load the new place
 ---@field on_done? fun() runs once the screen is clear again
 
@@ -122,7 +123,7 @@ function M.roll(name, opts)
   state = vim.tbl_extend("force", open_float(), state)
   current = state
   signpost.play(state, {
-    duration = actions.DURATION,
+    duration = opts.duration or actions.DURATION,
     covered = actions.COVERED,
     frame = function(raw)
       if not vim.api.nvim_win_is_valid(state.win) then

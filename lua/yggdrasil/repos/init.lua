@@ -299,6 +299,7 @@ function M.open(repo, picker, context)
   local first_visit = not actions.returning(read_json_list(visits_file), repo)
   require("yggdrasil.fog").roll(context and (name .. " · " .. context) or name, {
     effect = require("yggdrasil.franchise.universe").current().travel,
+    duration = require("yggdrasil.signpost.actions").PROJECT_MS,
     on_covered = function()
       arrive(repo, first_visit, picker)
     end,

@@ -139,6 +139,7 @@ M.PRIORITY = {
   devoted = M.URGENT,
   sealed = M.URGENT,
   last_call = M.URGENT,
+  answered = M.URGENT,
   recalled_devoted = M.URGENT,
   recalled_turned = M.URGENT,
   recalled_sealed = M.URGENT,

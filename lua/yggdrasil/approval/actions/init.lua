@@ -242,6 +242,43 @@ function M.can_choose(state, scene)
   return (state.chose or {})[scene] == nil
 end
 
+-- whether a scene that asks something already played this week
+local PLAYED = {
+  last_call = function(state)
+    return state.warned == true
+  end,
+  turned = function(state)
+    return state.fate == "turned"
+  end,
+  doubting = function(state)
+    return state.doubted == true
+  end,
+}
+
+---The scene still waiting for an answer: it played this week, her stage has answers for it and
+---none was given. A sealed week asks nothing anymore.
+---@param state ApprovalState
+---@param arc ApprovalArc
+---@param choices table|nil the lore's choices
+---@param region string
+---@param only? string look at this scene alone, any of them by default
+---@return string|nil scene
+---@return ApprovalChoice[]|nil choices
+function M.pending(state, arc, choices, region, only)
+  if state.fate == "sealed" then
+    return nil
+  end
+  local stage = M.stage(state, arc)
+  for _, scene in ipairs(only and { only } or { "last_call", "turned", "doubting" }) do
+    local list = M.choices_for(choices, region, stage, scene)
+    local played = PLAYED[scene]
+    if list and played and played(state) and M.can_choose(state, scene) then
+      return scene, list
+    end
+  end
+  return nil
+end
+
 ---Gives an answer to a scene: moves her approval by what it is worth and keeps it, once a week.
 ---@param state ApprovalState
 ---@param scene string like last_call

@@ -98,7 +98,7 @@ describe("a travel", function()
     signpost.finish(state)
   end)
 
-  it("takes as long into Inde's project as into Claude's fullscreen", function()
+  it("gives Inde's project the time it asks for and every other travel the same", function()
     local real, lengths = signpost.play, {}
     rawset(signpost, "play", function(_, opts)
       lengths[#lengths + 1] = opts.duration
@@ -108,9 +108,16 @@ describe("a travel", function()
       local travel = require("yggdrasil." .. way)
       local go = travel.roll or travel.open
       go("anniversary-playlist", { effect = way })
+      go("anniversary-playlist", { effect = way, duration = signpost.actions.PROJECT_MS })
     end
     signpost.play = real
-    local long = signpost.actions.DURATION
-    assert.same({ long, long, long }, lengths)
+    local short, long = signpost.actions.DURATION, signpost.actions.PROJECT_MS
+    assert.is_true(long > short)
+    assert.same({ short, long, short, long, short, long }, lengths)
+  end)
+
+  it("never lets a busy editor skip part of the way to Claire", function()
+    play()
+    assert.equal(signpost.actions.MAX_STEP_MS, tweens[1].max_step)
   end)
 end)

@@ -145,6 +145,7 @@ function M.play(state, opts)
       duration = math.floor(opts.duration * (to - from)),
       easing = "linear",
       frame_ms = actions.FRAME_MS,
+      max_step = actions.MAX_STEP_MS,
       on_frame = function(_, raw)
         opts.frame(from + (to - from) * raw)
       end,

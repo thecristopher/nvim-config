@@ -44,8 +44,11 @@ local function stub()
   }
   package.loaded["yggdrasil.voice.studio"] = {
     setup = function() end,
-    perform = function(_, moment, _, on_done, on_start, current)
-      table.insert(performed, { moment = moment, on_done = on_done, current = current })
+    perform = function(_, moment, _, on_done, on_start, current, _, directed)
+      table.insert(
+        performed,
+        { moment = moment, on_done = on_done, current = current, directed = directed }
+      )
       on_start(true)
       return "Claire tells Inde about " .. moment
     end,
@@ -136,5 +139,31 @@ describe("voice queue", function()
     end)
     vim.wait(100)
     assert.are.same({ "woke", "boss_appeared" }, moments())
+  end)
+
+  it("has Malenia say her reply to Claire word for word, then the scene it opened", function()
+    voice.say("answered", nil, { line = "One song, Claire.", next = { moment = "turned" } })
+    assert.equal("One song, Claire.", performed[1].directed)
+    performed[1].on_done()
+    vim.wait(1000, function()
+      return #performed > 1
+    end)
+    assert.are.same({ "answered", "turned" }, moments())
+  end)
+
+  it("tells once when Malenia's line is over, never while she speaks", function()
+    local over = {}
+    voice.say("doubting", nil, {
+      on_over = function(line)
+        over[#over + 1] = line
+      end,
+    })
+    vim.wait(100)
+    assert.are.same({}, over)
+    performed[1].on_done()
+    vim.wait(8000, function()
+      return #over > 0
+    end)
+    assert.are.same({ "Claire tells Inde about doubting" }, over)
   end)
 end)

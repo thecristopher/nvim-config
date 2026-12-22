@@ -280,6 +280,22 @@ local function live()
   return enabled() and store.ledger().mode == "live" and store.key() ~= nil
 end
 
+---Voices lines ahead of time, so the one that ends up said plays at once. Lines with audio cost
+---nothing, and the budget picks the model of the rest like any other take.
+---@param region table a region from yggdrasil.themes
+---@param lines string[]
+function M.prepare(region, lines)
+  local role = M.role(region)
+  if not (live() and role and role.voice and require("yggdrasil.sound").audible()) then
+    return
+  end
+  for _, line in ipairs(lines) do
+    if not audio(role, line) and not vim.tbl_contains(role.banned, line) then
+      voice_take(role, line, function() end)
+    end
+  end
+end
+
 local function speakable(vars)
   if not (vars and vars.branch) then
     return vars

@@ -1,0 +1,100 @@
+-- an arc's scene from the line it crosses to the reply, with the voice, the studio and the state file
+-- in the test's hands
+describe("a scene that asks something", function()
+  local STUBBED = {
+    "yggdrasil.approval",
+    "yggdrasil.approval.question",
+    "yggdrasil.voice",
+    "yggdrasil.voice.studio",
+    "yggdrasil.state",
+    "yggdrasil.themes",
+  }
+  local utils = require("yggdrasil.utils")
+  local saved, read, bonds, said, prepared, asked, approval
+
+  before_each(function()
+    saved, bonds, said, prepared, asked = {}, nil, {}, {}, {}
+    for _, name in ipairs(STUBBED) do
+      saved[name] = package.loaded[name]
+      package.loaded[name] = nil
+    end
+    read = utils.read_json_state
+    rawset(utils, "read_json_state", function()
+      return bonds
+    end)
+    package.loaded["yggdrasil.state"] = {
+      update = function(_, change, done)
+        local data, result = change(bonds or {})
+        bonds = data or bonds
+        if done then
+          done(data ~= nil, result)
+        end
+      end,
+    }
+    package.loaded["yggdrasil.themes"] = {
+      current = function()
+        return { name = "limgrave", character = "Aelith" }
+      end,
+    }
+    package.loaded["yggdrasil.voice"] = {
+      say = function(moment, _, opts)
+        said[#said + 1] = { moment = moment, opts = opts or {} }
+      end,
+      line = function()
+        return "Will you stay, Claire?"
+      end,
+    }
+    package.loaded["yggdrasil.voice.studio"] = {
+      prepare = function(_, lines)
+        vim.list_extend(prepared, lines)
+      end,
+    }
+    package.loaded["yggdrasil.approval.question"] = {
+      ask = function(question)
+        asked[#asked + 1] = question
+      end,
+    }
+    approval = require("yggdrasil.approval")
+  end)
+
+  after_each(function()
+    rawset(utils, "read_json_state", read)
+    for _, name in ipairs(STUBBED) do
+      package.loaded[name] = saved[name]
+    end
+  end)
+
+  local function cross_the_line()
+    for _ = 1, 100 do
+      approval.witness("shipped_feature")
+      if approval.stage() == "thawing" then
+        break
+      end
+    end
+    vim.wait(1000, function()
+      return #said > 0
+    end)
+  end
+
+  it("asks once her line is over, with every reply voiced ahead", function()
+    cross_the_line()
+    assert.equal("doubting", said[1].moment)
+    assert.is_true(#prepared >= 2)
+    assert.equal(0, #asked)
+    said[1].opts.on_over("The brand went quiet.")
+    said[1].opts.on_over("The brand went quiet.")
+    assert.equal(1, #asked)
+    assert.equal("The brand went quiet.", asked[1].line)
+  end)
+
+  it("says her reply out loud and stops asking", function()
+    cross_the_line()
+    said[1].opts.on_over("The brand went quiet.")
+    assert.is_truthy(approval.hub_item().desc:find("waiting for your answer", 1, true))
+    local choice = asked[1].choices[1]
+    asked[1].on_answer(choice, 1)
+    assert.equal("answered", said[2].moment)
+    assert.equal(choice.reply, said[2].opts.line)
+    assert.is_nil(approval.hub_item().desc:find("waiting for your answer", 1, true))
+  end)
+end)
