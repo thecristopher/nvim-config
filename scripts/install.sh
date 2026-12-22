@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Gets a new machine ready: the programs Yggdrasil calls, ~/.config/nvim pointing at this clone,
-# and every plugin at the version lazy-lock.json pins.
+# the pre-commit checks, and every plugin at the version lazy-lock.json pins.
 #   ./scripts/install.sh
 set -euo pipefail
 
@@ -36,6 +36,11 @@ if [ "$(uname)" = "Darwin" ]; then
   mkdir -p "$HOME/Library/Fonts"
   cp "$repo/fonts/YggdrasilSigils.otf" "$HOME/Library/Fonts/"
   echo "Installed the Yggdrasil Sigils font"
+fi
+
+if git -C "$repo" rev-parse --git-dir >/dev/null 2>&1; then
+  git -C "$repo" config core.hooksPath .githooks
+  echo "Turned on the pre-commit checks"
 fi
 
 echo "Installing plugins at their locked versions"

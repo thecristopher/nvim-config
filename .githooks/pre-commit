@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Runs CI's checks on exactly what is about to be committed, so a file left out of the commit or an
+# edit not staged yet cannot hide an error. ./scripts/install.sh turns it on.
+set -euo pipefail
+
+staged="$(mktemp -d)"
+trap 'rm -rf "$staged"' EXIT
+git checkout-index --all --prefix="$staged/"
+
+# git points its hooks at this repo, and the specs that create their own would write here instead
+# shellcheck disable=SC2046
+unset $(git rev-parse --local-env-vars)
+# CI checks a clone, and the core smoke needs to stand inside a repo
+git init -q "$staged"
+
+echo "Checking the commit the way CI does, about a minute"
+"$staged/scripts/check.sh"

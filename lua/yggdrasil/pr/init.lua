@@ -327,24 +327,52 @@ local function celebrate(ctx, url)
   return voice.say(plan.moment, plan.vars), banner
 end
 
+-- what waits for the scene to end: the character's word, the page in the browser, which would take
+-- the focus from it, and the banner when no scene played
+local function arrived(ctx, title, url, played)
+  -- only a new PR is worth a word from the character, an update keeps the great banner
+  local spoke, banner = false, "great"
+  if not ctx.pr then
+    spoke, banner = celebrate(ctx, url)
+  end
+  if played then
+    require("yggdrasil.runes").after_banner(banner, { merchant = false })
+  else
+    -- when the character says it out loud the banner keeps quiet, so the two never talk over each
+    -- other, and the merchant waits for another milestone instead of greeting over the PR
+    require("yggdrasil.banner").show(
+      banner,
+      { subtitle = title, sound = not spoke, merchant = false }
+    )
+  end
+  local page = actions.pr_url(url)
+  if page then
+    pcall(vim.ui.open, page)
+  end
+end
+
 local function published(buf, ctx, title, url)
   require("yggdrasil.campaign").git_event(ctx, "published", url)
   require("yggdrasil.engine").emit(
     "Published",
     { root = ctx.root, branch = ctx.branch, head = ctx.head }
   )
-  draft.finish(buf)
-  -- only a new PR is worth a word from the character, an update keeps the great banner
-  local spoke, banner = false, "great"
-  if not ctx.pr then
-    spoke, banner = celebrate(ctx, url)
-  end
-  -- when the character says it out loud the banner keeps quiet, so the two never talk over each
-  -- other, and the merchant waits for another milestone instead of greeting over the PR
-  require("yggdrasil.banner").show(
-    banner,
-    { subtitle = title, sound = not spoke, merchant = false }
-  )
+  local number = ctx.pr and ctx.pr.number or url:match("/pull/(%d+)") or ""
+  local sendoff = require("yggdrasil.cinema.sendoff")
+  -- a new PR gets its world's whole scene, an update crosses as fast as a commit
+  local play = ctx.pr and sendoff.crossing or sendoff.premiere
+  play(buf, {
+    banner = "great",
+    subtitle = title,
+    caption = say("scene", { number = number, branch = ctx.branch, base = ctx.base }),
+    on_covered = function()
+      draft.finish(buf)
+    end,
+    on_done = function(played)
+      arrived(ctx, title, url, played)
+    end,
+    settles = true,
+  })
   -- a new PR gives the branch threads to follow, GitHub needs a moment to list it
   require("yggdrasil.threads").refresh(ctx.root, 5000)
   if ctx.pr then
@@ -371,13 +399,7 @@ local function publish(buf, ctx, title, body, task)
     step(ctx.root, actions.gh_command(ctx, title, tmp), function(out)
       vim.fn.delete(tmp)
       local url = ctx.pr and ctx.pr.url or out
-      local message = published(buf, ctx, title, url)
-      -- new or updated, the PR opens in the browser so its word can fade like any other
-      local page = actions.pr_url(url)
-      if page then
-        pcall(vim.ui.open, page)
-      end
-      task:done(message)
+      task:done(published(buf, ctx, title, url))
     end, function(err)
       vim.fn.delete(tmp)
       failed(buf, task, ("gh pr %s failed:\n%s"):format(ctx.pr and "edit" or "create", err))

@@ -99,13 +99,21 @@ local function committed(buf, ctx, msg)
   require("yggdrasil.campaign").git_event(ctx, "committed", msg:match("^[^\n]+"))
   require("yggdrasil.engine").emit("Committed", { root = ctx.root, branch = ctx.branch })
   local subject = msg:match("^([^\n]+)") or ""
-  -- a commit pays its runes without the merchant, he only comes for the purse elsewhere
-  require("yggdrasil.banner").show("felled", { subtitle = subject, merchant = false })
   local root = ctx.root
-  local branch = require("yggdrasil.git").voice_vars(root, ctx.branch)
-  draft.finish(buf)
-  require("yggdrasil.voice").say("committed", branch)
-  require("yggdrasil.branch_fight").check(root)
+  require("yggdrasil.cinema.sendoff").crossing(buf, {
+    banner = "felled",
+    subtitle = subject,
+    on_covered = function()
+      draft.finish(buf)
+    end,
+    on_done = function()
+      require("yggdrasil.voice").say(
+        "committed",
+        require("yggdrasil.git").voice_vars(root, ctx.branch)
+      )
+      require("yggdrasil.branch_fight").check(root)
+    end,
+  })
   return say("done", { subject = subject })
 end
 

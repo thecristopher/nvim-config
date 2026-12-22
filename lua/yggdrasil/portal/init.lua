@@ -102,19 +102,25 @@ end
 ---@param opts? TravelOpts
 function M.open(name, opts)
   opts = opts or {}
-  local state = { name = name, on_covered = opts.on_covered, on_done = opts.on_done }
+  local state = {
+    name = name,
+    caption = opts.caption,
+    on_covered = opts.on_covered,
+    on_done = opts.on_done,
+  }
   if not motion.enabled() or vim.g.yggdrasil_fog == false then
     return signpost.finish(state)
   end
   close(current)
   state.kind = actions.kind(opts.effect or require("yggdrasil.franchise.universe").current().travel)
-  require("yggdrasil.sound").play(state.kind.sound or "portal")
+  require("yggdrasil.sound").play(opts.sound or state.kind.sound or "portal")
   state = vim.tbl_extend("force", open_float(), state)
   current = state
   paint_groups(state.kind)
   signpost.play(state, {
     duration = opts.duration or actions.DURATION,
     covered = actions.COVERED,
+    skippable = opts.skippable,
     frame = function(raw)
       signpost.keep_cover(state, open_float)
       draw(state, raw)

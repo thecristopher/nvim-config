@@ -32,7 +32,7 @@ describe("Aelith in Limgrave", function()
 
   it("keeps the same words without Fish and leaves quiet moments alone", function()
     for _, name in ipairs(approval.STAGES) do
-      local written = approval.staged(lore.voices.limgrave, name)
+      local written = assert(approval.staged(lore.voices.limgrave, name))
       for _, moment in ipairs(require("yggdrasil.voice.actions").MOMENTS) do
         assert.same(vim.tbl_map(plain, script.stages[name].takes[moment]), written[moment])
       end
@@ -60,7 +60,7 @@ describe("Aelith in Limgrave", function()
     local director = require("yggdrasil.voice.director")
     local data = {}
     assert.is_nil(director.advance(data, "Aelith", "ticket_analyzed", { time = 1 }))
-    local reply = director.advance(data, "Aelith", "quest_delegated", { time = 2 })
+    local reply = assert(director.advance(data, "Aelith", "quest_delegated", { time = 2 }))
     assert.is_truthy(reply:find("Gold sign answered", 1, true))
   end)
 
@@ -71,7 +71,7 @@ describe("Aelith in Limgrave", function()
     for _ = 1, 3 do
       director.advance(data, "Aelith", "trial_failed", ctx)
     end
-    local reply = director.advance(data, "Aelith", "trial_passed", ctx)
+    local reply = assert(director.advance(data, "Aelith", "trial_passed", ctx))
     assert.is_truthy(reply:find("Double or nothing?", 1, true))
   end)
 
