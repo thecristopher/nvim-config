@@ -24,7 +24,7 @@ local function season_pick()
   local ok, name = pcall(function()
     return require("yggdrasil.season").franchise()
   end)
-  return ok and name or nil
+  return ok and vim.tbl_contains(actions.names(), name) and name or nil
 end
 
 --- Returns this week's turn of vim.g.yggdrasil_rotation, nil without one or when its franchise
@@ -55,7 +55,7 @@ function M.name()
     or rotation_pick()
     or season_pick()
     or actions.of_the_week(os.date("*t") --[[@as osdate]])
-  return active
+  return actions.resolve(active)
 end
 
 --- Returns the lore of the franchise in use: regions, bosses, weather, banners and words.
@@ -122,6 +122,9 @@ function M.switch(name)
       vim.log.levels.WARN,
       { title = "Yggdrasil" }
     )
+  end
+  if not vim.tbl_contains(actions.names(), name) then
+    return vim.notify("Franchise unavailable: " .. tostring(name), vim.log.levels.WARN)
   end
   active = actions.resolve(name)
   pcall(vim.fn.writefile, { actions.encode_choice(M.week(), active) }, state_file)

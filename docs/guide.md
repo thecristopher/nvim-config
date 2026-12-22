@@ -458,7 +458,7 @@ On a new Mac, `./scripts/install.sh` does the rest in one go: it installs every 
 
 Every option is a global with the `yggdrasil_` prefix (`vim.g.yggdrasil_sound = false`, `vim.g.yggdrasil_franchise = "resident_evil"`), set them in `lua/yggdrasil/options.lua`, or in `lua/yggdrasil/options_local.lua` (git ignores it) for the ones only your machine wants.
 
-The on and off ones also live in one panel: `:Yggdrasil` or `<leader>jo` lists every switch by group, `<CR>` flips one on the spot and the choice is kept for the next start. A switch you set in `init.lua` keeps the last word and shows as pinned. Profiles flip several at once. Choose `cinematic`, `balanced` or `battery` to control background work and effects. The `focus` profile drops the sound, voices and celebrations, `pairing` goes quiet and plain for a shared screen, `demo` turns everything on, and `off` puts every switch back (`:Yggdrasil profile <name>`, `<leader>jp` or `p` in the panel). See [docs/modules/settings.md](#settings-reference).
+The on and off ones also live in one panel: `:Yggdrasil` or `<leader>jo` lists every switch by group, `<CR>` flips one on the spot and the choice is kept for the next start. A switch you set in `init.lua` keeps the last word and shows as pinned. Profiles flip several at once. Choose `cinematic`, `balanced` or `battery` to control background work and effects. The `focus` profile drops the sound, voices and celebrations, `pairing` goes quiet and plain for a shared screen, `demo` turns everything on, and `off` puts every switch back (`:Yggdrasil profile <name>`, `<leader>jp` or `p` in the panel). See [the settings reference](#settings-reference).
 
 ## The worlds
 
@@ -478,7 +478,7 @@ The on and off ones also live in one panel: `:Yggdrasil` or `<leader>jo` lists e
 
 ### Borrowing the engine
 
-The worlds, the games and the screens also work inside another config, installed as a plugin next to snacks.nvim, and `require("yggdrasil").setup({ only = { ... } })` takes just the modules you want. Here, `vim.g.yggdrasil_modules = { skip = { "music" } }` turns modules off. The versioned Lua API exposes module health and documented event subscriptions without starting additional modules. See [docs/modules/engine.md](#engine-reference).
+The worlds, the games and the screens also work inside another config, installed as a plugin next to snacks.nvim, and `require("yggdrasil").setup({ only = { ... } })` takes just the modules you want. Here, `vim.g.yggdrasil_modules = { skip = { "music" } }` turns modules off. The versioned Lua API exposes module health and documented event subscriptions without starting additional modules. See [the engine reference](#engine-reference).
 
 ### Your own world
 
@@ -867,6 +867,7 @@ On macOS, F11 shows the desktop unless "Use F1, F2, etc. keys as standard functi
 | `:Yggdrasil [switch\|profile <name\|off>]`     | The settings panel, flip one switch, or wear a profile                    |
 | `:Region`                                      | Switch region theme                                                       |
 | `:Opacity [90\|skin]`                          | Override the terminal opacity, or go back to the skin's                   |
+| `:Opening`                                     | Play the World Tree opening                                               |
 | `:Title`                                       | Show the franchise's title screen                                         |
 | `:Hud`                                         | Open the inventory HUD                                                    |
 | `:Sound <event>`                               | Preview one of the franchise's sounds                                     |
@@ -1671,6 +1672,23 @@ The character UI preview names the character on its frame rather than repeating 
 
 ## Franchise reference
 
+Set `vim.g.yggdrasil_franchises` to a nonempty list to limit the worlds playable
+on this machine. The selector, weekly rotation, saved choices, season overrides
+and pinned fallback respect it. Opt in franchises still require their opt in.
+Disabled lore remains available to health checks and asset inspection.
+
+For an Elizabeth only setup, add these to `lua/yggdrasil/options_local.lua` and
+restart Neovim:
+
+```lua
+vim.g.yggdrasil_opt_in = { "elizabeth" }
+vim.g.yggdrasil_franchises = { "elizabeth" }
+```
+
+Leaving the allowlist unset preserves normal discovery. Empty lists, unknown
+names or a policy with no opted in playable world report a configuration error
+instead of silently selecting a disabled franchise.
+
 Franchise: `lua/yggdrasil/franchise/` picks the world the whole config speaks, rotating one per week
 (Elden Ring, Resident Evil, Elizabeth), so there is time to live in each world and polish it.
 The week starts on Monday (`week_of` and `of_the_week` in its actions, `M.week()` gives the key the
@@ -2164,6 +2182,27 @@ the players' last answer so it never waits on them.
 
 Press `w` to open the current project's soundtrack. See
 [Wrapped and activity](#roadmap-soundtrack-and-activity) for date filters and counting rules.
+
+## Opening reference
+
+The first start of the day plays the World Tree opening. The tree grows out of the ground in
+braille dots, blooms, and the thread climbs it before the worlds and the name light up over the
+water. It lasts about ten seconds and any key skips it. `:Opening` plays it again.
+Resizing the terminal fits the tree to the new size without starting over.
+
+The repo's name decides the shape of the tree, so each project keeps its own. The commits of the
+last two weeks fill the crown and each day with a finished run in the last four weeks hangs a
+lantern. The bark, the leaves and the thread wear the region's palette, and the line under the
+name bills this week's role.
+
+It is text with color, so it only needs motion on and at least 80 columns by 24 lines. Without
+them the franchise's title screen greets the day, and `:Opening` says what is missing. Switching
+franchise always shows the title screen. `vim.g.yggdrasil_opening = false` keeps the title screen
+every day, and `vim.g.yggdrasil_title = false` turns off both.
+
+`actions/growth.lua` grows the branches, `actions/canvas.lua` packs dots into cells,
+`actions/letters.lua` carves the name and `actions/init.lua` holds every beat in `M.TIMES` and
+composes each moment. `tree.lua` draws only the rows that changed.
 
 ## Performance reference
 
@@ -2697,6 +2736,7 @@ The [skills directory](../skills) belongs to this checkout. Use the files from C
 
 | Workflow | Scope |
 | --- | --- |
+| [my-style](../skills/my-style/SKILL.md) | Load the canonical repository style guide before continuing the requested work. |
 | [ticket-analyze](../skills/ticket-analyze/SKILL.md) | Investigate scope, priority, delivery and workload. Use `--preview` for read-only planning. |
 | [ticket-implement](../skills/ticket-implement/SKILL.md) | Revalidate the plan and compare test results against a baseline. |
 | [code-review](../skills/code-review/SKILL.md) | Inspect local work, the index or committed branch changes. |

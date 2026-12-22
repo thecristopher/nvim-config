@@ -23,6 +23,7 @@ M.SWITCHES = {
   { name = "banners", desc = "Banners on commits, PRs and trials", group = "Motion and effects" },
   { name = "fog", desc = "Fog, door or curtain on travel", group = "Motion and effects" },
   { name = "title", desc = "The title screen once a day", group = "Motion and effects" },
+  { name = "opening", desc = "The World Tree opens the day", group = "Motion and effects" },
   { name = "boss", desc = "Boss fights on branches and conflicts", group = "Motion and effects" },
   { name = "rest", desc = "Rest after idle minutes", group = "Motion and effects" },
   { name = "seasons", desc = "Halloween, winter and anniversaries", group = "Motion and effects" },

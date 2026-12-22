@@ -527,6 +527,7 @@ M.ENTRIES = {
     key = "<leader>se",
     cmd = "ResizeReset",
   },
+  { icon = "󰐅 ", name = "Opening", desc = "The World Tree opening", cmd = "Opening" },
   { icon = "󰔟 ", name = "Title", desc = "The franchise title screen", cmd = "Title" },
   { icon = "󰛐 ", name = "Boss", desc = "Toggle boss fights", key = "<leader>ub", cmd = "Boss" },
   { icon = "󰖨 ", name = "Fog", desc = "Walk through a fog wall", cmd = "Fog" },

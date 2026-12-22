@@ -308,25 +308,32 @@ function M.music_playing()
   return music.playing
 end
 
---- Shows the franchise's title screen, unless animations are stilled.
-function M.show()
-  if scene or not motion.enabled() then
-    return
-  end
-  open_scene()
+--- Starts the title's music and holds the characters' lines until it ends. The opening plays it too.
+---@return table|nil sound what is playing, to stop it when the screen lifts
+function M.start_music()
   music.show = music.show + 1
   local show = music.show
   local over = function()
     music_over(show)
   end
-  scene.sound = require("yggdrasil.sound").play("title", { on_done = over })
-  music.playing = scene.sound ~= nil
+  local sound = require("yggdrasil.sound").play("title", { on_done = over })
+  music.playing = sound ~= nil
   if music.playing then
     -- a player that never says the music ended still lets the characters speak
     vim.defer_fn(over, actions.MUSIC_MAX_MS)
   end
   -- held by yggdrasil/voice until the music ends
   require("yggdrasil.voice").say("title_shown", nil, { quiet = true })
+  return sound
+end
+
+--- Shows the franchise's title screen, unless animations are stilled.
+function M.show()
+  if scene or not motion.enabled() then
+    return
+  end
+  open_scene()
+  scene.sound = M.start_music()
   scene.loop = motion.loop({ interval = 50, on_tick = draw })
 end
 
@@ -356,6 +363,15 @@ local function show_and_remember()
   M.show()
 end
 
+-- the day starts with the World Tree where the terminal can draw it, the title screen elsewhere
+local function greet_the_day()
+  if vim.g.yggdrasil_title == false then
+    return
+  end
+  remember_today()
+  require("yggdrasil.opening").play(M.show)
+end
+
 function M.setup()
   vim.on_key(function()
     if not scene then
@@ -370,7 +386,7 @@ function M.setup()
     group = group,
     callback = function()
       if first_today() then
-        vim.defer_fn(show_and_remember, 400)
+        vim.defer_fn(greet_the_day, 400)
       end
     end,
   })

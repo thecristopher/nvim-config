@@ -148,6 +148,7 @@ describe("engine and workbench", function()
   it("discovers bundled skills and reports real measurements", function()
     local skills = require("yggdrasil.workbench").skills()
     for _, name in ipairs({
+      "my-style",
       "code-review",
       "ticket-verify",
       "pr-fix",

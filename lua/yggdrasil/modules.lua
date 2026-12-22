@@ -22,6 +22,7 @@ M.ORDER = {
   "tab_title",
   "neovide",
   "title",
+  "opening",
   "sound",
   "repos",
   "motion",

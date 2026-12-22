@@ -74,14 +74,6 @@ function M.cycle(index, count, step)
   return (index - 1 + step) % count + 1
 end
 
---- Returns how many slots fit in a width.
----@param width integer columns available
----@param slot_width integer one slot with its frame
----@return integer at least one
-function M.columns_for(width, slot_width)
-  return math.max(1, math.floor(width / slot_width))
-end
-
 --- Keeps the cursor's row inside the visible rows, moving the window as little as possible.
 ---@param cursor_row integer zero based grid row of the cursor
 ---@param visible integer grid rows that fit
