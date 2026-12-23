@@ -29,6 +29,7 @@ local NO_PRIORITY = 5
 ---@field lane integer
 ---@field weight integer order inside the lane, the lowest first
 ---@field why string
+---@field mention? boolean
 ---@field move QueueMove
 ---@field at? integer epoch it waits since, the oldest first
 
@@ -39,6 +40,10 @@ local NO_PRIORITY = 5
 ---@field lane integer
 ---@field why string[] every reason it is here, the strongest first
 ---@field move QueueMove what the next step is
+---@field preferred table<string, QueueMove>
+---@field assigned? boolean from the signed in user’s Jira list
+---@field group string
+---@field reasons table<string, string> first reason in each HUD filter
 ---@field moves QueueMove[] every step its reasons offer, the next one first
 ---@field mention? table what somebody asked of you on it
 ---@field key? string ticket key
@@ -185,6 +190,7 @@ local function add_mentions(book, mentions)
     local about = { key = mention.key, summary = mention.summary, priority = mention.priority }
     local name = mention.author:match("^%S+") or mention.author
     add(book, mention.key, about, {
+      mention = true,
       lane = mention.bot and M.DECIDE or M.BLOCKING,
       weight = 4,
       why = mention.bot and "Progress update requested"
@@ -200,7 +206,8 @@ local function step_of(issue, ready)
   if ready[issue.key] then
     return { kind = "approve", key = issue.key }
   end
-  local unplanned = issue.category == "new" or issue.status:lower() == "planning"
+  local status = issue.status:lower()
+  local unplanned = issue.category == "new" or status == "planning" or status == "refined"
   return { kind = unplanned and "analyze" or "work", key = issue.key, project = issue.project }
 end
 
@@ -224,6 +231,7 @@ local function add_issues(book, issues, ready, now, today)
     local move = step_of(issue, ready)
     local lane, weight, why = issue_place(issue, now)
     add(book, issue.key, issue, { lane = lane, weight = weight, why = why, move = move })
+    book.rows[issue.key].assigned = true
     if issue.due and issue.due <= today then
       add(book, issue.key, issue, {
         lane = M.DUE,
@@ -267,14 +275,34 @@ local function stronger(a, b)
   return (a.at or math.huge) < (b.at or math.huge)
 end
 
+local groups = {
+  ci = "PR / CI",
+  changes = "PR / CI",
+  merge = "PR / CI",
+  review = "Reviews",
+  reply = "Mentions",
+  quest = "Work",
+  work = "Work",
+  analyze = "To do",
+  approve = "Decisions",
+}
+
 -- the strongest reason places the row and says its next step
 local function settle(row)
   table.sort(row.signals, stronger)
   local top = row.signals[1]
+  row.group = top.mention and "Mentions" or groups[top.move.kind]
   row.lane, row.weight, row.at, row.move = top.lane, top.weight, top.at, top.move
-  row.why, row.moves = {}, {}
+  row.why, row.moves, row.reasons, row.preferred = {}, {}, {}, {}
   local offered = {}
   for _, signal in ipairs(row.signals) do
+    local group = groups[signal.move.kind]
+    row.preferred[group] = row.preferred[group] or signal.move
+    row.reasons[group] = row.reasons[group] or signal.why
+    if signal.mention then
+      row.preferred.Mentions = row.preferred.Mentions or signal.move
+      row.reasons.Mentions = row.reasons.Mentions or signal.why
+    end
     local step = signal.move.kind .. (signal.move.url or "")
     if not offered[step] then
       offered[step] = true

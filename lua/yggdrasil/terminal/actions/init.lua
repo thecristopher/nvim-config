@@ -25,6 +25,30 @@ function M.detect(env)
   return "unknown"
 end
 
+--- Recover a missed terminal reply only in a direct local Ghostty session.
+---@param env table<string, string?>
+---@param answer? string terminal reported by Snacks
+---@return boolean
+function M.direct_ghostty(env, answer)
+  if answer and answer ~= "unknown" and answer ~= "" then
+    return false
+  end
+  for _, key in ipairs({
+    "TMUX",
+    "STY",
+    "ZELLIJ",
+    "SSH_CONNECTION",
+    "SSH_CLIENT",
+    "SSH_TTY",
+    "SNACKS_GHOSTTY",
+  }) do
+    if env[key] then
+      return false
+    end
+  end
+  return env.TERM == "xterm-ghostty" and env.TERM_PROGRAM == "ghostty"
+end
+
 --- Tells whether a terminal can show the portraits as real images.
 ---@param name string from M.detect
 ---@return boolean

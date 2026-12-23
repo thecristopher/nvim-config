@@ -4,6 +4,7 @@
 -- This file holds the state and the keys: the model, the colors, the floats and the window live in
 -- their siblings.
 local actions = require("yggdrasil.hud.actions")
+local filters = require("yggdrasil.hud.actions.filters")
 local floats = require("yggdrasil.hud.floats")
 local items = require("yggdrasil.hud.items")
 local life = require("yggdrasil.hud.life")
@@ -131,6 +132,7 @@ function M.refresh(reload)
     and vim.api.nvim_win_get_width(state.win) >= 76
     and vim.api.nvim_win_get_height(state.win) >= 22
   if state.style ~= style() or (state.campaign or false) ~= full then
+    state.filter, state.picking = nil, nil
     state.tab, state.focus, state.menu = 1, "items", nil
     state.cursor, state.offset =
       { items = 1, chest = 1, quest = 1 }, { items = 0, chest = 0, quest = 0 }
@@ -158,6 +160,11 @@ function M.refresh(reload)
         end)
       end
       state.tabs, state.chest = items.atlas_tabs(state.landing and state.snapshot or nil)
+      local queue = package.loaded["yggdrasil.queue"]
+      if queue and queue.enabled() then
+        state.tabs[1].missing = queue.missing()
+        filters.apply(state.tabs[1], state.filter, state.picking)
+      end
     else
       state.tabs, state.chest = items.tabs(state.style)
     end
@@ -446,7 +453,22 @@ local function selection_on_screen()
   return floats.cursor_on_screen(state.win, state.buf)
 end
 
+local function filter_home(group, picking)
+  local home = state.tabs[1]
+  if state.tab ~= 1 or not home.original or state.menu then
+    return
+  end
+  state.filter, state.picking = group, picking
+  filters.apply(home, group, picking)
+  life.pulse_filter()
+  state.focus, state.cursor.items, state.offset.items = "items", 1, 0
+  M.refresh()
+end
+
 local function use(item)
+  if item and item.filter then
+    return filter_home(item.filter)
+  end
   if not item or not item.use then
     return
   end
@@ -518,6 +540,9 @@ local COMMANDS = {
 -- Resident Evil asks what to do with the item first, the Lands Between simply use it
 local function confirm()
   local item = selected()
+  if item and item.filter then
+    return filter_home(item.filter)
+  end
   if not item then
     return
   end
@@ -543,6 +568,9 @@ local function confirm()
 end
 
 local function escape()
+  if state.tab == 1 and state.picking and not state.menu then
+    return filter_home(state.filter)
+  end
   if state.menu then
     state.menu = nil
     sound("hud_back")
@@ -564,6 +592,9 @@ local function under_mouse()
 end
 
 local function click(hit)
+  if hit.filter then
+    return filter_home(hit.filter ~= state.filter and hit.filter or nil)
+  end
   if hit.tab then
     return hit.tab ~= state.tab and open_tab(hit.tab)
   end
@@ -657,6 +688,18 @@ local function map_keys(buf)
       end)
     end
   end
+  map("{", function()
+    filter_home(filters.cycle(state.filter, -1))
+  end)
+  map("}", function()
+    filter_home(filters.cycle(state.filter, 1))
+  end)
+  map("F", function()
+    filter_home(state.filter, not state.picking)
+  end)
+  map("0", function()
+    filter_home(nil)
+  end)
   map("?", function()
     require("yggdrasil.palette").open()
   end)

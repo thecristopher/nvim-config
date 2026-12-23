@@ -16,18 +16,31 @@ function M.name()
   return detected
 end
 
--- snacks asks the terminal what it can draw and, asked synchronously, waits up to 1.5 s for the
--- answer, so the question goes out in the background. Until it is answered nothing may touch
--- snacks' image code: it would work out its environment without the answer (Ghostty is only known
--- from it) and keep that wrong answer for the whole session
+-- Wait for the asynchronous reply before letting Snacks cache its image capabilities.
 local images = { asked = false, known = false }
 
+local function refresh_image_env()
+  local terminal = Snacks.image.terminal
+  terminal._env = nil
+  local answer = terminal._terminal and terminal._terminal.terminal
+  if not actions.direct_ghostty(vim.env, answer) or not terminal.envs then
+    return
+  end
+  -- Use the plugin's own Ghostty profile so placement and transport agree.
+  for _, profile in ipairs(terminal.envs()) do
+    if profile.name == "ghostty" and not profile.env then
+      profile.env = { TERM = "^xterm%-ghostty$" }
+      return
+    end
+  end
+end
+
 local function images_answered()
+  if images.known then
+    return
+  end
   images.known = true
-  -- anything that read snacks' environment while the question was out cached it without the answer
-  pcall(function()
-    Snacks.image.terminal._env = nil
-  end)
+  pcall(refresh_image_env)
   vim.api.nvim_exec_autocmds("User", { pattern = "YggdrasilImagesKnown", modeline = false })
 end
 

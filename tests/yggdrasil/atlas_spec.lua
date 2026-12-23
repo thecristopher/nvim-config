@@ -40,6 +40,29 @@ local function scene(w, h)
   return m
 end
 describe("Atlas dashboard", function()
+  it("keeps all six filters clickable at every Atlas size", function()
+    local filters = require("yggdrasil.hud.actions.filters")
+    for _, width in ipairs({ 76, 100, 148, 174 }) do
+      for _, height in ipairs({ 22, 24, 30, 44, 54 }) do
+        local m = scene(width, height)
+        filters.apply(m.tabs[1])
+        local result = atlas.render(m)
+        local hits = 0
+        for _, hit in ipairs(result.hits) do
+          if hit.filter then
+            hits = hits + 1
+            assert.is_true(hit.col + hit.width <= width)
+          end
+        end
+        assert.equal(6, hits)
+        assert.is_true(#result.lines < height)
+        for _, row in ipairs(result.lines) do
+          assert.is_true(vim.api.nvim_strwidth(row) <= width, row)
+        end
+      end
+    end
+  end)
+
   it("bounds all rows, cursors and artwork from compact to wide", function()
     for _, w in ipairs({ 76, 80, 99, 100, 112, 134, 174 }) do
       for _, h in ipairs({ 22, 24, 27, 28, 30, 34, 43, 54 }) do

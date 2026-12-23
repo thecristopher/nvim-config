@@ -33,6 +33,24 @@ function M.context(q)
     .. "\nCheck ticket revision, current branch, comments and diff before relying on this context. Never claim tests, assignment or publication without evidence. Omit private metadata from drafts."
 end
 
+local guides = {
+  ["Analyze ticket"] = "ticket-analyze",
+  ["Record analysis"] = "Confirm analysis",
+  Implement = "ticket-implement",
+  ["Record implementation"] = "Confirm implementation",
+  ["Verify against plan"] = "ticket-verify",
+  ["Run tests"] = "Trial",
+  Commit = "<leader>pc",
+  ["Prepare PR"] = "<leader>pp",
+}
+
+--- Name the skill or editor action behind the next suggested step.
+---@param step string
+---@return string
+function M.guide(step)
+  return guides[step] or step
+end
+
 function M.steps(q, report)
   local options = {
     analyze = { "Analyze ticket", "Record analysis", "Block" },
@@ -59,7 +77,9 @@ function M.steps(q, report)
   elseif q.stage == "plan" and q.role == "investigation" then
     first = "Finish investigation"
   end
-  if report and report:find(" · completed", 1, true) then
+  if report and report:find("ticket-verify · completed", 1, true) and q.stage == "verify" then
+    first = "Run tests"
+  elseif report and report:find(" · completed", 1, true) then
     first = ({
       analyze = "Record analysis",
       implement = "Record implementation",

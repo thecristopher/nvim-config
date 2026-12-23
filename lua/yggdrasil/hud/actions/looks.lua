@@ -38,6 +38,13 @@ function M.hud_groups(p, blend, plates)
     -- the attaché case: its empty cells, the green ammo digits and the survivor's condition
     YggHudCase = { fg = p.surface1 },
     YggHudAmmo = { fg = p.green, bold = true },
+    YggHudReview = { fg = p.blue, bold = true },
+    YggHudPull = { fg = p.peach, bold = true },
+    YggHudMention = { fg = p.pink, bold = true },
+    YggHudTodo = { fg = p.sky, bold = true },
+    YggHudWork = { fg = p.green, bold = true },
+    YggHudDecision = { fg = p.mauve, bold = true },
+    YggHudFilterSel = { fg = p.base, bg = p.yellow, bold = true },
     YggHudFine = { fg = p.green, bold = true },
     YggHudCaution = { fg = p.peach, bold = true },
     YggHudDanger = { fg = p.red, bold = true },

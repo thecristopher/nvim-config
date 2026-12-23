@@ -71,12 +71,19 @@ end
 
 --- Opens a mapped repository with its session, asking once when the Jira project is new.
 ---@param project string
-function M.project(project)
+---@param ready? fun(dir: string)
+function M.project(project, ready)
   local repos = require("yggdrasil.repos")
+  local function visit(dir)
+    if ready and dir == require("yggdrasil.git").repo() then
+      return ready(dir)
+    end
+    repos.open(dir, nil, nil, ready)
+  end
   local cfg = M.connection() or {}
   local path = (cfg.projects or {})[project] or mappings()[project]
   if path and repos.is_repo(vim.fn.expand(path)) then
-    return repos.open(vim.fn.expand(path))
+    return visit(vim.fn.expand(path))
   end
   vim.ui.select(
     repos.list(),
@@ -91,7 +98,7 @@ function M.project(project)
         return saved
       end, function(ok)
         if ok then
-          repos.open(choice)
+          visit(choice)
         end
       end)
     end

@@ -157,6 +157,13 @@ function M.get(name)
   return feeds[name].value or {}
 end
 
+--- Whether the last request returned a complete answer.
+---@param name "mentions"|"pulls"
+---@return boolean
+function M.available(name)
+  return feeds[name].value ~= nil and not feeds[name].problem
+end
+
 --- The tickets the desk analyzed that wait on your approval.
 ---@return table<string, boolean>
 function M.ready()

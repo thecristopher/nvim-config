@@ -674,6 +674,7 @@ Everything works in iTerm. A few extras are worth turning on:
 - **Cutscenes.** Big banners play inside letterbox bars, every diagnostic an edit fells pops its damage and its name, opening another buffer burns the old page away, and `:Lantern` leaves only the lines around the cursor in the light.
 - **The light of the hour.** Dawn, the golden hour and the night lean the editor's backgrounds toward their own color and the change crossfades in slowly, the text always keeps its contrast.
 - **Neovide.** Run it in Neovide and the cursor throws pixiedust, fires a railgun or lands with a sonic boom per franchise, with blurred floats that cast shadows.
+- **Ghostty startup.** If the terminal identity query times out, Atlas can still use the Snacks image profile when both `TERM=xterm-ghostty` and `TERM_PROGRAM=ghostty` identify a direct session. SSH, multiplexers and explicit `SNACKS_GHOSTTY` overrides keep their existing detection.
 - **Real image portraits.** Ghostty, Kitty and WezTerm speak the kitty graphics protocol, so the HUD shows the portraits as actual pictures instead of chafa's half blocks. The portraits are JPEG, so snacks needs ImageMagick to convert them (`brew install imagemagick`), without it they stay in chafa. Ghostty is the closest to iTerm in feel: `brew install --cask ghostty`.
 
 Portraits in `images/portraits/` are 828x1008 crops of the originals in `images/`, sharp enough for terminals that draw real pixels on a dense screen, with contrast and color lifted on the game art so it also survives half block rendering, while real photos (`PHOTOS`) keep their own color and only get a touch of sharpening. `python3 scripts/portraits.py` builds them with the face centered, from where `FACES` says it sits in each original, pass names to rebuild only those. A region whose portrait is missing simply shows the HUD without art.
@@ -2470,6 +2471,33 @@ the layout.
 
 ## Queue reference
 
+Atlas keeps six categories visible on its first tab. Click a category to filter,
+click it again to clear, or move between categories with `{` and `}`. A question
+mark means the source has no usable answer. A plus marks a partial count.
+The Next panel describes the selected action when there is room. The highlight
+settles with Motion and stays still when Motion is off.
+
+Press `F` to inspect Reviews, PR / CI, Mentions, To do, Work and Decisions. Choose with
+`j` and `k`, then press Enter. Escape cancels the picker. Press `0` to restore
+the full list. These keys apply to full Atlas with the queue enabled.
+
+Counts cover the rows already on the HUD, including its backlog limit. A ticket
+can appear in several filters. A failed PR with a question shows once in the full
+list, and Mentions shows the question. Enter still opens the full brief and
+`K` shows every reason. Loading and error notices stay visible in filtered results.
+The filter lasts for the open HUD and uses cached data.
+
+Enter on assigned work opens its mapped project, asking for the repository if needed.
+Campaign resumes the exact implementation there, including a paused one. Refined
+alone does not prove analysis. Without saved progress, choose ticket-analyze and
+record the findings you accept. Use a ticket branch, bind it if needed, then
+continue with ticket-implement, record the changes, ticket-verify, Trial,
+`<leader>pc` and `<leader>pp`. Use `<leader>pn` to resume between steps.
+After a successful Campaign publication, choose whether to open Jira for the
+manual update. No Jira transition or comment is sent by this shortcut.
+Desk analyses awaiting approval keep their approval step. Reviews and mentions
+open the brief with the selected category first.
+
 `lua/yggdrasil/queue/`: what to do next, on the HUD's first tab. Jira, GitHub, the quests and the desk
 become one ranked list with a row per ticket, so a ticket with a broken PR and a question on it shows
 once. Each row says why it is there, and the order comes from fixed rules (`build` in its actions):
@@ -2487,7 +2515,7 @@ Within a lane the kind of reason goes first, then the priority, then whoever has
 | Key | Action |
 | --- | --- |
 | Click, wheel | Select a row, walk the list |
-| Enter, double click | Open the row's brief |
+| Enter, double click | Continue assigned work or a quest, otherwise open the brief |
 | K | Every reason it is there |
 | C | Open the ticket or the PR in the browser |
 
