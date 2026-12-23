@@ -115,7 +115,7 @@ function MOVES.work(move)
     {
       name = "Go to its project",
       run = function()
-        require("yggdrasil.jira").project(move.project)
+        require("yggdrasil.jira").ticket(move.key)
       end,
     },
     {
@@ -131,7 +131,7 @@ local function guided(move)
   return {
     name = "Open project and resume " .. move.key .. " from its saved step",
     run = function()
-      require("yggdrasil.jira").project(move.project, function(dir)
+      require("yggdrasil.jira").ticket(move.key, function(dir)
         require("yggdrasil.campaign").guide(dir, move.key)
       end)
     end,

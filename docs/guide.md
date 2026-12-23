@@ -118,17 +118,28 @@ Completed issues are excluded. A due date of today is not overdue.
 
 | Key in Jira | Action |
 | --- | --- |
-| Enter on an issue | Travel to its local project and restore its normal project session. |
+| Enter on an issue | Travel to the repository that ticket is worked in and restore its session. |
 | 1 through 9 | Travel to a project listed at the top of the queue. |
 | `o` on an issue | Open that issue in the browser. |
 | `r` | Refresh in the background, preserving the selected issue. |
 | `q`, Escape | Close. |
 
-The first visit to an unmapped Jira project asks which known local repository belongs
-to it. The mapping is saved in `yggdrasil_jira_projects.json` under Neovim's state
-directory. A project can map to any repository you choose; issue contents are never used
-to guess a checkout or change a branch. Use explicit configuration when a project has
-several repositories and you want a particular default:
+A Jira project can span several repositories, so a ticket finds its own, here and in the
+HUD's queue (`jira/route.lua`). The first of these that names one local clone wins:
+
+1. The repository you chose for that ticket before.
+2. Its Desk analysis, when it names a single repository.
+3. The GitHub links in its description, when they lead to a single clone.
+4. The project's entry in `projects` below.
+
+When none does, it asks once with the project's mapped repository first, and remembers the
+answer for that ticket only. The description is read from Jira when you open the ticket,
+and only to find those links. Nothing here changes a branch.
+
+The shortcuts 1 through 9 travel by project instead: the first visit to an unmapped one asks
+which local repository belongs to it. Both answers are saved in `yggdrasil_jira_projects.json`
+under Neovim's state directory, by project (`TEAM`) or ticket (`TEAM-12`). Remove an entry to
+be asked again. Use explicit configuration to give a project a default:
 
 ```lua
 vim.g.yggdrasil_jira = {
