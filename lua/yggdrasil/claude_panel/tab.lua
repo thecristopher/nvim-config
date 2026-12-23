@@ -38,6 +38,13 @@ function M.alive(id)
   return tabs[id] ~= nil and vim.api.nvim_buf_is_valid(tabs[id].buf)
 end
 
+--- The terminal Claude works on something in.
+---@param id string
+---@return integer|nil
+function M.buffer(id)
+  return M.alive(id) and tabs[id].buf or nil
+end
+
 -- the window it was opened from, or the HUD when that one is gone
 local function go_back(origin)
   vim.cmd.stopinsert()
@@ -121,14 +128,17 @@ function M.finish(id)
   end
 end
 
-local function command(prompt, launcher)
-  local argv = launcher and vim.deepcopy(launcher) or { "claude" }
+local function command(opts)
+  local argv = opts.launcher and vim.deepcopy(opts.launcher) or { "claude" }
   local settings = vim.fn.stdpath("config") .. "/claude-settings.json"
   if vim.fn.filereadable(settings) == 1 then
     vim.list_extend(argv, { "--settings", settings })
   end
-  if prompt then
-    table.insert(argv, prompt)
+  if opts.session then
+    vim.list_extend(argv, { opts.resume and "--resume" or "--session-id", opts.session })
+  end
+  if opts.prompt then
+    table.insert(argv, opts.prompt)
   end
   return argv
 end
@@ -144,7 +154,7 @@ local function launch(opts, buf, origin)
   local env = require("yggdrasil.editing").environment()
   vim.bo[buf].buflisted = false
   tabs[opts.id] = { buf = buf, origin = origin, title = opts.title, on_done = opts.on_done }
-  vim.fn.jobstart(command(opts.prompt, opts.launcher), {
+  vim.fn.jobstart(command(opts), {
     term = true,
     cwd = opts.dir,
     -- jobstart takes an empty table for a list and refuses it
@@ -183,8 +193,8 @@ end
 
 --- Opens Claude on a prompt in its own tab, or goes to the one already working on the same thing.
 --- A launcher starts Claude its own way and brings its own prompt. A quiet one works off the screen
---- until `focus` brings its tab.
----@param opts { id: string, title: string, prompt?: string, launcher?: string[], dir: string, quiet?: boolean, on_done?: fun() }
+--- until `focus` brings its tab. A session names Claude's conversation, picked up again with `resume`.
+---@param opts { id: string, title: string, prompt?: string, launcher?: string[], session?: string, resume?: boolean, dir: string, quiet?: boolean, on_done?: fun() }
 ---@return boolean opened
 function M.open(opts)
   if opts.quiet and M.alive(opts.id) or not opts.quiet and M.focus(opts.id) then

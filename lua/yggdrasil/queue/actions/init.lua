@@ -2,6 +2,7 @@
 -- quests. What is nobody's yet stays out of it. Fixed rules decide the order, so the same day always reads the same.
 -- Pure logic only.
 local ticket_of = require("yggdrasil.campaign.actions").ticket
+local course = require("yggdrasil.quest.actions")
 
 local M = {}
 
@@ -18,12 +19,14 @@ local PRIORITY_NAMES =
 local NO_PRIORITY = 5
 
 ---@class QueueMove
----@field kind "ci"|"changes"|"merge"|"review"|"reply"|"quest"|"work"|"analyze"|"approve"
+---@field kind "ci"|"changes"|"merge"|"review"|"reply"|"quest"|"work"|"analyze"|"approve"|"course"
 ---@field url? string
 ---@field key? string
 ---@field comment? string
 ---@field quest? table
 ---@field project? string
+---@field status? string
+---@field stage? string
 
 ---@class QueueSignal
 ---@field lane integer
@@ -47,6 +50,7 @@ local NO_PRIORITY = 5
 ---@field moves QueueMove[] every step its reasons offer, the next one first
 ---@field mention? table what somebody asked of you on it
 ---@field key? string ticket key
+---@field trail? string the whole course of its quest
 
 --- Where a Jira priority stands, 0 for the most urgent. Reads "P1 - High" and "High" alike.
 ---@param name string|nil
@@ -108,7 +112,42 @@ local function pull_identity(pr, text)
   return key or pr.url, { key = key, label = key or short, summary = pr.title }
 end
 
-local function add_quests(book, quests)
+local COURSE = {
+  analyze = { weight = 0, why = "Quest, Claude is analyzing it" },
+  implement = { weight = 0, why = "Quest, being built. Commit and open its PR to go on" },
+  review = { weight = 3, why = "Quest, its PR waits for the merge" },
+  qa = { weight = 0, why = "Quest, merged and on its way to QA" },
+}
+
+local function course_signal(quest)
+  local step = COURSE[quest.stage]
+  local signal = { lane = M.ACTIVE, weight = step.weight, why = step.why }
+  if quest.waiting then
+    signal.lane, signal.weight, signal.why = M.BLOCKING, 2, "Quest, Claude needs your yes"
+  elseif quest.elsewhere then
+    signal.why = step.why .. ", in another window"
+  end
+  return signal
+end
+
+local function course_move(key, quest)
+  return { kind = "course", key = key, stage = quest.stage }
+end
+
+local function add_courses(book, courses)
+  for key, quest in pairs(courses) do
+    local signal = course_signal(quest)
+    signal.move = course_move(key, quest)
+    add(book, key, { key = key }, signal)
+    book.rows[key].trail = course.trail(quest.stage)
+  end
+end
+
+local function add_quests(book, quests, courses)
+  -- a ticket on its course is told once, by the course
+  quests = vim.tbl_filter(function(quest)
+    return not courses[quest.ticket]
+  end, quests)
   for _, quest in ipairs(quests) do
     local blocked = quest.stage == "blocked"
     add(book, quest.ticket, { key = quest.ticket }, {
@@ -206,9 +245,13 @@ local function step_of(issue, ready)
   if ready[issue.key] then
     return { kind = "approve", key = issue.key }
   end
-  local status = issue.status:lower()
-  local unplanned = issue.category == "new" or status == "planning" or status == "refined"
-  return { kind = unplanned and "analyze" or "work", key = issue.key, project = issue.project }
+  local unplanned = course.entry(issue.status, issue.category) == "choose"
+  return {
+    kind = unplanned and "analyze" or "work",
+    key = issue.key,
+    project = issue.project,
+    status = issue.status,
+  }
 end
 
 local function issue_place(issue, now)
@@ -226,9 +269,10 @@ local function issue_place(issue, now)
   return M.ACTIVE, 2, issue.status
 end
 
-local function add_issues(book, issues, ready, now, today)
-  for _, issue in ipairs(issues) do
-    local move = step_of(issue, ready)
+local function add_issues(book, sources, ready, now, today)
+  for _, issue in ipairs(sources.issues or {}) do
+    local quest = (sources.courses or {})[issue.key]
+    local move = quest and course_move(issue.key, quest) or step_of(issue, ready)
     local lane, weight, why = issue_place(issue, now)
     add(book, issue.key, issue, { lane = lane, weight = weight, why = why, move = move })
     book.rows[issue.key].assigned = true
@@ -282,6 +326,7 @@ local groups = {
   review = "Reviews",
   reply = "Mentions",
   quest = "Work",
+  course = "Work",
   work = "Work",
   analyze = "To do",
   approve = "Decisions",
@@ -351,20 +396,22 @@ function M.unowned(board, ready)
 end
 
 --- The day's queue: one row per ticket, the most pressing first.
----@param sources { issues?: table[], mentions?: table[], reviews?: table[], pulls?: table[], board?: table[], quests?: table[], run?: table, ready?: table<string, boolean> }
+---@param sources { issues?: table[], mentions?: table[], reviews?: table[], pulls?: table[], board?: table[], quests?: table[], courses?: table<string, table>, run?: table, ready?: table<string, boolean> }
 ---@param clock { now: integer, today: string }
 ---@return QueueRow[] rows
 ---@return integer hidden how many of the backlog stayed out
 function M.build(sources, clock)
   local book = { rows = {} }
   local ready = sources.ready or {}
-  add_issues(book, sources.issues or {}, ready, clock.now, clock.today)
+  add_issues(book, sources, ready, clock.now, clock.today)
   add_board(book, sources.board or {}, ready)
   add_mentions(book, sources.mentions or {})
   add_reviews(book, sources.reviews or {})
   add_pulls(book, sources.pulls or {}, clock.now)
   add_run(book, sources.run)
-  add_quests(book, sources.quests or {})
+  local courses = sources.courses or {}
+  add_courses(book, courses)
+  add_quests(book, sources.quests or {}, courses)
   local rows = vim.tbl_map(settle, vim.tbl_values(book.rows))
   table.sort(rows, before)
   local shown, backlog = {}, 0

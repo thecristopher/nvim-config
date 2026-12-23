@@ -14,6 +14,7 @@ M.GROUPS = { "Motion and effects", "Sound and voice", "Terminal", "Work" }
 ---@type SettingsSwitch[]
 M.SWITCHES = {
   { name = "instinct", desc = "Automatic contextual hints", group = "Work" },
+  { name = "quest", desc = "Quests move on when a PR opens or merges", group = "Work" },
   { name = "full_rate", desc = "Full animation rate", group = "Motion and effects" },
   { name = "motion", desc = "Every animation, <leader>um", group = "Motion and effects" },
   { name = "drift", desc = "Weather under the last line of prose", group = "Motion and effects" },

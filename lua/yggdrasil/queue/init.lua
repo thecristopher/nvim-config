@@ -23,6 +23,7 @@ local ICONS = {
   review = "󰈈",
   reply = "󰏫",
   quest = "◆",
+  course = "◆",
   work = "󰓎",
   analyze = "󰍉",
   approve = "󰄬",
@@ -66,6 +67,7 @@ local function rows(quests)
     reviews = from("reviews", "list"),
     run = from("ci", "latest"),
     quests = quests or current_quests(),
+    courses = from("quest", "quests"),
     board = feeds.get("board"),
     mentions = feeds.get("mentions"),
     pulls = feeds.get("pulls"),
@@ -78,6 +80,9 @@ end
 
 local function details(row)
   local lines = { row.label, "", row.summary, "" }
+  if row.trail then
+    vim.list_extend(lines, { row.trail, "" })
+  end
   for _, why in ipairs(row.why) do
     table.insert(lines, "·  " .. why)
   end
@@ -95,11 +100,22 @@ local hints = {
   merge = "Review the approved PR",
   ci = "Inspect the failed run",
   approve = "Review the analysis in Desk",
+  analyze = "Choose who takes it, you or the team",
+}
+
+local course_hints = {
+  analyze = "Return to the analysis",
+  implement = "Open its repository and go on building",
+  review = "Open its PR",
+  qa = "Go on with the hand off to QA",
 }
 
 local function next_step(move, working)
   if working then
     return "Return to Claude"
+  end
+  if move.kind == "course" then
+    return course_hints[move.stage]
   end
   if move.quest then
     local campaign = require("yggdrasil.campaign.actions")
@@ -107,7 +123,13 @@ local function next_step(move, working)
     local stage = campaign.position(move.quest) or "Continue campaign"
     return campaign.guide(step) .. " · " .. stage
   end
-  return hints[move.kind] or "Open project and check saved progress"
+  return hints[move.kind] or "Read the ticket and choose its next step"
+end
+
+-- a Claude that waits for you says so, one at work only says it is there
+local function told(row, working)
+  local waits = row.move.kind == "course" and row.lane == actions.BLOCKING
+  return working and not waits and "Claude is on it" or row.why[1]
 end
 
 local function item(row)
@@ -127,9 +149,9 @@ local function item(row)
     end,
     icon = working and "󰚩" or ICONS[row.move.kind],
     icon_hl = working and "YggHudFine" or LANE_COLORS[row.lane],
-    name = row.label .. "  " .. (working and "Claude is on it" or row.why[1]),
+    name = row.label .. "  " .. (told(row, working)),
     slot = "Queue",
-    desc = table.concat(vim.list_extend({ row.summary }, row.why), "  ·  "),
+    desc = table.concat(vim.list_extend({ row.trail or row.summary }, row.why), "  ·  "),
     use = function()
       moves.run(row)
     end,
@@ -154,6 +176,24 @@ local function refresh_item(name, desc)
       M.refresh(true)
     end,
   }
+end
+
+--- Takes the next step of one assigned ticket, wherever it was picked from.
+---@param issue table
+function M.take(issue)
+  local row = actions.build({
+    issues = { issue },
+    courses = from("quest", "quests"),
+    ready = feeds.ready(),
+  }, {
+    now = os.time(),
+    today = os.date("%Y-%m-%d") --[[@as string]],
+  })
+  for _, found in ipairs(row) do
+    if found.key == issue.key then
+      return require("yggdrasil.queue.moves").run(found)
+    end
+  end
 end
 
 --- The queue as HUD items, the most pressing first. A source that failed says so on the first row,

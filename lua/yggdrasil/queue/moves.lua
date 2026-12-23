@@ -92,56 +92,87 @@ function MOVES.approve()
   return { { name = "Open the desk to approve its analysis", run = run } }
 end
 
-function MOVES.analyze(move, row)
-  local ask = "/ticket-analyze " .. move.key
+function MOVES.course(move)
+  local names = {
+    analyze = "Go back to its analysis",
+    implement = "Open its repository and go on building",
+    review = "Open its PR",
+    qa = "Go on with the hand off to QA",
+  }
   return {
     {
-      name = "Analyze it with Claude, reading only",
+      name = names[move.stage],
       run = function()
-        claude(row, "Analyze", ask .. ", read only: do not write anything in Jira")
-      end,
-    },
-    {
-      name = "Analyze it and take it, assigned to you and moved to Planning",
-      run = function()
-        claude(row, "Analyze", ask)
+        require("yggdrasil.quest").resume(move.key)
       end,
     },
   }
 end
 
-function MOVES.work(move)
+local function build(move)
   return {
+    name = "Build it: open its repository, update it and start Claude",
+    run = function()
+      require("yggdrasil.quest").build(move.key)
+    end,
+  }
+end
+
+function MOVES.analyze(move, row)
+  local quest = require("yggdrasil.quest")
+  local steps = {
+    {
+      name = "It is for me: analyze it, then build it",
+      run = function()
+        quest.analyze(move.key, true)
+      end,
+    },
+    {
+      name = "It is to delegate: analyze it and hand it to the team",
+      run = function()
+        quest.analyze(move.key, false)
+      end,
+    },
+    {
+      name = "Only read it: analyze it without touching Jira",
+      run = function()
+        claude(
+          row,
+          "Analyze",
+          ("/ticket-analyze %s, read only: do not write anything in Jira"):format(move.key)
+        )
+      end,
+    },
+  }
+  -- Refined is where an accepted plan leaves a ticket
+  if row.assigned and (move.status or ""):lower() == "refined" then
+    table.insert(steps, 3, build(move))
+  end
+  return steps
+end
+
+local function buildable(move)
+  return move.kind == "work"
+    and require("yggdrasil.quest.actions").entry(move.status or "", "indeterminate")
+      == "implement"
+end
+
+function MOVES.work(move)
+  local steps = {
     {
       name = "Go to its project",
       run = function()
         require("yggdrasil.jira").ticket(move.key)
       end,
     },
-    {
-      name = "Implement it with Claude",
-      run = function()
-        require("yggdrasil.desk").implement(move.key)
-      end,
-    },
   }
-end
-
-local function guided(move)
-  return {
-    name = "Open project and resume " .. move.key .. " from its saved step",
-    run = function()
-      require("yggdrasil.jira").ticket(move.key, function(dir)
-        require("yggdrasil.campaign").guide(dir, move.key)
-      end)
-    end,
-  }
+  if buildable(move) then
+    table.insert(steps, 1, build(move))
+  end
+  return steps
 end
 
 local function append(steps, move, row)
-  if move.project and row.assigned and (move.kind == "analyze" or move.kind == "work") then
-    table.insert(steps, guided(move))
-  end
   vim.list_extend(steps, MOVES[move.kind](move, row))
 end
 
@@ -183,11 +214,8 @@ function M.run(row, preferred)
     return
   end
   local move = preferred or row.move
-  if row.assigned and move.project and (move.kind == "analyze" or move.kind == "work") then
-    return guided(move).run()
-  end
-  if move.kind == "quest" then
-    return MOVES.quest(move, row)[1].run()
+  if move.kind == "quest" or move.kind == "course" then
+    return MOVES[move.kind](move, row)[1].run()
   end
   require("yggdrasil.queue.brief").open(row, M.steps(row, preferred))
 end

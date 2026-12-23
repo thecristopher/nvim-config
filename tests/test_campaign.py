@@ -64,6 +64,15 @@ class CampaignTest(unittest.TestCase):
             ("Hakim", "criteria", 2),
         )
 
+    def test_a_ticket_with_qa_closes_early_without_xp(self):
+        self.assertFalse(self.event(self.start(), "handed"))
+        self.assertEqual(self.xp, 0)
+        self.assertEqual(
+            self.call("implementation", ticket="DEV-42")["stage"], "delivered"
+        )
+        review = self.start("review", ref="https://example.org/pull/1")
+        self.assertRaises(ValueError, self.event, review, "handed")
+
     def test_delivery_and_stale_window(self):
         first = self.start()
         q = self.event(first, "analyzed")

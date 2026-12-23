@@ -1,5 +1,7 @@
 local actions = require("yggdrasil.jira.actions.route")
 
+local utils = require("yggdrasil.utils")
+
 local CLONES = { "/lands/haligtree", "/lands/terrasave", "/old/love-notes", "/new/love-notes" }
 
 local function paragraph(...)
@@ -42,6 +44,20 @@ describe("the repository a ticket names", function()
   it("finds no links in an empty description", function()
     assert.same({}, actions.linked_repos(vim.NIL))
     assert.same({}, actions.linked_repos(nil))
+  end)
+
+  it("believes the title before the links in the description", function()
+    local both = paragraph({
+      type = "text",
+      text = "https://github.com/malenia/haligtree https://github.com/claire/terrasave",
+    })
+    local function find(summary, labels)
+      return actions.from_fields({ summary = summary, labels = labels, description = both }, CLONES)
+    end
+    assert.equal("/lands/terrasave", find("[terrasave] Fix the anniversary note"))
+    assert.equal("/lands/haligtree", find("The vows are late", { "KTLO", "haligtree" }))
+    assert.is_nil(find("The haligtree blooms late"))
+    assert.is_nil(actions.from_fields(nil, CLONES))
   end)
 
   it("offers the suggested clone first", function()
@@ -92,6 +108,9 @@ describe("traveling to a ticket", function()
       state_dir = function()
         return "/desk"
       end,
+      config = function()
+        return { repos_dir = "/lands" }
+      end,
     }
     package.loaded["yggdrasil.utils"] = setmetatable({
       read_json_state = function(path)
@@ -100,7 +119,7 @@ describe("traveling to a ticket", function()
         end
         return saved
       end,
-    }, { __index = before.utils })
+    }, { __index = utils })
     package.loaded["yggdrasil.state"] = {
       update = function(_, change, done)
         saved = change(saved)
@@ -152,6 +171,14 @@ describe("traveling to a ticket", function()
     jira.ticket("HAL-7")
     assert.equal(1, #reads)
     assert.equal(2, #opened)
+  end)
+
+  it("reads the ticket again once an analysis wrote in it", function()
+    jira.ticket("HAL-7")
+    answers[1](describes("https://github.com/malenia/haligtree"))
+    jira.ticket("HAL-7", nil, true)
+    answers[2]({ fields = { summary = "[terrasave] Vows" } })
+    assert.same({ "/lands/haligtree", "/lands/terrasave" }, opened)
   end)
 
   it("goes to the analyzed repository without asking Jira", function()

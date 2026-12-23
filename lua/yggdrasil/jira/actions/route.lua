@@ -56,6 +56,39 @@ function M.linked_repos(body)
   return names
 end
 
+-- what a title says between brackets, or any of its words written like a repository's name
+local function named_in(title)
+  local tags, words = {}, {}
+  for tag in title:gmatch("%[([%w_.-]+)%]") do
+    table.insert(tags, tag)
+  end
+  for word in title:gmatch("[%w_.-]+") do
+    if word:find("[-_]") then
+      table.insert(words, word)
+    end
+  end
+  return tags, words
+end
+
+--- The clone a ticket's own fields lead to: its title first, where an analysis leaves the main
+--- repository, then its labels and last the links in its description.
+---@param fields any
+---@param clones string[]
+---@return string|nil
+function M.from_fields(fields, clones)
+  if type(fields) ~= "table" then
+    return nil
+  end
+  local tags, words = named_in(type(fields.summary) == "string" and fields.summary or "")
+  local labels = type(fields.labels) == "table" and fields.labels or {}
+  for _, names in ipairs({ tags, words, labels, M.linked_repos(fields.description) }) do
+    local dir = M.only_clone(names, clones)
+    if dir then
+      return dir
+    end
+  end
+end
+
 --- The clones to offer, the suggested one first.
 ---@param clones string[]
 ---@param suggested? string

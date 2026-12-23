@@ -364,7 +364,7 @@ local function published(buf, ctx, title, url)
   require("yggdrasil.campaign").git_event(ctx, "published", url)
   require("yggdrasil.engine").emit(
     "Published",
-    { root = ctx.root, branch = ctx.branch, head = ctx.head }
+    { root = ctx.root, branch = ctx.branch, head = ctx.head, url = actions.pr_url(url) }
   )
   local number = ctx.pr and ctx.pr.number or url:match("/pull/(%d+)") or ""
   local sendoff = require("yggdrasil.cinema.sendoff")

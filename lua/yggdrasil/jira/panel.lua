@@ -55,6 +55,13 @@ function M.open(issues, opts)
   local keys = {
     ["<CR>"] = function(row, close)
       if rows[row] then
+        local issue = rows[row]
+        close()
+        opts.take(issue)
+      end
+    end,
+    p = function(row, close)
+      if rows[row] then
         local key = rows[row].key
         close()
         opts.ticket(key)
@@ -82,7 +89,7 @@ function M.open(issues, opts)
     lines = lines,
     width = 100,
     height = math.min(24, #lines),
-    footer = "Enter repository · 1-9 project · o issue · r refresh · q close",
+    footer = "Enter next step · p repository · 1-9 project · o issue · r refresh · q close",
     keys = keys,
   }
   local win, buf = panel.open(panel_opts)

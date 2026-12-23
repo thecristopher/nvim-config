@@ -43,6 +43,12 @@ TRANSITIONS = {
     "failed": ({"verify", "commit"}, "verify", 0),
     "committed": ({"commit", "verify", "implement", "publish"}, "publish", 5),
     "published": ({"publish"}, "delivered", 15),
+    # QA has the ticket, however far the local steps got. It pays nothing, nobody recorded the work here
+    "handed": (
+        {"analyze", "plan", "implement", "verify", "commit", "publish", "blocked"},
+        "delivered",
+        0,
+    ),
     "delegated": ({"plan"}, "delegated", 8),
     "reviewed": ({"review"}, "reviewed", 15),
     "resolved": ({"plan", "support"}, "resolved", 5),
@@ -382,6 +388,7 @@ def execute(db, folder, args, now):
                 in (
                     "committed",
                     "published",
+                    "handed",
                     "tested",
                     "failed",
                     "implemented",

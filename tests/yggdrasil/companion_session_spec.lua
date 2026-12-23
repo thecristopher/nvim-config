@@ -131,6 +131,10 @@ describe("Git routing", function()
   it("takes the final message only and removes the temporary file", function()
     local response, path, argv, options
     rawset(vim, "system", function(cmd, opts, done)
+      -- a late call from another module has no answer file, and writing there would hit a real one
+      if not vim.tbl_contains(cmd, "read-only") then
+        return
+      end
       argv, options = cmd, opts
       path = cmd[#cmd - 1]
       vim.fn.writefile({ "message" }, path)

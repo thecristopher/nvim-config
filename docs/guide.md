@@ -118,7 +118,8 @@ Completed issues are excluded. A due date of today is not overdue.
 
 | Key in Jira | Action |
 | --- | --- |
-| Enter on an issue | Travel to the repository that ticket is worked in and restore its session. |
+| Enter on an issue | Take its next step, the same as in the [day's queue](#queue-reference): a ticket to plan asks who takes it and is analyzed before any repository opens. |
+| `p` on an issue | Travel to the repository that ticket is worked in and restore its session. |
 | 1 through 9 | Travel to a project listed at the top of the queue. |
 | `o` on an issue | Open that issue in the browser. |
 | `r` | Refresh in the background, preserving the selected issue. |
@@ -129,12 +130,13 @@ HUD's queue (`jira/route.lua`). The first of these that names one local clone wi
 
 1. The repository you chose for that ticket before.
 2. Its Desk analysis, when it names a single repository.
-3. The GitHub links in its description, when they lead to a single clone.
-4. The project's entry in `projects` below.
+3. The repository in its title, where an analysis leaves the main one.
+4. Its labels, then the GitHub links in its description, when they lead to a single clone.
+5. The project's entry in `projects` below.
 
 When none does, it asks once with the project's mapped repository first, and remembers the
-answer for that ticket only. The description is read from Jira when you open the ticket,
-and only to find those links. Nothing here changes a branch.
+answer for that ticket only. Those fields are read from Jira when you open the ticket,
+and only to find its repository. Nothing here changes a branch.
 
 The shortcuts 1 through 9 travel by project instead: the first visit to an unmapped one asks
 which local repository belongs to it. Both answers are saved in `yggdrasil_jira_projects.json`
@@ -1017,6 +1019,7 @@ The landing page in `docs/` wears one region a day, like the editor. Its colors 
 - [Repos](#repos-reference)
 - [Resize](#resize-reference)
 - [Queue](#queue-reference)
+- [Quest](#quest-reference)
 - [Reviews](#reviews-reference)
 - [Roadmap](#roadmap-reference)
 - [Settings](#settings-reference)
@@ -2636,14 +2639,8 @@ list, and Mentions shows the question. Enter still opens the full brief and
 `K` shows every reason. Loading and error notices stay visible in filtered results.
 The filter lasts for the open HUD and uses cached data.
 
-Enter on assigned work opens its mapped project, asking for the repository if needed.
-Campaign resumes the exact implementation there, including a paused one. Refined
-alone does not prove analysis. Without saved progress, choose ticket-analyze and
-record the findings you accept. Use a ticket branch, bind it if needed, then
-continue with ticket-implement, record the changes, ticket-verify, Trial,
-`<leader>pc` and `<leader>pp`. Use `<leader>pn` to resume between steps.
-After a successful Campaign publication, choose whether to open Jira for the
-manual update. No Jira transition or comment is sent by this shortcut.
+Enter on a ticket to plan opens its brief, which asks who takes it. From there its
+[quest](#quest-reference) runs until QA has it.
 Desk analyses awaiting approval keep their approval step. Reviews and mentions
 open the brief with the selected category first.
 
@@ -2655,7 +2652,7 @@ once. Each row says why it is there, and the order comes from fixed rules (`buil
 | --- | --- |
 | Blocking | CI failed on your PR or this branch, changes requested, a review a person asked you for, a comment where a person asks you something and has no answer from you |
 | Due | Tickets due today or overdue |
-| Active | The current quest, your approved PRs, tickets in progress |
+| Active | [Quests](#quest-reference) under way, your approved PRs, tickets in progress |
 | To decide | Analyses that wait on your approval, reviews asked by a robot, automatic progress reminders on your own tickets |
 | Next | The rest by Jira priority, with blocked tickets and work untouched for `STALE_DAYS` (30) at the end. Only `NEXT_LIMIT` (8) show, the last row opens the others |
 
@@ -2664,7 +2661,7 @@ Within a lane the kind of reason goes first, then the priority, then whoever has
 | Key | Action |
 | --- | --- |
 | Click, wheel | Select a row, walk the list |
-| Enter, double click | Continue assigned work or a quest, otherwise open the brief |
+| Enter, double click | Go on with a quest, otherwise open the brief |
 | K | Every reason it is there |
 | C | Open the ticket or the PR in the browser |
 
@@ -2687,8 +2684,9 @@ it working. When Claude ends, its tab closes, you are back where you were and th
 sources again. If you had already moved to another tab you stay there, and a Claude that ended with an
 error keeps its tab so you can read it. A review started here does not open the browser, `C` does.
 
-The queue writes nothing in Jira by itself. `ticket-reply` posts only after a yes, and the brief offers
-analyzing apart from analyzing and taking the ticket, which assigns it to you and moves it to Planning. The sync after a published [review](#jira-after-a-review) is separate.
+The queue writes nothing in Jira by itself. `ticket-reply` posts only after a yes, and what a
+[quest](#quest-reference) writes is listed there. The sync after a published
+[review](#jira-after-a-review) is separate.
 
 Assigned tickets and reviews come from their own modules. `feeds.lua` asks for the rest in the
 background, on startup and when the focus returns, at most every five minutes (`TTL`): the team's
@@ -2700,6 +2698,47 @@ The board needs `team_jql` in the [desk's](#desk-reference) private config. Anal
 `analyses.json` in the desk's state folder, written at the end of each work session, so an approval
 shows after the next one. `vim.g.yggdrasil_queue = false`, or its switch in `:Yggdrasil`, turns the
 queue off.
+
+## Quest reference
+
+`lua/yggdrasil/quest/`: one course for every ticket, from the HUD to QA. The queue draws it as
+`● Analyze  ● Implement  ◉ Review  ○ QA`, Enter on the row goes on from the current step, and a step ends
+only when Jira or GitHub says so, never because Claude said it was done.
+
+| Step | What happens | It ends when |
+| --- | --- | --- |
+| Analyze | The brief asks whether the ticket is for you or to delegate, and `ticket-analyze` runs with that answer | Jira has it In Progress under your name, or under somebody else's |
+| Implement | The repository the analysis found opens, the default branch is pulled and `ticket-implement` starts. You commit with `<leader>pc` and open the PR with `<leader>pp` | The PR is published |
+| Review | The ticket moves to Code Review on its own | Every PR of the ticket is merged |
+| QA | Claude prepares the test cases and the comment for QA out of sight and calls you for one yes. `notify_qa.sh` then waits for the staging deploy, comments, assigns and moves the ticket | Jira has it in Ready for QA/QC under somebody else's name |
+
+The analysis runs from the folder that holds your clones, since which one it needs is the first thing it
+finds out. No repository opens and none is asked for until it ends with the ticket in your hands.
+
+A delegated ticket ends after its analysis: Claude closes, the row leaves and you are back on the HUD. One
+that reached QA does the same and returns to the folder the quest began in. If you were looking at something
+else you stay there and only hear about it.
+
+Everything written in Jira goes through its REST API with your token, so it shows under your name. The
+only write without a yes is the move to Code Review, for a ticket assigned to you that is not past it
+yet, so a release PR never drags one back from QA. When Jira refuses it a warning says so and it is tried again.
+
+The clone is updated only when that is safe (`clone.lua`). Uncommitted changes, a detached HEAD or a
+default branch that cannot fast forward stop the quest with a message and nothing is touched. A clone
+already on the ticket's branch goes on from there. The default branch is `git config pr-helper.base`,
+else `staging`, `main` or `master`, else the one origin names.
+
+A PR closed without merging takes the quest back to Implement. One merged outside `staging` has no
+deploy `notify_qa.sh` can follow, so Claude asks you when QA can test it. GitHub is asked when the focus comes
+back and every five minutes. The first nvim to see the merge does the hand off, and the others say it is in another window.
+The wait for the deploy lives in that Claude, so closing its nvim pauses it and Enter on the row picks it up.
+
+Quests are kept in `yggdrasil_quests.json` in state, and a ticket closed, reassigned or sent back to
+planning by hand in Jira ends its quest. [Campaign](#campaign-reference) keeps the local progress and XP
+in step: the implementation starts recorded and follows you to the ticket's branch. One left behind by a
+ticket that reached QA or was closed outside the editor closes on its own, without XP. `vim.g.yggdrasil_quest = false`,
+or its switch in `:Yggdrasil`, stops what moves on its own. Following Claude's turns needs its [hooks](#claude-ui-reference).
+Without them a step is checked when you close Claude.
 
 ## Reviews reference
 
