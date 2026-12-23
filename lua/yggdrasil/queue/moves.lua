@@ -187,7 +187,7 @@ function M.run(row, preferred)
     return guided(move).run()
   end
   if move.kind == "quest" then
-    return MOVES.quest(move)[1].run()
+    return MOVES.quest(move, row)[1].run()
   end
   require("yggdrasil.queue.brief").open(row, M.steps(row, preferred))
 end

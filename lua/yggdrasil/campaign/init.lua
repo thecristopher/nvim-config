@@ -196,11 +196,15 @@ local function event(dir, q, kind, detail, cb)
 end
 
 local function follow_up(ticket)
+  local jira = package.loaded["yggdrasil.jira"]
+  if not jira or not jira.connection() then
+    return
+  end
   vim.ui.select({ "Open Jira to update the ticket", "Later" }, {
     prompt = ticket .. " · PR published",
   }, function(choice)
     if choice == "Open Jira to update the ticket" then
-      require("yggdrasil.jira").browse(ticket)
+      jira.browse(ticket)
     end
   end)
 end
