@@ -9,6 +9,7 @@ local M = {}
 ---@class SendoffOpts
 ---@field banner string the banner this moment earns, its words and its sound
 ---@field subtitle string the commit's subject or the PR's title
+---@field crossing_caption? string context under the short crossing
 ---@field caption? string the line under the title of a premiere
 ---@field on_covered fun() closes the draft, once nothing of it shows
 ---@field on_done fun(played: boolean, fought?: boolean) what waits for the screen to clear, fought when
@@ -53,7 +54,7 @@ function M.crossing(buf, opts)
     return without_scene(opts)
   end
   require("yggdrasil.portal").open(require("yggdrasil.banner.actions").kind(opts.banner).text, {
-    caption = opts.subtitle,
+    caption = opts.crossing_caption or opts.subtitle,
     sound = opts.banner,
     skippable = true,
     on_covered = opts.on_covered,

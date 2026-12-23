@@ -95,7 +95,8 @@ end
 ---@param opts? TravelOpts
 function M.open(name, opts)
   opts = opts or {}
-  local state = { name = name, on_covered = opts.on_covered, on_done = opts.on_done }
+  local state =
+    { name = name, caption = opts.caption, on_covered = opts.on_covered, on_done = opts.on_done }
   if not motion.enabled() or vim.g.yggdrasil_fog == false then
     return signpost.finish(state)
   end

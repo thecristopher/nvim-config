@@ -93,7 +93,7 @@ end
 ---@field duration? integer ms the travel lasts, the same as every other one by default
 ---@field on_covered? fun() runs once the screen is covered, the moment to load the new place
 ---@field on_done? fun() runs once the screen is clear again
----@field caption? string a quieter line under the name, only the crossings of light show it
+---@field caption? string a quieter line under the name, such as the project branch
 ---@field sound? string plays instead of the crossing's own
 ---@field skippable? boolean any key ends it
 
@@ -117,7 +117,8 @@ function M.roll(name, opts)
   if travel ~= "fog" then
     return require("yggdrasil." .. travel).open(name, opts)
   end
-  local state = { name = name, on_covered = opts.on_covered, on_done = opts.on_done }
+  local state =
+    { name = name, caption = opts.caption, on_covered = opts.on_covered, on_done = opts.on_done }
   if not motion.enabled() or vim.g.yggdrasil_fog == false then
     return signpost.finish(state)
   end

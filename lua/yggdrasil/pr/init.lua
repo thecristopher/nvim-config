@@ -130,7 +130,7 @@ end
 -- whichever item loaded first instead of following the pattern's top match,
 -- so `<CR>` can silently confirm the wrong branch. A static, pre-sorted list
 -- has no matcher re-sort to race against.
-local function pick_branch(branches, title, default, cb)
+local function pick_branch(branches, title, default, cb, source)
   if #branches == 0 then
     return notify_err("No local branches found.")
   end
@@ -154,6 +154,13 @@ local function pick_branch(branches, title, default, cb)
 
   Snacks.picker.pick({
     title = title,
+    layout = { preset = "select" },
+    on_change = function(_, item)
+      if item then
+        require("yggdrasil.cinema.route").compare(source or item.branch, source and item.branch)
+      end
+    end,
+    on_close = require("yggdrasil.cinema.route").stop,
     items = items,
     format = "text",
     confirm = function(picker, item)
@@ -366,7 +373,7 @@ local function published(buf, ctx, title, url)
   play(buf, {
     foe = require("yggdrasil.branch_fight").foe(ctx.root, ctx.branch),
     banner = "great",
-    subtitle = title,
+    subtitle = ctx.pr and ("#" .. number .. " · " .. title) or title,
     caption = say("scene", { number = number, branch = ctx.branch, base = ctx.base }),
     on_covered = function()
       draft.finish(buf)
@@ -588,14 +595,18 @@ function M.open()
         )
       end
       local branch = info.branch
+      if root == require("yggdrasil.git").repo() then
+        require("yggdrasil.cinema.route").show(3, branch)
+      end
       local function choose()
         pick_branch(info.branches, "PR: source branch", branch, function(source)
+          require("yggdrasil.cinema.route").show(3, source, default_base)
           pick_branch(info.branches, "PR: destination branch", default_base, function(destination)
             if source == destination then
               return notify_err(("Source and destination can't both be '%s'."):format(source))
             end
             proceed(root, source, destination, quest)
-          end)
+          end, source)
         end)
       end
       if branch == default_base or not quest or quest.branch ~= branch then

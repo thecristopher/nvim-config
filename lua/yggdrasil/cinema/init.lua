@@ -48,6 +48,21 @@ end
 
 function M.setup()
   local group = vim.api.nvim_create_augroup("yggdrasil_cinema", { clear = true })
+  local function stop_route()
+    local route = package.loaded["yggdrasil.cinema.route"]
+    if route then
+      route.stop()
+    end
+  end
+  vim.api.nvim_create_autocmd({ "VimResized", "TabLeave", "FocusLost", "DirChanged" }, {
+    group = group,
+    callback = stop_route,
+  })
+  vim.api.nvim_create_autocmd("User", {
+    group = group,
+    pattern = { "YggdrasilMotion", "YggdrasilCommitted", "YggdrasilPublished" },
+    callback = stop_route,
+  })
   vim.api.nvim_create_autocmd("BufLeave", {
     group = group,
     callback = function()

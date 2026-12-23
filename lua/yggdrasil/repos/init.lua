@@ -305,7 +305,11 @@ end
 function M.open(repo, picker, context, ready)
   local name = vim.fs.basename(repo)
   local first_visit = not actions.returning(read_json_list(visits_file), repo)
+  local route = require("yggdrasil.cinema.route")
+  route.stop()
+  local branch = M.branch(repo)
   require("yggdrasil.fog").roll(context and (name .. " · " .. context) or name, {
+    caption = vim.g.yggdrasil_cinema ~= false and branch or nil,
     effect = require("yggdrasil.franchise.universe").current().travel,
     duration = require("yggdrasil.signpost.actions").PROJECT_MS,
     on_covered = function()
@@ -313,6 +317,9 @@ function M.open(repo, picker, context, ready)
     end,
     -- only the first visit is spoken, coming back happens too often to hear the same line every time
     on_done = function()
+      if branch and not picker and not first_visit and M.root() == repo then
+        route.show(1, branch)
+      end
       if ready then
         vim.schedule(function()
           ready(repo)

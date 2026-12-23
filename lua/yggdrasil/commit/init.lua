@@ -108,6 +108,7 @@ local function committed(buf, ctx, msg)
     diff = diff,
     banner = "felled",
     subtitle = subject,
+    crossing_caption = "<leader>pp  ·  " .. subject,
     on_covered = function()
       draft.finish(buf)
     end,
@@ -263,6 +264,9 @@ function M.open()
     end
     if #options == 0 then
       return notify_info(say("nothing"))
+    end
+    if root == require("yggdrasil.git").repo() then
+      require("yggdrasil.cinema.route").show(2, plan.branch)
     end
     if #options == 1 then
       return prepare(plan)

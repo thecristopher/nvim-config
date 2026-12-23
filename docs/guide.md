@@ -552,6 +552,13 @@ Every world answers the small things in its own way. F12 locks on to where it la
 
 ## Git, CI and pull requests
 
+Travel shows the destination branch under the project name. Returning to a project,
+opening the commit helper and choosing PR branches briefly light the corresponding
+stop above the editor. These labels show where you are, not what has shipped.
+The destination picker starts with the suggested base. Confirm your choice before
+drafting. The heading takes no input and steps aside on small screens, resize,
+focus loss or a new action. Use `:Motion` or turn off cinema to skip it.
+
 | Module               | What it does                                                                                                                                                                                                                                                      |
 | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `yggdrasil/git`      | Quick branch, pull, push, merge, stash and undo keys under `<leader>g`, plus the related change staging `<leader>pc` uses. lazygit (`<leader>gg`) covers the rest                                                                                                 |
