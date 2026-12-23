@@ -190,6 +190,14 @@ function M.steps(row, preferred)
       append(steps, move, row)
     end
   end
+  if row.mention then
+    table.insert(steps, {
+      name = "Nothing to answer, take it off the queue",
+      run = function()
+        require("yggdrasil.queue.feeds").dismiss(row.mention.comment)
+      end,
+    })
+  end
   table.insert(steps, {
     name = row.key and "Open the ticket in the browser" or "Open the PR in the browser",
     run = function()

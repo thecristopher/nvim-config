@@ -2677,6 +2677,11 @@ the PR (size, description, failed checks, what the reviewer wants). It opens at 
 knows and fills in as Jira and GitHub answer. Enter takes the first step, a number or Enter on its line
 any other, and `q` goes back with nothing started.
 
+A mention that needs no answer, like a "sure, thanks", leaves with "Nothing to answer, take it off the
+queue" in its brief. It is remembered by comment in `yggdrasil_queue_dismissed.json` in the state
+folder, so a new question on the same ticket shows up again, and Jira is not told. A ticket with other
+reasons to be there keeps its row.
+
 Claude always opens in a tab of its own, named after the ticket and as wide as the editor
 (`yggdrasil/claude_panel/tab.lua`), so your side panel and its draft stay untouched. There is one per
 ticket: while it works its row says so and Enter goes back to it, without the brief. `<C-q>` returns to the HUD and leaves

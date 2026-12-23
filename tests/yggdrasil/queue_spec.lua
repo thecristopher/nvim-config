@@ -295,6 +295,38 @@ describe("mentions", function()
   end)
 end)
 
+describe("a mention that needs no answer", function()
+  local NOTE = { key = "HAL-9", comment = "741", ask = "Please keep my letter safe" }
+
+  it("leaves once Inde dismisses it, and a later question from Claire comes back", function()
+    local dismissed = feeds.dismiss({}, "741", NOW)
+    local later = { key = "HAL-9", comment = "742", ask = "Dinner on Friday?" }
+    assert.same({}, feeds.waiting({ NOTE }, dismissed))
+    assert.same({ later }, feeds.waiting({ later }, dismissed))
+  end)
+
+  it("forgets the ones too old to be read again", function()
+    local old, recent = NOW - 8 * 86400, NOW - 86400
+    local dismissed = feeds.dismiss({ ["1"] = old, ["2"] = recent }, "741", NOW)
+    assert.same({ ["2"] = recent, ["741"] = NOW }, dismissed)
+  end)
+
+  it("offers the step only on a row with a mention", function()
+    local moves = require("yggdrasil.queue.moves")
+    local function names(row)
+      return vim.tbl_map(function(step)
+        return step.name
+      end, moves.steps(row))
+    end
+    local move = { kind = "reply", key = "HAL-9", comment = "741" }
+    local step = "Nothing to answer, take it off the queue"
+    local asked = { id = "HAL-9", key = "HAL-9", label = "HAL-9", moves = { move }, mention = NOTE }
+    local plain = { id = "HAL-8", key = "HAL-8", label = "HAL-8", moves = {} }
+    assert.equal(step, names(asked)[2])
+    assert.is_false(vim.tbl_contains(names(plain), step))
+  end)
+end)
+
 describe("feeds", function()
   it("reads open PRs, the ones without checks included", function()
     local pulls = assert(feeds.pulls(vim.json.encode({

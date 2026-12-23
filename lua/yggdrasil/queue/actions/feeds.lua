@@ -98,6 +98,32 @@ function M.mention(raw, account, since)
   return open
 end
 
+--- The mentions still waiting, without the ones you said need no answer. It goes by comment, so a new
+--- question on the same ticket shows up again.
+---@param mentions table[]
+---@param dismissed table<string, integer> when each comment was dismissed, by its id
+---@return table[]
+function M.waiting(mentions, dismissed)
+  return vim.tbl_filter(function(mention)
+    return dismissed[tostring(mention.comment)] == nil
+  end, mentions)
+end
+
+--- Adds a comment to the dismissed ones and forgets those too old to be read as mentions again.
+---@param dismissed table<string, integer>
+---@param comment string
+---@param now integer epoch
+---@return table<string, integer>
+function M.dismiss(dismissed, comment, now)
+  local kept = { [tostring(comment)] = now }
+  for id, at in pairs(dismissed) do
+    if id ~= tostring(comment) and now - at <= M.MENTION_DAYS * 86400 then
+      kept[id] = at
+    end
+  end
+  return kept
+end
+
 local CI = { FAILURE = "failed", ERROR = "failed", SUCCESS = "passed", PENDING = "running" }
 
 local function text(value)

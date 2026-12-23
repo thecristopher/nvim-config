@@ -6,6 +6,8 @@ local M = {}
 
 -- a feed asks again only when its last answer is this old
 M.TTL = 5 * 60
+-- the comments you said need no answer, by id
+local DISMISSED_FILE = vim.fn.stdpath("state") .. "/yggdrasil_queue_dismissed.json"
 -- a week of mentions fits in two pages, the third is only a stop
 local MENTION_PAGES = 3
 
@@ -154,7 +156,25 @@ end
 ---@param name "board"|"mentions"|"pulls"
 ---@return table[]
 function M.get(name)
-  return feeds[name].value or {}
+  local value = feeds[name].value or {}
+  if name ~= "mentions" then
+    return value
+  end
+  local dismissed = require("yggdrasil.utils").read_json_state(DISMISSED_FILE) or {}
+  return actions.waiting(value, dismissed)
+end
+
+--- Takes a mention off the queue without answering it. Only this machine knows, Jira is not told.
+---@param comment string the comment's id
+function M.dismiss(comment)
+  require("yggdrasil.state").update(DISMISSED_FILE, function(dismissed)
+    return actions.dismiss(dismissed, comment, os.time())
+  end, function(saved)
+    if saved then
+      return changed()
+    end
+    vim.notify("The mention could not be dismissed", vim.log.levels.WARN, { title = "Queue" })
+  end)
 end
 
 --- Whether the last request returned a complete answer.
