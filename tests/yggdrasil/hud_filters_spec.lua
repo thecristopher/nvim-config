@@ -23,6 +23,33 @@ local function ticket()
 end
 
 describe("Atlas filters", function()
+  it("wraps from either end of the category bar", function()
+    assert.equal("Reviews", filters.cycle(nil, 1))
+    assert.equal("Decisions", filters.cycle(nil, -1))
+    assert.equal("Reviews", filters.cycle("Decisions", 1))
+    assert.equal("Decisions", filters.cycle("Reviews", -1))
+  end)
+
+  it("distinguishes zero, unavailable and partial counts outside the picker", function()
+    local tab = { items = { ticket() }, missing = { Reviews = true, Mentions = true } }
+    filters.apply(tab, "Reviews")
+    assert.equal("?", tab.categories[1].badge)
+    assert.equal("1+", tab.categories[3].badge)
+    assert.equal("0", tab.categories[5].badge)
+    assert.equal("Source unavailable", tab.items[1].name)
+  end)
+
+  it("uses the selected category for the icon and next action", function()
+    local row = ticket()
+    row.hint_for = function(name)
+      return name .. " action"
+    end
+    local tab = { items = { row } }
+    filters.apply(tab, "Mentions")
+    assert.equal("@", tab.items[1].icon)
+    assert.equal("Mentions action", tab.items[1].next_step)
+  end)
+
   it("keeps Refined in To do until Campaign checks for a saved analysis", function()
     local issue = { key = "HAL-2", status = "Refined", category = "indeterminate", project = "HAL" }
     local rows = actions.build({ issues = { issue } }, { now = 1, today = "2026-12-21" })

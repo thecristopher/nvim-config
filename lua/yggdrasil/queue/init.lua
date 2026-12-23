@@ -40,6 +40,20 @@ local function from(name, read)
   return module and module[read] and module[read]() or nil
 end
 
+--- Sources without an answer must not look like an empty inbox.
+---@return table<string, boolean>
+function M.missing()
+  local jira = not from("jira", "list")
+  return {
+    Reviews = not from("reviews", "list"),
+    ["PR / CI"] = not feeds.available("pulls"),
+    Mentions = not feeds.available("mentions"),
+    ["To do"] = jira,
+    Work = jira,
+    Decisions = not require("yggdrasil.desk").state_dir(),
+  }
+end
+
 local function current_quests()
   local campaign = package.loaded["yggdrasil.campaign"]
   local quest = campaign and campaign.active(require("yggdrasil.git").repo())
@@ -74,12 +88,37 @@ local function details(row)
   })
 end
 
+local hints = {
+  review = "Review the request",
+  reply = "Read the question and prepare a reply",
+  changes = "Inspect the requested changes",
+  merge = "Review the approved PR",
+  ci = "Inspect the failed run",
+  approve = "Review the analysis in Desk",
+}
+
+local function next_step(move, working)
+  if working then
+    return "Return to Claude"
+  end
+  if move.quest then
+    local actions = require("yggdrasil.campaign.actions")
+    local step = actions.steps(move.quest)[1]
+    return "Continue campaign · " .. actions.guide(step)
+  end
+  return hints[move.kind] or "Open project and check saved progress"
+end
+
 local function item(row)
   local moves = require("yggdrasil.queue.moves")
   local working = moves.working(row)
   return {
     id = row.id,
     badge = row.group,
+    next_step = next_step(row.move, working),
+    hint_for = function(group)
+      return next_step(row.preferred[group], working)
+    end,
     reasons = row.reasons,
     subject = row.label,
     filtered = function(group)
@@ -105,6 +144,7 @@ end
 local function refresh_item(name, desc)
   return {
     id = "queue:state",
+    next_step = "Refresh Jira and GitHub",
     icon = "󰑮",
     name = name,
     slot = "Queue",
@@ -128,6 +168,7 @@ function M.items(quests)
   if require("yggdrasil.desk.sync").waiting() then
     table.insert(items, 1, {
       id = "queue:desk",
+      next_step = "Review pending changes in Desk",
       badge = "Decisions",
       reasons = { Decisions = "Ready to save, needs your yes" },
       subject = "Desk",
@@ -143,7 +184,7 @@ function M.items(quests)
   end
   local problems = feeds.problems()
   if #problems > 0 then
-    local said = table.concat(problems, " · ") .. " · Enter asks again"
+    local said = table.concat(problems, " · ")
     table.insert(items, 1, refresh_item("The queue may be incomplete", said))
   elseif feeds.loading() then
     table.insert(items, refresh_item("Reading Jira and GitHub…", "The rest of the day is coming"))

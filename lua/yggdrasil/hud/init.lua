@@ -162,6 +162,7 @@ function M.refresh(reload)
       state.tabs, state.chest = items.atlas_tabs(state.landing and state.snapshot or nil)
       local queue = package.loaded["yggdrasil.queue"]
       if queue and queue.enabled() then
+        state.tabs[1].missing = queue.missing()
         filters.apply(state.tabs[1], state.filter, state.picking)
       end
     else
@@ -459,6 +460,7 @@ local function filter_home(group, picking)
   end
   state.filter, state.picking = group, picking
   filters.apply(home, group, picking)
+  life.pulse_filter()
   state.focus, state.cursor.items, state.offset.items = "items", 1, 0
   M.refresh()
 end
@@ -590,6 +592,9 @@ local function under_mouse()
 end
 
 local function click(hit)
+  if hit.filter then
+    return filter_home(hit.filter ~= state.filter and hit.filter or nil)
+  end
   if hit.tab then
     return hit.tab ~= state.tab and open_tab(hit.tab)
   end
@@ -683,6 +688,12 @@ local function map_keys(buf)
       end)
     end
   end
+  map("{", function()
+    filter_home(filters.cycle(state.filter, -1))
+  end)
+  map("}", function()
+    filter_home(filters.cycle(state.filter, 1))
+  end)
   map("F", function()
     filter_home(state.filter, not state.picking)
   end)

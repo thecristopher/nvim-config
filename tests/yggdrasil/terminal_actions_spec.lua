@@ -18,6 +18,29 @@ describe("detect", function()
   end)
 end)
 
+describe("direct Ghostty detection", function()
+  local env = { TERM = "xterm-ghostty", TERM_PROGRAM = "ghostty" }
+
+  it("accepts two matching identifiers after a missed reply", function()
+    assert.is_true(actions.direct_ghostty(env, "unknown"))
+    assert.is_true(actions.direct_ghostty(env, nil))
+    assert.is_false(actions.direct_ghostty({ TERM_PROGRAM = "ghostty" }, "unknown"))
+    assert.is_false(actions.direct_ghostty({ TERM = "xterm-ghostty" }, "unknown"))
+  end)
+
+  it("respects the terminal reply and explicit overrides", function()
+    assert.is_false(actions.direct_ghostty(env, "kitty"))
+    assert.is_false(actions.direct_ghostty(env, "ghostty"))
+    assert.is_false(actions.direct_ghostty(vim.tbl_extend("force", env, { SNACKS_GHOSTTY = "0" })))
+  end)
+
+  it("does not infer graphics through remote sessions or multiplexers", function()
+    for _, key in ipairs({ "SSH_TTY", "SSH_CONNECTION", "SSH_CLIENT", "TMUX", "STY", "ZELLIJ" }) do
+      assert.is_false(actions.direct_ghostty(vim.tbl_extend("force", env, { [key] = "1" })))
+    end
+  end)
+end)
+
 describe("images", function()
   it("draws real portraits in Ghostty", function()
     assert.is_true(actions.images("ghostty"))

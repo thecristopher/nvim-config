@@ -162,7 +162,7 @@ local function entry(item, active, w)
     { hud.pad(icon, 3), item.icon_hl or "YggHudKey", spot = active and "cursor" or nil },
     { name, active and "YggHudName" or "YggHudDesc" },
   }
-  local badge = "YggHudKey"
+  local badge = item.badge_hl or "YggHudKey"
   if item.git_code then
     local code = item.git_code:sub(1, 1)
     badge = ({
@@ -207,13 +207,88 @@ end
 -- the main list's share of the width beside the projects, whose names are short
 local MAIN = 0.64
 
+local function categories(tab, width, selected)
+  local row = {}
+  local cell = math.floor(width / #tab.categories)
+  local compact = false
+  for _, item in ipairs(tab.categories) do
+    if size(item.icon .. " " .. item.name .. item.badge) + 3 > cell then
+      compact = true
+      break
+    end
+  end
+  local chosen = selected and selected.filter or tab.active_filter
+  for i, item in ipairs(tab.categories) do
+    local active = item.name == chosen
+    local title = item.icon .. " " .. (compact and item.short or item.name)
+    if cell < 10 then
+      title = item.short
+    end
+    local caption = fit(title, cell - size(item.badge) - 2) .. " " .. item.badge
+    local gap = i < #tab.categories and 1 or 0
+    local label_width = cell - gap
+    local chunks =
+      hud.center(line(caption, active and "YggHudFilterSel" or item.icon_hl), label_width)
+    local block = fill(chunks, label_width, active and "YggHudFilterSel" or "YggHudPanel")
+    block[1].hit = { filter = item.name, width = label_width }
+    vim.list_extend(row, block)
+    table.insert(row, { (" "):rep(gap) })
+  end
+  return hud.center(row, width)
+end
+
+local function next_action(item)
+  if not item then
+    return "F  Choose a category"
+  end
+  if item.filter then
+    return "Enter  Show " .. item.name .. "    0  All"
+  end
+  if item.next_step then
+    return "Enter  " .. item.next_step
+  end
+  if item.repo then
+    return "Enter  Open " .. item.name
+  end
+  if item.use then
+    return "Enter  " .. (item.name or "Open selection")
+  end
+  return "F  Filters    0  All"
+end
+
+local function guidance(tab, item, w)
+  local hint = next_action(item)
+  local note = ""
+  for _, category in ipairs(tab.categories) do
+    if category.badge == "?" or category.badge:find("+", 1, true) then
+      note = "? unavailable   + partial"
+      break
+    end
+  end
+  if size(hint .. note) + 14 > w then
+    note = ""
+  end
+  local left = { { "  NEXT   ", "YggHudTitle" }, { fit(hint, w - 12), "YggHudName" } }
+  return fill(split(left, line(note .. "  ", "YggHudCount"), w), w, "YggHudPanel")
+end
+
 local function pane(m, w, h, grids)
   local tab = m.tabs[m.tab]
   local count = math.max(#tab.items, m.chest and #m.chest.items or 0)
   local details = h >= 19 and 4 or 3
-  local files = m.overview and 0 or files_room(#(m.quest or {}), h - details - 5 - count)
-  local slots = math.min(math.max(3, count), h - files - details - 5)
-  local out = { rail(m, w), {} }
+  local guide = tab.categories and h >= 13 and not m.menu
+  local roomy = tab.categories and h >= 18
+  local extra = (guide and 1 or 0) + (roomy and 2 or 0)
+  local files = m.overview and 0 or files_room(#(m.quest or {}), h - details - 5 - count - extra)
+  local slots = math.min(math.max(3, count), h - files - details - 5 - extra)
+  local out = { rail(m, w) }
+  if roomy then
+    table.insert(out, {})
+  end
+  table.insert(out, tab.categories and categories(tab, w, m.selected) or {})
+  if roomy then
+    table.insert(out, {})
+  end
   local left = m.chest and math.floor((w - 3) * MAIN) or w
   local lists = list(m, grids, "items", tab.heading, tab.items, left, slots)
   if m.chest then
@@ -226,6 +301,9 @@ local function pane(m, w, h, grids)
   local desc = selected and selected.desc
   local lines = hud.wrap_rows(desc or "", w - 6, details - 2)
   table.insert(out, {})
+  if guide then
+    table.insert(out, guidance(tab, selected, w))
+  end
   if m.menu then
     local top = { { "  " } }
     for i, opt in ipairs(m.menu.entries) do

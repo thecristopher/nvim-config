@@ -674,6 +674,7 @@ Everything works in iTerm. A few extras are worth turning on:
 - **Cutscenes.** Big banners play inside letterbox bars, every diagnostic an edit fells pops its damage and its name, opening another buffer burns the old page away, and `:Lantern` leaves only the lines around the cursor in the light.
 - **The light of the hour.** Dawn, the golden hour and the night lean the editor's backgrounds toward their own color and the change crossfades in slowly, the text always keeps its contrast.
 - **Neovide.** Run it in Neovide and the cursor throws pixiedust, fires a railgun or lands with a sonic boom per franchise, with blurred floats that cast shadows.
+- **Ghostty startup.** If the terminal identity query times out, Atlas can still use the Snacks image profile when both `TERM=xterm-ghostty` and `TERM_PROGRAM=ghostty` identify a direct session. SSH, multiplexers and explicit `SNACKS_GHOSTTY` overrides keep their existing detection.
 - **Real image portraits.** Ghostty, Kitty and WezTerm speak the kitty graphics protocol, so the HUD shows the portraits as actual pictures instead of chafa's half blocks. The portraits are JPEG, so snacks needs ImageMagick to convert them (`brew install imagemagick`), without it they stay in chafa. Ghostty is the closest to iTerm in feel: `brew install --cask ghostty`.
 
 Portraits in `images/portraits/` are 828x1008 crops of the originals in `images/`, sharp enough for terminals that draw real pixels on a dense screen, with contrast and color lifted on the game art so it also survives half block rendering, while real photos (`PHOTOS`) keep their own color and only get a touch of sharpening. `python3 scripts/portraits.py` builds them with the face centered, from where `FACES` says it sits in each original, pass names to rebuild only those. A region whose portrait is missing simply shows the HUD without art.
@@ -2470,8 +2471,13 @@ the layout.
 
 ## Queue reference
 
-Atlas labels each queue row with its main action. Press `F` on the first tab to see
-counts for Reviews, PR / CI, Mentions, To do, Work and Decisions. Choose with
+Atlas keeps six categories visible on its first tab. Click a category to filter,
+click it again to clear, or move between categories with `{` and `}`. A question
+mark means the source has no usable answer. A plus marks a partial count.
+The Next panel describes the selected action when there is room. The highlight
+settles with Motion and stays still when Motion is off.
+
+Press `F` to inspect Reviews, PR / CI, Mentions, To do, Work and Decisions. Choose with
 `j` and `k`, then press Enter. Escape cancels the picker. Press `0` to restore
 the full list. These keys apply to full Atlas with the queue enabled.
 

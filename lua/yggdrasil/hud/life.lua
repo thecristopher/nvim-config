@@ -46,6 +46,15 @@ function M.pulse_selection(atlas)
   fade_to_rest(actions.selection_flash(p, blend), require("yggdrasil.motion").DURATIONS.quick)
 end
 
+--- Light the chosen category and let it settle on the shared motion clock.
+function M.pulse_filter()
+  if require("yggdrasil.motion").enabled() then
+    local p = world.palette_and_blend()
+    fade_to_rest({ YggHudFilterSel = { fg = p.base, bg = p.rosewater, bold = true } }, 180)
+    M.pulse_selection(true)
+  end
+end
+
 --- A new tab flashes its plate or rule as the selection lands in it.
 function M.pulse_tab(atlas)
   if not require("yggdrasil.motion").enabled() then
