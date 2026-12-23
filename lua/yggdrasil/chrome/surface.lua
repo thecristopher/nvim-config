@@ -4,7 +4,7 @@ local api = vim.api
 local actions = require("yggdrasil.chrome.actions.surface")
 local ns = api.nvim_create_namespace("YggSurfaceStroke")
 local drawings, panels = {}, {}
-local watched = {}
+local watched, fades = {}, {}
 
 local function valid(buf)
   return api.nvim_buf_is_valid(buf) and api.nvim_buf_is_loaded(buf)
@@ -132,8 +132,51 @@ function M.enter(win)
   })
 end
 
+local function finish(win)
+  local fade = fades[win]
+  if not fade then
+    return
+  end
+  fades[win] = nil
+  if fade.handle then
+    fade.handle:stop()
+  end
+  if api.nvim_win_is_valid(win) then
+    vim.wo[win].winblend = fade.rest
+  end
+end
+
+--- Bring an already readable picker into focus without moving its cursor or changing its size.
+---@param win integer
+function M.focus(win)
+  if not win or not api.nvim_win_is_valid(win) then
+    return
+  end
+  finish(win)
+  local motion = require("yggdrasil.motion")
+  if not motion.enabled() or vim.g.yggdrasil_character_ui == false then
+    return
+  end
+  local fade = { rest = vim.wo[win].winblend }
+  fades[win] = fade
+  fade.handle = motion.tween({
+    duration = 120,
+    on_frame = function(t)
+      if fades[win] == fade and api.nvim_win_is_valid(win) then
+        vim.wo[win].winblend = math.min(100, fade.rest + math.floor(14 * (1 - t)))
+      end
+    end,
+    on_done = function()
+      fades[win] = nil
+    end,
+  })
+end
+
 --- Settles active ornaments and panels when motion is disabled.
 function M.settle()
+  for win in pairs(fades) do
+    finish(win)
+  end
   for buf, drawing in pairs(drawings) do
     stroke(buf, drawing.surface, drawing.width, 1)
     M.clear(buf)
@@ -154,6 +197,7 @@ function M.setup(group)
     callback = function(ev)
       local win = tonumber(ev.match)
       if win then
+        finish(win)
         M.stop(win)
       end
     end,

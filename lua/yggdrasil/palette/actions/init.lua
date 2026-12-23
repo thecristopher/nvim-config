@@ -737,6 +737,17 @@ function M.column_widths(entries)
   return widths
 end
 
+--- Reserve the shortcut before fitting a description into the remaining cells.
+---@param widths table
+---@param cells integer
+---@return integer, integer
+function M.columns(widths, cells)
+  local room = math.max(1, cells - widths.key - 8)
+  local name = math.min(widths.name, room)
+  local desc = math.min(widths.desc, room - name - 2)
+  return name, desc >= 8 and desc or 0
+end
+
 -- the icon, the gaps between columns and the picker's own frame around the rows
 local ROW_CHROME = 2 + 2 + 2 + 6
 

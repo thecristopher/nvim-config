@@ -134,7 +134,7 @@ local function draw()
     return
   end
   local saved = read_state()
-  local lines, marks, switch_at = actions.rows(current(), pinned)
+  local lines, marks, switch_at = actions.rows(current(), pinned, vim.o.columns - 4)
   panel.switch_at = switch_at
   vim.bo[panel.buf].modifiable = true
   vim.api.nvim_buf_set_lines(panel.buf, 0, -1, false, lines)
@@ -152,10 +152,13 @@ local function draw()
   end
   vim.bo[panel.buf].modifiable = false
   vim.api.nvim_win_set_config(panel.win, {
-    footer = actions.footer(
-      workspace_name and ("workspace · " .. workspace_name)
-        or auto and ("auto · " .. auto.name)
-        or saved.profile
+    footer = require("yggdrasil.ui.text").fit(
+      actions.footer(
+        workspace_name and ("workspace · " .. workspace_name)
+          or auto and ("auto · " .. auto.name)
+          or saved.profile
+      ),
+      vim.o.columns - 4
     ),
     footer_pos = "center",
   })
@@ -274,37 +277,14 @@ function M.open()
     return vim.api.nvim_set_current_win(panel.win)
   end
   local lines = actions.rows(current(), pinned)
-  local width = 0
-  for _, line in ipairs(lines) do
-    width = math.max(width, vim.api.nvim_strwidth(line) + 2)
-  end
-  local buf = vim.api.nvim_create_buf(false, true)
-  vim.bo[buf].bufhidden = "wipe"
-  local win = vim.api.nvim_open_win(buf, true, {
-    relative = "editor",
-    style = "minimal",
-    border = require("yggdrasil.skin").border(),
-    width = math.min(width, vim.o.columns - 4),
-    height = math.min(#lines, vim.o.lines - 6),
-    row = 2,
-    col = math.floor((vim.o.columns - width) / 2),
-    title = " " .. require("yggdrasil.skin").title("Settings") .. " ",
-    title_pos = "center",
+  local win, buf = require("yggdrasil.ui.panel").open({
+    title = "Settings",
+    lines = lines,
+    on_resize = draw,
+    keys = { ["<CR>"] = flip_under_cursor, ["<Space>"] = flip_under_cursor, p = M.pick_profile },
   })
-  vim.wo[win].cursorline = true
   panel = { buf = buf, win = win, ns = vim.api.nvim_create_namespace("yggdrasil_settings") }
   draw()
-  local function close()
-    pcall(vim.api.nvim_win_close, win, true)
-    panel = nil
-  end
-  for _, key in ipairs({ "q", "<Esc>" }) do
-    vim.keymap.set("n", key, close, { buffer = buf, nowait = true })
-  end
-  for _, key in ipairs({ "<CR>", "<Space>" }) do
-    vim.keymap.set("n", key, flip_under_cursor, { buffer = buf, nowait = true })
-  end
-  vim.keymap.set("n", "p", M.pick_profile, { buffer = buf, nowait = true })
 end
 
 local function command(opts)

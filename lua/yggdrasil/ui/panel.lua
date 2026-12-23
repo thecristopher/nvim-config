@@ -103,6 +103,9 @@ function M.open(opts)
       end
       require("yggdrasil.chrome.surface").stop(win)
       api.nvim_win_set_config(win, bounds())
+      if opts.on_resize then
+        opts.on_resize(win, buf)
+      end
     end,
   })
   api.nvim_create_autocmd("BufWipeout", {

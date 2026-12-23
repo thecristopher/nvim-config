@@ -389,7 +389,7 @@ end)
 assert(context and context:find("known criteria", 1, true) and not context:find("Hakim", 1, true))
 campaign.git_event(ctx, "committed", "confirmed subject")
 assert(vim.wait(5000, function()
-  return campaign.statusline() == "DEV-43 · publish"
+  return campaign.statusline() == "DEV-43 · 6/6 publish"
 end))
 ctx.quest = campaign.capture(dir)
 campaign.git_event(ctx, "published", "https://example.org/pull/43")

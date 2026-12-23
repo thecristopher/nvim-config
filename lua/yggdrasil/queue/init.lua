@@ -104,7 +104,8 @@ local function next_step(move, working)
   if move.quest then
     local campaign = require("yggdrasil.campaign.actions")
     local step = campaign.steps(move.quest)[1]
-    return "Continue campaign · " .. campaign.guide(step)
+    local stage = campaign.position(move.quest) or "Continue campaign"
+    return campaign.guide(step) .. " · " .. stage
   end
   return hints[move.kind] or "Open project and check saved progress"
 end

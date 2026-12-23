@@ -41,6 +41,21 @@ and a single animation clock. Git changes and history use the same search and pr
 language as files. Cinematic decoration follows the current character and can be stilled
 with `:Motion`; the body of a notification stays readable throughout its entrance.
 
+Escape cancels a Snacks picker directly from its search field. In Atlas, Escape leaves
+the filter menu first, then clears the active filter. The palette beside the portrait
+keeps shortcuts visible by dropping descriptions when space runs out. Settings,
+Keepsakes, Travel Log and the project map follow terminal resizes. Move through
+Keepsakes to read each goal in the footer.
+
+History bounds automatic patches at 192 KiB or 1,600 lines. Large commits show a
+file summary instead. Press Alt-D in History to read the full patch in a separate
+tab with `less`, then `q` to return. Moving to another commit cancels the previous read.
+
+The implementation stage in Campaign follows the saved quest from analysis (1/6)
+through planning, implementation, verification and commit to preparing a PR (6/6).
+That number shows position, not completion. Rework can move it back. Publication
+still needs a confirmed result. Other roles and blocked tickets keep their own labels.
+
 ## Selection and editing
 
 Drag with the mouse or hold Shift with the arrow keys. Backspace and Delete replace the

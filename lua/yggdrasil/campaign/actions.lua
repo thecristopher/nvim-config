@@ -51,6 +51,16 @@ function M.guide(step)
   return guides[step] or step
 end
 
+local stages = { analyze = 1, plan = 2, implement = 3, verify = 4, commit = 5, publish = 6 }
+
+--- Show the saved position, including moves back to verification after rework.
+---@param quest table
+---@return string
+function M.position(quest)
+  local index = quest.role == "implementation" and stages[quest.stage]
+  return index and ("%d/6 %s"):format(index, quest.stage) or quest.stage
+end
+
 function M.steps(q, report)
   local options = {
     analyze = { "Analyze ticket", "Record analysis", "Block" },
