@@ -41,6 +41,21 @@ and a single animation clock. Git changes and history use the same search and pr
 language as files. Cinematic decoration follows the current character and can be stilled
 with `:Motion`; the body of a notification stays readable throughout its entrance.
 
+Escape cancels a Snacks picker directly from its search field. In Atlas, Escape leaves
+the filter menu first, then clears the active filter. The palette beside the portrait
+keeps shortcuts visible by dropping descriptions when space runs out. Settings,
+Keepsakes, Travel Log and the project map follow terminal resizes. Move through
+Keepsakes to read each goal in the footer.
+
+History bounds automatic patches at 192 KiB or 1,600 lines. Large commits show a
+file summary instead. Press Alt-D in History to read the full patch in a separate
+tab with `less`, then `q` to return. Moving to another commit cancels the previous read.
+
+The implementation stage in Campaign follows the saved quest from analysis (1/6)
+through planning, implementation, verification and commit to preparing a PR (6/6).
+That number shows position, not completion. Rework can move it back. Publication
+still needs a confirmed result. Other roles and blocked tickets keep their own labels.
+
 ## Selection and editing
 
 Drag with the mouse or hold Shift with the arrow keys. Backspace and Delete replace the
@@ -536,6 +551,13 @@ Each franchise is a folder in `lua/yggdrasil/franchise/lore/<name>/`, found on i
 Every world answers the small things in its own way. F12 locks on to where it lands with the reticle or laser of the world you are in. An edit that clears a diagnostic parries it, an undo of several lines rewinds them on screen, the search match you land on pulses, a staged hunk tosses a heart to the counter, and a push slides in an "Obtained" toast. Closed folds wear a seal and a modified buffer's tab carries a relic. The mode badge turns its name over letter by letter. `vim.g.yggdrasil_combat = false` turns the flourishes off.
 
 ## Git, CI and pull requests
+
+Travel shows the destination branch under the project name. Returning to a project,
+opening the commit helper and choosing PR branches briefly light the corresponding
+stop above the editor. These labels show where you are, not what has shipped.
+The destination picker starts with the suggested base. Confirm your choice before
+drafting. The heading takes no input and steps aside on small screens, resize,
+focus loss or a new action. Use `:Motion` or turn off cinema to skip it.
 
 | Module               | What it does                                                                                                                                                                                                                                                      |
 | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

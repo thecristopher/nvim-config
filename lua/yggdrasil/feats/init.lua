@@ -95,7 +95,7 @@ local function render(entries)
     local mark = entry.date and skin.cleared or skin.left
     local name = entry.name .. (" "):rep(width - vim.api.nvim_strwidth(entry.name))
     local when = entry.date or "locked"
-    lines[index] = (" %s  %s  %-10s  %s "):format(mark, name, when, entry.desc)
+    lines[index] = (" %s  %s  %-10s "):format(mark, name, when)
     local name_start = 1 + #mark + 2
     local group = entry.date and "YggMapCleared" or "Comment"
     marks[index] =
@@ -108,10 +108,37 @@ end
 function M.open()
   local said = require("yggdrasil.franchise").current().trophies
   local store = M.store()
-  local lines, marks = render(actions.entries(store, said.feats))
-  local buf = vim.api.nvim_create_buf(false, true)
-  vim.bo[buf].bufhidden = "wipe"
-  vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
+  local entries = actions.entries(store, said.feats)
+  local lines, marks = render(entries)
+  local unlocked, total = actions.count(store)
+  local cycle = M.cycle_label()
+  local footer = (" %d of %d unlocked%s "):format(
+    unlocked,
+    total,
+    cycle and (" · " .. cycle) or ""
+  )
+  require("yggdrasil.sound").play("files")
+  local function detail(win)
+    local entry = entries[vim.api.nvim_win_get_cursor(win)[1]]
+    local width = vim.api.nvim_win_get_width(win)
+    local text = require("yggdrasil.ui.text").fit(" " .. entry.desc .. " ", width)
+    vim.api.nvim_win_set_config(win, { footer = text, footer_pos = "center" })
+  end
+  local win, buf = require("yggdrasil.ui.panel").open({
+    title = said.title .. " · " .. vim.trim(footer),
+    width = 72,
+    lines = lines,
+    on_resize = detail,
+  })
+  vim.api.nvim_create_autocmd("CursorMoved", {
+    buffer = buf,
+    callback = function()
+      if vim.api.nvim_win_is_valid(win) then
+        detail(win)
+      end
+    end,
+  })
+  detail(win)
   for row, line_marks in ipairs(marks) do
     for _, mark in ipairs(line_marks) do
       vim.api.nvim_buf_set_extmark(
@@ -122,39 +149,6 @@ function M.open()
         { end_col = mark[2], hl_group = mark[3] }
       )
     end
-  end
-  vim.bo[buf].modifiable = false
-  local width = 0
-  for _, line in ipairs(lines) do
-    width = math.max(width, vim.api.nvim_strwidth(line))
-  end
-  width = math.min(width, vim.o.columns - 4)
-  local unlocked, total = actions.count(store)
-  local cycle = M.cycle_label()
-  local footer = (" %d of %d unlocked%s "):format(
-    unlocked,
-    total,
-    cycle and (" · " .. cycle) or ""
-  )
-  require("yggdrasil.sound").play("files")
-  local win = vim.api.nvim_open_win(buf, true, {
-    relative = "editor",
-    style = "minimal",
-    border = require("yggdrasil.skin").border(),
-    width = width,
-    height = math.min(#lines, vim.o.lines - 6),
-    row = 2,
-    col = math.floor((vim.o.columns - width) / 2),
-    title = " " .. require("yggdrasil.skin").title(said.title) .. " ",
-    title_pos = "center",
-    footer = footer,
-    footer_pos = "center",
-  })
-  vim.wo[win].cursorline = true
-  for _, key in ipairs({ "q", "<Esc>" }) do
-    vim.keymap.set("n", key, function()
-      pcall(vim.api.nvim_win_close, win, true)
-    end, { buffer = buf, nowait = true })
   end
 end
 

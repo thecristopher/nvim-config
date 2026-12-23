@@ -357,10 +357,14 @@ local function label_width()
   return width
 end
 
-local function switch_row(switch, on, pinned, width)
+local function switch_row(switch, on, pinned, width, cells)
   local mark = on and "●" or "○"
   local tag = pinned and "  init.lua" or (switch.restart and "  next start" or "")
-  local text = ("  %s %s  %s%s"):format(mark, fit(switch.name, width), switch.desc, tag)
+  local desc = switch.desc
+  if cells then
+    desc = require("yggdrasil.ui.text").fit(desc, cells - width - 7 - #tag)
+  end
+  local text = ("  %s %s  %s%s"):format(mark, fit(switch.name, width), desc, tag)
   local marks = {
     { 2, 2 + #mark, on and "DiagnosticOk" or "Comment" },
     { 2 + #mark + 1, 2 + #mark + 1 + #switch.name, on and "Normal" or "Comment" },
@@ -375,10 +379,11 @@ end
 --- The panel's lines grouped by GROUPS, their highlights, and the switch on each row.
 ---@param current table<string, boolean>
 ---@param pinned table<string, boolean>
+---@param cells? integer
 ---@return string[] lines
 ---@return table[] marks one list of { start, finish, group } per line
 ---@return table<integer, string> switch_at
-function M.rows(current, pinned)
+function M.rows(current, pinned, cells)
   local lines, marks, switch_at = {}, {}, {}
   local width = label_width()
   for index, group in ipairs(M.GROUPS) do
@@ -391,7 +396,7 @@ function M.rows(current, pinned)
     for _, switch in ipairs(M.SWITCHES) do
       if switch.group == group then
         local text, line_marks =
-          switch_row(switch, current[switch.name], pinned[switch.name], width)
+          switch_row(switch, current[switch.name], pinned[switch.name], width, cells)
         table.insert(lines, text)
         table.insert(marks, line_marks)
         switch_at[#lines] = switch.name

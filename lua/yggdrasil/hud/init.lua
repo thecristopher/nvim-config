@@ -568,6 +568,9 @@ local function confirm()
 end
 
 local function escape()
+  if state.tab == 1 and state.filter and not state.picking and not state.menu then
+    return filter_home(nil)
+  end
   if state.tab == 1 and state.picking and not state.menu then
     return filter_home(state.filter)
   end
@@ -701,7 +704,7 @@ local function map_keys(buf)
     filter_home(nil)
   end)
   map("?", function()
-    require("yggdrasil.palette").open()
+    require("yggdrasil.palette").open(state.atlas)
   end)
   map("<Tab>", function()
     switch_tab(1)

@@ -127,7 +127,12 @@ return {
           end,
         },
         win = {
-          input = { keys = { ["<M-v>"] = { "ygg_preview", mode = { "n", "i" } } } },
+          input = {
+            keys = {
+              ["<Esc>"] = { "cancel", mode = { "i", "n" } },
+              ["<M-v>"] = { "ygg_preview", mode = { "n", "i" } },
+            },
+          },
           list = { keys = { ["<M-v>"] = "ygg_preview" } },
         },
         prompt = require("yggdrasil.skin").glyphs().prompt,
@@ -280,7 +285,7 @@ return {
       {
         "<leader>gl",
         function()
-          Snacks.picker.git_log()
+          require("yggdrasil.workbench").history()
         end,
         desc = "Git log",
       },

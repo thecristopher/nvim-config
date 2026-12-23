@@ -161,6 +161,10 @@ function M.open(opts)
   config.footer = footer()
   config.footer_pos = "center"
   local win = api.nvim_open_win(buf, true, config)
+  if require("yggdrasil.cinema").enabled() then
+    require("yggdrasil.cinema.route").stop()
+    require("yggdrasil.chrome.surface").focus(win)
+  end
   paths[buf] = path
   active[path] = buf
   vim.wo[win].wrap = true

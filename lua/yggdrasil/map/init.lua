@@ -61,6 +61,8 @@ local function here(root)
 end
 
 local function paint(buf, drawn)
+  vim.bo[buf].modifiable = true
+  vim.api.nvim_buf_clear_namespace(buf, ns, 0, -1)
   vim.api.nvim_buf_set_lines(buf, 0, -1, false, drawn.lines)
   for _, mark in ipairs(drawn.marks) do
     vim.api.nvim_buf_set_extmark(
@@ -88,75 +90,71 @@ local function step(win, drawn, direction)
   vim.api.nvim_win_set_cursor(win, { target.row + 1, target.col + 2 })
 end
 
-local function map_keys(buf, win, drawn, root)
-  local close = function()
-    pcall(vim.api.nvim_win_close, win, true)
-  end
-  local function map(lhs, fn)
-    vim.keymap.set("n", lhs, fn, { buffer = buf, nowait = true })
-  end
-  map("q", close)
-  map("<Esc>", close)
-  map("<Tab>", function()
-    step(win, drawn, 1)
-  end)
-  map("<S-Tab>", function()
-    step(win, drawn, -1)
-  end)
-  map("<CR>", function()
-    local cursor = vim.api.nvim_win_get_cursor(win)
-    local key = actions.room_at(drawn.rooms, cursor[1] - 1, cursor[2])
-    if not key then
-      return
-    end
-    close()
-    Snacks.picker.files({ cwd = root .. "/" .. key })
-  end)
-end
-
-local function open_float(rooms, root)
-  local glyphs = require("yggdrasil.skin").current().tree
-  local here_key = here(root)
-  local drawn = actions.layout(rooms, {
-    width = math.max(20, vim.o.columns - 8),
-    here = here_key,
-    glyphs = { left = glyphs.left, cleared = glyphs.cleared },
-  })
-  local width = 20
-  for _, line in ipairs(drawn.lines) do
-    width = math.max(width, vim.api.nvim_strwidth(line))
-  end
-  width = math.min(width, vim.o.columns - 4)
-  local buf = vim.api.nvim_create_buf(false, true)
-  vim.bo[buf].bufhidden = "wipe"
-  paint(buf, drawn)
-
-  local cleared, total = actions.progress(rooms)
-  local words = require("yggdrasil.franchise").current().words
-  local win = vim.api.nvim_open_win(buf, true, {
-    relative = "editor",
-    style = "minimal",
-    border = require("yggdrasil.skin").border(),
-    width = width,
-    height = math.max(1, math.min(#drawn.lines, vim.o.lines - 6)),
-    row = 2,
-    col = math.floor((vim.o.columns - width) / 2) - 1,
-    title = " " .. require("yggdrasil.skin").title(
-      ("%s · %s"):format(words.map, require("yggdrasil.themes").current().title)
-    ) .. " ",
-    title_pos = "center",
-    footer = (" %d of %d rooms cleared "):format(cleared, total),
-    footer_pos = "center",
-  })
-  map_keys(buf, win, drawn, root)
-  -- the map opens on the room you stand in, or on the first one
+local function focus_room(win, drawn, key)
   for _, spot in ipairs(drawn.rooms) do
-    if spot.key == here_key then
+    if spot.key == key then
       vim.api.nvim_win_set_cursor(win, { spot.row + 1, spot.col + 2 })
       return
     end
   end
   step(win, drawn, 1)
+end
+
+local function open_float(rooms, root)
+  local glyphs = require("yggdrasil.skin").current().tree
+  local here_key = here(root)
+  local function layout()
+    return actions.layout(rooms, {
+      width = math.max(20, vim.o.columns - 8),
+      here = here_key,
+      glyphs = { left = glyphs.left, cleared = glyphs.cleared },
+    })
+  end
+  local drawn = layout()
+  local function selected(win)
+    local cursor = vim.api.nvim_win_get_cursor(win)
+    return actions.room_at(drawn.rooms, cursor[1] - 1, cursor[2])
+  end
+  local function resize(win, buf)
+    local key = selected(win)
+    drawn = layout()
+    paint(buf, drawn)
+    local width = 20
+    for _, line in ipairs(drawn.lines) do
+      width = math.max(width, vim.api.nvim_strwidth(line))
+    end
+    local bounds =
+      require("yggdrasil.ui.panel").geometry(vim.o.columns, vim.o.lines, width, #drawn.lines)
+    vim.api.nvim_win_set_config(win, bounds)
+    focus_room(win, drawn, key)
+  end
+  local cleared, total = actions.progress(rooms)
+  local words = require("yggdrasil.franchise").current().words
+  local win, buf = require("yggdrasil.ui.panel").open({
+    title = ("%s · %s"):format(words.map, require("yggdrasil.themes").current().title),
+    footer = ("%d of %d rooms cleared · Tab move · Enter open"):format(cleared, total),
+    lines = drawn.lines,
+    width = vim.o.columns - 6,
+    on_resize = resize,
+    keys = {
+      ["<Tab>"] = function()
+        step(vim.api.nvim_get_current_win(), drawn, 1)
+      end,
+      ["<S-Tab>"] = function()
+        step(vim.api.nvim_get_current_win(), drawn, -1)
+      end,
+      ["<CR>"] = function(_, close)
+        local key = selected(vim.api.nvim_get_current_win())
+        if key then
+          close()
+          Snacks.picker.files({ cwd = root .. "/" .. key })
+        end
+      end,
+    },
+  })
+  vim.wo[win].cursorline = false
+  paint(buf, drawn)
+  focus_room(win, drawn, here_key)
 end
 
 local generation = 0

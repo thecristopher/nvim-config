@@ -83,9 +83,11 @@ function M.open()
   local lines, marks = render(rows)
   require("yggdrasil.sound").play("files")
   require("yggdrasil.voice").say("chronicle_opened", nil, { quiet = true })
-  local buf = vim.api.nvim_create_buf(false, true)
-  vim.bo[buf].bufhidden = "wipe"
-  vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
+  local _, buf = require("yggdrasil.ui.panel").open({
+    title = require("yggdrasil.franchise").current().chronicle.title,
+    footer = footer(actions.totals(history, rows)),
+    lines = lines,
+  })
   for row, line_marks in ipairs(marks) do
     for _, mark in ipairs(line_marks) do
       vim.api.nvim_buf_set_extmark(
@@ -96,28 +98,6 @@ function M.open()
         { end_col = mark[2], hl_group = mark[3] }
       )
     end
-  end
-  vim.bo[buf].modifiable = false
-  local title = require("yggdrasil.franchise").current().chronicle.title
-  local note = footer(actions.totals(history, rows))
-  local width = math.max(vim.api.nvim_strwidth(lines[1]) + 1, #note + 2)
-  local win = vim.api.nvim_open_win(buf, true, {
-    relative = "editor",
-    style = "minimal",
-    border = require("yggdrasil.skin").border(),
-    width = math.min(width, vim.o.columns - 4),
-    height = #lines,
-    row = 3,
-    col = math.floor((vim.o.columns - width) / 2),
-    title = " " .. require("yggdrasil.skin").title(title) .. " ",
-    title_pos = "center",
-    footer = note,
-    footer_pos = "center",
-  })
-  for _, key in ipairs({ "q", "<Esc>" }) do
-    vim.keymap.set("n", key, function()
-      pcall(vim.api.nvim_win_close, win, true)
-    end, { buffer = buf, nowait = true })
   end
 end
 

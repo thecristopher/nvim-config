@@ -135,7 +135,7 @@ end
 --- Opens searchable commit history with the selected patch alongside it.
 function M.history()
   local root = require("yggdrasil.git").repo()
-  Snacks.picker.git_log({ cwd = root, title = "History · " .. vim.fs.basename(root) })
+  Snacks.picker.git_log(require("yggdrasil.workbench.history").options(root))
 end
 
 --- Opens the single user guide in a new tab, preserving the current workspace.

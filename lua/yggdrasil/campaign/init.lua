@@ -96,7 +96,7 @@ function M.statusline(compact)
   if compact then
     return q.ticket .. (states[foreground].bound and "" or " ?")
   end
-  return q.ticket .. " · " .. (states[foreground].bound and q.stage or "switch branch")
+  return q.ticket .. " · " .. (states[foreground].bound and actions.position(q) or "switch branch")
 end
 
 function M.capture(dir, ref)
@@ -136,6 +136,19 @@ local function hero()
   return require("yggdrasil.themes").current().character
 end
 
+-- Commit and publish already have their own editor events.
+local expressions = { analyzed = "thinking", implemented = "happy" }
+
+local function react(dir, q, current, kind)
+  local face = expressions[kind]
+  if not face or not current or current.id ~= q.id or current.stage == q.stage then
+    return
+  end
+  if dir == root() and q.role == "implementation" and actions.matches(q, branch(dir)) then
+    require("yggdrasil.voice.editor_avatar").react(face, dir)
+  end
+end
+
 local function event(dir, q, kind, detail, cb)
   if not q then
     return
@@ -153,6 +166,7 @@ local function event(dir, q, kind, detail, cb)
       branch = branch(dir),
     }, function(data)
       update(dir, data)
+      react(dir, q, data.current, kind)
       if data.current and data.current.stage ~= q.stage and kind ~= "committed" then
         hint(dir, data.current)
       end
@@ -805,7 +819,7 @@ function M.advance(dir, q)
   local options = actions.steps(q, report)
   local prompt = label(q) .. (report and (" · " .. report) or "")
   if q.role == "implementation" then
-    prompt = q.ticket .. " · " .. q.stage .. " · Next: " .. actions.guide(options[1])
+    prompt = q.ticket .. " · " .. actions.position(q) .. " · Next: " .. actions.guide(options[1])
   end
   vim.ui.select(options, { prompt = prompt }, function(choice)
     if choice and root() == dir and actions.matches(q, branch(dir)) then
