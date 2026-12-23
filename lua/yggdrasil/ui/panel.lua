@@ -60,7 +60,9 @@ function M.open(opts)
     local title, footer = skin.title(opts.title), opts.footer or "q close"
     local width = opts.width or M.width(opts.lines, { title, footer })
     local place = M.geometry(vim.o.columns, vim.o.lines, width, opts.height or #opts.lines)
-    return M.captions(place, title, footer)
+    M.captions(place, title, footer)
+    place.footer_pos = opts.footer_pos or place.footer_pos
+    return place
   end
   local place = bounds()
   place.style = "minimal"
@@ -72,7 +74,11 @@ function M.open(opts)
   local win = api.nvim_open_win(buf, true, place)
   vim.wo[win].wrap = false
   vim.wo[win].cursorline = true
-  require("yggdrasil.chrome.surface").enter(win)
+  if opts.stationary then
+    require("yggdrasil.chrome.surface").focus(win)
+  else
+    require("yggdrasil.chrome.surface").enter(win)
+  end
   local function close()
     if api.nvim_win_is_valid(win) and api.nvim_win_get_buf(win) == buf then
       require("yggdrasil.chrome.surface").stop(win)

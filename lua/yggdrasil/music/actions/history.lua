@@ -6,13 +6,14 @@ local M = {}
 ---@param store table
 ---@param year string like "2026"
 ---@param key string the song's track_key
----@param track { title: string, artist: string }
+---@param track { title: string, artist: string, album?: string, id?: string, kind?: string }
 ---@param at? integer
 ---@return table store
 function M.record(store, year, key, track, at)
   store[year] = store[year] or {}
   local entry = store[year][key] or { title = track.title, artist = track.artist, plays = 0 }
   entry.last_played = at
+  entry.album, entry.id, entry.kind = track.album, track.id, track.kind
   entry.plays = entry.plays + 1
   store[year][key] = entry
   return store
@@ -40,6 +41,7 @@ function M.rows(records, favorites, only_favorites)
   for key, song in pairs(only_favorites and favorites or records) do
     local record = records[key] or {}
     table.insert(rows, {
+      song = song.id and song or (record.id and record or song),
       favorite = favorites[key] ~= nil,
       plays = record.plays or 0,
       at = record.last_played or 0,

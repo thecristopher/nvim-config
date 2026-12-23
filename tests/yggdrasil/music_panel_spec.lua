@@ -5,6 +5,9 @@ describe("music panel", function()
   local mocks = {
     "music",
     "music.tint",
+    "themes",
+    "music.service",
+    "music.center",
     "music.cover",
     "music.lyrics",
     "music.library",
@@ -32,6 +35,11 @@ describe("music panel", function()
         return text
       end,
     }
+    package.loaded["yggdrasil.themes"] = {
+      palette = function()
+        return { base = "#111111", text = "#FFFFFF", yellow = "#FFDD00" }
+      end,
+    }
     package.loaded["yggdrasil.music.tint"] = { follow = function() end }
     package.loaded["yggdrasil.music.cover"] = { fetch = function() end }
     package.loaded["yggdrasil.music.lyrics"] = {
@@ -55,6 +63,47 @@ describe("music panel", function()
     for _, name in ipairs(mocks) do
       package.loaded["yggdrasil." .. name] = loaded[name]
     end
+  end)
+  it("syncs new likes and leaves the service alone when removing a favorite", function()
+    vim.o.columns, vim.o.lines = 110, 40
+    local added = false
+    local writes = {}
+    package.loaded["yggdrasil.music.library"].toggle = function(_, done)
+      added = not added
+      done(added)
+    end
+    package.loaded["yggdrasil.music.service"] = {
+      run = function(action, track, source)
+        table.insert(writes, { action, track.title, source })
+      end,
+    }
+    local panel = require("yggdrasil.music.panel")
+    panel.open(
+      { title = "Date", artist = "Claire Redfield", album = "Inde", playing = false },
+      "cider"
+    )
+    local like = vim.fn.maparg("f", "n", false, true).callback
+    like()
+    like()
+    assert.same({ { "save", "Date", "cider" } }, writes)
+  end)
+  it("centers the album and pins a compact player while Claire edits", function()
+    vim.o.columns, vim.o.lines = 110, 40
+    local panel = require("yggdrasil.music.panel")
+    local editor = vim.api.nvim_get_current_win()
+    panel.open(
+      { title = "Date", artist = "Claire Redfield", album = "Inde", playing = false },
+      "music"
+    )
+    local win = vim.api.nvim_get_current_win()
+    vim.fn.maparg("a", "n", false, true).callback()
+    assert.equal(72, vim.api.nvim_win_get_width(win))
+    assert.is_truthy(vim.wo[win].winhighlight:find("YggMusicGlow"))
+    vim.fn.maparg("m", "n", false, true).callback()
+    assert.equal(editor, vim.api.nvim_get_current_win())
+    assert.is_true(panel.is_open())
+    assert.equal(52, vim.api.nvim_win_get_width(win))
+    assert.equal(10, vim.api.nvim_win_get_height(win))
   end)
   it("publishes the new track before listeners read it and adapts to short windows", function()
     vim.o.columns, vim.o.lines = 100, 35

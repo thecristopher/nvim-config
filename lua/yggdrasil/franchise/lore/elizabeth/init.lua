@@ -10,6 +10,7 @@ return {
   universes = require("yggdrasil.franchise.lore.elizabeth.universes"),
   regions = require("yggdrasil.franchise.lore.elizabeth.regions"),
   skin = require("yggdrasil.franchise.lore.elizabeth.skin"),
+  listening = require("yggdrasil.franchise.lore.elizabeth.listening"),
   voices = require("yggdrasil.franchise.lore.elizabeth.voices"),
   -- the takes said out loud through Fish Audio, see lua/yggdrasil/voice/studio
   script = require("yggdrasil.franchise.lore.elizabeth.script"),

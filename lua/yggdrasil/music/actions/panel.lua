@@ -327,6 +327,25 @@ local function build(album)
     end)
   end
 
+  local function instrumental_rows(view)
+    local rows = message_rows(view.words.instrumental)
+    if view.eq_style == "off" then
+      return rows
+    end
+    local levels = M.equalizer(view.eq_ms or 0, view.playing, view.eq_style)
+    for depth = 1, MIDDLE - 1 do
+      local wave = {}
+      for i, height in ipairs(levels) do
+        local level = math.ceil(height * (MIDDLE - 1) * #BARS / EQ_LEVELS) - (depth - 1) * #BARS
+        wave[i] = BARS[math.min(level, #BARS)] or " "
+      end
+      local group = depth == 1 and "YggMusicEqHigh" or "YggMusicEqLow"
+      rows[MIDDLE - depth] = { { table.concat(wave, " "), group } }
+      rows[MIDDLE + depth] = { { table.concat(reversed(wave), " "), group } }
+    end
+    return rows
+  end
+
   local function lyric_rows(view)
     local lyrics, words = view.lyrics, view.words
     if lyrics == nil then
@@ -336,7 +355,7 @@ local function build(album)
       return message_rows(words.missing)
     end
     if lyrics.kind == "instrumental" then
-      return message_rows(words.instrumental)
+      return instrumental_rows(view)
     end
     if lyrics.kind == "plain" then
       return plain_rows(lyrics.lines, view.focus)
@@ -392,7 +411,7 @@ local function build(album)
       table.insert(segments, { key[1], "YggMusicKeyIcon" })
       table.insert(segments, { " " .. key[2], "YggMusicKeys" })
     end
-    return segments_line(gap, segments)
+    return segments_line(math.floor((M.WIDTH - width - gap * (#keys - 1)) / 2), segments)
   end
 
   --- Keeps the first plain line shown inside the lyrics, so scrolling stops at both ends.

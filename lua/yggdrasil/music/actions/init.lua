@@ -96,6 +96,8 @@ function M.parse_cider_track(body, playing)
   local artwork = type(info.artwork) == "table" and info.artwork.url or nil
   return {
     title = info.name,
+    id = type(info.playParams) == "table" and (info.playParams.catalogId or info.playParams.id)
+      or info.id,
     artist = info.artistName or "",
     album = info.albumName or "",
     cover = artwork and M.cover_url(artwork, COVER_PIXELS) or nil,

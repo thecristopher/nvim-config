@@ -16,6 +16,7 @@ local MAX_TEXT = 40
 local apple = actions.apple_music(require("yggdrasil.utils").platform())
 
 local timer
+local observe
 local polling = false
 local now = { source = nil, track = nil, label = "", polled_at = 0 }
 -- what the statusline piece returned last and how wide the sung line may be, measured from it
@@ -79,6 +80,9 @@ local function show(source, track, asked_at)
   local answered = vim.uv.now()
   now.polled_at = asked_at and (asked_at + answered) / 2 or answered
   follow_ticker()
+  if observe and focused then
+    observe(track, source)
+  end
   if not changed then
     return
   end
@@ -114,7 +118,8 @@ local function warn_refused(status)
   )
 end
 
-local function ask_cider()
+local cider_v2 = false
+local function ask_legacy()
   local token = vim.g.yggdrasil_cider_token
   run(actions.cider_command("is-playing", "GET", token), function(stdout)
     local body, status = actions.cider_answer(stdout)
@@ -131,6 +136,28 @@ local function ask_cider()
       end
       show("cider", track, asked_at)
     end)
+  end)
+end
+
+local function ask_cider()
+  local asked_at = vim.uv.now()
+  local api = require("yggdrasil.music.actions.service")
+  run(api.cider("playback", "GET"), function(stdout)
+    local body, status = actions.cider_answer(stdout)
+    local ok, response = pcall(vim.json.decode, body or "")
+    local data = ok and type(response) == "table" and response.data
+    cider_v2 = type(data) == "table" and type(data.state) == "string"
+    if type(data) ~= "table" or not cider_v2 then
+      if status then
+        return ask_legacy()
+      end
+      return ask_music()
+    end
+    local track = api.snapshot(data)
+    if not track then
+      return ask_music()
+    end
+    show("cider", track, asked_at)
   end)
 end
 
@@ -160,6 +187,13 @@ function M.control(control)
     return run(apple.control(control), poll_soon)
   end
 
+  if cider_v2 then
+    local route = control == "playpause" and "toggle" or control
+    return run(
+      require("yggdrasil.music.actions.service").cider("playback/" .. route, "POST"),
+      poll_soon
+    )
+  end
   run(actions.cider_command(control, "POST", vim.g.yggdrasil_cider_token), function(stdout)
     if actions.cider_answer(stdout) or not apple then
       return poll_soon()
@@ -188,6 +222,12 @@ function M.pause()
     vim.defer_fn(M.poll, 400)
   end
   if now.source == "cider" then
+    if cider_v2 then
+      return run(
+        require("yggdrasil.music.actions.service").cider("playback/pause", "POST"),
+        poll_soon
+      )
+    end
     return run(actions.cider_command("pause", "POST", vim.g.yggdrasil_cider_token), poll_soon)
   end
   if require("yggdrasil.utils").platform() == "mac" then
@@ -301,8 +341,17 @@ function M.apply_settings()
   end
 end
 function M.setup()
-  require("yggdrasil.music.recap").setup()
+  local recap = require("yggdrasil.music.recap")
+  recap.setup()
+  observe = recap.observe
   panel.setup()
+  require("yggdrasil.music.companion").setup()
+  vim.api.nvim_create_user_command(
+    "MusicCenter",
+    require("yggdrasil.music.center").open,
+    { desc = "Search and control the active music service" }
+  )
+  require("yggdrasil.music.soundtrack").setup()
   vim.api.nvim_create_user_command("MusicHistory", function(opts)
     require("yggdrasil.music.library").pick(opts.bang)
   end, { bang = true, desc = "Copy a title from listening history (! favorites)" })

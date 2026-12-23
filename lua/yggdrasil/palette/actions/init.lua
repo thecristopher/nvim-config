@@ -98,6 +98,13 @@ M.ENTRIES = {
     key = "<leader>jP",
   },
   { icon = "󰝚 ", name = "Soundtrack", desc = "Music and development recap", cmd = "YggWrapped" },
+  { icon = "󰝚 ", name = "Music Center", desc = "Library and playback", cmd = "MusicCenter" },
+  {
+    icon = "󰝚 ",
+    name = "Companion music",
+    desc = "Shared songs and memories",
+    cmd = "CompanionMusic",
+  },
   { icon = "󰝚 ", name = "Music history", desc = "Recently played songs", cmd = "MusicHistory" },
   {
     icon = "󰋑 ",

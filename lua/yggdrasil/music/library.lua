@@ -1,4 +1,4 @@
--- Local listening history and favorites. Selecting a title copies it without controlling a player.
+-- Local listening history and favorites. Replay is an explicit picker action.
 local utils = require("yggdrasil.utils")
 local actions = require("yggdrasil.music.actions")
 local history = require("yggdrasil.music.actions.history")
@@ -20,19 +20,27 @@ function M.count(key, track)
 end
 
 function M.toggle(track, done)
+  local added
   local key = assert(actions.track_key(track))
   state.update(favorites, function(saved)
+    added = not saved[key]
     if saved[key] then
       saved[key] = nil
     else
-      saved[key] = { artist = track.artist, title = track.title }
+      saved[key] = {
+        artist = track.artist,
+        title = track.title,
+        album = track.album,
+        id = track.id,
+        kind = track.kind,
+      }
     end
     return saved
   end, function(ok)
     if not ok then
       vim.notify("Could not save music favorites", vim.log.levels.WARN, { title = "Music" })
     elseif done then
-      done()
+      done(added)
     end
   end)
 end
@@ -46,7 +54,7 @@ function M.info(track)
   return saved[key] ~= nil, ("%d %s this year"):format(count, count == 1 and "play" or "plays")
 end
 
-function M.pick(only_favorites)
+function M.pick(only_favorites, source)
   local records = utils.read_json_state(plays) or {}
   local saved = utils.read_json_state(favorites) or {}
   local rows = history.rows(records[year()] or {}, saved, only_favorites)
@@ -55,12 +63,14 @@ function M.pick(only_favorites)
     return vim.notify(prompt .. " is empty", vim.log.levels.INFO, { title = "Music" })
   end
   vim.ui.select(rows, {
-    prompt = prompt .. " · copy title",
+    prompt = prompt .. (source and " · play" or " · copy title"),
     format_item = function(item)
       return ("%s %3d  %s"):format(item.favorite and "♥" or " ", item.plays, item.label)
     end,
   }, function(item)
-    if item then
+    if item and source then
+      require("yggdrasil.music.service").run("play", item.song, source)
+    elseif item then
       vim.fn.setreg('"', item.label)
     end
   end)

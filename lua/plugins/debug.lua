@@ -224,6 +224,9 @@ return {
     },
     config = function()
       define_signs()
+      dap().listeners.after.event_initialized.yggdrasil = function()
+        vim.api.nvim_exec_autocmds("User", { pattern = "YggdrasilDebugStarted", modeline = false })
+      end
       require("mason-nvim-dap").setup({
         ensure_installed = { "js", "python" },
         automatic_installation = false,
