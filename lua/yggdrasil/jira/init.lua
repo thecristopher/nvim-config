@@ -69,40 +69,68 @@ local function mappings()
   return require("yggdrasil.utils").read_json_state(state_file) or {}
 end
 
+local function visit(dir, ready)
+  if ready and dir == require("yggdrasil.git").repo() then
+    return ready(dir)
+  end
+  require("yggdrasil.repos").open(dir, nil, nil, ready)
+end
+
+-- asks for a repository and remembers it under a project or a ticket
+local function choose(name, prompt, clones, ready)
+  vim.ui.select(clones, { prompt = prompt }, function(choice)
+    if not choice then
+      return
+    end
+    require("yggdrasil.state").update(state_file, function(saved)
+      saved = saved or {}
+      saved[name] = choice
+      return saved
+    end, function(ok)
+      if ok then
+        visit(choice, ready)
+      end
+    end)
+  end)
+end
+
+local function existing(path)
+  local dir = path and vim.fn.expand(path)
+  return dir and require("yggdrasil.repos").is_repo(dir) and dir or nil
+end
+
 --- Opens a mapped repository with its session, asking once when the Jira project is new.
 ---@param project string
 ---@param ready? fun(dir: string)
 function M.project(project, ready)
-  local repos = require("yggdrasil.repos")
-  local function visit(dir)
-    if ready and dir == require("yggdrasil.git").repo() then
-      return ready(dir)
-    end
-    repos.open(dir, nil, nil, ready)
-  end
   local cfg = M.connection() or {}
-  local path = (cfg.projects or {})[project] or mappings()[project]
-  if path and repos.is_repo(vim.fn.expand(path)) then
-    return visit(vim.fn.expand(path))
+  local dir = existing((cfg.projects or {})[project] or mappings()[project])
+  if dir then
+    return visit(dir, ready)
   end
-  vim.ui.select(
-    repos.list(),
-    { prompt = "Repository for Jira project " .. project },
-    function(choice)
-      if not choice then
-        return
-      end
-      require("yggdrasil.state").update(state_file, function(saved)
-        saved = saved or {}
-        saved[project] = choice
-        return saved
-      end, function(ok)
-        if ok then
-          visit(choice)
-        end
-      end)
+  local clones = require("yggdrasil.repos").list()
+  choose(project, "Repository for Jira project " .. project, clones, ready)
+end
+
+--- Opens the repository a ticket is worked in, asking once per ticket when nothing names it.
+---@param key string
+---@param ready? fun(dir: string)
+function M.ticket(key, ready)
+  local project = key:match("^([%w_]+)%-")
+  local cfg = M.connection()
+  local saved = mappings()
+  local opts = { chosen = saved[key], connection = cfg }
+  require("yggdrasil.jira.route").find(key, opts, function(dir)
+    dir = dir or existing(((cfg or {}).projects or {})[project])
+    if dir then
+      return visit(dir, ready)
     end
-  )
+    local clones = require("yggdrasil.jira.actions.route").offer(
+      require("yggdrasil.repos").list(),
+      existing(saved[project])
+    )
+    choose(key, "Repository for " .. key, clones, ready)
+  end)
 end
 
 --- Opens assigned issues with repository travel, browser access and an explicit refresh key.
@@ -113,6 +141,7 @@ function M.open()
     error = problem,
     fetched = fetched,
     project = M.project,
+    ticket = M.ticket,
     snapshot = function()
       return issues, { running = running, error = problem, fetched = fetched }
     end,
