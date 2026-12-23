@@ -2,10 +2,13 @@
 -- equalizer, the progress bar and the lyrics following the music, dressed by the franchise's skin.
 -- `l` shows or hides the lyrics, `vim.g.yggdrasil_lyrics = false` starts with them hidden. Each
 -- moving piece redraws alone in its own namespace. It closes as soon as focus leaves it.
+local frame = require("yggdrasil.music.frame")
 local compact = require("yggdrasil.music.actions.panel")
+local studio = require("yggdrasil.music.studio")
 local library = require("yggdrasil.music.library")
 local layout = compact
 local album = false
+local ambient = false
 local translated = true
 local focused = true
 local lyric_actions = require("yggdrasil.music.actions.lyrics")
@@ -39,7 +42,12 @@ local function showing_lyrics()
 end
 
 local function choose()
-  return compact.choose(vim.o.columns, vim.o.lines - vim.o.cmdheight - 3, album, showing_lyrics())
+  return compact.choose(
+    vim.o.columns,
+    vim.o.lines - vim.o.cmdheight - 3,
+    album or ambient,
+    showing_lyrics()
+  )
 end
 
 function M.fits()
@@ -53,7 +61,7 @@ local function define_highlights()
     YggMusicArtist = { fg = p.text, bold = true },
     YggMusicAlbum = { fg = p.subtext1, italic = true },
     YggMusicAlbumIcon = { fg = p.peach },
-    YggMusicKeys = { fg = p.overlay1 },
+    YggMusicKeys = { fg = p.subtext0 },
     YggMusicKeyIcon = { fg = p.peach },
     YggMusicEqLow = { fg = p.mauve },
     YggMusicEqHigh = { fg = p.yellow },
@@ -67,9 +75,9 @@ local function define_highlights()
     YggMusicLyricSweep = { fg = p.yellow, bold = true },
     YggMusicLyricMark = { fg = p.peach },
     YggMusicLyricNear = { fg = p.overlay2 },
-    YggMusicLyricFar = { fg = p.surface2 },
+    YggMusicLyricFar = { fg = p.overlay1 },
     YggMusicLyricPlain = { fg = p.subtext1 },
-    YggMusicLyricDim = { fg = p.overlay1 },
+    YggMusicLyricDim = { fg = p.subtext0 },
     YggMusicLyricTranslation = { fg = p.subtext0, italic = true },
   }
   for name, attrs in pairs(groups) do
@@ -127,6 +135,7 @@ local function view()
     elapsed = current.elapsed,
     eq_ms = current.eq_ms,
     eq_style = style,
+    playing = current.track.playing,
     style = current.style,
     words = current.words,
     hide_lyrics = not current.visible_lyrics,
@@ -172,7 +181,17 @@ local function draw_piece(piece, row, built)
   paint(piece, built.marks, row)
 end
 
+local function draw_lyrics()
+  if not current.visible_lyrics then
+    return
+  end
+  draw_piece("lyrics", layout.ROWS.lyrics, layout.lyrics_block(view()))
+end
+
 local function draw_equalizer()
+  if type(current.lyrics) == "table" and current.lyrics.kind == "instrumental" then
+    draw_lyrics()
+  end
   draw_piece(
     "equalizer",
     layout.ROWS.equalizer,
@@ -188,13 +207,6 @@ local function draw_progress()
   )
 end
 
-local function draw_lyrics()
-  if not current.visible_lyrics then
-    return
-  end
-  draw_piece("lyrics", layout.ROWS.lyrics, layout.lyrics_block(view()))
-end
-
 local function light_up_sung_line()
   vim.api.nvim_set_hl(0, "YggMusicLyric", far_line)
   require("yggdrasil.motion").fade_hl("YggMusicLyric", sung_line, { duration = 280 })
@@ -208,7 +220,7 @@ local function follow_lyrics()
   if type(found) ~= "table" or found.kind ~= "synced" then
     return
   end
-  local at = current.elapsed + lyric_actions.LEAD_SECONDS
+  local at = current.elapsed + lyric_actions.LEAD_SECONDS + studio.offset(current.track)
   local focus = lyric_actions.line_at(found.lines, at)
   local moved = focus ~= current.focus
   current.focus = focus
@@ -299,7 +311,12 @@ local function draw(track, source)
     if not file or current ~= shown or shown.drawn ~= drawn then
       return
     end
-    require("yggdrasil.hud.portrait").show(shown.win, file, built.cover, "music")
+    require("yggdrasil.hud.portrait").show(
+      shown.win,
+      file,
+      frame.anchor(shown.win, built.cover),
+      "music"
+    )
   end)
 end
 
@@ -312,11 +329,58 @@ local function scroll(step)
   draw_lyrics()
 end
 
+local function center_keys(map)
+  require("yggdrasil.music.center").bind(map, M.close)
+  map("a", function()
+    current.pinned = false
+    ambient = not ambient
+    M.resize()
+  end, "Ambient mode")
+  map("m", function()
+    current.pinned = not current.pinned
+    M.resize()
+    if current.pinned then
+      vim.cmd("wincmd p")
+    end
+  end, "Pin compact player")
+end
+
+local function studio_keys(map)
+  local function adjust(delta)
+    if
+      not current.visible_lyrics
+      or type(current.lyrics) ~= "table"
+      or current.lyrics.kind ~= "synced"
+    then
+      return vim.notify("Show synced lyrics to adjust timing")
+    end
+    studio.adjust(current.track, delta)
+    follow()
+  end
+  map(",", function()
+    adjust(-250)
+  end, "Delay lyrics by 250 ms")
+  map(".", function()
+    adjust(250)
+  end, "Advance lyrics by 250 ms")
+  map("0", function()
+    adjust(0)
+  end, "Reset lyric timing")
+  map("L", function()
+    studio.pick(current.track, current.source, current.lyrics, false)
+  end, "Search lyrics")
+  map("B", function()
+    studio.pick(current.track, current.source, current.lyrics, true)
+  end, "Saved verses")
+end
+
 local function map_keys(buf)
   local music = require("yggdrasil.music")
   local function map(lhs, fn, desc)
     vim.keymap.set("n", lhs, fn, { buffer = buf, nowait = true, desc = desc })
   end
+  center_keys(map)
+  studio_keys(map)
   map("p", function()
     music.control("playpause")
   end, "Play or pause")
@@ -333,6 +397,8 @@ local function map_keys(buf)
     scroll(-1)
   end, "Scroll the lyrics up")
   map("<Tab>", function()
+    current.pinned = false
+    ambient = false
     album = not album
     if album and choose() == compact then
       album = false
@@ -348,13 +414,16 @@ local function map_keys(buf)
     draw_lyrics()
   end, "Toggle translation")
   map("f", function()
-    local shown, track = current, current.track
-    library.toggle(track, function()
+    local shown, track, source = current, current.track, current.source
+    library.toggle(track, function(added)
+      if added and source and vim.g.yggdrasil_music_sync ~= false then
+        require("yggdrasil.music.service").run("save", track, source)
+      end
       if current == shown and M.is_open() and current.track == track then
         draw(track, current.source)
       end
     end)
-  end, "Toggle local favorite")
+  end, "Toggle favorite and save new likes")
   map("w", function()
     M.close()
     require("yggdrasil.music.recap").open(tostring(os.date("%Y")), true)
@@ -383,10 +452,15 @@ end
 -- where the panel sits and how tall it is, it grows upward from the statusline's corner
 local function placement()
   local height = layout.height(not current.visible_lyrics)
+  local centered = ambient and not current.pinned
   return {
     relative = "editor",
-    row = math.max(0, vim.o.lines - height - vim.o.cmdheight - 3),
-    col = math.max(0, vim.o.columns - layout.WIDTH - 2),
+    row = centered and math.floor((vim.o.lines - height - 2) / 2)
+      or math.max(0, vim.o.lines - height - vim.o.cmdheight - 3),
+    col = centered and math.floor((vim.o.columns - layout.WIDTH - 2) / 2)
+      or math.max(0, vim.o.columns - layout.WIDTH - 2),
+    footer = current.pinned and " m Unpin   ? Menu   q Close "
+      or " ? Menu  + Save  C Duo  L Lyrics  a Glow  m Pin ",
     width = layout.WIDTH,
     height = height,
   }
@@ -402,6 +476,7 @@ local function open_window(buf)
       border = skin.border(),
       title = skin.title(" " .. current.words.title .. " "),
       title_pos = "center",
+      footer_pos = "center",
       -- the cover float sits at 45, so the panel stays under it
       zindex = 40,
     })
@@ -434,7 +509,10 @@ local function start_animations()
       if current ~= shown then
         return false
       end
-      if style == "off" or not current.track or not current.track.playing then
+      if ambient and not shown.pinned and focused and shown.track.playing then
+        require("yggdrasil.music.ambient").paint(shown.win, ms)
+      end
+      if not focused or style == "off" or not current.track or not current.track.playing then
         return
       end
       current.eq_ms = ms
@@ -460,7 +538,16 @@ function M.resize()
     return M.close()
   end
   layout, current.visible_lyrics = next_layout, visible
+  if current.pinned then
+    layout, current.visible_lyrics = compact, false
+  end
   vim.api.nvim_win_set_config(current.win, placement())
+  frame.focus(current.win)
+  if ambient and not current.pinned then
+    require("yggdrasil.music.ambient").paint(current.win, 0)
+  else
+    vim.wo[current.win].winhighlight = current.highlights
+  end
   -- the panel moved, so the cover is placed anew instead of left where the panel was
   require("yggdrasil.hud.portrait").close("music")
   draw(current.track, current.source)
@@ -475,6 +562,9 @@ function M.update(track, source)
   end
   if not track then
     return M.close()
+  end
+  if current.lyrics_for ~= lyric_actions.name(track) then
+    frame.focus(current.win)
   end
   current.track, current.source = track, source
   draw(track, source)
@@ -506,12 +596,20 @@ function M.open(track, source)
   layout, current.visible_lyrics = next_layout, visible
   local shown = current
   current.win = open_window(buf)
+  vim.wo[current.win].wrap = false
+  vim.wo[current.win].scrolloff = 0
+  frame.focus(current.win)
+  current.highlights = vim.wo[current.win].winhighlight
+  if ambient then
+    require("yggdrasil.music.ambient").paint(current.win, 0)
+  end
   map_keys(buf)
   vim.api.nvim_create_autocmd("WinLeave", {
     buffer = buf,
-    once = true,
     callback = function()
-      M.close()
+      if current == shown and not shown.pinned then
+        M.close()
+      end
     end,
   })
   -- something else loaded in the panel's window wipes its buffer without leaving the window

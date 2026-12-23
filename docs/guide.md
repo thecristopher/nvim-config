@@ -923,7 +923,7 @@ On macOS, F11 shows the desktop unless "Use F1, F2, etc. keys as standard functi
 | `:Chronicle`                                   | The weeks you fought, as a grid                                           |
 | `:Season <name\|off>`                          | Bring a season (halloween, winter, new_year, anniversary) for the session |
 | `:Feats [preview]`                             | Every feat, or a preview of the unlock toast                              |
-| `:YggWrapped[!] [YYYY-MM]` | Music and development recap. Use ! for this project |
+| `:YggWrapped[!] [YYYY-MM]` | Listening sessions, track rankings and development activity. Use ! for this project |
 | `:Wrapped [year\|week]`                        | The year in one card (`s` saves a PNG), or last week                      |
 | `:Trial`                                       | Run the project's tests                                                   |
 | `:Summon`                                      | Open Claude's panel, with the summoning menu when it is not running       |
@@ -2251,7 +2251,18 @@ Open the player with `<leader>o`. The following keys apply inside the panel.
 | Key | Action |
 | --- | --- |
 | `Tab` | Switch between the compact player and the album view with larger art, yearly play count and nine lyric rows |
-| `f` | Save or remove a local favorite |
+| `C` | Open the active companion’s playlist |
+| `?` | Open Music Center, also available as `:MusicCenter` |
+| `f` | Toggle the local heart and send new likes to the active library |
+| `+` | Save the current song to the service, including a retry after a failed like |
+| `/` / `Q` | Browse the library or jump to a queue item in Cider |
+| `H` / `P` | Play a song from history or favorites |
+| `[` / `]` | Seek back or forward ten seconds |
+| `V` / `s` / `r` | Set volume from 0 to 100, toggle shuffle or cycle repeat |
+| `L` / `B` | Search lyrics or open this recording's bookmarked verses |
+| `,` / `.` / `0` | Delay lyrics by 250 ms, advance by 250 ms or reset |
+| `a` | Center the album view with an animated border tinted by the artwork |
+| `m` | Pin a compact player while editing. Return with `<leader>o` and press `m` to unpin |
 | `v` | Cycle animated bars, a wave and hidden visuals for this session. The pattern follows time and playback state. |
 | `h` / `F` | Pick a title from this year's listening history or all favorites and copy it to the unnamed register |
 | `l` / `t` | Toggle lyrics or the translation for this session |
@@ -2259,8 +2270,113 @@ Open the player with `<leader>o`. The following keys apply inside the panel.
 | `q` / `Esc` | Close the player |
 
 Use `:MusicHistory` or `:MusicHistory!` for the same pickers when the player is closed.
-Favorites live in `yggdrasil_favorites.json` in Neovim state and never change the streaming service's
-library. History records the last time a song played. Earlier counts without timestamps sort last.
+Favorites live in `yggdrasil_favorites.json` in Neovim state. The heart reflects this local file.
+A failed service request leaves the heart intact. Removing it never deletes a song from the
+service. Set `vim.g.yggdrasil_music_sync = false` to keep `f` local and use `+` for service writes.
+History records the last time a song played. Earlier counts without timestamps sort last.
+
+Music Center works with a loaded song. The picker uses `vim.ui.select` and follows your configured
+picker. In Music.app on macOS, both save actions mark the song as a favorite. Enable **Add & Delete
+Favorite Songs** under Music > Settings > Advanced to add favorites to the library. If the entry
+cannot be confirmed immediately, check the library after sync. Replay matches title, artist and
+album in the local Music library. Windows media controls retain basic playback and local hearts.
+
+Cider v2 needs Playback and Library access, plus Audio for volume and Queue for `Q`. Saving calls
+[Add current song](https://taproom.cider.sh/docs/api/library/) after checking the current track.
+The service acts on the song playing when the request arrives. The picker searches the current
+page of 100 library songs or 200 queue entries. Choose Next page or Previous page to move around.
+Replay needs a Cider ID, so use `/` for older records without one. Cider v1 retains basic playback.
+
+### Companion Music
+
+Press `C` in the player or run `:CompanionMusic` to open the companion playlist for Aelith
+in Limgrave, Magik in Limbo, Shadowheart in Shadowfell or Scarlet Witch in Westview.
+Each companion has her own listening preferences and written reactions.
+
+| Key | Action |
+| --- | --- |
+| `a` | Add the song currently loaded in the player |
+| `o` | Save the loaded song as Our song after the first permanent memory in `:Approval` |
+| `j` / `k` | Select a saved song and see its activity |
+| `Enter` | Play the selected recording through the active player |
+| `S` | Sync all saved recordings and import additions from the service |
+| `P` | Play the entire service playlist |
+| `d` | Confirm local removal of the selected recording and its memories |
+| `q` / `Esc` | Close the playlist |
+
+The first permanent memory unlocks at 30 lifetime affinity. Choosing a new shared song
+keeps the previous song in the playlist. The weekly story stage affects the wording.
+Listening and saving songs never award affinity. Memories and the shared designation stay local.
+
+By default, `a` and `o` save locally first, then sync with Music.app on macOS or Cider
+v2. Set `vim.g.yggdrasil_companion_sync = false` for manual sync with `S` only.
+The first sync finds or creates an editable playlist named `Aelith · Under the Dark Moon`,
+`Magik · Queen of Limbo`, `Shadowheart · By the Campfire` or `Scarlet Witch · Our Little Reality`.
+Use the same Apple Music account and enable Sync Library on your devices. When switching
+clients, let the playlist appear under the same name before syncing. Duplicate names
+or a missing linked playlist stop the sync.
+
+Music.app needs Automation access and a unique library match for each recording.
+Add any tracks marked local only to your library and press `S` again. Cider needs
+its local API enabled. Adding catalog tracks through Cider also imports them into
+your Apple Music library. Pending saves retry when the player reconnects. If Cider
+times out during a write, check the playlist before retrying with `S`. Press
+`S` to retry manually or to bring in songs added on your phone.
+
+Sync only adds songs. A local removal hides the track from future imports until
+you save it again. Removing a song only on the service allows the next sync to
+add it back. To remove it everywhere, remove it locally first, then in the player.
+
+While a saved song plays, the playlist counts Yggdrasil commits, PR updates and trial
+outcomes and shows the date of the latest event. A failed trial followed by a pass in
+the same repository with the same companion and recording in one Neovim session gets
+a recovery line. The shared song takes priority over trial dialogue. Recordings are
+identified by artist, title and album. The local file `yggdrasil_companion_music.json`
+stores separate lists by franchise and region. It contains no repository paths.
+
+To allow occasional written reactions outside the player, set
+`vim.g.yggdrasil_music_reactions = true`. They apply only to saved companion tracks,
+skip the initial song, and respect the 45 minute cooldown. The dialogue must be idle
+and the editor focused. `vim.g.yggdrasil_voice = false` hides these lines.
+The playlist uses existing still portraits when avatars are enabled and space permits.
+
+### Lyrics Studio
+
+With lyrics visible, press `L` to find a verse and choose Copy, Bookmark or Jump to verse.
+Only timed lines offer a jump. Use `B` to revisit saved verses or remove a bookmark.
+Jumping uses the active player's seek control. Music.app seeks to whole seconds.
+If a line appears late, press `.` to show it earlier. The panel and statusline share this
+adjustment. Timing and bookmarks live in `yggdrasil_verses.json` in Neovim state, keyed by
+artist, title and album. Removing a bookmark keeps the timing adjustment.
+
+Enhanced LRC word timestamps drive the karaoke highlight when present. Ordinary synced lines
+use an estimated sweep. Instrumental songs show a mirrored animation around the instrumental
+label. It follows the visualizer clock and the `v` setting.
+
+### Dynamic soundtrack
+
+On macOS, open Music and leave playback stopped. Assign existing playlist names before startup.
+Omit any event to leave playback alone. Project selection runs at startup and on directory changes.
+An exact repository path wins over the night playlist (22:00 to 05:59 local time).
+
+```lua
+vim.g.yggdrasil_soundtrack = {
+  projects = { [vim.fn.expand("~/Documents/GitHub/nvim-config")] = "Workshop" },
+  project = "Focus",
+  night = "After Hours",
+  debug = "Dark Ambient",
+  tests = "Battle",
+  passed = "Victory",
+  failed = "Regroup",
+}
+```
+
+The soundtrack listens to debugger initialization and `:Trial`. Events within 300 ms collapse
+to the latest one. It skips Cider and paused playback. While Music plays, it switches only if
+the current playlist name matches the last one started by this session. For focus blocks,
+`vim.g.yggdrasil_expedition_playlist` still selects the playlist by world.
+
+### Player details
 
 Resizing the editor reduces the panel from 72 columns to 52 before hiding lyrics when short.
 When fewer than 56 columns or 10 content rows remain the player panel closes. The lyrics
@@ -2282,7 +2398,7 @@ asked first, polling stops while nvim is unfocused. `vim.g.yggdrasil_cider_token
 is on, `vim.g.yggdrasil_music = false` turns it off. A new song tints the panel's accents and the
 statusline's `YggMusicLine` with its cover's dominant vivid color (`yggdrasil/music/tint.lua`, logic in
 `actions/tint.lua`, ImageMagick's colors kept per album as `cover_<hash>.tint.json`) and fires `User
-YggdrasilMusicChanged` (`require("yggdrasil.music").now_playing()` returns `track, source`). Track changes update the listening history without a popup or character reaction. While the panel is closed and lyrics are shown the
+YggdrasilMusicChanged` (`require("yggdrasil.music").now_playing()` returns `track, source`). Track changes stay quiet unless [Companion Music](#companion-music) reactions are enabled. While the panel is closed and lyrics are shown the
 statusline sings the synced line (`yggdrasil/music/ticker.lua`, its timer runs only while a song plays),
 and music notes (`NOTES`) instead of the song's name while nobody sings or the song is instrumental,
 which asks LRCLIB for every song while lyrics are shown. The sung line takes all the room the rest
@@ -2877,15 +2993,34 @@ and reduces distractions while inserting text.
 
 Use `:YggWrapped` for the current year, `:YggWrapped 2026-12` for a month or
 `:YggWrapped! 2026` for one repository. Press `m` on the original `:Wrapped` year
-card or `w` in the player to explore the soundtrack. Enter copies a title and `y`
-copies the playlist. Neither command changes a streaming account.
+card for all projects or `w` in the music player for the current project.
 
-The recap starts collecting when installed and music is enabled. It counts track
-changes in the active project and records the song playing when a Yggdrasil commit,
-PR publication or trial finishes. A song can accompany work in a second project
-without starting another play. Silent operations count only in totals. The local
-`yggdrasil_wrapped.json` contains song labels, monthly counters and project hashes.
-It cannot reconstruct historical associations or detect commits from other tools.
+| Key | Action |
+| --- | --- |
+| `s` | Cycle plays, listening time, trials won, commits, late night listening, PR updates and trials lost |
+| `Enter` | Copy the selected track |
+| `y` | Copy the playlist in the displayed order |
+| `c` | Copy a text card with totals and leading songs, omitting the project name |
+| `q` / `Esc` | Close the report |
+
+Copy actions use the unnamed register. Nothing is posted or added to a streaming account.
+Bars compare each track to the leader in the selected ranking. Late night covers 22:00
+through 05:59 local time. First heard counts songs whose earliest recorded play or measured
+listening time falls in the selected period, across all projects or just the selected one.
+
+Listening time estimates the intervals between consecutive playing samples while Neovim
+has focus. The player normally reports every three seconds. Seeking does not add time.
+A song change keeps the session running and credits the last interval to the previous song.
+A pause, focus loss, player change, project change, month boundary or gap over nine seconds
+ends the session. Each editor instance measures its own sessions. Time is saved about once
+a minute, on track or session changes, when opening the report and on normal exit.
+
+The recap records the song playing when a Yggdrasil commit, PR publication or trial finishes.
+A song can accompany work in a second project without starting another play. Silent operations
+count only in totals. The local `yggdrasil_wrapped.json` contains song and artist names, monthly
+counters, listening durations and project hashes. Older records retain their play counts and
+activity. Unmeasured durations appear as `n/a`. The report cannot recover past listening time
+or detect commits from other tools. Disabling music stops collection.
 
 ### Roadmap: Performance and profiles
 

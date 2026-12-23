@@ -30,6 +30,11 @@ function M.run()
     message = say("facing", { command = table.concat(cmd, " ") }),
   })
   require("yggdrasil.voice").say("trial_started", nil, { quiet = true })
+  vim.api.nvim_exec_autocmds("User", {
+    pattern = "YggdrasilTrialStarted",
+    modeline = false,
+    data = { root = root },
+  })
   local started = vim.uv.hrtime()
   local ok, err = pcall(
     vim.system,

@@ -31,7 +31,13 @@ describe("avatar backgrounds", function()
   end)
 
   after_each(function()
-    for _, slot in ipairs({ "hud_face", "editor_face", "expression_study", "music" }) do
+    for _, slot in ipairs({
+      "hud_face",
+      "editor_face",
+      "expression_study",
+      "music_companion",
+      "music",
+    }) do
       portrait.close(slot)
     end
     package.loaded["yggdrasil.terminal"], Snacks = terminal, snacks
@@ -58,6 +64,17 @@ describe("avatar backgrounds", function()
     assert.equal("Normal:Special,NormalNC:Special,NormalFloat:Special", mapping)
   end)
 
+  it("matches transparent music artwork only to the active glow", function()
+    local buf = api.nvim_create_buf(false, true)
+    vim.bo[buf].bufhidden = "wipe"
+    local panel =
+      api.nvim_open_win(buf, false, vim.tbl_extend("force", anchor, { relative = "editor" }))
+    vim.wo[panel].winhighlight = "Normal:YggMusicGlow"
+    portrait.show(panel, file, anchor, "music")
+    local mapping = vim.wo[image].winhighlight
+    api.nvim_win_close(panel, true)
+    assert.is_truthy(mapping:find("NormalFloat:YggMusicGlow", 1, true))
+  end)
   it("leaves album art alone", function()
     portrait.show(parent, file, anchor, "music")
     assert.is_nil(vim.wo[image].winhighlight:match("Normal"))

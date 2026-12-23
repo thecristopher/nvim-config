@@ -47,6 +47,7 @@ local FOLLOW = {
     end
   end,
   avatars = function()
+    vim.api.nvim_exec_autocmds("User", { pattern = "YggdrasilMusicPortrait", modeline = false })
     if vim.g.yggdrasil_avatars == false then
       require("yggdrasil.voice.animation").stop()
       require("yggdrasil.voice.avatar").close()

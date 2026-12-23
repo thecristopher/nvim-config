@@ -262,7 +262,13 @@ local function open_view(parent, anchor, key, slot)
   view.win = open_float(parent, anchor, view.buf)
   -- snacks encodes which image goes in each cell in its color, any blend scrambles it into black
   vim.wo[view.win].winblend = 0
-  if avatar_slots[slot] or slot == "companion_studio" or vim.startswith(slot, "gesture_") then
+  if
+    avatar_slots[slot]
+    or slot == "music_companion"
+    or (slot == "music" and vim.wo[parent].winhighlight:find("Normal:YggMusicGlow", 1, true))
+    or slot == "companion_studio"
+    or vim.startswith(slot, "gesture_")
+  then
     vim.wo[view.win].winhighlight = avatar_background(parent)
   end
   vim.wo[view.win].wrap = false

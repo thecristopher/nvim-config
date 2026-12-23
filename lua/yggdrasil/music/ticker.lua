@@ -50,7 +50,11 @@ local function tick()
   end
   local track = music().now_playing()
   load(track)
-  local line = actions.ticker_line(state.found, music().elapsed())
+  local elapsed = music().elapsed()
+  local line = actions.ticker_line(
+    state.found,
+    track and elapsed and elapsed + require("yggdrasil.music.studio").offset(track)
+  )
   if line ~= state.line then
     -- measured from the bar still on screen, before the new line changes it
     music().measure_lyric_room()

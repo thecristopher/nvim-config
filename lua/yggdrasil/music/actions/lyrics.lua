@@ -50,6 +50,33 @@ local function stamped_line(raw)
   return times, vim.trim(rest)
 end
 
+-- Enhanced LRC marks the start of each word. Keep character counts for the panel sweep.
+local function timed_words(raw)
+  local words, marks = {}, {}
+  local cursor, chars = 1, 0
+  while true do
+    local first, last, min, sec = raw:find("<(%d+):(%d+%.?%d*)>", cursor)
+    if not first then
+      break
+    end
+    local part = raw:sub(cursor, first - 1)
+    table.insert(words, part)
+    chars = chars + vim.fn.strchars(part)
+    table.insert(marks, { time = tonumber(min) * 60 + tonumber(sec), chars = chars })
+    cursor = last + 1
+  end
+  if #marks == 0 then
+    return raw
+  end
+  table.insert(words, raw:sub(cursor))
+  local text = table.concat(words)
+  local leading = vim.fn.strchars(text:match("^%s*"))
+  for _, mark in ipairs(marks) do
+    mark.chars = math.max(0, mark.chars - leading)
+  end
+  return vim.trim(text), marks
+end
+
 --- Reads LRC text into lines sorted by the second they are sung, skipping tags like [ar:Name].
 ---@param text string|nil
 ---@return { time: number, text: string }[]
@@ -57,8 +84,12 @@ function M.parse_lrc(text)
   local lines = {}
   for raw in (text or ""):gmatch("[^\r\n]+") do
     local times, words = stamped_line(vim.trim(raw))
+    local text_line, marks = timed_words(words)
     for _, time in ipairs(times) do
-      table.insert(lines, { time = time, text = words })
+      table.insert(
+        lines,
+        { time = time, text = text_line, marks = marks, origin = marks and times[1] }
+      )
     end
   end
   table.sort(lines, function(a, b)
@@ -119,7 +150,7 @@ function M.line_at(lines, elapsed)
 end
 
 --- Tells how much of a synced line has been sung, for the karaoke sweep.
----@param lines { time: number, text: string }[] sorted by time
+---@param lines { time: number, text: string, marks?: {time: number, chars: integer}[], origin?: number }[] sorted by time
 ---@param index integer the line being sung
 ---@param elapsed number seconds into the song
 ---@param duration number|nil seconds the song lasts, closes the last line
@@ -128,6 +159,15 @@ function M.sung(lines, index, elapsed, duration)
   local line = lines[index]
   if not line then
     return 0
+  end
+  if line.marks and line.origin and line.text ~= "" then
+    local at = elapsed - line.time + line.origin
+    local active = M.line_at(line.marks, at)
+    if active == 0 then
+      return 0
+    end
+    local next_mark = line.marks[active + 1]
+    return next_mark and math.min(1, next_mark.chars / vim.fn.strchars(line.text)) or 1
   end
   local next_line = lines[index + 1]
   local slot = (next_line and next_line.time or duration or math.huge) - line.time

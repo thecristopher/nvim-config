@@ -118,6 +118,19 @@ local function write_now(character, line, face)
   )
 end
 
+--- Show an optional written aside only when the dialogue box is idle.
+---@param character string
+---@param line string
+---@param face string
+---@return boolean
+function M.aside(character, line, face)
+  if shown.content or shown.speaking or require("yggdrasil.signpost").traveling() then
+    return false
+  end
+  write_now(character, line, face)
+  return true
+end
+
 ---Shows a written line in the dialogue box for as long as it takes to read it. While a voice is
 ---speaking it waits for the voice to end instead of cutting it.
 ---@param character string|nil who says it, their name goes on the frame
