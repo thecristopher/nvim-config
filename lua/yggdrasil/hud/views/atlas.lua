@@ -146,7 +146,7 @@ end
 local function entry(item, active, w)
   -- nothing to count is no count at all
   local count = item.count ~= 0 and item.count or nil
-  local tail = tostring(item.git_code or item.key or count or "")
+  local tail = tostring(item.badge or item.git_code or item.key or count or "")
   if count and item.key then
     tail = tostring(count) .. "   " .. tail
   end
@@ -215,7 +215,7 @@ local function pane(m, w, h, grids)
   local slots = math.min(math.max(3, count), h - files - details - 5)
   local out = { rail(m, w), {} }
   local left = m.chest and math.floor((w - 3) * MAIN) or w
-  local lists = list(m, grids, "items", nil, tab.items, left, slots)
+  local lists = list(m, grids, "items", tab.heading, tab.items, left, slots)
   if m.chest then
     local room = w - left - 3
     local projects = list(m, grids, "chest", m.chest.title, m.chest.items, room, slots)

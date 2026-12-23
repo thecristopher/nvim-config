@@ -16,6 +16,18 @@ class CampaignTest(unittest.TestCase):
     def call(self, op, project="a", **kw):
         return campaign.run(self.dir, dict(op=op, project=project * 64, **kw), self.now)
 
+    def test_find_the_exact_implementation_even_when_paused(self):
+        q = self.start()
+        self.event(q, "analyzed")
+        self.call("pause", id=q["id"])
+        self.start("triage")
+        self.assertEqual(
+            self.call("implementation", ticket="DEV-42"),
+            {"id": q["id"], "stage": "plan"},
+        )
+        self.assertEqual(self.call("implementation", ticket="DEV-4"), {})
+        self.assertEqual(self.call("implementation", project="b", ticket="DEV-42"), {})
+
     def start(self, role="implementation", ticket="DEV-42", **kw):
         return self.call(
             "create", role=role, ticket=ticket, head="123", branch="main", **kw

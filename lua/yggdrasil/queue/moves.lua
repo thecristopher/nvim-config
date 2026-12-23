@@ -64,10 +64,23 @@ end
 function MOVES.quest(move)
   local function run()
     local quest = move.quest
-    if quest.dir and quest.dir ~= require("yggdrasil.git").repo() then
-      return require("yggdrasil.campaign.overview").travel(quest.dir, quest)
+    local function resume(dir)
+      local campaign = require("yggdrasil.campaign")
+      campaign.refresh(dir, function(active)
+        if active and active.id == quest.id then
+          campaign.advance(dir, active)
+        else
+          vim.notify("Quest changed. Refresh the queue.", vim.log.levels.WARN)
+        end
+      end)
     end
-    require("yggdrasil.campaign").next()
+    if quest.dir and not require("yggdrasil.repos").is_repo(quest.dir) then
+      return vim.notify("Project unavailable", vim.log.levels.WARN)
+    end
+    if quest.dir and quest.dir ~= require("yggdrasil.git").repo() then
+      return require("yggdrasil.repos").open(quest.dir, nil, quest.ticket, resume)
+    end
+    resume(require("yggdrasil.git").repo())
   end
   return { { name = "Continue the quest", run = run } }
 end
@@ -114,13 +127,37 @@ function MOVES.work(move)
   }
 end
 
+local function guided(move)
+  return {
+    name = "Open project and resume " .. move.key .. " from its saved step",
+    run = function()
+      require("yggdrasil.jira").project(move.project, function(dir)
+        require("yggdrasil.campaign").guide(dir, move.key)
+      end)
+    end,
+  }
+end
+
+local function append(steps, move, row)
+  if move.project and row.assigned and (move.kind == "analyze" or move.kind == "work") then
+    table.insert(steps, guided(move))
+  end
+  vim.list_extend(steps, MOVES[move.kind](move, row))
+end
+
 --- Everything a row offers: the steps of each reason it is here, then where it lives.
 ---@param row QueueRow
+---@param preferred? QueueMove
 ---@return QueueStep[]
-function M.steps(row)
+function M.steps(row, preferred)
   local steps = {}
+  if preferred then
+    append(steps, preferred, row)
+  end
   for _, move in ipairs(row.moves) do
-    vim.list_extend(steps, MOVES[move.kind](move, row))
+    if move ~= preferred then
+      append(steps, move, row)
+    end
   end
   table.insert(steps, {
     name = row.key and "Open the ticket in the browser" or "Open the PR in the browser",
@@ -140,10 +177,19 @@ end
 
 --- Opens a row's brief, or goes to the Claude already working on it.
 ---@param row QueueRow
-function M.run(row)
-  if not tab.focus(row.id) then
-    require("yggdrasil.queue.brief").open(row, M.steps(row))
+---@param preferred? QueueMove
+function M.run(row, preferred)
+  if tab.focus(row.id) then
+    return
   end
+  local move = preferred or row.move
+  if row.assigned and move.project and (move.kind == "analyze" or move.kind == "work") then
+    return guided(move).run()
+  end
+  if move.kind == "quest" then
+    return MOVES.quest(move)[1].run()
+  end
+  require("yggdrasil.queue.brief").open(row, M.steps(row, preferred))
 end
 
 --- Lists the team's tickets nobody took, each one opening its brief.

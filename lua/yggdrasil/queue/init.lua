@@ -79,6 +79,12 @@ local function item(row)
   local working = moves.working(row)
   return {
     id = row.id,
+    badge = row.group,
+    reasons = row.reasons,
+    subject = row.label,
+    filtered = function(group)
+      moves.run(row, row.preferred[group])
+    end,
     icon = working and "󰚩" or ICONS[row.move.kind],
     icon_hl = working and "YggHudFine" or LANE_COLORS[row.lane],
     name = row.label .. "  " .. (working and "Claude is on it" or row.why[1]),
@@ -122,6 +128,9 @@ function M.items(quests)
   if require("yggdrasil.desk.sync").waiting() then
     table.insert(items, 1, {
       id = "queue:desk",
+      badge = "Decisions",
+      reasons = { Decisions = "Ready to save, needs your yes" },
+      subject = "Desk",
       icon = "󰄬",
       icon_hl = "YggHudDanger",
       name = "Desk  Ready to save, needs your yes",

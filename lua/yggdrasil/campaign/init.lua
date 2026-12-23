@@ -195,6 +195,16 @@ local function event(dir, q, kind, detail, cb)
   end
 end
 
+local function follow_up(ticket)
+  vim.ui.select({ "Open Jira to update the ticket", "Later" }, {
+    prompt = ticket .. " · PR published",
+  }, function(choice)
+    if choice == "Open Jira to update the ticket" then
+      require("yggdrasil.jira").browse(ticket)
+    end
+  end)
+end
+
 function M.git_event(ctx, kind, detail)
   local q = ctx.quest
   if not q or q.branch ~= ctx.branch then
@@ -209,7 +219,11 @@ function M.git_event(ctx, kind, detail)
   then
     return
   end
-  event(ctx.root, q, kind, detail)
+  event(ctx.root, q, kind, detail, function()
+    if kind == "published" then
+      follow_up(q.ticket)
+    end
+  end)
 end
 
 function M.result(dir, q, run)
@@ -329,6 +343,36 @@ local function create(dir, ticket, role, ref, summary)
     { prompt = ticket .. " · your role" },
     choose
   )
+end
+
+--- Resume the selected ticket in its own checkout, including a paused implementation.
+---@param dir string
+---@param ticket string
+function M.guide(dir, ticket)
+  if dir ~= root() then
+    return warn("Project changed. Select the ticket again.")
+  end
+  store.request(dir, { op = "implementation", ticket = ticket }, function(saved)
+    if dir ~= root() then
+      return
+    end
+    if saved.stage == "delivered" then
+      return follow_up(ticket)
+    end
+    if saved.id then
+      return store.request(dir, { op = "select", id = saved.id }, function(data)
+        update(dir, data)
+        if dir == root() then
+          M.advance(dir, data.current)
+        end
+      end)
+    end
+    local key, ambiguous = actions.ticket(branch(dir))
+    if ambiguous or (key and key ~= ticket) then
+      return warn("Switch to a branch for " .. ticket .. " and try again.")
+    end
+    create(dir, ticket, "implementation")
+  end)
 end
 
 local function input(dir, default)
@@ -754,15 +798,16 @@ function M.advance(dir, q)
       M.list()
     end,
   }
-  vim.ui.select(
-    actions.steps(q, report),
-    { prompt = label(q) .. (report and (" · " .. report) or "") },
-    function(choice)
-      if choice and root() == dir and actions.matches(q, branch(dir)) then
-        steps[choice]()
-      end
+  local options = actions.steps(q, report)
+  local prompt = label(q) .. (report and (" · " .. report) or "")
+  if q.role == "implementation" then
+    prompt = q.ticket .. " · " .. q.stage .. " · Next: " .. actions.guide(options[1])
+  end
+  vim.ui.select(options, { prompt = prompt }, function(choice)
+    if choice and root() == dir and actions.matches(q, branch(dir)) then
+      steps[choice]()
     end
-  )
+  end)
 end
 
 function M.next()

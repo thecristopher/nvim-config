@@ -2470,6 +2470,28 @@ the layout.
 
 ## Queue reference
 
+Atlas labels each queue row with its main action. Press `F` on the first tab to see
+counts for Reviews, PR / CI, Mentions, To do, Work and Decisions. Choose with
+`j` and `k`, then press Enter. Escape cancels the picker. Press `0` to restore
+the full list. These keys apply to full Atlas with the queue enabled.
+
+Counts cover the rows already on the HUD, including its backlog limit. A ticket
+can appear in several filters. A failed PR with a question shows once in the full
+list, and Mentions shows the question. Enter still opens the full brief and
+`K` shows every reason. Loading and error notices stay visible in filtered results.
+The filter lasts for the open HUD and uses cached data.
+
+Enter on assigned work opens its mapped project, asking for the repository if needed.
+Campaign resumes the exact implementation there, including a paused one. Refined
+alone does not prove analysis. Without saved progress, choose ticket-analyze and
+record the findings you accept. Use a ticket branch, bind it if needed, then
+continue with ticket-implement, record the changes, ticket-verify, Trial,
+`<leader>pc` and `<leader>pp`. Use `<leader>pn` to resume between steps.
+After a successful Campaign publication, choose whether to open Jira for the
+manual update. No Jira transition or comment is sent by this shortcut.
+Desk analyses awaiting approval keep their approval step. Reviews and mentions
+open the brief with the selected category first.
+
 `lua/yggdrasil/queue/`: what to do next, on the HUD's first tab. Jira, GitHub, the quests and the desk
 become one ranked list with a row per ticket, so a ticket with a broken PR and a question on it shows
 once. Each row says why it is there, and the order comes from fixed rules (`build` in its actions):
@@ -2487,7 +2509,7 @@ Within a lane the kind of reason goes first, then the priority, then whoever has
 | Key | Action |
 | --- | --- |
 | Click, wheel | Select a row, walk the list |
-| Enter, double click | Open the row's brief |
+| Enter, double click | Continue assigned work or a quest, otherwise open the brief |
 | K | Every reason it is there |
 | C | Open the ticket or the PR in the browser |
 

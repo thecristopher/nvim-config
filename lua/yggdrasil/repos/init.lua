@@ -270,7 +270,7 @@ local function greet_blank_page()
 end
 
 -- swaps the project behind the travel: keeps the old session, moves in and brings the new one back
-local function arrive(repo, first_visit, picker)
+local function arrive(repo, first_visit, picker, guided)
   local sessions = vim.g.yggdrasil_project_sessions ~= false and M.root() ~= repo
   if sessions then
     leave_project()
@@ -282,6 +282,9 @@ local function arrive(repo, first_visit, picker)
   end
   if sessions then
     require("yggdrasil.repos.session").load()
+  end
+  if guided then
+    return
   end
   local arrival = actions.after_travel(first_visit, picker)
   if arrival then
@@ -298,20 +301,29 @@ end
 ---@param repo string
 ---@param picker? "files"|"grep"|"recent"
 ---@param context? string active ticket and step on the travel sign
-function M.open(repo, picker, context)
+---@param ready? fun(dir: string) continue after the session and travel finish
+function M.open(repo, picker, context, ready)
   local name = vim.fs.basename(repo)
   local first_visit = not actions.returning(read_json_list(visits_file), repo)
   require("yggdrasil.fog").roll(context and (name .. " · " .. context) or name, {
     effect = require("yggdrasil.franchise.universe").current().travel,
     duration = require("yggdrasil.signpost.actions").PROJECT_MS,
     on_covered = function()
-      arrive(repo, first_visit, picker)
+      arrive(repo, first_visit, picker, ready ~= nil)
     end,
     -- only the first visit is spoken, coming back happens too often to hear the same line every time
-    on_done = first_visit and function()
+    on_done = function()
+      if ready then
+        vim.schedule(function()
+          ready(repo)
+        end)
+      end
+      if not first_visit then
+        return
+      end
       require("yggdrasil.banner").show("grace", { subtitle = name })
       require("yggdrasil.voice").say("traveled")
-    end or nil,
+    end,
   })
 end
 

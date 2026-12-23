@@ -249,6 +249,13 @@ def execute(db, folder, args, now):
         return {}
     if op == "tasks":
         return rows("SELECT * FROM tasks WHERE project=? ORDER BY id DESC", (project,))
+    if op == "implementation":
+        item = db.execute(
+            "SELECT id,stage FROM quests WHERE project=? AND ticket=? "
+            "AND role='implementation' AND ref=''",
+            (project, args["ticket"]),
+        ).fetchone()
+        return dict(item) if item else {}
     if op == "list":
         query = clean(args.get("query"), 64)
         sql = "SELECT id,ticket,role,stage,ref FROM quests WHERE project=?"
