@@ -102,9 +102,9 @@ local function next_step(move, working)
     return "Return to Claude"
   end
   if move.quest then
-    local actions = require("yggdrasil.campaign.actions")
-    local step = actions.steps(move.quest)[1]
-    return "Continue campaign · " .. actions.guide(step)
+    local campaign = require("yggdrasil.campaign.actions")
+    local step = campaign.steps(move.quest)[1]
+    return "Continue campaign · " .. campaign.guide(step)
   end
   return hints[move.kind] or "Open project and check saved progress"
 end
