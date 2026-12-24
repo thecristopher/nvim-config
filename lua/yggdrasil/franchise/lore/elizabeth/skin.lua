@@ -139,6 +139,8 @@ return {
   },
   -- the combat flourishes (yggdrasil/combat): a reticle finding a symbol, a heart for a parry, time
   -- turning back on a big undo, a seal on a closed fold and a heart on a modified buffer
+  -- what flies out of the statusline's heart when she approves (yggdrasil/approval/heart)
+  approval = { flies = { "󰋑", "󰋕" } },
   combat = {
     lockon = "reticle",
     reticle = { "┌", "┐", "┘", "└" },

@@ -7,11 +7,7 @@ local actions = require("yggdrasil.ladder.actions")
 
 local M = {}
 
--- the statusline's own groups carry its background, the HUD has one for each condition
 local HUD_LOOK = { fine = "YggHudFine", hurt = "YggHudCaution", danger = "YggHudDanger" }
-
--- the bar has room for the boss's name from here on, under it only for the health
-local NAMED_FROM = 170
 
 local state_file = vim.fn.stdpath("state") .. "/yggdrasil_ladder.json"
 
@@ -88,7 +84,6 @@ function M.witness(moment)
     return
   end
   save(state)
-  require("yggdrasil.utils").refresh_statusline()
   if died then
     return die(ladder[rung])
   end
@@ -107,25 +102,6 @@ local function enter()
   state.entered = true
   save(state)
   boss_says("boss_entered", { as = boss })
-end
-
----The statusline piece: today's boss where it fits, your health in its condition's color and today's
----deaths. Empty for a region without a ladder.
----@param columns? integer how wide the editor is
----@return string
-function M.statusline(columns)
-  local boss = M.boss()
-  if not boss then
-    return ""
-  end
-  local state = load()
-  local condition = actions.condition(state.health)
-  local name = (columns or 0) >= NAMED_FROM and boss .. " " or ""
-  local text = ("%%#YggLadder%s#%s󰋑 %d"):format(condition, name, state.health)
-  if state.deaths > 0 then
-    text = text .. (" ×%d"):format(state.deaths)
-  end
-  return text
 end
 
 ---Shows the week's ladder, today's rung marked, with your health and deaths.
@@ -170,20 +146,7 @@ function M.hub_item()
   }
 end
 
-local function define_highlights()
-  local p = require("yggdrasil.themes").palette()
-  local colors = { fine = p.green, hurt = p.peach, danger = p.red }
-  for condition, color in pairs(colors) do
-    vim.api.nvim_set_hl(0, "YggLadder" .. condition, { fg = color, bg = p.surface1, bold = true })
-  end
-end
-
 function M.setup()
-  define_highlights()
-  vim.api.nvim_create_autocmd("ColorScheme", {
-    group = vim.api.nvim_create_augroup("yggdrasil_ladder", { clear = true }),
-    callback = define_highlights,
-  })
   vim.api.nvim_create_autocmd("UIEnter", {
     group = vim.api.nvim_create_augroup("yggdrasil_ladder_entrance", { clear = true }),
     once = true,

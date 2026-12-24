@@ -102,29 +102,32 @@ and window geometry for later, without saving unsaved text or processes.
 
 ## Next step
 
-A piece of the statusline says the command you need next, worked out again after every save, commit, PR,
-test run, Claude turn and change of project. `Space n` or a click takes it. A Claude with its own tab says it
-at the right end of the bar over it, where Ctrl-N takes it.
+`Space n` reads where your work stands and lists the steps it allows, each with its reason and the keys
+that do it. A number or Enter takes one, and only what you chose runs.
 
-| Where the work stands | It suggests |
+| Where the work stands | It offers |
 | --- | --- |
 | A Claude out of sight needs you or finished its step | That ticket's step |
 | A file is not saved | `Space w` |
 | Claude is building in this repository | Watching it, never a commit halfway |
 | Conflicts | `Space ps` |
 | Changes on the base branch | `Space gN` |
-| Changes on a branch | `Space pc`, or `Space TT` when the last test run failed |
+| Changes on a branch | `Space pc` and `Space TT`, the tests first when the last run failed |
 | Commits without a PR, or not in it yet | `Space pp` |
 | The PR waits for its review | Opening it |
 | The PR is merged | `Space gM` |
-| Nothing pending | The first row of your queue |
+| Always, at the end | The queue and finding a ticket |
 
-It never takes a row from your code. It uses the room the other pieces leave: the whole step, only its keys
-when there is less, or nothing. A PR about to open by itself always shows its seconds. GitHub is asked for a
-branch's PR at most every five minutes.
+Everything is about the repository of the file you are in, the same one the git keys act on. GitHub is asked
+for a branch's PR at most every five minutes, or after 30 seconds when it did not answer. Until it does, the
+panel says it does not know whether there is a PR.
 
-`lua/yggdrasil/next/`: `actions` guesses and fits (`fit`, `room`), `place.lua` reads the clone and `statusline()`
-is the lualine piece.
+The statusline speaks only when something cannot wait, and a click there opens the panel: a PR about to open
+by itself, conflicts, or a Claude that needs you. A Claude with its own tab says its step at the right end of
+the bar over it, where Ctrl-N takes it.
+
+`lua/yggdrasil/next/`: `actions` decides the `steps` and the `alert`, `place.lua` reads the clone, `open()` is
+the panel and `statusline()` the alert.
 
 ## Instinct
 
@@ -532,7 +535,7 @@ The on and off ones also live in one panel: `:Yggdrasil` or `<leader>jo` lists e
 
 | Module                 | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `yggdrasil/franchise` | Picks the world the config speaks. Elizabeth is the one that ships: a journey through [worlds](#franchise-the-worlds), a new one every Monday, with her beside you in all of them. Any lore folder you add takes turns with it. `:Franchise` or `<leader>jf` switches until the week ends, `vim.g.yggdrasil_franchise` pins one. Each lore also picks its `mechanics`: Elizabeth crosses through a portal, fights duels, carries a heartbeat in the statusline and rests under the World Tree, and a world may bring its own (fog in the Lands Between, a door and an ECG in Raccoon City). Every lore says things its own way in `lines.lua`: the HUD's labels, hints and greetings, and what the commit and PR helpers, `:Review` and `:Trial` say while they work. A lore with `opt_in = true` only plays where `vim.g.yggdrasil_opt_in` names it, set in `lua/yggdrasil/options_local.lua`, which git ignores |
+| `yggdrasil/franchise` | Picks the world the config speaks. Elizabeth is the one that ships: a journey through [worlds](#franchise-the-worlds), a new one every Monday, with her beside you in all of them. Any lore folder you add takes turns with it. `:Franchise` or `<leader>jf` switches until the week ends, `vim.g.yggdrasil_franchise` pins one. Each lore also picks its `mechanics`: Elizabeth crosses through a portal, fights duels and rests under the World Tree, and a world may bring its own (fog in the Lands Between, a door in Raccoon City). Every lore says things its own way in `lines.lua`: the HUD's labels, hints and greetings, and what the commit and PR helpers, `:Review` and `:Trial` say while they work. A lore with `opt_in = true` only plays where `vim.g.yggdrasil_opt_in` names it, set in `lua/yggdrasil/options_local.lua`, which git ignores |
 | `yggdrasil/themes`     | Catppuccin Mocha recolored per region (three open in Elizabeth: Limgrave, the Shadowfell and Limbo). One world per week, the same in every repo and every launch. Picking another with `<leader>jr` or `:Region` holds until the week ends, and traveling between repos never changes it. `vim.g.yggdrasil_region` pins one                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `yggdrasil/skin`       | Dresses components per franchise: float borders, gutter signs, statusline separators and tabs. Elizabeth wears thin square frames with rounded pills, and each region lays its own over them                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `yggdrasil/chrome`     | The editor speaks the franchise: the mode badge says ROAM or SURVIVE and fades into the next mode, line numbers fade away from the cursor, notifications say what they are about and count their repeats, pickers take an inventory or grace layout, and the command line becomes a Typewriter or an Incantation                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
@@ -581,8 +584,6 @@ Each franchise is a folder in `lua/yggdrasil/franchise/lore/<name>/`, found on i
 | `yggdrasil/season`       | Halloween brings rising embers, the end of December snows, New Year sparkles, and the day in `vim.g.yggdrasil_anniversary = "MM-DD"` brings Elizabeth and hearts. A choice made with `:Franchise` still wins. `vim.g.yggdrasil_seasons = false` turns them off                                                                                                                                                                                                                                                                                                                                 |
 | `yggdrasil/expedition`   | `:Expedition [minutes]` / `<leader>je`: a focus block. Sounds, animations and quiet notifications step aside, the statusline counts down and the end ranks the block on its own                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `yggdrasil/trial`        | `:Trial` / `<leader>TT` runs the project's tests in the background and announces the verdict                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `yggdrasil/ecg`          | A statusline ECG for franchises whose `status` is `ecg`: Fine, Caution or Danger from the buffer's diagnostics                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `yggdrasil/heartbeat`    | A statusline heart: calm on a clean buffer, racing as errors pile up, broken at Danger                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `yggdrasil/map`          | `:Map` / `<leader>jm` shows every folder as a room, red while errors or TODOs are left in it, blue once cleared                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `yggdrasil/zones`        | The first time you walk into a folder each day, it is announced like a new area                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `yggdrasil/rest` | After 5 idle minutes in normal mode the editor [rests](#opening-after-the-opening) in the week's world, or by a fire on a small window. A keyboard key wakes it (the mouse never does), `:Rest` rests now |
@@ -636,7 +637,7 @@ nvim -l claude/install.lua --dry-run   # list what would change
 nvim -l claude/install.lua
 ```
 
-- **Statusline**: the model on top and both usage limits below it as the role's bars (HEX and CHAOS for the Scarlet Witch). The branch, the song, the region, the runes and the ECG stay in the editor's statusline right under it, so Claude Code keeps its room
+- **Statusline**: the model on top and both usage limits below it as the role's bars (HEX and CHAOS for the Scarlet Witch). The branch stays in the editor's statusline right under it, so Claude Code keeps its room
 - **Theme**: nvim rewrites `~/.claude/themes/yggdrasil.json` from the region's palette on every region or franchise change, and Claude Code reloads it on the spot. Restart Claude Code once after the first install so it sees the new themes folder
 - **Spinner verbs**: every franchise's `claude.verbs`, like "Seeking grace" or "Combining herbs"
 - **Sounds**: grace when Claude finishes, died when it fails, the fog wall or the door when it asks for permission
@@ -646,7 +647,7 @@ nvim -l claude/install.lua
 `<leader>acc` summons Claude the franchise's way. With no Claude running it asks which conversation (a new one, the last one, a past one or plan mode) and whether it opens beside your code or with the whole editor. Press the number of an option to take it. `<leader>acM` asks at any time. The panel slides in while the summon sign rises or the radio crackles. Claude's hooks tell the editor what it does over `$NVIM`, so the panel follows along:
 
 - **Crown**: the panel's winbar says what Claude is doing in the world's words ("Pondering", "Checking the files", "Reading the map"), with the permission mode's sigil, the context left as an estus flask or a typewriter page, one ally per helper alive, the tasks done, the model and the cost. A compaction drinks the flask or spends an ink ribbon
-- **Aura**: the border beside the panel breathes in the region's accent, reads Fine, Caution or Danger like the ECG
+- **Aura**: the border beside the panel breathes in the region's accent, reads Fine, Caution or Danger
 - **Trail**: every edit glows where it landed, keeps a mark in the sign column until the next prompt and lights the file in the tree. `<leader>acj` walks the turn's changes, and an edit about to land on a buffer you have not saved warns first
 - **Quest**: when Claude plans its work in tasks, the region's boss walks on and every task done lands a hit
 - **Loot**: a turn of 20 seconds or more ends on a card with the files, lines, tools, helpers and time
@@ -678,8 +679,8 @@ ln -sf ~/.config/nvim/.claude/commands/my-style.md ~/.claude/commands/my-style.m
 
 `yggdrasil/music` puts the song playing in Cider (macOS, Windows, Linux) or Apple Music (macOS, Windows) in the statusline. `<leader>o` or a click on it opens the now playing panel: the album cover beside the song, artist and album, a two row equalizer, the progress bar, and the lyrics from LRCLIB swept karaoke style. `p` plays or pauses, `n` and `b` skip, `l` shows or hides the lyrics and `j` / `k` scroll the ones without timing. `:Music [playpause|next|previous]` controls it without the panel.
 
-Song changes update the statusline and listening history without notifications or character
-dialogue. Music and character approval remain visible from 100 columns, including while
+Song changes update the panel and listening history without notifications or character
+dialogue. The music glyph stays visible from 60 columns, including while
 typing or using a terminal. The music component shows synced lyrics while the panel is closed,
 falling back to the song when lyrics are unavailable. Click the approval meter to open `:Approval`.
 
@@ -1128,7 +1129,7 @@ Approval puts her in one of the `STAGES` of her arc:
 - `turned` once approval reaches `arc.turn_at`, which plays the `turned` scene once. An arc with
   `turn_needs` also waits until the week witnessed one of those moments (`ready_to_turn`): Aelith
   only defies the Fingers once a boss fell (`boss_felled`, or `boss_fell` when the boss says its
-  last words). Magik needs a resolved conflict, a shipped fix or a defeated boss. Until then the statusline marks her with a sword (`waiting_on`) and `:Approval` says
+  last words). Magik needs a resolved conflict, a shipped fix or a defeated boss. Until then `:Approval` and the HUD say (`waiting_on`)
   what she waits for. A moment in `turn_needs` is counted even when it is worth no points
 - `devoted` once turned and past `arc.devoted_at`, which plays the `devoted` scene once
 
@@ -1163,7 +1164,7 @@ The one picked moves her approval by its `delta` (`choose`, never below
 her `reply` out loud like any other line (the `answered` moment), written when Fish Audio cannot. The
 replies are voiced while she speaks (`prepare` in the studio), within the daily budget. An answer
 that crosses a line plays that scene right after (`settle`). Closing the panel keeps the question
-open (`pending`): the statusline shows a question mark by her approval and `a` in `:Approval` asks again,
+open (`pending`): the HUD says she waits for your answer and `a` in `:Approval` asks again,
 until the week is sealed or she moves to a stage without answers for it.
 
 `hub_item()` gives the HUD her stage, meter and what she waits for as one item, read from the
@@ -1177,11 +1178,17 @@ studio, the prune, `:checkhealth` and the specs read a stage like any other role
 `every_stage` lists them all. Each stage is its own role in the studio (`franchise/region/stage`),
 with its own fresh takes and bans. `:Approval` shows her stage, her approval and the next line.
 
-The statusline shows her approval and the next line to reach from 120 columns, leaving with the branch (`statusline`, `meter` in its
-actions, like `14/30`), colored by her stage (`YggApproval<stage>`), and repaints on every witnessed
-moment. It reads the state through `read_json_state` in yggdrasil/utils, which only goes back to the
-disk when the file changed, and `:checkhealth`'s franchise check refuses an arc that counts a moment
-no voice says.
+A heart at the right end of the statusline (`heart.lua`, its glyph, beat and flight in `actions/heart.lua`)
+opens `:Approval` with a click. It is an outline while she is guarded and fills as she warms, in a color that
+follows her stage. When you gain approval it beats, the character's own glyphs (`skin.approval.flies`, each
+region may lay its own) fly out of it, and how much it was stays beside it until you look, a few more glyphs
+leaving three more times, 20 s apart. When you lose some it breaks and shows how much, and nothing flies. The
+flight takes no focus and never interrupts a transition (a scene, the letterbox, a banner, a travel, a page
+burning away): it leaves once the screen has been calm for about a second, and one cut short by a transition
+leaves again after it. Stilled motion, a focus
+block and `vim.g.yggdrasil_hearts = false` keep the heart still.
+
+The HUD shows her approval and the next line to reach (`hub_item`, `meter` in its actions, like `14/30`). `:checkhealth`'s franchise check refuses an arc that counts a moment no voice says.
 
 ## Banner reference
 
@@ -1353,7 +1360,7 @@ See [Skin](#skin-reference) for the fields and a configuration example.
 
 The same profiles now declare visible surfaces: tactical scan reports, central seals,
 flower strokes, hexes, diagonal blades, wings and embers. They shape shared
-panels, statusline separators and condition instruments, command popup placement and picker
+panels, statusline separators, command popup placement and picker
 composition. Preview the current character with `:YggUiPreview`.
 
 Scarlet Witch is registered with her own story, approval arc and twelve expressions.
@@ -1366,13 +1373,12 @@ names (`chrome.modes` in the lore) and fades into the next mode's color, line nu
 their distance to the cursor (the statuscolumn wraps snacks' one), windows out of focus drop their
 cursor line and dim every number to the faintest step (`number_group(relnum, focused)`), so the eye
 finds the active window at once (trees, pickers and lists keep their cursor line, it is their
-selection), the statusline's language piece is the filetype icon plus the attached servers
-(`language_label`) and terminals are named by their shell (`terminal_title`), with no toggleterm
+selection), terminals are named by their shell (`terminal_title`), with no toggleterm
 extension so the bar stays the same everywhere, every statusline piece has a minimum editor width in
-`STATUSLINE_MIN` (music leaves first, the language last) so a narrow screen drops pieces instead of
+`STATUSLINE_MIN` so a narrow screen drops pieces instead of
 lualine cutting the bar with `<`, side panels name themselves in the file's place (`panel_name`) instead
-of a lualine extension replacing the bar, scratch screens like the HUD show neither a file name nor a
-language (`names_itself`), bufferline tabs are sized to their names (`tab_size = 12`) and a new file
+of a lualine extension replacing the bar, scratch screens like the HUD show no file name
+(`names_itself`), bufferline tabs are sized to their names (`tab_size = 12`) and a new file
 opens beside the current one, the neo-tree root shows the project's name instead of its path and the
 tree drops the "(1 hidden item)" row, there is no colorcolumn: `yggdrasil/chrome/ruler.lua` tints only
 the part of a line past `textwidth` (or 100) with `YggOverLength`, so inline blame and long
@@ -1392,18 +1398,19 @@ The gutter, the statusline, the tabs and the explorer say the same thing the sam
 `skin.unsaved()`, and git's states wear `GIT` in chrome's actions. A tab keeps its name's color
 whatever its diagnostics, the glyph beside it says it (`bufferline_highlights`, where every piece of a
 tab shares one background). A statusline piece with its own highlight group carries its section's
-background, `surface1` beside the branch and the position and `surface0` in the middle.
+background, `surface1` beside the branch and `surface0` in the middle.
 
-Statusline tiers in `STATUSLINE_MIN`, one key per piece: everything from 170 columns, from 120 the
-bar keeps mode, branch, path, diagnostics, language, the character's approval and position (CI,
-threads and reviews from 130, your health against today's boss from 145, the diff from 140, the status piece from 150), below 120 only mode,
-path, diagnostics and position. Each piece sits by what it talks about: CI and threads beside the
-branch, diagnostics beside the file, the rest on the right. The status piece never names the region
-or any themed place, the rest of the editor already does. The status piece is drawn by the module
-`status_module` names for the franchise's `status` mechanic (`chrome.status()`), so a new mechanic
-only adds a row to `STATUS_MODULES`. The rune tally lives in the HUD's purse, not in the bar. The
-path is fitted by `fit_path` within `path_budget` and the branch cut by `short_branch`, so lualine
-never cuts with `<`.
+The statusline says where you are and what needs you, nothing else. Mode, branch, path, diagnostics and
+position are always there. A CI run going or failed, open review threads, PRs waiting on your review, a focus
+block and the [next step](#next-step)'s alert come and go with what they say, and music and the character's
+approval are one glyph each that opens its panel. The ladder, Campaign and the song's name live in the HUD, the
+changed lines in the gutter. A new piece has to pass that test before it gets a place. Each one sits by what
+it talks about: CI and threads beside the branch, diagnostics and the alert beside the file, the rest on the
+right.
+
+`STATUSLINE_MIN` says from how many columns each piece shows: all of them from 110, CI from 100, the heart
+from 90, the branch from 80 and music from 60. The path is fitted by `fit_path` within `path_budget` and the branch cut by
+`short_branch`, so lualine never cuts with `<`.
 
 Mode labels, notifications and command line titles read `skin.chrome()`, so a character's
 `skin.presentation.chrome` can override the franchise's words. Popups use the profile's title
@@ -1842,7 +1849,7 @@ look, `lines.lua` with what the helpers and the HUD say, and `init.lua` with bos
 banners, hub messages, message templates, landmarks, places, item categories and words. Modules read
 `require("yggdrasil.franchise").current()` instead of keeping their own copies, so never hard code
 franchise text in a module. `mechanics` in each lore picks the version a module plays (`travel` fog,
-door or portal, `boss` duel or stalker, `status` grace, ecg or heartbeat, `rest` embers,
+door or portal, `boss` duel or stalker, `rest` embers,
 typewriter or world_tree, `ranking`, and for Claude's panel `summon` sign or radio, `context` estus or
 typewriter, `aura` breath or ecg), a world may lay its own over them, read it with `require("yggdrasil.franchise").mechanic(name)`.
 `ladders` gives a region a week of bosses that rise in difficulty ([ladder](#ladder-reference)). `currency`, `merchant` and `banner_styles` (per kind overrides like the dripping death) live there
@@ -1886,7 +1893,7 @@ the open worlds. A lore whose universes have no `order` keeps the random turn of
 `vim.g.yggdrasil_region` and `vim.g.yggdrasil_rotation` still win over the route.
 
 A world may carry `mechanics` that lay over the lore's own, `franchise.mechanic(name)` reads them
-first. Resident Evil brings the door, the ECG, the stalker, the radio and the typewriter.
+first. Resident Evil brings the door, the stalker, the radio and the typewriter.
 
 ## Git reference
 
@@ -2163,8 +2170,8 @@ boss speak in the dialogue box under its own name, `studio.foe(name)` is its rol
 caches the voices of the week's bosses from today's on (`foes`) once the character's takes are
 cached.
 
-The statusline shows your health beside the runes, green, peach under 60 and red under 30
-(`condition`, `YggLadder*` groups), with today's deaths. `:Ladder` shows the week with today's rung
+The HUD shows today's boss with your health, green, peach under 60 and red under 30 (`condition`), and
+today's deaths. `:Ladder` shows the week with today's rung
 marked. `revived` is an optional moment of yggdrasil/voice (`OPTIONAL`), urgent and voiced like the
 others, quiet for a character without words for it.
 
@@ -2378,7 +2385,7 @@ The playlist uses existing still portraits when avatars are enabled and space pe
 With lyrics visible, press `L` to find a verse and choose Copy, Bookmark or Jump to verse.
 Only timed lines offer a jump. Use `B` to revisit saved verses or remove a bookmark.
 Jumping uses the active player's seek control. Music.app seeks to whole seconds.
-If a line appears late, press `.` to show it earlier. The panel and statusline share this
+If a line appears late, press `.` to show it earlier. The panel and the HUD share this
 adjustment. Timing and bookmarks live in `yggdrasil_verses.json` in Neovim state, keyed by
 artist, title and album. Removing a bookmark keeps the timing adjustment.
 
@@ -2417,7 +2424,7 @@ preference survives shrinking and the panel's progress timer pauses while Neovim
 
 `lua/yggdrasil/music/`: what Cider (REST API on `localhost:10767`, any OS) or Apple Music (osascript on
 macOS, the system media controls through Windows PowerShell on Windows, in `actions/windows.lua`) is
-playing, in the statusline. `<leader>o` or a click on it opens the now playing panel
+playing, as a glyph in the statusline. `<leader>o` or a click on it opens the now playing panel
 (`yggdrasil/music/panel.lua`, layout in `actions/panel.lua`) with the album cover drawn by the HUD
 portrait, the song, artist and album beside it over a two row equalizer and the progress bar, and
 the lyrics from LRCLIB (`yggdrasil/music/lyrics.lua`, timing in `actions/lyrics.lua`) between two
@@ -2431,13 +2438,9 @@ asked first, polling stops while nvim is unfocused. `vim.g.yggdrasil_cider_token
 is on, `vim.g.yggdrasil_music = false` turns it off. A new song tints the panel's accents and the
 statusline's `YggMusicLine` with its cover's dominant vivid color (`yggdrasil/music/tint.lua`, logic in
 `actions/tint.lua`, ImageMagick's colors kept per album as `cover_<hash>.tint.json`) and fires `User
-YggdrasilMusicChanged` (`require("yggdrasil.music").now_playing()` returns `track, source`). Track changes stay quiet unless [Companion Music](#companion-music) reactions are enabled. While the panel is closed and lyrics are shown the
-statusline sings the synced line (`yggdrasil/music/ticker.lua`, its timer runs only while a song plays),
-and music notes (`NOTES`) instead of the song's name while nobody sings or the song is instrumental,
-which asks LRCLIB for every song while lyrics are shown. The sung line takes all the room the rest
-of the statusline leaves (`lyric_room` in its actions, never under the song name's 40 columns),
-measured from the bar lualine rendered last before each new line, so it is only cut when the bar
-really is full. The panel refuses to open under `WIDTH + 4`
+YggdrasilMusicChanged` (`require("yggdrasil.music").now_playing()` returns `track, source`). Track changes stay quiet unless [Companion Music](#companion-music) reactions are enabled. While the panel is closed and lyrics are shown
+the HUD's song carries the synced line (`yggdrasil/music/ticker.lua`, its timer runs only while a song plays), which asks
+LRCLIB for every song. The panel refuses to open under `WIDTH + 4`
 columns.
 
 Every new song heard while it plays counts one play per year in `yggdrasil_music.json` in state
@@ -2450,11 +2453,6 @@ While a character's spoken line plays (`User YggdrasilVoiceStarted` and `Yggdras
 it down (`yggdrasil/music/duck.lua`, math and osascript calls in `actions/duck.lua`). Only on macOS and
 only while Apple Music is the one playing, Cider is left alone. Closing nvim while the music is down
 puts the volume back, `vim.g.yggdrasil_music_duck = false` turns it off.
-
-Every new synced line the ticker sings flashes the statusline's song toward the text color and
-fades it back to the album's tint over 700 ms (`yggdrasil/music/pulse.lua`), so the bar moves with the
-song's own timing. It reads the resting colors only between pulses, skips while motion is stilled,
-and `vim.g.yggdrasil_music_pulse = false` turns it off.
 
 `vim.g.yggdrasil_expedition_playlist` makes every `:Expedition` block play a playlist from the
 library in Apple Music (osascript, macOS only) when it starts and pause the player that answered last
@@ -2784,8 +2782,8 @@ without asking, Ctrl-D on the draft shows the diff. With files already staged th
 
 Large work goes in several commits. The draft's title says how many files it takes and Ctrl-F chooses only
 some, which writes a message for them. While changes are left the commit is offered again. Once all of
-them are in, the PR draft opens by itself after 3 s: `Space n` opens it now, any other key waits, and
-`Space N` goes back to Claude to build on. A commit during the review offers to update the PR the same way.
+them are in, the PR draft opens by itself after 3 s: any key waits, and `Space n`
+then offers to open it or to go back to Claude and build on. A commit during the review offers to update the PR the same way.
 
 ### When it is cut halfway
 
@@ -3146,7 +3144,7 @@ enabled in classic layouts, chafa can prepare one adjacent portrait after the HU
 `:YggPerformance` shows cache hits, misses and evictions, plus durations for
 map queries, provider calls and live voice requests as they occur.
 The statusline keeps branch and CI in terminals, highlights review context in diffs
-and reduces distractions while inserting text.
+and keeps only the branch, the song and the heart while inserting text.
 
 #### Roadmap: Soundtrack and activity
 
@@ -3455,15 +3453,11 @@ popup gains breathing room except in tactical profiles and short terminals. `pic
 selects `inventory`, `grace` or `default`; `picker_width`, `picker_height` and `preview_width`
 are fractions. The default vertical fallback starts below 120 columns.
 
-`states` may name `fine`, `changed`, `saved`, `warning` and `error`. The statusline draws a
-condition instrument with the character's motif, folds or drains it with diagnostics and
-fills it briefly after a save. Errors and warnings take precedence over save feedback.
-By default it appears from 100 columns, with a compact instrument below 130.
+`states` may name `fine`, `changed`, `saved`, `warning` and `error`, the words `:YggUiPreview` shows
+beside the character's motif.
 
 Scarlet Witch, Shadowheart, Magik and Aelith opt into compact layouts. Their symbols
-represent a hex, a seal, a dimensional rift and a strike. The statusline keeps the
-label from 100 columns, the instrument alone at 72 to 99 and a colored glyph at 48
-to 71. Below 48 it hides the indicator. Standard pickers keep their side preview
+represent a hex, a seal, a dimensional rift and a strike. Standard pickers keep their side preview
 from 96 columns. Narrower layouts stack the preview with a height chosen by the role.
 Keep `:YggUiPreview` open while switching these roles to compare their frames and
 status labels. Resizing the editor also updates the card.

@@ -1,5 +1,6 @@
--- The command you need next: it reads where the work stands after everything you finish and says the
--- step in the statusline, or over a Claude that has the whole tab. <leader>n takes it.
+-- The steps your work allows next. <leader>n reads where it stands and shows them with their reasons,
+-- and only the one you choose runs. The statusline gets a word when something cannot wait, and a
+-- Claude with the whole tab says its step in the bar over it.
 local actions = require("yggdrasil.next.actions")
 local place = require("yggdrasil.next.place")
 
@@ -7,13 +8,13 @@ local M = {}
 
 local DELAY_MS = 150
 
----@type table<string, NextRepo>
+-- false for a clone already read that has no branch, so it is not read again on every buffer
+---@type table<string, NextRepo|false>
 local repos = {}
 ---@type table<string, "passed"|"failed">
 local trials = {}
-local steps = {}
--- the step as the bar has it now, its own columns count as free
-local said = ""
+---@type NextAlert|nil
+local alert
 local waiting, reading, again = false, {}, {}
 
 -- modules left out by vim.g.yggdrasil_modules are never loaded, so they bring nothing
@@ -21,8 +22,9 @@ local function loaded(name)
   return package.loaded["yggdrasil." .. name]
 end
 
+-- the same clone the git keys act on, so a step never speaks of another one
 local function root()
-  return require("yggdrasil.repos").root()
+  return require("yggdrasil.repos").root(vim.fs.root(0, ".git"))
 end
 
 local function on_screen()
@@ -57,9 +59,7 @@ local function quest_of(branch)
   local store = loaded("quest.store")
   local key = store and require("yggdrasil.quest.actions").key_of(branch)
   local record = key and store.get(key)
-  local implement = loaded("quest.stages.implement")
-  local left = record and implement and implement.left(key)
-  return record and { key = key, stage = record.stage, left = left } or nil
+  return record and { key = key, stage = record.stage } or nil
 end
 
 local function builder(dir)
@@ -86,62 +86,62 @@ local function campaign_step(dir, branch)
   return hint and hint.step and ("%s: %s"):format(hint.ticket, hint.step:lower()) or nil
 end
 
-local function facts()
-  local claude = on_screen()
-  if claude then
-    return { claude = claude }
-  end
-  local dir = root()
-  local repo = dir and repos[dir]
+local function urgent_facts(dir)
+  local implement = loaded("quest.stages.implement")
   return {
+    countdown = implement and implement.left(),
     away = out_of_sight(),
-    builder = dir and builder(dir),
-    hud = vim.bo.filetype == "yggdrasil_hud",
-    modified = vim.bo.buftype == "" and vim.bo.modified,
-    repo = repo,
-    trial = dir and trials[dir],
-    quest = repo and quest_of(repo.branch),
-    campaign = repo and campaign_step(dir, repo.branch),
-    -- ranking the queue costs more than the rest, so it waits until nothing else is left to say
-    queue = first_in_queue,
+    repo = dir and repos[dir] or nil,
   }
+end
+
+local function every_fact(dir)
+  local known = urgent_facts(dir)
+  known.quest = known.repo and quest_of(known.repo.branch)
+  known.builder = dir and builder(dir)
+  known.modified = vim.bo.buftype == "" and vim.bo.modified
+  known.trial = dir and trials[dir]
+  known.campaign = known.repo and campaign_step(dir, known.repo.branch)
+  known.queue = first_in_queue()
+  return known
 end
 
 local function draw()
   if #vim.api.nvim_list_uis() == 0 or vim.fn.getcmdwintype() ~= "" then
     return
   end
-  local known = facts()
-  steps = actions.guess(known)
-  if known.claude then
-    require("yggdrasil.claude_panel.tab").tell(known.claude.key, actions.sentence(steps))
+  local claude = on_screen()
+  if claude then
+    require("yggdrasil.claude_panel.tab").tell(claude.key, actions.beside_claude(claude))
   end
-  require("yggdrasil.utils").refresh_statusline()
+  local before = alert
+  alert = not claude and actions.alert(urgent_facts(root())) or nil
+  if not vim.deep_equal(before, alert) then
+    require("yggdrasil.utils").refresh_statusline()
+  end
 end
 
-local function counting()
-  local dir = root()
-  local quest = dir and repos[dir] and quest_of(repos[dir].branch)
-  return quest ~= nil and quest.left ~= nil
+-- the HUD already lists what waits
+local function shown_alert()
+  return vim.bo.filetype ~= "yggdrasil_hud" and alert or nil
 end
 
---- The next step for the statusline, as much of it as the other pieces leave room for. The HUD and
---- a Claude with its own tab already say theirs.
+--- What cannot wait, for the statusline: conflicts, a Claude that needs you or a PR about to open by
+--- itself. Empty the rest of the time.
 ---@return string
 function M.statusline()
-  if vim.bo.filetype == "yggdrasil_hud" or on_screen() then
-    said = ""
-    return said
-  end
-  local ok, drawn = pcall(vim.api.nvim_eval_statusline, vim.o.statusline, {
-    maxwidth = vim.o.columns,
-  })
-  local room = ok and actions.room(drawn.str) + vim.fn.strdisplaywidth(said) or 0
-  said = actions.fit(steps[1], room, counting())
-  return (said:gsub("%%", "%%%%"))
+  local shown = shown_alert()
+  return shown and (shown.text:gsub("%%", "%%%%")) or ""
 end
 
---- Says the next step again, soon and once for everything that just changed.
+--- The palette slot the alert wears.
+---@return string
+function M.color()
+  local shown = shown_alert()
+  return shown and shown.color or "text"
+end
+
+--- Looks again at what cannot wait, soon and once for everything that just changed.
 function M.refresh()
   if waiting then
     return
@@ -165,7 +165,7 @@ local function look(dir)
   end
   reading[dir] = true
   place.read(dir, function(repo)
-    reading[dir], repos[dir] = nil, repo
+    reading[dir], repos[dir] = nil, repo or false
     if again[dir] then
       again[dir] = nil
       return look(dir)
@@ -176,68 +176,70 @@ end
 
 local ACTS = {}
 
-function ACTS.away()
-  local key = out_of_sight()[1].key
+function ACTS.away(key)
   local run = require("yggdrasil.quest.talk").get(key)
   if run and run.go then
     return run.go()
   end
+  ACTS.claude(key)
+end
+
+function ACTS.claude(key)
   require("yggdrasil.claude_panel.tab").focus(key)
 end
 
-function ACTS.builder()
-  local key = builder(root())
-  if key then
-    require("yggdrasil.claude_panel.tab").focus(key)
+function ACTS.pull(url)
+  vim.ui.open(url)
+end
+
+function ACTS.resume(key)
+  require("yggdrasil.quest").resume(key)
+end
+
+function ACTS.publish(key)
+  require("yggdrasil.quest.stages.implement").publish(key)
+end
+
+local function take(step)
+  if step.act then
+    return ACTS[step.act](step.target)
   end
+  vim.api.nvim_feedkeys(vim.keycode("<leader>" .. step.press), "m", false)
 end
 
-function ACTS.pull()
-  local pull = (repos[root()] or {}).pull
-  if pull and pull.url then
-    vim.ui.open(pull.url)
+local function choose(steps)
+  local rows = {}
+  for index, row in ipairs(actions.rows(steps)) do
+    rows[steps[index]] = row
   end
-end
-
-local function quest_here()
-  return quest_of((repos[root()] or {}).branch)
-end
-
-function ACTS.resume()
-  local quest = quest_here()
-  if quest then
-    require("yggdrasil.quest").resume(quest.key)
-  end
-end
-
-function ACTS.publish()
-  local quest = quest_here()
-  if quest then
-    require("yggdrasil.quest.stages.implement").publish(quest.key)
-  end
-end
-
---- Takes the step on screen, the first one that is not a key of the window you are in.
-function M.go()
-  steps = actions.guess(facts())
-  for _, step in ipairs(steps) do
-    if step.act then
-      return ACTS[step.act]()
+  vim.ui.select(steps, {
+    prompt = "Next step",
+    format_item = function(step)
+      return rows[step]
+    end,
+  }, function(step)
+    if step then
+      take(step)
     end
-    if step.press then
-      local keys = vim.keycode("<leader>" .. step.press)
-      return vim.api.nvim_feedkeys(keys, "m", false)
-    end
-  end
+  end)
 end
 
---- Takes the other way when the row offers one, like building on instead of opening the PR.
-function M.other()
-  for _, step in ipairs(actions.guess(facts())) do
-    if step.keys == actions.OTHER then
-      return ACTS[step.act]()
+--- Reads where the work stands and shows its steps, the one you choose runs exactly as you read it.
+function M.open()
+  local dir, buf = root(), vim.api.nvim_get_current_buf()
+  local function show(repo)
+    if dir then
+      repos[dir] = repo or false
+    end
+    -- you went somewhere else while git answered, so these steps are no longer yours
+    if vim.api.nvim_get_current_buf() == buf then
+      choose(actions.steps(every_fact(dir)))
     end
   end
+  if not dir then
+    return show()
+  end
+  place.read(dir, show)
 end
 
 local function on_trial(result)
@@ -255,9 +257,9 @@ function M.setup()
   local function on(event, pattern, callback)
     vim.api.nvim_create_autocmd(event, { group = group, pattern = pattern, callback = callback })
   end
-  on({ "BufEnter", "TabEnter", "TextChanged", "InsertLeave", "TermOpen" }, "*", function()
+  on({ "BufEnter", "TabEnter", "TermOpen" }, "*", function()
     local dir = root()
-    if dir and not repos[dir] and vim.bo.buftype == "" then
+    if dir and repos[dir] == nil and vim.bo.buftype == "" then
       return look(dir)
     end
     M.refresh()

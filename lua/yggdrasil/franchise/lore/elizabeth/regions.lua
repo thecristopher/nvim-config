@@ -84,6 +84,7 @@ return {
       cmdline = {
         icon = "\u{F01A5}",
       },
+      approval = { flies = { "\u{F0AC9}", "󰋑", "\u{F0ACA}" } },
       combat = {
         parry = "\u{F0AC9}",
         relic = "\u{F01A5}",
@@ -329,6 +330,7 @@ return {
       cmdline = {
         icon = "\u{F0498}",
       },
+      approval = { flies = { "\u{F0F62}", "󰋑", "\u{F0F64}" } },
       combat = {
         parry = "\u{F0498}",
         relic = "\u{F0F64}",
@@ -561,6 +563,7 @@ return {
       cmdline = {
         icon = "\u{F04E5}",
       },
+      approval = { flies = { "\u{F1667}", "󰋑", "\u{F05EE}" } },
       combat = {
         parry = "\u{F04E5}",
         relic = "\u{F05EE}",
@@ -690,6 +693,7 @@ return {
       cmdline = {
         icon = "\u{F15BF}",
       },
+      approval = { flies = { "\u{F0AE2}", "󰋑", "\u{F04CE}" } },
       combat = {
         parry = "\u{F082C}",
         relic = "\u{F0AE2}",

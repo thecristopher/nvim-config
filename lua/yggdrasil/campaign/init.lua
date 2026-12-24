@@ -60,7 +60,6 @@ local function update(dir, data)
   states[dir] = data
   if dir == root() then
     foreground = dir
-    require("yggdrasil.utils").refresh_statusline()
     require("yggdrasil.engine").emit("TodayChanged", {})
   end
 end
@@ -87,16 +86,6 @@ function M.label(dir)
   if state and state.current and state.bound then
     return state.current.ticket
   end
-end
-function M.statusline(compact)
-  local q = foreground and states[foreground] and states[foreground].current
-  if not q then
-    return ""
-  end
-  if compact then
-    return q.ticket .. (states[foreground].bound and "" or " ?")
-  end
-  return q.ticket .. " · " .. (states[foreground].bound and actions.position(q) or "switch branch")
 end
 
 function M.capture(dir, ref)
@@ -284,7 +273,6 @@ local function result(data)
     if data.status == "completed" then
       hint(token.dir, q)
     end
-    require("yggdrasil.utils").refresh_statusline()
   end
   if data.status ~= "running" and data.status ~= "waiting_confirmation" then
     claims[data.run] = nil

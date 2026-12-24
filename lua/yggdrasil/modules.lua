@@ -46,8 +46,6 @@ M.ORDER = {
   "trial",
   "tasks",
   "runes",
-  "ecg",
-  "heartbeat",
   "map",
   "results",
   "chronicle",

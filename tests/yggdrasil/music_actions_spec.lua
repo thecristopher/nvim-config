@@ -151,29 +151,6 @@ describe("parse_music", function()
   end)
 end)
 
-describe("label", function()
-  it("shows artist and title with the playing icon", function()
-    local track = { title = "Shared Playlist", artist = "Inde Navarrete", playing = true }
-    assert.equal("󰎈 Inde Navarrete · Shared Playlist", actions.label(track, 40))
-  end)
-
-  it("shows the pause icon and leaves the artist out when there is none", function()
-    assert.equal(
-      "󰏤 Love Note",
-      actions.label({ title = "Love Note", artist = "", playing = false }, 40)
-    )
-  end)
-
-  it("cuts a long title so the statusline keeps its room", function()
-    local track = { title = "A Very Long Song For Claire", artist = "Leon", playing = true }
-    assert.equal("󰎈 Leon · A Very…", actions.label(track, 14))
-  end)
-
-  it("stays empty when nothing plays", function()
-    assert.equal("", actions.label(nil, 40))
-  end)
-end)
-
 describe("cover_url", function()
   it("fills the size Apple Music leaves open", function()
     assert.equal("https://art/300x300bb.jpg", actions.cover_url("https://art/{w}x{h}bb.jpg", 300))
@@ -297,29 +274,11 @@ describe("notice", function()
   end)
 end)
 
-describe("lyric_label", function()
-  it("sings Claire's line after the playing note", function()
-    assert.equal(
-      "󰎈 Meet me at the clock tower",
-      actions.lyric_label("Meet me at the clock tower", 40)
-    )
-  end)
-end)
-
-describe("lyric_room", function()
-  it("gives Claire's sung line all the room the rest of the bar leaves", function()
-    -- a 200 column bar that rendered 150 wide with a 42 wide music piece leaves 108 for the rest
-    assert.equal(200 - 108 - 2 - 1, actions.lyric_room(200, 150, 42, 40))
-  end)
-
-  it("never squeezes Malenia's verse under the width the song's name gets", function()
-    assert.equal(40, actions.lyric_room(170, 200, 42, 40))
-  end)
-
-  it("lets Inde's whole line through once it fits", function()
-    local line = "I kept our anniversary playlist on repeat all night long, waiting for you"
-    local room = actions.lyric_room(240, 150, 42, 40)
-    assert.equal("󰎈 " .. line, actions.lyric_label(line, room))
+describe("glyph", function()
+  it("tells whether Malenia's song plays, waits or is over", function()
+    assert.equal("󰎈", actions.glyph({ playing = true }))
+    assert.equal("󰏤", actions.glyph({ playing = false }))
+    assert.equal("", actions.glyph(nil))
   end)
 end)
 
@@ -376,11 +335,10 @@ describe("hub_item", function()
 end)
 
 describe("panel identity", function()
-  it("tracks the song, album and source independently of truncated labels", function()
+  it("tracks the song, album and source", function()
     local music = require("yggdrasil.music.actions")
     local first = { artist = ("X"):rep(60), title = "One", album = "Example", playing = true }
     local second = vim.tbl_extend("force", first, { title = "Two" })
-    assert.equal(music.label(first, 40), music.label(second, 40))
     assert.is_true(music.changed(first, "cider", second, "cider"))
     assert.is_true(music.changed(first, "cider", first, "music"))
     assert.is_true(

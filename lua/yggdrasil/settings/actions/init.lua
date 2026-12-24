@@ -25,6 +25,7 @@ M.SWITCHES = {
   },
   { name = "combat", desc = "Lock on, parry, rewind and coins", group = "Motion and effects" },
   { name = "pixels", desc = "The region's sprite on saves", group = "Motion and effects" },
+  { name = "hearts", desc = "Glyphs flying off the approval heart", group = "Motion and effects" },
   { name = "banners", desc = "Banners on commits, PRs and trials", group = "Motion and effects" },
   { name = "fog", desc = "Fog, door or portal on travel", group = "Motion and effects" },
   { name = "title", desc = "The title screen once a day", group = "Motion and effects" },
@@ -48,7 +49,6 @@ M.SWITCHES = {
   { name = "studio", desc = "Fresh voiced takes from the studio", group = "Sound and voice" },
   { name = "music", desc = "Now playing in the statusline", group = "Sound and voice" },
   { name = "music_duck", desc = "Lower the music while a voice speaks", group = "Sound and voice" },
-  { name = "music_pulse", desc = "Flash the song on each sung line", group = "Sound and voice" },
   { name = "lyrics", desc = "Synced lyrics in the music panel", group = "Sound and voice" },
   {
     name = "lyrics_translation",
@@ -105,7 +105,7 @@ M.PROFILES = {
   },
   balanced = {
     desc = "Paced motion, fewer background effects",
-    switches = { motion = true, full_rate = false, drift = false, music_pulse = false },
+    switches = { motion = true, full_rate = false, drift = false },
   },
   battery = {
     desc = "Stop motion, studio and automatic background polling",
@@ -133,12 +133,12 @@ M.PROFILES = {
       combat = false,
       drift = false,
       pixels = false,
+      hearts = false,
       banners = false,
       title = false,
       seasons = false,
       zones = false,
       boss = false,
-      music_pulse = false,
     },
   },
   pairing = {
@@ -155,6 +155,7 @@ M.PROFILES = {
       banners = false,
       drift = false,
       pixels = false,
+      hearts = false,
       backdrop = false,
       shaders = false,
     },

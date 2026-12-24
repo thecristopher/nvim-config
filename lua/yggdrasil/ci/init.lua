@@ -134,10 +134,11 @@ function M.soon()
   vim.defer_fn(M.check, actions.AFTER_PUSH_MS)
 end
 
---- The statusline piece: the run's state in the franchise's words, empty without a run.
+--- The statusline piece: a run going or failed in the franchise's words. A passed one already had its
+--- banner and needs nothing from you, so it is empty.
 ---@return string
 function M.statusline()
-  if not run then
+  if not run or not actions.needs_you(run) then
     return ""
   end
   return ("%%#%s#%s%%*"):format(GROUPS[run.state], actions.label(run, words()))

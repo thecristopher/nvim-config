@@ -87,14 +87,6 @@ describe("character surfaces", function()
 end)
 
 describe("character condition", function()
-  it("keeps errors and warnings ahead of save feedback", function()
-    assert.equal("error", actions.condition(1, 2, true, true))
-    assert.equal("warning", actions.condition(0, 2, true, true))
-    assert.equal("changed", actions.condition(0, 0, true, true))
-    assert.equal("saved", actions.condition(0, 0, false, true))
-    assert.equal("fine", actions.condition(0, 0, false, false))
-  end)
-
   it("draws distinct condition instruments for Jill and Malenia", function()
     local jill, fine = actions.instrument(regions[7].skin.presentation.surface, "fine", 1)
     local malenia = actions.instrument(regions[8].skin.presentation.surface, "fine", 1)
@@ -261,23 +253,17 @@ describe("character editor wiring", function()
     assert.same(expected, found)
   end)
 
-  it("keeps a compact instrument and a scaled picker only where requested", function()
+  it("keeps a scaled picker only where requested", function()
     local picker = require("yggdrasil.chrome.picker")
-    local instrument = require("plugins.ui")[1].opts().sections.lualine_y[1]
     for _, region in ipairs(regions) do
       local surface = region.skin.presentation.surface
       rawset(skin, "current", function()
         return skins.for_region(require("yggdrasil.franchise.lore.elizabeth").skin, region.skin)
       end)
-      vim.o.columns = 47
-      assert.is_false(instrument.cond())
       vim.o.columns = 52
-      assert.equal(surface.compact ~= nil, instrument.cond())
       assert.equal("vertical", picker.preset())
       if surface.compact then
-        assert.is_truthy(instrument[1]():find("#" .. surface.mark .. "%*", 1, true))
         vim.o.columns = 72
-        assert.is_truthy(instrument[1]():find(surface.mark, 1, true))
         local vertical = {
           layout = {
             box = "vertical",
@@ -306,23 +292,10 @@ describe("character editor wiring", function()
     assert.equal("vertical", picker.preset())
   end)
 
-  it("connects the instrument to the real statusline and hides it on small screens", function()
-    local options = require("plugins.ui")[1].opts()
-    local instrument = options.sections.lualine_y[1]
-    assert.is_true(type(instrument[1]) == "function")
-    vim.o.columns = 120
-    assert.is_true(instrument.cond())
-    vim.o.columns = 80
-    assert.is_false(instrument.cond())
-    local compact = actions.instrument(regions[7].skin.presentation.surface, "warning", 1, true)
-    assert.is_true(vim.fn.strdisplaywidth(compact) <= 7)
-  end)
-
   it("lets Inde disable the new surfaces while keeping the character's words", function()
     vim.g.yggdrasil_character_ui = false
     assert.is_nil(skin.presentation().surface)
     assert.equal("READY", skin.chrome().modes.normal)
-    assert.is_false(require("plugins.ui")[1].opts().sections.lualine_y[1].cond())
   end)
 
   it("keeps links on the row they were written in", function()

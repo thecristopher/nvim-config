@@ -30,7 +30,6 @@ return {
   mechanics = {
     travel = "portal", -- rings of light close on one project and open on the next
     boss = "duel", -- the world's villain bars the road with a health bar
-    status = "heartbeat", -- her heart, calm on a clean buffer and racing with the errors
     rest = "world_tree", -- the repo's tree over the water, or a fire on a small screen
     ranking = true, -- every run on the road gets its rank
     summon = "sign", -- a golden sign rises and a companion joins the road

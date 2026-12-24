@@ -1,8 +1,6 @@
--- Keeps the rune tally, persists it between sessions for the HUD's purse, and breathes the grace
--- glyph in the statusline.
+-- Keeps the rune tally and persists it between sessions for the HUD's purse.
 local actions = require("yggdrasil.runes.actions")
 local motion = require("yggdrasil.motion")
-local color = require("yggdrasil.motion.actions")
 
 local M = {}
 
@@ -20,10 +18,6 @@ end
 
 local function save()
   require("yggdrasil.utils").write_state(state_file, { actions.encode(state) })
-end
-
-local function refresh_statusline()
-  require("yggdrasil.utils").refresh_statusline()
 end
 
 -- worlds with a merchant greet you each time your purse crosses another milestone
@@ -50,7 +44,6 @@ local function settle(next_state, merchant)
     frame_ms = 50,
     on_frame = function(t)
       shown = actions.roll(from, state.held, t)
-      refresh_statusline()
     end,
   })
 end
@@ -90,41 +83,8 @@ function M.held()
   return text
 end
 
-local glow_level = 1
-
---- The statusline piece for the grace status: the glyph breathing, the region already shows elsewhere.
----@return string
-function M.statusline()
-  return ("%%#YggGraceGlow%d#󰫢"):format(glow_level)
-end
-
--- every step of the breath gets its own group once, so breathing never redefines a highlight
-local function define_glow()
-  local p = require("yggdrasil.themes").palette()
-  local dim, bright = color.to_int(p.overlay2), color.to_int(p.yellow)
-  for level = 1, actions.GLOW_LEVELS do
-    local glow = color.mix(dim, bright, (level - 1) / (actions.GLOW_LEVELS - 1))
-    vim.api.nvim_set_hl(0, "YggGraceGlow" .. level, { fg = glow, bg = p.surface0, bold = true })
-  end
-end
-
--- changing a highlight repaints every window, switching groups only repaints the statusline
-local function breathe(elapsed)
-  -- franchises that show another status never draw the grace, so its breath would repaint for nothing
-  if require("yggdrasil.franchise").mechanic("status") ~= "grace" then
-    return
-  end
-  local level = actions.glow_level(elapsed)
-  if level == glow_level then
-    return
-  end
-  glow_level = level
-  refresh_statusline()
-end
-
 function M.setup()
   load()
-  define_glow()
   local group = vim.api.nvim_create_augroup("yggdrasil_runes", { clear = true })
   vim.api.nvim_create_autocmd({ "TextChanged", "TextChangedI" }, {
     group = group,
@@ -139,9 +99,6 @@ function M.setup()
       edits[ev.buf] = 0
     end,
   })
-  vim.api.nvim_create_autocmd("ColorScheme", { group = group, callback = define_glow })
-  -- the grace breathes slowly, ten frames a second is plenty for something this gentle
-  M.glow = motion.loop({ interval = 100, on_tick = breathe })
 end
 
 return M

@@ -77,7 +77,7 @@ return {
       "Crucible Knight",
       "Tree Sentinel",
     },
-    mechanics = { travel = "fog", status = "grace", finisher = "fists" },
+    mechanics = { travel = "fog", finisher = "fists" },
     tabs = "thick",
     modified = "✦",
     home = "Site of Grace",
@@ -96,7 +96,6 @@ return {
     mechanics = {
       travel = "door",
       boss = "stalker",
-      status = "ecg",
       summon = "radio",
       context = "typewriter",
       aura = "ecg",

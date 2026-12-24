@@ -524,8 +524,6 @@ end
 --- Shows the lyrics under the song or hides them, resizing the panel around the change.
 function M.toggle_lyrics()
   lyrics_shown = not showing_lyrics()
-  -- the statusline sings the lyrics too, so it hears about the choice
-  require("yggdrasil.utils").refresh_statusline()
   M.resize()
 end
 

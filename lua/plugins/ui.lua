@@ -11,7 +11,6 @@ return {
     event = "VeryLazy",
     dependencies = { "nvim-tree/nvim-web-devicons" },
     opts = function()
-      -- the filetype icon with the language servers, so the filetype never shows twice
       local chrome = require("yggdrasil.chrome.actions")
       -- read on every setup, so a franchise switch redraws the bar in its own glyphs
       local skin = require("yggdrasil.skin")
@@ -21,32 +20,6 @@ return {
           return chrome.shows(piece, vim.o.columns)
             and chrome.in_context(piece, vim.bo.buftype, vim.bo.filetype, vim.fn.mode())
         end
-      end
-
-      -- gitsigns already counted the lines for the gutter, so both always agree
-      local function changed_lines()
-        local lines = vim.b.gitsigns_status_dict
-        return lines and { added = lines.added, modified = lines.changed, removed = lines.removed }
-      end
-
-      -- a group given by name would bring no background and leave a hole in the bar
-      local function ink(slot)
-        return function()
-          return { fg = palette()[slot] }
-        end
-      end
-
-      local function language()
-        if not chrome.names_itself(vim.bo.buftype) then
-          return ""
-        end
-        local names = vim.tbl_map(function(client)
-          return client.name
-        end, vim.lsp.get_clients({ bufnr = 0 }))
-        local ok, devicons = pcall(require, "nvim-web-devicons")
-        local icon = ok and devicons.get_icon_by_filetype(vim.bo.filetype, { default = false })
-          or ""
-        return chrome.language_label(icon or "", vim.bo.filetype, names)
       end
 
       return {
@@ -76,18 +49,7 @@ return {
                 return chrome.short_branch(name)
               end,
             },
-            {
-              cond = wide("diff"),
-              "diff",
-              source = changed_lines,
-              symbols = {
-                added = chrome.GIT.added .. " ",
-                modified = chrome.GIT.modified .. " ",
-                removed = chrome.GIT.removed .. " ",
-              },
-              diff_color = { added = ink("green"), modified = ink("yellow"), removed = ink("red") },
-            },
-            -- the branch's CI run, each state carries its own highlight group
+            -- the branch's CI run while it goes or once it failed, each state carries its own highlight group
             {
               cond = wide("ci"),
               function()
@@ -160,32 +122,20 @@ return {
                 info = skin.icon("info") .. " ",
               },
             },
-            -- the command to use next, in whatever room is left, a click takes it
+            -- only what cannot wait, a click shows every step
             {
               function()
                 return require("yggdrasil.next").statusline()
               end,
-              color = ink("subtext0"),
+              color = function()
+                return { fg = palette()[require("yggdrasil.next").color()], gui = "bold" }
+              end,
               on_click = function()
-                require("yggdrasil.next").go()
+                require("yggdrasil.next").open()
               end,
             },
           },
           lualine_x = {
-            {
-              function()
-                return require("yggdrasil.music").statusline()
-              end,
-              cond = wide("music"),
-              -- the album's color, on the bar's own background
-              color = function()
-                local line = vim.api.nvim_get_hl(0, { name = "YggMusicLine", link = false })
-                return line.fg and { fg = ("#%06x"):format(line.fg) } or nil
-              end,
-              on_click = function()
-                require("yggdrasil.music").open()
-              end,
-            },
             -- the focus block counting down while the world stays quiet
             {
               function()
@@ -205,53 +155,37 @@ return {
                 require("yggdrasil.reviews").pick()
               end,
             },
+            -- a glyph while something plays, a click opens the song, its lyrics and the controls
             {
-              cond = wide("language"),
-              language,
+              function()
+                return require("yggdrasil.music").statusline()
+              end,
+              cond = wide("music"),
+              -- the album's color, on the bar's own background
               color = function()
-                return { fg = palette().yellow }
+                local line = vim.api.nvim_get_hl(0, { name = "YggMusicLine", link = false })
+                return line.fg and { fg = ("#%06x"):format(line.fg) } or nil
+              end,
+              on_click = function()
+                require("yggdrasil.music").open()
               end,
             },
-          },
-          lualine_y = {
+            -- her heart, stirred when her approval moves, a click opens where you stand with her
             {
-              function()
-                return require("yggdrasil.chrome").status()
-              end,
-              cond = function()
-                local surface = skin.presentation().surface
-                return surface ~= nil and vim.o.columns >= (surface.compact and 48 or 100)
-              end,
-            },
-            {
-              function()
-                return require("yggdrasil.approval").statusline()
-              end,
               cond = wide("approval"),
+              function()
+                return require("yggdrasil.approval.heart").statusline()
+              end,
+              color = function()
+                return require("yggdrasil.approval.heart").color()
+              end,
               on_click = function()
                 require("yggdrasil.approval").show()
               end,
             },
-            -- today's boss and the health it leaves you, a click opens the week's ladder
-            {
-              function()
-                return require("yggdrasil.ladder").statusline(vim.o.columns)
-              end,
-              cond = wide("ladder"),
-              on_click = function()
-                require("yggdrasil.ladder").show()
-              end,
-            },
-            {
-              function()
-                local campaign = package.loaded["yggdrasil.campaign"]
-                return campaign and campaign.statusline(vim.o.columns < 110) or ""
-              end,
-              cond = function()
-                return vim.o.columns >= 170 and vim.bo.filetype ~= "yggdrasil_hud"
-              end,
-            },
           },
+          -- lualine fills a section left out with its own encoding and filetype
+          lualine_y = {},
           lualine_z = {
             {
               "location",

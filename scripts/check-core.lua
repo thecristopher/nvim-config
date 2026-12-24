@@ -331,7 +331,7 @@ assert(
     and detail.summary == "Acceptance criteria",
   vim.inspect(detail)
 )
-assert(campaign.statusline() == "")
+assert(campaign.active(dir) == nil)
 rawset(vim.ui, "select", select)
 rawset(vim.ui, "input", input)
 
@@ -389,12 +389,13 @@ end)
 assert(context and context:find("known criteria", 1, true) and not context:find("Hakim", 1, true))
 campaign.git_event(ctx, "committed", "confirmed subject")
 assert(vim.wait(5000, function()
-  return campaign.statusline() == "DEV-43 · 6/6 publish"
+  local active = campaign.active(dir)
+  return active ~= nil and active.ticket == "DEV-43" and active.stage == "publish"
 end))
 ctx.quest = campaign.capture(dir)
 campaign.git_event(ctx, "published", "https://example.org/pull/43")
 assert(vim.wait(5000, function()
-  return campaign.statusline() == ""
+  return campaign.active(dir) == nil
 end))
 assert(request({ op = "detail", id = quest.id }).stage == "delivered")
 rawset(repos, "branch", original_branch)
