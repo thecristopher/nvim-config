@@ -76,29 +76,6 @@ describe("notifications on screen", function()
   end)
 end)
 
-describe("the character's condition", function()
-  it("says a word only when Claire's buffer needs one", function()
-    local condition = require("yggdrasil.chrome.condition")
-    local skin = require("yggdrasil.skin")
-    local original = skin.presentation
-    local surface = { motif = "seal", mark = "*", states = { fine = "VIGIL", changed = "UNREST" } }
-    rawset(skin, "presentation", function()
-      return { surface = surface }
-    end)
-    local columns, buf = vim.o.columns, vim.api.nvim_create_buf(true, false)
-    vim.o.columns = 160
-    vim.api.nvim_set_current_buf(buf)
-    local calm = condition.statusline()
-    vim.bo[buf].modified = true
-    local edited = condition.statusline()
-    vim.o.columns = columns
-    rawset(skin, "presentation", original)
-    vim.api.nvim_buf_delete(buf, { force = true })
-    assert.is_nil(calm:find("VIGIL", 1, true))
-    assert.is_truthy(edited:find("UNREST", 1, true))
-  end)
-end)
-
 describe("what waits across projects", function()
   it("names only the kinds that have something", function()
     assert.equal("2 active  ·  1 blocked", overview.summary(2, 1))

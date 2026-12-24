@@ -49,7 +49,7 @@ Feats unlock as you work and slide in above the statusline. `:Feats` keeps the s
 
 ![Feats and the year card](images/demo/feats.gif)
 
-Whatever Apple Music or Cider is playing sits in the statusline, with the cover and the lyrics a keypress away.
+Whatever Apple Music or Cider is playing opens with a keypress: the cover, the lyrics and the controls.
 
 ![Now playing panel](images/demo/music.gif)
 

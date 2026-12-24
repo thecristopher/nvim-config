@@ -9,10 +9,8 @@ local bonds = require("yggdrasil.approval.bonds")
 local M = {}
 
 local state_file = vim.fn.stdpath("state") .. "/yggdrasil_approval.json"
--- nf-fa-heart, the counter's mark in the statusline
+-- nf-fa-heart, the counter's mark
 local HEART = "\u{f004}"
--- nf-md-sword, she reached the turn and waits for what her arc still needs
-local WAITING = "\u{f04e5}"
 
 -- the role key and arc of a region, nil when its character has no arc
 ---@return { key: string, arc: ApprovalArc }|nil
@@ -45,7 +43,6 @@ local function update(role, change, after)
     if not ok then
       vim.notify("Could not save approval", vim.log.levels.WARN, { title = "Approval" })
     elseif after and result and active(role, week) then
-      require("yggdrasil.utils").refresh_statusline()
       after(result, week)
     end
   end)
@@ -55,9 +52,6 @@ local function update(role, change, after)
     end, 10)
   end
 end
-
--- nf-md-comment_question, she asked something and waits for your answer
-local ASKING = "\u{f0817}"
 
 -- how long the question waits for her line to be over before it is asked anyway: a line that lost
 -- its turn in the voice's queue never ends
@@ -83,9 +77,10 @@ local function answer(role, scene, choice, index)
     end
     local next_state, reached =
       actions.settle(actions.choose(state, scene, choice, index), role.arc)
-    return next_state, { reached = reached }
+    return next_state, { reached = reached, gained = next_state.points - state.points }
   end, function(result, week)
     local reached = result.reached
+    require("yggdrasil.approval.heart").pop(result.gained)
     require("yggdrasil.voice").say("answered", nil, {
       line = choice.reply,
       next = reached and { moment = reached, opts = scene_opts(reached, role, week) } or nil,
@@ -179,7 +174,7 @@ local function now()
     tonumber(os.date("%H")) --[[@as integer]]
 end
 
----Counts a moment toward the character's approval and plays the scene it opens, if any, then her
+---Counts a moment toward the character's approval, stirs her heart and plays the scene it opens, if any, then her
 ---last call when Friday afternoon came while she still has no fate.
 ---@param moment string like trial_passed or pr_opened
 function M.witness(moment)
@@ -192,13 +187,15 @@ function M.witness(moment)
   update(role, function(state)
     local next_state, scene = actions.witness(state, moment, role.arc, day)
     local warned, warning = actions.last_call(next_state, weekday, hour)
-    return warned, { scene, warning }
-  end, function(scenes, week)
-    if scenes[1] then
-      play(scenes[1], role, week)
+    local gained = warned.points - state.points
+    return warned, { scene = scene, warning = warning, gained = gained }
+  end, function(result, week)
+    require("yggdrasil.approval.heart").pop(result.gained)
+    if result.scene then
+      play(result.scene, role, week)
     end
-    if scenes[2] then
-      play(scenes[2], role, week)
+    if result.warning then
+      play(result.warning, role, week)
     end
   end)
 end
@@ -291,6 +288,7 @@ end
 
 ---Shows the character's approval, the stage it puts her in and the next line to cross.
 function M.show()
+  require("yggdrasil.approval.heart").seen()
   local region = require("yggdrasil.themes").current()
   local role = arc_of(region)
   if not role then
@@ -356,44 +354,7 @@ function M.hub_item()
   }
 end
 
----The character's approval in the statusline, colored by her stage, empty when she has no arc.
----@return string
-function M.statusline()
-  local region = require("yggdrasil.themes").current()
-  local role = arc_of(region)
-  if not role then
-    return ""
-  end
-  local state = load(role)
-  local text = ("%%#YggApproval%s#%s %s"):format(
-    actions.stage(state, role.arc),
-    HEART,
-    actions.meter(state, role.arc)
-  )
-  if actions.waiting_on(state, role.arc) then
-    text = text .. " " .. WAITING
-  end
-  if pending(region, role, state) then
-    text = text .. " " .. ASKING
-  end
-  return text
-end
-
--- colder while she keeps her distance, warmer as she comes closer
-local function define_highlights()
-  local p = require("yggdrasil.themes").palette()
-  local colors = { guarded = p.overlay1, thawing = p.peach, turned = p.pink, devoted = p.red }
-  for stage, color in pairs(colors) do
-    vim.api.nvim_set_hl(0, "YggApproval" .. stage, { fg = color, bg = p.surface1, bold = true })
-  end
-end
-
 function M.setup()
-  define_highlights()
-  vim.api.nvim_create_autocmd("ColorScheme", {
-    group = vim.api.nvim_create_augroup("yggdrasil_approval_colors", { clear = true }),
-    callback = define_highlights,
-  })
   vim.api.nvim_create_user_command("Approval", M.show, {
     desc = "Show the week's character approval and the stage of her arc",
   })

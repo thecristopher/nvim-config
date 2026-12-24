@@ -466,7 +466,7 @@ function M.next_line(state, arc)
   return nil
 end
 
----What the statusline counts: her approval and the next line it has to reach, only the approval
+---What the HUD counts: her approval and the next line it has to reach, only the approval
 ---once there is no line left.
 ---@param state ApprovalState
 ---@param arc ApprovalArc

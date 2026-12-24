@@ -725,3 +725,18 @@ describe("visible_tabs", function()
     assert.same({ 4, 4 }, { hud.visible_tabs(widths, 4, 5) })
   end)
 end)
+
+describe("condition", function()
+  it("is fine while Claire's buffers are clean", function()
+    assert.equal("fine", hud.condition(0, 4))
+  end)
+
+  it("asks for caution with an error or a pile of warnings", function()
+    assert.equal("caution", hud.condition(1, 0))
+    assert.equal("caution", hud.condition(0, 5))
+  end)
+
+  it("is danger from three errors on", function()
+    assert.equal("danger", hud.condition(3, 0))
+  end)
+end)

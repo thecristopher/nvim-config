@@ -166,10 +166,9 @@ describe("problems", function()
     assert.is_true(mentions(validate.problems(broken), "mechanics.travel is helicopter"))
   end)
 
-  it("accepts every travel, status and boss the nine worlds play", function()
+  it("accepts every travel and boss the nine worlds play", function()
     local dressed = lore()
     dressed.mechanics.travel = "portal"
-    dressed.mechanics.status = "heartbeat"
     dressed.mechanics.boss = "duel"
     assert.same({}, validate.problems(dressed))
   end)

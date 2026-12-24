@@ -1,6 +1,5 @@
--- The karaoke ticker: while the now playing panel is closed and lyrics are shown, the statusline
--- sings the synced line of the song instead of its name. A light timer checks the line only while
--- a song plays and nvim is focused, and repaints only when the line changes.
+-- The karaoke ticker: the synced line being sung while the now playing panel is closed and lyrics are
+-- shown, for the HUD's song. A light timer checks it only while a song plays and nvim is focused.
 local actions = require("yggdrasil.music.actions.lyrics")
 local lyrics = require("yggdrasil.music.lyrics")
 
@@ -42,31 +41,19 @@ end
 
 local function tick()
   if not wanted() then
-    if state.line then
-      state.line = nil
-      require("yggdrasil.utils").refresh_statusline()
-    end
+    state.line = nil
     return
   end
   local track = music().now_playing()
   load(track)
   local elapsed = music().elapsed()
-  local line = actions.ticker_line(
+  state.line = actions.ticker_line(
     state.found,
     track and elapsed and elapsed + require("yggdrasil.music.studio").offset(track)
   )
-  if line ~= state.line then
-    -- measured from the bar still on screen, before the new line changes it
-    music().measure_lyric_room()
-    state.line = line
-    require("yggdrasil.utils").refresh_statusline()
-    if line then
-      require("yggdrasil.music.pulse").beat()
-    end
-  end
 end
 
---- The line being sung right now, nil when the statusline should name the song instead.
+--- The line being sung right now, nil when the song should be named instead.
 ---@return string|nil
 function M.line()
   if not running or not wanted() then
@@ -98,10 +85,7 @@ function M.stop()
   if timer then
     timer:stop()
   end
-  if state.line then
-    state.line = nil
-    require("yggdrasil.utils").refresh_statusline()
-  end
+  state.line = nil
 end
 
 return M

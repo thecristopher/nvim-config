@@ -1,9 +1,8 @@
--- The soundtrack of the run: shows what Cider or Apple Music plays in the statusline and drives
--- play/pause, next and previous from a panel with the album cover. Cider is asked first because it
+-- The soundtrack of the run: a glyph in the statusline while Cider or Apple Music plays, and a panel
+-- with the album cover that names the song, sings it and drives play/pause, next and previous. Cider is asked first because it
 -- runs on every OS, Apple Music after it on macOS and Windows. `vim.g.yggdrasil_music = false`
 -- turns it off, `vim.g.yggdrasil_cider_token` carries Cider's API token when its auth is on.
--- A new song tints the music groups after its cover and fires
--- `User YggdrasilMusicChanged`, and while the panel is closed the statusline sings its lyrics.
+-- A new song tints the music groups after its cover and fires `User YggdrasilMusicChanged`.
 local actions = require("yggdrasil.music.actions")
 local panel = require("yggdrasil.music.panel")
 local ticker = require("yggdrasil.music.ticker")
@@ -12,16 +11,12 @@ local tint = require("yggdrasil.music.tint")
 local M = {}
 
 local POLL_MS = 3000
-local MAX_TEXT = 40
 local apple = actions.apple_music(require("yggdrasil.utils").platform())
 
 local timer
 local observe
 local polling = false
-local now = { source = nil, track = nil, label = "", polled_at = 0 }
--- what the statusline piece returned last and how wide the sung line may be, measured from it
-local shown = ""
-local lyric_width = MAX_TEXT
+local now = { source = nil, track = nil, polled_at = 0 }
 local warned_token = false
 local focused = true
 
@@ -86,7 +81,6 @@ local function show(source, track, asked_at)
   if not changed then
     return
   end
-  now.label = actions.label(track, MAX_TEXT)
   count_play(actions.track_key(track), track)
   tint.follow(track, source)
   vim.api.nvim_exec_autocmds("User", { pattern = "YggdrasilMusicChanged", modeline = false })
@@ -287,33 +281,11 @@ function M.hub_item()
   return item
 end
 
---- The statusline piece: the line being sung while lyrics show and the panel is closed, otherwise
---- icon, artist and title, empty when nothing plays.
+--- The statusline piece: a glyph for playing or paused, empty when nothing is on. The panel it opens
+--- says the rest.
 ---@return string
 function M.statusline()
-  local line = ticker.line()
-  shown = line and actions.lyric_label(line, lyric_width) or now.label
-  return shown
-end
-
--- the statusline as lualine rendered it last, uncut, nil before it rendered
-local function bar_width()
-  local ok, rendered = pcall(vim.api.nvim_get_option_value, "statusline", { win = 0 })
-  if not ok or rendered == "" then
-    return nil
-  end
-  local evaluated, info = pcall(vim.api.nvim_eval_statusline, rendered, { maxwidth = 10000 })
-  return evaluated and info.width or nil
-end
-
----Measures the room the rest of the statusline leaves, so the next sung line shows whole when it
----fits. Called before each new line is painted, from the last render.
-function M.measure_lyric_room()
-  local width = bar_width()
-  if not width then
-    return
-  end
-  lyric_width = actions.lyric_room(vim.o.columns, width, vim.fn.strdisplaywidth(shown), MAX_TEXT)
+  return actions.glyph(now.track)
 end
 
 local function start()

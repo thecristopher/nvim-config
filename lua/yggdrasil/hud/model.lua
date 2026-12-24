@@ -70,11 +70,11 @@ end
 
 local CONDITION_HL = { fine = "YggHudFine", caution = "YggHudCaution", danger = "YggHudDanger" }
 
--- the survivor's condition, read from every open buffer's diagnostics the way the ECG reads one
+-- the survivor's condition, read from every open buffer's diagnostics
 local function condition()
   local severity = vim.diagnostic.severity
   local counts = vim.diagnostic.count(nil)
-  local key = require("yggdrasil.ecg.actions").condition(
+  local key = require("yggdrasil.hud.actions").condition(
     counts[severity.ERROR] or 0,
     counts[severity.WARN] or 0
   )

@@ -249,44 +249,17 @@ function M.cover_name(track)
   return "cover_" .. require("yggdrasil.utils").hash(track.artist .. "|" .. album)
 end
 
---- Builds the statusline text for a track, cut to fit.
----@param track { title: string, artist: string, playing: boolean }|nil
----@param max_width integer
----@return string empty when nothing is playing
-function M.label(track, max_width)
+--- The glyph of a track in the statusline.
+---@param track { playing: boolean }|nil
+---@return string empty when nothing is on
+function M.glyph(track)
   if not track then
     return ""
   end
-  local icon = track.playing and "󰎈" or "󰏤"
-  local text = track.artist ~= "" and ("%s · %s"):format(track.artist, track.title) or track.title
-  return icon .. " " .. require("yggdrasil.music.actions.panel").fit(text, max_width)
+  return track.playing and "󰎈" or "󰏤"
 end
 
-local LYRIC_ICON = "󰎈 "
-
---- Builds the statusline text for the line being sung, cut to fit.
----@param text string the lyric
----@param max_width integer
----@return string
-function M.lyric_label(text, max_width)
-  return LYRIC_ICON .. require("yggdrasil.music.actions.panel").fit(text, max_width)
-end
-
---- Tells how wide the sung line may be: all the room the rest of the statusline leaves, never
---- under the width the song's name gets.
----@param columns integer vim.o.columns
----@param bar_width integer the statusline as rendered last, uncut
----@param shown_width integer the music piece's width in that render
----@param min_width integer the width the song's name gets
----@return integer
-function M.lyric_room(columns, bar_width, shown_width, min_width)
-  local rest = bar_width - shown_width
-  -- a breath between the lyric and the piece beside it
-  local room = columns - rest - vim.fn.strdisplaywidth(LYRIC_ICON) - 1
-  return math.max(min_width, room)
-end
-
---- A truncated label can hide a new song. A position change only needs a progress tick.
+--- Whether the song or its state changed. A position change only needs a progress tick.
 function M.changed(previous, old_source, track, source)
   if not previous or not track then
     return previous ~= track

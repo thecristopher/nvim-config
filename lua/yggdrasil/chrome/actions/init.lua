@@ -251,26 +251,6 @@ function M.overflow_pattern(limit)
   return ("\\%%>%dv.\\+"):format(limit)
 end
 
--- clients that never speak the buffer's language, they would only crowd the label
-M.QUIET_CLIENTS = { copilot = true, ["null-ls"] = true }
-
----The statusline's language piece: the filetype icon with the language servers attached, or the
----filetype itself while none is.
----@param icon string devicon of the filetype, "" when there is none
----@param filetype string
----@param client_names string[]
----@return string
-function M.language_label(icon, filetype, client_names)
-  local names = vim.tbl_filter(function(name)
-    return not M.QUIET_CLIENTS[name]
-  end, client_names)
-  local text = #names > 0 and table.concat(names, " ") or filetype
-  if text == "" then
-    return ""
-  end
-  return icon ~= "" and (icon .. " " .. text) or text
-end
-
 ---A terminal buffer's name the way a person says it: the shell and its toggleterm number.
 ---@param bufname string like "term://~/repo//4242:/bin/zsh;#toggleterm#1"
 ---@return string like "zsh #1", or "terminal" when the name says nothing usable
@@ -318,37 +298,23 @@ function M.position(position)
   return blanks .. "󰍎 " .. rest
 end
 
--- the narrowest editor each statusline piece still shows in, in three tiers: everything from 170
--- columns, a working bar from 120 (mode, branch, path, diagnostics, language, approval, position,
--- plus CI, threads, reviews and the diff as room allows) and a minimal one below 120 (mode, path,
--- diagnostics, position, with music and approval from 100). Pieces leave in order instead of lualine cutting the whole bar short with "<"
+-- the narrowest editor each statusline piece still shows in. Mode, path, diagnostics, alerts and
+-- position always do, the rest leave in this order instead of lualine cutting the bar with "<"
 M.STATUSLINE_MIN = {
-  music = 100,
-  btb = 170,
-  ladder = 145,
-  status = 150,
-  diff = 140,
-  ci = 130,
-  threads = 130,
-  reviews = 130,
-  language = 120,
-  branch = 120,
-  approval = 100,
+  threads = 110,
+  reviews = 110,
+  ci = 100,
+  branch = 80,
+  approval = 90,
+  music = 60,
 }
 
--- the module drawing each franchise's status piece, every one with a statusline()
-M.STATUS_MODULES = {
-  grace = "yggdrasil.runes",
-  ecg = "yggdrasil.ecg",
-  heartbeat = "yggdrasil.heartbeat",
-}
-
--- the columns the other pieces of each tier take, so the path gets what is left. A wider tier
--- shows more pieces, so its path never gets less than the tier under it had at its widest
+-- the columns the other pieces take in each tier, so the path gets what is left. A wider tier shows
+-- more pieces, so its path never gets less than the tier under it had at its widest
 local PATH_RESERVE = {
-  { min = 170, reserve = 110 },
-  { min = 120, reserve = 85 },
-  { min = 0, reserve = 40 },
+  { min = 110, reserve = 86 },
+  { min = 80, reserve = 60 },
+  { min = 0, reserve = 30 },
 }
 M.PATH_MIN = 16
 M.BRANCH_MAX = 24
@@ -402,16 +368,9 @@ function M.short_branch(branch, max)
   return cut_end(branch, max or M.BRANCH_MAX)
 end
 
----The module that draws a franchise's status piece, the grace when the mechanic has none of its own.
----@param mechanic string|nil the franchise's status mechanic
----@return string module name
-function M.status_module(mechanic)
-  return M.STATUS_MODULES[mechanic] or M.STATUS_MODULES.grace
-end
-
 -- Let the file breathe while typing and keep Git information prominent in a draft.
 function M.in_context(piece, kind, ft, mode)
-  -- the HUD already shows the branch, the song, the reviews and the bond in its own sheet
+  -- the HUD already shows the branch, the song and the reviews in its own sheet
   if ft == "yggdrasil_hud" then
     return false
   end
@@ -419,13 +378,13 @@ function M.in_context(piece, kind, ft, mode)
     return true
   end
   if kind == "acwrite" or ft == "diff" then
-    return piece == "branch" or piece == "diff" or piece == "threads" or piece == "ci"
+    return piece == "branch" or piece == "threads" or piece == "ci"
   end
   if kind == "terminal" then
     return piece == "branch" or piece == "ci"
   end
   if mode:sub(1, 1) == "i" then
-    return piece == "language" or piece == "branch"
+    return piece == "branch"
   end
   return true
 end
@@ -438,7 +397,7 @@ function M.shows(piece, columns)
   return columns >= (M.STATUSLINE_MIN[piece] or 0)
 end
 
----Whether a buffer holds something with a name and a language worth naming in the statusline:
+---Whether a buffer holds something with a name worth saying in the statusline:
 ---files and help pages do, the HUD, pickers, prompts and lists do not.
 ---@param buftype string
 ---@return boolean

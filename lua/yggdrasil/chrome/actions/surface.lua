@@ -144,25 +144,6 @@ function M.groups(palette, surface)
   return result
 end
 
---- Resolves buffer state with diagnostic severity taking precedence over save feedback.
----@param errors integer
----@param warnings integer
----@param modified boolean
----@param saved boolean
----@return string
-function M.condition(errors, warnings, modified, saved)
-  if errors > 0 then
-    return "error"
-  end
-  if warnings > 0 then
-    return "warning"
-  end
-  if modified then
-    return "changed"
-  end
-  return saved and "saved" or "fine"
-end
-
 local STATES = {
   fine = { fill = 5, word = "READY", group = "YggConditionFine" },
   changed = { fill = 3, word = "EDIT", group = "YggConditionChanged" },
@@ -175,9 +156,8 @@ local STATES = {
 ---@param surface table
 ---@param state string
 ---@param progress number save animation progress
----@param compact? boolean omit the label in narrow statuslines
 ---@return string, string text and highlight group
-function M.instrument(surface, state, progress, compact)
+function M.instrument(surface, state, progress)
   local reading = STATES[state] or STATES.fine
   local mark = surface.mark or "◇"
   local fill = state == "saved" and math.max(1, math.ceil(5 * progress)) or reading.fill
@@ -194,7 +174,7 @@ function M.instrument(surface, state, progress, compact)
     ember = "┗" .. ("━"):rep(fill) .. "┛",
   }
   local word = (surface.states or {})[state] or reading.word
-  return (instruments[surface.motif] or mark) .. (compact and "" or (" " .. word)), reading.group
+  return (instruments[surface.motif] or mark) .. " " .. word, reading.group
 end
 
 return M

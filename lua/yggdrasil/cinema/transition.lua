@@ -109,6 +109,12 @@ local function burn(state, raw)
   end
 end
 
+--- Whether a page is burning away right now.
+---@return boolean
+function M.playing()
+  return playing ~= nil
+end
+
 --- Burns the page the window left away over the buffer it shows now.
 function M.play()
   local win = vim.api.nvim_get_current_win()

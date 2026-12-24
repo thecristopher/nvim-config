@@ -70,7 +70,7 @@ describe("quiet music changes", function()
     end
   end)
 
-  it("updates Claire's song and history without a popup or character dialogue", function()
+  it("keeps Claire's song a glyph, with no popup or character dialogue", function()
     local music = require("yggdrasil.music")
     music.poll()
     assert.is_true(vim.wait(500, function()
@@ -84,11 +84,9 @@ describe("quiet music changes", function()
     assert.equal(2, counted)
     assert.equal(0, announced)
     assert.equal(0, spoken)
-    assert.truthy(music.statusline():find(title, 1, true))
     lyric = "Stay beside me, Cris"
-    assert.truthy(music.statusline():find(lyric, 1, true))
+    assert.equal("󰎈", music.statusline())
     vim.g.yggdrasil_music = false
-    lyric = nil
     music.poll()
     assert.equal("", music.statusline())
   end)

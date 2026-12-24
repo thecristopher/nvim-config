@@ -56,6 +56,13 @@ function M.label(run, words)
   return ("%s %s"):format(M.GLYPHS[run.state], words[run.state])
 end
 
+--- Whether a run deserves room in the statusline: one going or failed. A passed one needs nothing.
+---@param run { state: string }
+---@return boolean
+function M.needs_you(run)
+  return run.state ~= "passed"
+end
+
 --- Tells whether a run just finished, the moment the verdict deserves a banner.
 --- A run that was already done when nvim first saw it was announced long ago.
 ---@param before { state: string, sha: string }|nil

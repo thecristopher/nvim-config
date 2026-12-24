@@ -141,8 +141,7 @@ M.BINDINGS = {
   { key = "pt", desc = "Prepare test plan", cmd = "YggSkill test-plan" },
   { key = "pa", desc = "Quests and skills", cmd = "Quest" },
   { key = "pn", desc = "Next quest step", cmd = "QuestNext" },
-  { key = "n", desc = "Take the next step", call = "yggdrasil.next:go" },
-  { key = "N", desc = "Take the other way, like building on", call = "yggdrasil.next:other" },
+  { key = "n", desc = "Choose the next step", call = "yggdrasil.next:open" },
   { key = "ps", desc = "Repository status", call = "yggdrasil.workbench:status" },
   { key = "ph", desc = "Recent commits", call = "yggdrasil.workbench:history" },
 

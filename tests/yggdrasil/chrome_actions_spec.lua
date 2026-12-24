@@ -175,31 +175,6 @@ describe("paint_number out of focus", function()
   end)
 end)
 
-describe("language_label", function()
-  it("names the language servers next to the filetype icon", function()
-    assert.equal("󰢱 lua_ls", actions.language_label("󰢱", "lua", { "lua_ls" }))
-  end)
-
-  it("keeps copilot out of Claire's label", function()
-    assert.equal(
-      "󰛦 vtsls eslint",
-      actions.language_label("󰛦", "typescript", { "copilot", "vtsls", "eslint" })
-    )
-  end)
-
-  it("falls back to the filetype while no server is attached", function()
-    assert.equal("\u{F048A} markdown", actions.language_label("\u{F048A}", "markdown", {}))
-  end)
-
-  it("says nothing for an empty buffer", function()
-    assert.equal("", actions.language_label("", "", {}))
-  end)
-
-  it("drops the icon when the filetype has none", function()
-    assert.equal("inde_notes", actions.language_label("", "inde_notes", {}))
-  end)
-end)
-
 describe("terminal_title", function()
   it("names Claire's toggleterm by its shell and number", function()
     assert.equal("zsh #1", actions.terminal_title("term://~/raccoon//4242:/bin/zsh;#toggleterm#1"))
@@ -219,47 +194,25 @@ describe("terminal_title", function()
 end)
 
 describe("shows", function()
-  it("keeps the music on a wide screen", function()
-    assert.is_true(actions.shows("music", 200))
+  it("keeps every piece from 110 columns", function()
+    for piece in pairs(actions.STATUSLINE_MIN) do
+      assert.is_true(actions.shows(piece, 110), piece)
+    end
   end)
 
-  it("keeps Claire's music and approval on a working screen", function()
-    assert.is_true(actions.shows("music", 125))
-    assert.is_true(actions.shows("approval", 100))
-    assert.is_true(actions.shows("language", 125))
+  it("keeps Claire's branch longer than what surrounds it", function()
+    assert.is_true(actions.shows("branch", 80))
+    assert.is_false(actions.shows("ci", 80))
+    assert.is_false(actions.shows("reviews", 80))
+  end)
+
+  it("keeps Malenia's heart in place while Inde types, and off the HUD", function()
+    assert.is_true(actions.in_context("approval", "", "lua", "i"))
+    assert.is_false(actions.in_context("approval", "nofile", "yggdrasil_hud", "n"))
   end)
 
   it("always shows a piece without a minimum", function()
     assert.is_true(actions.shows("mode", 20))
-  end)
-
-  it("drops pieces from the least needed to the most", function()
-    local min = actions.STATUSLINE_MIN
-    assert.is_true(min.status > min.ladder and min.ladder > min.diff)
-    assert.is_true(min.diff > min.ci and min.ci > min.language)
-  end)
-
-  it("keeps Malenia's approval longer than the branch", function()
-    local min = actions.STATUSLINE_MIN
-    assert.is_true(min.branch > min.approval)
-  end)
-
-  it("keeps music and approval until Claire has fewer than 100 columns", function()
-    for piece in pairs(actions.STATUSLINE_MIN) do
-      assert.is_false(actions.shows(piece, 99))
-    end
-    assert.is_true(actions.shows("diagnostics", 80))
-  end)
-end)
-
-describe("status_module", function()
-  it("draws Claire's heartbeat with its own module", function()
-    assert.equal("yggdrasil.heartbeat", actions.status_module("heartbeat"))
-  end)
-
-  it("falls back to the breathing grace when the mechanic has no module", function()
-    assert.equal("yggdrasil.runes", actions.status_module(nil))
-    assert.equal("yggdrasil.runes", actions.status_module("anniversary"))
   end)
 end)
 

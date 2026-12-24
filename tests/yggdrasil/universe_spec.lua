@@ -108,10 +108,9 @@ describe("a world's own mechanics", function()
     end)
   end
 
-  it("brings Jill her door, her ECG and Nemesis walking after her", function()
+  it("brings Jill her door and Nemesis walking after her", function()
     in_world("resident_evil")
     assert.equal("door", franchise.mechanic("travel"))
-    assert.equal("ecg", franchise.mechanic("status"))
     assert.equal("stalker", franchise.mechanic("boss"))
   end)
 

@@ -80,11 +80,14 @@ local function land(key)
   end
 end
 
---- The seconds left before a ticket's PR opens by itself.
----@param key string
+--- The seconds left before a PR opens by itself, the soonest one, nil while none counts down.
 ---@return integer|nil
-function M.left(key)
-  return landing[key] and landing[key].left
+function M.left()
+  local soonest
+  for _, count in pairs(landing) do
+    soonest = math.min(soonest or count.left, count.left)
+  end
+  return soonest
 end
 
 --- Opens the draft of a ticket's PR, for a new one or the one it already has.

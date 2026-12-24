@@ -35,7 +35,7 @@ M.SLOTS = {
 }
 
 M.BANNERS = { "felled", "great", "died", "grace", "cleansed" }
-M.MECHANICS = { "travel", "boss", "status", "rest", "summon", "context", "aura" }
+M.MECHANICS = { "travel", "boss", "rest", "summon", "context", "aura" }
 -- what the Claude panel's crown draws, see yggdrasil/summon
 M.CLAUDE_GLYPHS = { "crew", "trail", "context", "meter", "modes" }
 M.CLAUDE_MODES = { "default", "plan", "accept", "bypass" }
@@ -189,12 +189,6 @@ M.CHOICES = {
     key = "boss",
     label = "mechanics",
     values = { "duel", "stalker" },
-  },
-  {
-    table = "mechanics",
-    key = "status",
-    label = "mechanics",
-    values = { "grace", "ecg", "heartbeat" },
   },
   {
     table = "mechanics",

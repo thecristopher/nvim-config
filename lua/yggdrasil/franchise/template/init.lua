@@ -17,7 +17,6 @@ return {
   mechanics = {
     travel = "fog", -- "fog", "door" or "portal"
     boss = "duel", -- "duel" (health bar) or "stalker" (walks toward you)
-    status = "grace", -- "grace" (breathing glyph), "ecg" (Fine, Caution, Danger) or "heartbeat"
     rest = "embers", -- "embers", "typewriter" or "world_tree"
     ranking = false, -- true shows the last run's rank on the hub
     summon = "sign", -- "sign" or "radio": how Claude's panel opens

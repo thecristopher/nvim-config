@@ -601,4 +601,18 @@ function M.bar_fill(elapsed, duration, width)
   return math.floor(math.min(elapsed / duration, 1) * width + 0.5)
 end
 
+--- Reads the health of the open buffers from their diagnostics.
+---@param errors integer
+---@param warnings integer
+---@return "fine"|"caution"|"danger"
+function M.condition(errors, warnings)
+  if errors >= 3 then
+    return "danger"
+  end
+  if errors > 0 or warnings >= 5 then
+    return "caution"
+  end
+  return "fine"
+end
+
 return M
