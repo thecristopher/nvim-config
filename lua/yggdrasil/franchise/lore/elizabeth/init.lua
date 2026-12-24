@@ -103,7 +103,7 @@ return {
 
   -- the week's boss ladder of a region (yggdrasil/ladder): Monday's boss first and Friday's last,
   -- the weekend stays on the last. Shadowheart's walks her own story in Baldur's Gate 3, and
-  -- Aelith's walks hers in the Lands Between, up to the Fingers' own man at the Roundtable
+  -- Aelith's walks hers in the Lands Between, from the gate at Stormhill to the first Elden Lord
   ladders = {
     limbo = { "Limbo Imp", "Stepping Disc Warden", "S'ym", "N'astirh", "Belasco" },
     shadowfell = {
@@ -117,9 +117,18 @@ return {
       "Margit",
       "Godrick the Grafted",
       "Rennala",
-      "Morgott",
-      "Gideon Ofnir",
+      "Radahn",
+      "Godfrey",
     },
+  },
+
+  -- how a boss is written in full where the screen names it (`boss.titled`). The characters keep to
+  -- the short name, nobody shouts a whole title
+  titles = {
+    ["Margit"] = "Margit, the Fell Omen",
+    ["Rennala"] = "Rennala, Queen of the Full Moon",
+    ["Radahn"] = "Starscourge Radahn",
+    ["Godfrey"] = "Godfrey, First Elden Lord",
   },
 
   -- drift says where particles travel, speed is rows per second,

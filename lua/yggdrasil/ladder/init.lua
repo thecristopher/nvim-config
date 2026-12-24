@@ -113,7 +113,8 @@ function M.show()
   local rung = actions.rung(weekday(), #ladder)
   local lines = {}
   for index, boss in ipairs(ladder) do
-    table.insert(lines, ("%s %d. %s"):format(index == rung and "▶" or " ", index, boss))
+    local name = require("yggdrasil.boss.actions").title_of(boss)
+    table.insert(lines, ("%s %d. %s"):format(index == rung and "▶" or " ", index, name))
   end
   local state = load()
   table.insert(
@@ -130,6 +131,7 @@ function M.hub_item()
   if not boss then
     return nil
   end
+  boss = require("yggdrasil.boss.actions").title_of(boss)
   local state = load()
   local health = ("Health %d/%d, deaths today %d"):format(state.health, actions.MAX, state.deaths)
   return {

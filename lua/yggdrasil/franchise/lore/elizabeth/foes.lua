@@ -189,8 +189,7 @@ return {
       },
     },
   },
-  -- Aelith's week, from the Stormhill gate to the Roundtable. Margit and Morgott are one man under
-  -- two names, so they share Ketheric's grave voice: the Fell Omen sneers, the Omen King grieves.
+  -- Aelith's week, from the Stormhill gate to the first Elden Lord
   -- Margit, the Fell Omen who guards Stormveil's gate, sneering and archaic, thee and thou
   ["Margit"] = {
     voice = "b9b8bdf3077141148f62c7d001c5017f",
@@ -263,52 +262,53 @@ return {
       },
     },
   },
-  -- Morgott, the Omen King on Leyndell's throne, grave and formal, guarding the Erdtree alone
-  ["Morgott"] = {
-    voice = "b9b8bdf3077141148f62c7d001c5017f",
+  -- Starscourge Radahn, the general who holds the stars still, half lost to the rot: he bellows like a
+  -- festival, and only his old horse Leonard gets a gentle word
+  ["Radahn"] = {
+    voice = "9d8242659ff44daba086020bba1bc2a6",
     takes = {
       boss_entered = {
-        "[grave, formal] Thursday. I am Morgott, the Omen King. Lay thy foolish ambitions down.",
-        "[contemptuous] The Fingers' runaway and her Tarnished. Leyndell shall not open for thee.",
-        "[grave] The Erdtree is guarded still. By me.",
+        "[roaring] Thursday! Sound the horns! The festival has found its fool!",
+        "[booming] I hold the very stars in place. Thinkest thou I cannot hold one branch?",
+        "[gruff, then warm] Steady, Leonard. It is only a Tarnished and a brawler.",
       },
       boss_struck = {
-        "[cold] Thy work falters, as traitors' work always does.",
-        "[grave] Graceless. Return whence thou came.",
-        "[contemptuous] Thou wouldst be Lord? With that pipeline?",
+        "[booming laugh] A star falls! Right upon thy pipeline!",
+        "[roaring] Red as my mane! Again!",
+        "[growling] Leonard stepped over that one. Thou didst not.",
       },
       boss_won = {
-        "[solemn] Die, and be forgotten. The Golden Order stands.",
-        "[grave] Thou art nothing. Back to the dark beyond the grace.",
+        "[triumphant roar] Down! Lie among the swords. There is ever room for one more!",
+        "[heavy] The stars stay where I put them. So shalt thou.",
       },
       boss_fell = {
-        "[fading, bitter] Fools... the Erdtree... I stood alone... for it...",
-        "[weary] Go, then. Thine ambitions... are thine own now.",
+        "[fading, relieved] At last... a warrior's end... let the stars run...",
+        "[soft, fading] Leonard... rest now, old friend... we rode well...",
       },
     },
   },
-  -- Gideon Ofnir, the All-Knowing master of the Roundtable who kept Aelith on the Fingers' leash,
-  -- smooth and condescending, he calls her a runaway
-  ["Gideon Ofnir"] = {
-    voice = "865ff17fa35b4fd5ba1933d65b6cd8ab",
+  -- Godfrey, First Elden Lord, a king who speaks with measured honor while Serosh holds his fury back,
+  -- and the warrior Hoarah Loux when it gets loose
+  ["Godfrey"] = {
+    voice = "b9b8bdf3077141148f62c7d001c5017f",
     takes = {
       boss_entered = {
-        "[smooth, condescending] Friday, Aelith. I know everything about you. The Fingers want their blade back, and their brawler.",
-        "[cold] The All-Knowing has come to settle accounts. Kneel to the Fingers, or kneel to me.",
-        "[knowing] Only the Fingers decide your fate, coder. Or I do, in their name.",
+        "[deep, regal] Friday. I am Godfrey, first of the Elden Lords. Show me thy strength, not thy excuses.",
+        "[measured] The week ends at my throne, Tarnished. Many reached it. None sat.",
+        "[low, amused] A brawler, at last. Tell her I respect the fists.",
       },
       boss_struck = {
-        "[amused] Predictable. I saw that failure coming a week ago.",
-        "[condescending] Did the witch teach you that? She teaches nothing worth knowing.",
-        "[smug] Red. I've already written it in my notes.",
+        "[deep] The ground shook, and thy build with it.",
+        "[calm] A lord would have run the tests.",
+        "[roaring] Enough courtesy! Now thou facest Hoarah Loux, warrior!",
       },
       boss_won = {
-        "[triumphant] There. The Fingers reclaim what's theirs, and the runaway comes home to the Roundtable.",
-        "[cold] I know all, coder. Including exactly how you fall.",
+        "[solemn] Well fought. Not well enough. The throne waits for another.",
+        "[proud] Strength made me lord. Come back with more of it.",
       },
       boss_fell = {
-        "[disbelieving] Impossible... I knew everything... except that she would choose you...",
-        "[fading, bitter] The Fingers... abandon me... as they abandon all of us...",
+        "[proud, fading] Ha... a fine blow, Tarnished... wear the crown well...",
+        "[weary, warm] Serosh... it is done... the seat is theirs...",
       },
     },
   },

@@ -369,14 +369,15 @@ function M.guard()
     or actions.boss_for(require("yggdrasil.themes").current().name)
 end
 
---- Returns a boss's name carrying the cycle past the first year, like a second journey.
+--- Returns a boss's name with its title, carrying the cycle past the first year like a second journey.
 ---@param name string
 ---@return string
 function M.titled(name)
   local ok, label = pcall(function()
     return require("yggdrasil.feats").cycle_label()
   end)
-  return (ok and label) and ("%s, %s"):format(name, label) or name
+  local title = actions.title_of(name)
+  return (ok and label) and ("%s, %s"):format(title, label) or title
 end
 
 --- Returns today's boss by its full name.

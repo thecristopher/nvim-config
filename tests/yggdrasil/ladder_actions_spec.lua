@@ -8,6 +8,43 @@ local function at(health, deaths)
   return { day = "2026-12-08", health = health, deaths = deaths or 0 }
 end
 
+describe("Aelith's week", function()
+  local title_of = require("yggdrasil.boss.actions").title_of
+  local lore = require("yggdrasil.franchise").current()
+
+  it("walks from Margit's gate to the first Elden Lord, each with a title", function()
+    assert.same({
+      "Margit, the Fell Omen",
+      "Godrick the Grafted",
+      "Rennala, Queen of the Full Moon",
+      "Starscourge Radahn",
+      "Godfrey, First Elden Lord",
+    }, vim.tbl_map(title_of, lore.ladders.limgrave))
+  end)
+
+  it("never makes Inde fight Malenia, who may be Elizabeth in another world", function()
+    for _, week in pairs(lore.ladders) do
+      assert.is_false(vim.tbl_contains(week, "Malenia"))
+    end
+  end)
+
+  it("leaves a boss without a title by its name", function()
+    assert.equal("Auntie Ethel", title_of("Auntie Ethel"))
+  end)
+
+  it("only titles bosses the lore has", function()
+    local known = vim.list_extend(
+      vim.tbl_values(lore.bosses),
+      vim.iter(lore.ladders):fold({}, function(all, _, week)
+        return vim.list_extend(all, week)
+      end)
+    )
+    for name in pairs(lore.titles) do
+      assert.is_true(vim.tbl_contains(known, name), name)
+    end
+  end)
+end)
+
 describe("rung", function()
   it("starts Claire's week on the first rung", function()
     assert.equal(1, actions.rung(1, 5))
@@ -151,7 +188,7 @@ describe("the ladder in the HUD", function()
 
   it("names today's boss with Claire's health and deaths", function()
     local item = assert(bar.hub_item())
-    assert.equal(bar.boss(), item.name)
+    assert.equal(require("yggdrasil.boss.actions").title_of(assert(bar.boss())), item.name)
     assert.equal(2, item.count)
     assert.is_truthy(item.desc:find("Health 40/", 1, true))
   end)
