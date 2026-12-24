@@ -67,11 +67,18 @@ local function play_cues(state, elapsed)
   end
 end
 
-local function draw(state, elapsed)
+local function close(state)
+  if state.scene.layers then
+    require("yggdrasil.cinema.ghostty").commit(state.scene.layers, true)
+  end
+  stage.close(state)
+end
+
+local function draw(state, elapsed, clock)
   if vim.o.columns ~= state.scene.columns or vim.o.lines ~= state.scene.lines then
     -- the page it was breaking is gone
     return signpost.skip(state, function()
-      stage.close(state)
+      close(state)
     end)
   end
   local buf = state.buf
@@ -79,6 +86,9 @@ local function draw(state, elapsed)
   if state.buf ~= buf then
     -- a new page has none of the rows drawn before
     state.painter.drawn = {}
+  end
+  if state.scene.layers then
+    require("yggdrasil.cinema.layers").draw(state.scene.layers, state.scene, elapsed, clock)
   end
   play_cues(state, elapsed)
   vim.wo[state.win].winblend = actions.blend(state.scene.times, elapsed)
@@ -103,18 +113,50 @@ end
 ---@field scars string[] how hard each commit before it hit
 ---@field seed integer the branch's own, so its glass always cracks the same way
 
+local contact = require("yggdrasil.cinema.actions.contact")
+
+local function prepare_figure(figure)
+  local view, sprite, target
+  if figure.layers then
+    view = require("yggdrasil.cinema.ghostty").open(figure.layers, figure.effect)
+  end
+  if view then
+    target = contact.native(view, figure.effect)
+  elseif figure.sprite then
+    sprite = require("yggdrasil.cinema.sprite").load(figure.sprite)
+    if sprite then
+      target = contact.cells(vim.o.columns, vim.o.lines, figure.effect)
+    end
+  end
+  return view, sprite, target
+end
+
+local function use_cells(scene)
+  require("yggdrasil.cinema.ghostty").commit(scene.layers, true)
+  scene.layers = nil
+  scene.sprite = require("yggdrasil.cinema.sprite").load(scene.figure.sprite)
+  local fallback = scene.sprite and contact.cells(scene.columns, scene.lines, scene.figure.effect)
+  actions.target(scene, fallback)
+end
+
 local function play(script, opts, planted)
   local figure = figure_of(opts.foe.boss)
+  local view, sprite, target = prepare_figure(figure)
   local scene = script.plant(vim.tbl_extend("force", {
     columns = vim.o.columns,
     lines = vim.o.lines,
     page = read_screen(),
     figure = figure,
+    target = target,
     move = opts.move,
     health = opts.foe.health,
     scars = opts.foe.scars,
     seed = opts.foe.seed,
   }, planted or {}))
+  scene.layers, scene.sprite = view, sprite
+  if view and scene.times.shatter and not require("yggdrasil.cinema.layers").prepare(scene) then
+    use_cells(scene)
+  end
   local state = vim.tbl_extend("force", stage.open(), {
     script = script,
     scene = scene,
@@ -125,18 +167,37 @@ local function play(script, opts, planted)
     on_covered = opts.on_covered,
     on_done = opts.on_done,
   })
+  local hold = scene.layers and scene.times.shatter and require("yggdrasil.cinema.layers").HOLD or 0
+  local duration = script.DURATION + hold
   signpost.play(state, {
-    duration = script.DURATION,
-    covered = script.COVERED,
+    duration = duration,
+    ready = scene.layers and scene.layers.ready,
+    covered = script.COVERED * script.DURATION / duration,
     frame_ms = actions.FRAME_MS,
     skippable = true,
     frame = function(raw)
-      draw(state, raw * script.DURATION)
+      if scene.layers and scene.layers.ready.failed then
+        use_cells(scene)
+      end
+      local clock = raw * duration
+      local elapsed = clock
+      if hold > 0 then
+        elapsed = require("yggdrasil.cinema.layers").elapsed(clock, scene.times.rise.to)
+      end
+      draw(state, elapsed, clock)
     end,
     close = function()
-      stage.close(state)
+      close(state)
     end,
   })
+end
+
+--- Prepare only the assigned boss while the author reviews the draft.
+function M.warm(boss)
+  local figure = figure_of(boss)
+  if figure.layers then
+    require("yggdrasil.cinema.ghostty").warm(figure.layers, figure.effect)
+  end
 end
 
 --- Lands a commit's blow.

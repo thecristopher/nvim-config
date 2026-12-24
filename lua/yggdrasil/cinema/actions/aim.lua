@@ -14,6 +14,10 @@ M.BURST, M.SWING = 210, 90
 ---@param y number
 ---@return number, number columns and doubled rows
 function M.on_boss(scene, x, y)
+  local target = scene.target
+  if target then
+    return target.x + x * target.dx, target.y + (y - 45) * target.dy
+  end
   return scene.columns / 2 + x * scene.scale / 2, (scene.top + y * scene.scale) / 2
 end
 

@@ -99,6 +99,7 @@ local function open_editor(msg, ctx, prompt)
   })
   if buf then
     pending[buf] = ctx
+    require("yggdrasil.cinema.sendoff").warm(ctx.root, ctx.branch)
   end
 end
 

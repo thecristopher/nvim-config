@@ -653,6 +653,13 @@ return {
       },
     },
     character = "Aelith",
+    pr_victories = {
+      Margit = "[proud] Still got that foolish ambition, Cris? Good. PR {number} is open.",
+      ["Godrick the Grafted"] = "[proud] All those hands and he still couldn't stop us. PR {number} is up, Cris.",
+      Radahn = "[proud] Look up, Cris. The stars are moving again. PR {number} is open.",
+      Godfrey = "[proud] He took my best kick and smiled. So did I. PR {number} is yours, Cris.",
+      Rennala = "[proud] Rennala’s down, Cris. PR {number} is open. Your turn to summon a reviewer.",
+    },
     instinct = "Try a little shortcut.",
     editor = { cursor = "yellow", selection = "teal", indent = "green", use_surfaces = true },
     -- she comes from no story btb could know, so it has to be told who she is

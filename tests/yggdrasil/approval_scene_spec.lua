@@ -76,6 +76,26 @@ describe("a scene that asks something", function()
     end)
   end
 
+  it("records approval now but waits for the victory before speaking", function()
+    local waiting = {}
+    for _ = 1, 100 do
+      approval.witness("boss_felled", function(announce)
+        waiting[#waiting + 1] = announce
+      end)
+      if approval.stage() == "thawing" then
+        break
+      end
+    end
+    assert.equal("thawing", approval.stage())
+    assert.equal(1, #waiting)
+    assert.equal(0, #said)
+    waiting[1]()
+    vim.wait(500, function()
+      return #said > 0
+    end)
+    assert.equal("doubting", said[1].moment)
+  end)
+
   it("asks once her line is over, with every reply voiced ahead", function()
     cross_the_line()
     assert.equal("doubting", said[1].moment)

@@ -368,3 +368,316 @@ describe("the figures", function()
     end
   end)
 end)
+
+describe("Rennala's amber", function()
+  local sprite = require("yggdrasil.cinema.sprite")
+  local queen = figures.Rennala
+
+  it("keeps the drawing when the sprite cannot be read", function()
+    assert.is_nil(sprite.load("images/bosses/missing.rgba"))
+    assert.is_nil(sprite.load("images/bosses/rennala.png"))
+    local scene = plant({ figure = queen })
+    assert.is_true(next(battle.held(scene, 950)) ~= nil)
+  end)
+
+  it("floats inside the pane and takes the last blow with it", function()
+    local scene = plant({ figure = queen })
+    scene.sprite = assert(sprite.load(queen.sprite))
+    local first = battle.held(scene, 950)
+    local count = 0
+    for key, cell in pairs(first) do
+      if cell[1] == "▀" then
+        assert.is_true(key >= 0 and key < COLUMNS * LINES)
+        count = count + 1
+      end
+    end
+    assert.is_true(count > 100)
+    assert.are_not.same(first, battle.held(scene, 1050))
+    for _, elapsed in ipairs({ 950, 2200, 2700, 4000 }) do
+      assert.equals(LINES, #actions.compose(scene, elapsed, COLORS, TEXT))
+    end
+  end)
+
+  it("shares the same sprite with the commit", function()
+    local scene = commit({ figure = queen })
+    scene.sprite = assert(sprite.load(queen.sprite))
+    assert.equals(LINES, #strike.compose(scene, 860, COLORS, TEXT))
+  end)
+end)
+
+describe("Rennala in Ghostty", function()
+  local graphics = require("yggdrasil.cinema.ghostty")
+  local layers = require("yggdrasil.cinema.layers")
+  local function view()
+    return {
+      cw = 10,
+      ch = 21,
+      w = 2160,
+      h = 1680,
+      commands = {},
+      ids = {
+        pose0 = 1,
+        moon = 2,
+        amber = 3,
+        star = 4,
+        hit = 5,
+        pose1 = 6,
+        pose2 = 7,
+        pose3 = 8,
+        pose4 = 9,
+        pose5 = 10,
+        eyes = 11,
+        eclipse = 12,
+      },
+    }
+  end
+
+  it("holds before the kick without replaying a hit", function()
+    assert.equals(950, layers.elapsed(2100, 950))
+    assert.equals(1940, layers.elapsed(4150, 950))
+    assert.equals(1940, layers.elapsed(5710, 950))
+    assert.equals(2200, layers.elapsed(2200 + layers.HOLD, 950))
+    assert.equals(actions.DURATION, layers.elapsed(actions.DURATION + layers.HOLD, 950))
+  end)
+
+  it("opens the eyes before the frozen image breaks", function()
+    local screen = view()
+    local scene = plant({ figure = figures.Rennala, columns = 216, lines = 80 })
+    local commands = ""
+    screen.write = function(bytes)
+      commands = bytes
+    end
+    layers.draw(screen, scene, 1940, 5420)
+    assert.is_truthy(commands:find("a=p,i=11,", 1, true))
+    assert.is_truthy(commands:find("a=p,i=12,", 1, true))
+    assert.is_truthy(commands:find("x=0,y=1254,w=1450,h=1254", 1, true))
+  end)
+
+  it("addresses native pixels without stretching the PNG", function()
+    local screen = view()
+    graphics.place(screen, "pose0", 3, 53, 50, { 0, 240, 1254, 1014 })
+    assert.equals(
+      "\27[3;6H\27_Ga=p,i=1,p=1,C=1,q=2,z=3,X=3,Y=8,x=0,y=240,w=1254,h=1014;\27\\",
+      screen.commands[1]
+    )
+    graphics.place(screen, "pose0", 3, -5, 0)
+    assert.equals(1, #screen.commands)
+  end)
+
+  it("keeps the layers moving during the hold and releases only this fight", function()
+    local scene = plant({ figure = figures.Rennala, columns = 216, lines = 80 })
+    local screen, writes = view(), {}
+    screen.write = function(bytes)
+      table.insert(writes, bytes)
+    end
+    scene.layers = screen
+    assert.is_true(layers.prepare(scene))
+    assert.is_true(#screen.parts > 0)
+    writes = {}
+    layers.draw(screen, scene, 950, 950)
+    layers.draw(screen, scene, 950, 1520)
+    layers.draw(screen, scene, 2440, 4640)
+    layers.draw(screen, scene, 3700, 5900)
+    graphics.commit(screen, true)
+    local hit = commit({ figure = figures.Rennala, columns = 216, lines = 80 })
+    local next_view = view()
+    next_view.write = screen.write
+    layers.draw(next_view, hit, 860, 860)
+    layers.draw(next_view, hit, 1850, 1850)
+    assert.equals(6, #writes)
+    assert.is_truthy(writes[5]:find("w=1450,h=1254", 1, true))
+    assert.is_truthy(writes[6]:find("d=I", 1, true))
+    assert.is_true(#writes[1] < 4096)
+    assert.is_not.equal(writes[1], writes[2])
+    assert.is_truthy(writes[3]:find("a=p,i=" .. screen.ids.glass .. ",", 1, true))
+    for _, id in pairs(screen.ids) do
+      assert.is_truthy(writes[4]:find("d=I,i=" .. id .. ",", 1, true))
+    end
+    assert.is_nil(writes[4]:find("a=p", 1, true))
+  end)
+end)
+
+describe("the cut through Rennala", function()
+  local fragments = require("yggdrasil.cinema.actions.fragments")
+  it("keeps every pixel exactly once on its side of a diagonal", function()
+    local box = { x = 3, y = 1, w = 30, h = 25, cw = 2, ch = 4 }
+    local seeds = { { x = 3, y = 5 }, { x = 9, y = 9 }, { x = 13, y = 1 } }
+    local source = {}
+    for index = 1, box.w * box.h do
+      source[index] = string.char(index % 251, 13, 25, 255)
+    end
+    local parts, bytes, width = fragments.pack(seeds, box, table.concat(source))
+    local seen = {}
+    for _, part in ipairs(parts) do
+      for y = 0, part.h - 1 do
+        for x = 0, part.w - 1 do
+          local start = ((part.v + y) * width + part.u + x) * 4
+          if bytes:byte(start + 4) ~= 0 then
+            local index = (part.top + y) * box.w + part.left + x + 1
+            assert.is_nil(seen[index])
+            seen[index] = bytes:sub(start + 1, start + 4)
+            local function distance(seed)
+              local dx = (part.x + x + 0.5) / box.cw - seed.x
+              local dy = (part.y + y + 0.5) * 2 / box.ch - seed.y
+              return dx * dx + dy * dy
+            end
+            for _, seed in ipairs(seeds) do
+              assert.is_true(distance(part.seed) <= distance(seed))
+            end
+          end
+        end
+      end
+    end
+    assert.same(source, seen)
+  end)
+
+  it("clips the texture instead of losing a piece at the left edge", function()
+    local part = {
+      x = 0,
+      y = 0,
+      u = 7,
+      v = 10,
+      w = 40,
+      h = 50,
+      seed = { x = 0, y = 0, vx = 0, vy = 0, turn = 0 },
+    }
+    local view = { w = 100, h = 200, cw = 10, ch = 20 }
+    local x, y, rect = fragments.position(part, 0, view, -1, -1)
+    assert.same({ 0, 0, { 17, 30, 30, 30 } }, { x, y, rect })
+  end)
+end)
+
+describe("Aelith's week in Ghostty", function()
+  local lore = require("yggdrasil.franchise.lore.elizabeth")
+  local layers = require("yggdrasil.cinema.layers")
+  local omens = require("yggdrasil.cinema.actions.omens")
+  local regions = require("yggdrasil.franchise.lore.elizabeth.regions")
+  local victory = require("yggdrasil.pr.victory")
+  local region = vim.tbl_filter(function(item)
+    return item.name == "limgrave"
+  end, regions)[1]
+
+  for _, boss in ipairs(lore.ladders.limgrave) do
+    it("can show " .. boss .. " in either renderer and hand the PR to Aelith", function()
+      local figure = figures[boss]
+      assert.is_string(require("yggdrasil.cinema.sprite").load(figure.sprite))
+      local line =
+        victory.line(region, boss, "https://github.com/thecristopher/nvim-config/pull/134")
+      assert.is_truthy(line:find("134", 1, true))
+      local path = figure.layers .. "/"
+      for _, name in ipairs({ "star", "moon", "eclipse", "pose0", "pose1", "pose2" }) do
+        assert.is_string(vim.api.nvim_get_runtime_file(path .. name .. ".png", false)[1])
+      end
+      local file = vim.api.nvim_get_runtime_file(path .. "kick.idx", false)[1]
+      assert.equals(1024 + (figure.effect and 960 * 960 or 1450 * 1254), vim.fn.getfsize(file))
+    end)
+  end
+
+  it("keeps four distinct winds on the shards without rotating their texture", function()
+    local winds = {}
+    for _, effect in ipairs({ "margit", "godrick", "radahn", "godfrey" }) do
+      local shard = { vx = 11, vy = -9, turn = 2 }
+      omens.scatter(effect, shard)
+      assert.equals(0, shard.turn)
+      winds[shard.vx] = true
+      local x, y = omens.spark(effect, 5, 4500, true)
+      assert.is_true(math.abs(x) < 700 and math.abs(y) < 700)
+    end
+    assert.equals(4, vim.tbl_count(winds))
+  end)
+
+  it("holds frame five through the kick and opens the second phase only on PRs", function()
+    local screen = {
+      cw = 10,
+      ch = 21,
+      w = 1600,
+      h = 1302,
+      commands = {},
+      ids = { moon = 1, star = 2, hit = 3, pose0 = 4, pose1 = 5, pose2 = 6, eclipse = 7 },
+    }
+    local writes = {}
+    screen.write = function(bytes)
+      table.insert(writes, bytes)
+    end
+    layers.draw(screen, commit(), 860, 860)
+    local scene = plant()
+    layers.draw(screen, scene, 2200, 2200 + layers.HOLD)
+    layers.draw(screen, scene, 2400, 2400 + layers.HOLD)
+    assert.is_nil(writes[1]:find("a=p,i=7,", 1, true))
+    for i = 2, 3 do
+      assert.is_truthy(writes[i]:find("a=p,i=7,", 1, true))
+      assert.is_truthy(writes[i]:find("a=p,i=5,", 1, true))
+      assert.is_truthy(writes[i]:find("x=960,y=0,w=960,h=960", 1, true))
+    end
+  end)
+end)
+
+describe("where the glass breaks", function()
+  local contact = require("yggdrasil.cinema.actions.contact")
+  local aim = require("yggdrasil.cinema.actions.aim")
+  local fragments = require("yggdrasil.cinema.actions.fragments")
+  local lore = require("yggdrasil.franchise.lore.elizabeth")
+
+  local function near_crack(scene, x, y)
+    for line = math.floor(y / 2) - 1, math.floor(y / 2) + 1 do
+      for col = math.floor(x) - 1, math.floor(x) + 1 do
+        if scene.glass.cracks[line * scene.columns + col] then
+          return true
+        end
+      end
+    end
+    return false
+  end
+
+  local function read_pose(figure, size)
+    local path = vim.api.nvim_get_runtime_file(figure.layers .. "/kick.idx", false)[1]
+    local handle = assert(io.open(path, "rb"))
+    local data = handle:read("*a")
+    handle:close()
+    return assert(fragments.expand(data, size))
+  end
+
+  for _, name in ipairs(lore.ladders.limgrave) do
+    it("hits opaque pixels and the same cracks on " .. name, function()
+      local figure = figures[name]
+      local width = figure.effect and 960 or 1450
+      local height = figure.effect and 960 or 1254
+      local pose = read_pose(figure, width * height)
+      local view = { cw = 10, ch = 21, w = 2160, h = 1680 }
+      local opts =
+        { columns = 216, lines = 80, figure = figure, target = contact.native(view, figure.effect) }
+      local scene = plant(opts)
+      local hit = commit(opts)
+      assert.same(scene.heart, hit.heart)
+      assert.same(scene.glass.cracks, hit.glass.cracks)
+      for _, blow in ipairs(scene.blows) do
+        local x, y = aim.on_boss(scene, blow.x, blow.y)
+        local u = math.floor(x * view.cw - (view.w - height) / 2)
+        local v = math.floor(y * view.ch / 2 - (view.h * 0.88 - height) / 2)
+        assert.is_true(pose:byte(4 * (v * width + u + 1)) > 240)
+        assert.is_true(near_crack(scene, x, y))
+      end
+    end)
+  end
+
+  it("keeps every hit near a fracture on a small cell grid", function()
+    for _, name in ipairs(lore.ladders.limgrave) do
+      local figure = figures[name]
+      local scene = plant({
+        columns = 80,
+        lines = 24,
+        figure = figure,
+        target = contact.cells(80, 24, figure.effect),
+      })
+      for _, blow in ipairs(scene.blows) do
+        assert.is_true(near_crack(scene, aim.on_boss(scene, blow.x, blow.y)))
+      end
+    end
+  end)
+
+  it("rejects a truncated or oversized palette image", function()
+    assert.is_nil(fragments.expand(nil, 1))
+    assert.is_nil(fragments.expand(string.rep("x", 1024), 1))
+    assert.is_nil(fragments.expand(string.rep("x", 1026), 1))
+  end)
+end)

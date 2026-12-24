@@ -1,6 +1,9 @@
 -- The bosses of Limgrave's ladder, see init.lua beside this file for how a figure is drawn.
 return {
   ["Margit"] = {
+    sprite = "images/bosses/margit.rgba",
+    layers = "images/bosses/margit",
+    effect = "margit",
     colors = {
       cloak = { "overlay0", "peach", 0.3 },
       hide = { "overlay0", "peach", 0.35 },
@@ -82,6 +85,9 @@ return {
   },
   -- the golden mane, the axe, every arm he took and the dragon he grafted last
   ["Godrick the Grafted"] = {
+    sprite = "images/bosses/godrick.rgba",
+    layers = "images/bosses/godrick",
+    effect = "godrick",
     colors = {
       robe = { "overlay0", "green", 0.3 },
       skin = { "overlay1", "peach", 0.45 },
@@ -230,6 +236,8 @@ return {
   },
   -- the full moon behind her, the tall crown and the egg she never lets go
   ["Rennala"] = {
+    sprite = "images/bosses/rennala.rgba",
+    layers = "images/bosses/rennala",
     colors = {
       moon = { "sky", "text", 0.4 },
       robe = { "overlay0", "sapphire", 0.45 },
@@ -316,6 +324,9 @@ return {
   },
   -- the red mane, the lion on his helm, two slabs of a sword and the small horse he never left
   ["Radahn"] = {
+    sprite = "images/bosses/radahn.rgba",
+    layers = "images/bosses/radahn",
+    effect = "radahn",
     colors = {
       mane = { "red", "peach", 0.35 },
       plate = { "overlay1", "peach", 0.3 },
@@ -463,6 +474,9 @@ return {
   },
   -- the first lord, bare to the waist, the old crown, the axe and the lion that holds his fury
   ["Godfrey"] = {
+    sprite = "images/bosses/godfrey.rgba",
+    layers = "images/bosses/godfrey",
+    effect = "godfrey",
     colors = {
       skin = { "overlay1", "peach", 0.4 },
       hair = { "overlay2", "text", 0.55 },

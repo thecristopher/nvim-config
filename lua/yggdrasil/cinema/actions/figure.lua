@@ -19,6 +19,9 @@ local M = {}
 ---once every beat ms
 
 ---@class Figure
+---@field sprite? string
+---@field layers? string
+---@field effect? string
 ---@field parts FigurePart[]
 ---@field eyes? { x: number, y: number }[]
 ---@field colors table<string, { [1]: string, [2]: string, [3]: number }> two palette slots and the mix
