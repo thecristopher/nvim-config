@@ -76,14 +76,37 @@ local function find_cracks(columns, lines, owner)
   return cracks
 end
 
+-- Put a bisector through each contact. Keep other seeds outside the pair so
+-- the first visible fissure starts at the impact even on very wide terminals.
+local function contact_seeds(shards, hits, heart, random)
+  local kept = {}
+  for _, shard in ipairs(shards) do
+    local near = hits[nearest(hits, shard.x, shard.y)]
+    if (near.x - shard.x) ^ 2 + (near.y - shard.y) ^ 2 > 4 then
+      kept[#kept + 1] = shard
+    end
+  end
+  for _, hit in ipairs(hits) do
+    local angle = math.pi * random()
+    local dx, dy = math.cos(angle), math.sin(angle)
+    kept[#kept + 1] = throw(hit.x + dx, hit.y + dy, heart, random)
+    kept[#kept + 1] = throw(hit.x - dx, hit.y - dy, heart, random)
+  end
+  return kept
+end
+
 --- Cuts a pane into its shards.
 ---@param columns integer
 ---@param lines integer
 ---@param heart { x: number, y: number } where the last blow lands, rows doubled
 ---@param seed integer
 ---@return Glass
-function M.cut(columns, lines, heart, seed)
-  local shards = scatter(columns, lines, heart, growth.random(seed))
+function M.cut(columns, lines, heart, seed, hits)
+  local random = growth.random(seed)
+  local shards = scatter(columns, lines, heart, random)
+  if hits then
+    shards = contact_seeds(shards, hits, heart, random)
+  end
   local owner, wide = {}, columns * 2
   for y = 0, lines * 4 - 1 do
     for x = 0, wide - 1 do

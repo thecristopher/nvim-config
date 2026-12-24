@@ -277,6 +277,7 @@ local function open_editor(ctx, title, body, diff, prompt)
   })
   if buf then
     drafts[buf] = ctx
+    require("yggdrasil.cinema.sendoff").warm(ctx.root, ctx.branch)
   end
 end
 
@@ -316,12 +317,13 @@ end
 -- the character's word on a new PR: what it solved when the draft said so, else the branch's boss
 -- falling, else the PR itself. A boss with a voice says its last words first. Returns whether they
 -- spoke and the banner the PR earns
-local function celebrate(ctx, url, fought)
+local function celebrate(ctx, url, fought, open, opponent)
   local root = ctx.root
   local _, foe
   if root then
     _, foe = require("yggdrasil.branch_fight").pr_opened(root, ctx.branch, fought)
   end
+  foe = foe or (fought and opponent or nil)
   local plan, banner = require("yggdrasil.deed").plan(ctx.deed or {}, ctx.branch)
   if not plan and foe then
     plan = { moment = "boss_felled", vars = { boss = foe } }
@@ -329,20 +331,23 @@ local function celebrate(ctx, url, fought)
   plan = plan or { moment = "pr_opened", vars = { number = url:match("/pull/(%d+)") or "" } }
   local vars = require("yggdrasil.git").voice_vars(root, ctx.branch)
   plan.vars = vim.tbl_extend("force", plan.vars or {}, vars)
-  local voice = require("yggdrasil.voice")
-  if foe and voice.can_say("boss_fell", foe) then
-    return voice.say("boss_fell", vars, { as = foe, next = plan }), banner
-  end
-  return voice.say(plan.moment, plan.vars), banner
+  local spoke, waiting = require("yggdrasil.pr.victory").say(plan, vars, foe, url, open)
+  return spoke, banner, waiting
 end
 
 -- what waits for the scene to end: the character's word, the page in the browser, which would take
 -- the focus from it, and the banner when no scene played
-local function arrived(ctx, title, url, played, fought)
+local function arrived(ctx, title, url, played, fought, opponent)
   -- only a new PR is worth a word from the character, an update keeps the great banner
-  local spoke, banner = false, "great"
+  local function open()
+    local page = actions.pr_url(url)
+    if page then
+      pcall(vim.ui.open, page)
+    end
+  end
+  local spoke, banner, waiting = false, "great", false
   if not ctx.pr then
-    spoke, banner = celebrate(ctx, url, fought)
+    spoke, banner, waiting = celebrate(ctx, url, fought, open, opponent)
   end
   if played then
     require("yggdrasil.runes").after_banner(banner, { merchant = false })
@@ -354,9 +359,8 @@ local function arrived(ctx, title, url, played, fought)
       { subtitle = title, sound = not spoke, merchant = false }
     )
   end
-  local page = actions.pr_url(url)
-  if page then
-    pcall(vim.ui.open, page)
+  if not waiting then
+    open()
   end
 end
 
@@ -370,8 +374,9 @@ local function published(buf, ctx, title, url)
   local sendoff = require("yggdrasil.cinema.sendoff")
   -- a new PR fells its branch's boss or gets its world's whole scene, an update crosses as fast as a commit
   local play = ctx.pr and sendoff.crossing or sendoff.premiere
+  local foe = require("yggdrasil.branch_fight").foe(ctx.root, ctx.branch)
   play(buf, {
-    foe = require("yggdrasil.branch_fight").foe(ctx.root, ctx.branch),
+    foe = foe,
     banner = "great",
     subtitle = ctx.pr and ("#" .. number .. " · " .. title) or title,
     caption = say("scene", { number = number, branch = ctx.branch, base = ctx.base }),
@@ -379,7 +384,7 @@ local function published(buf, ctx, title, url)
       draft.finish(buf)
     end,
     on_done = function(played, fought)
-      arrived(ctx, title, url, played, fought)
+      arrived(ctx, title, url, played, fought, foe and foe.boss)
     end,
     settles = true,
   })

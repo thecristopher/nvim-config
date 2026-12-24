@@ -193,7 +193,7 @@ end
 --- sight, and only then opens, however long the place took. A travel cut short (`state.closed`)
 --- stops where it was.
 ---@param state table the travel, its `tween` is kept here so it can be stopped
----@param opts { duration: integer, covered: number, frame: fun(raw: number), close: fun(), frame_ms?: integer, skippable?: boolean }
+---@param opts { ready?: { done: boolean }, duration: integer, covered: number, frame: fun(raw: number), close: fun(), frame_ms?: integer, skippable?: boolean }
 function M.play(state, opts)
   local load_at = actions.load_at(opts.covered)
   traveler = state
@@ -224,7 +224,7 @@ function M.play(state, opts)
     end)
   end
 
-  leg(0, load_at, function()
+  local function covered()
     vim.schedule(function()
       if state.closed then
         return
@@ -242,7 +242,18 @@ function M.play(state, opts)
       end
       vim.defer_fn(open, SETTLE_MS)
     end)
-  end)
+  end
+
+  local function start()
+    if state.closed then
+      return
+    end
+    if opts.ready and not opts.ready.done then
+      return vim.defer_fn(start, 30)
+    end
+    leg(0, load_at, covered)
+  end
+  start()
 end
 
 return M

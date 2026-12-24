@@ -41,11 +41,15 @@ local TALL = 0.9
 ---@field angle? number
 ---@field last? boolean the one that ends the fight
 
+---@alias BattleTarget { x: number, y: number, dx: number, dy: number }
+
 ---@class BattleScene
 ---@field columns integer
 ---@field lines integer
 ---@field page string[][] the glyphs that were on screen, by row
 ---@field figure Figure
+---@field sprite? string
+---@field layers? table
 ---@field times table<string, { from: number, to: number }> enter, rise and leave at least
 ---@field blows BattleBlow[]
 ---@field move BattleMove
@@ -53,6 +57,7 @@ local TALL = 0.9
 ---@field health number what the boss had left, from 0 to 1
 ---@field scale number dots per unit of the figure
 ---@field top number dots over its head
+---@field target? BattleTarget
 ---@field heart { x: number, y: number } the middle of the boss, rows doubled
 ---@field glass Glass
 ---@field dim? number the light left on the page behind the boss
@@ -116,18 +121,32 @@ function M.scars(move, blows)
   return out
 end
 
+--- Recut only if the renderer changes, never once per frame.
+function M.target(scene, target)
+  scene.target = target
+  local x, y = aim.on_boss(scene, 0, 45)
+  scene.heart = { x = x, y = y }
+  local hits
+  if target and scene.move.cracks then
+    hits = { scene.heart }
+    for _, spot in ipairs(scene.move.spots) do
+      local a, b = aim.on_boss(scene, spot.x, spot.y)
+      hits[#hits + 1] = { x = a, y = b }
+    end
+  end
+  scene.glass = glass.cut(scene.columns, scene.lines, scene.heart, scene.seed, hits)
+end
+
 --- Sets the stage, everything that never changes while the scene plays. The same seed always cuts
 --- the same glass, so a branch keeps its cracks from one scene to the next.
----@param opts { columns: integer, lines: integer, page: string[][], figure: Figure, move: string, times: table, blows: BattleBlow[], scars: table[], health: number, seed: integer }
+---@param opts { columns: integer, lines: integer, page: string[][], figure: Figure, target?: BattleTarget, move: string, times: table, blows: BattleBlow[], scars: table[], health: number, seed: integer }
 ---@return BattleScene
 function M.plant(opts)
   local scene = vim.tbl_extend("force", {}, opts)
   scene.move = M.MOVES[opts.move]
   scene.scale = opts.lines * 4 * TALL / 100
   scene.top = opts.lines * 4 * (1 - TALL)
-  local x, y = aim.on_boss(scene, 0, 45)
-  scene.heart = { x = x, y = y }
-  scene.glass = glass.cut(opts.columns, opts.lines, scene.heart, opts.seed)
+  M.target(scene, opts.target)
   return scene
 end
 
@@ -203,17 +222,34 @@ local function pose(scene, elapsed)
     risen
 end
 
+local function draw_boss(scene, spot, elapsed, risen)
+  if risen <= 0 then
+    return {}
+  end
+  if scene.sprite then
+    return require("yggdrasil.cinema.sprite").draw(scene.sprite, spot, elapsed)
+  end
+  return figure.draw(scene.figure, spot, elapsed)
+end
+
 -- the boss over the page, the glass still whole
 local function pane(scene, elapsed)
+  -- Ghostty draws the PNG below glyphs. Dark code would still print over the moon.
+  if scene.layers and elapsed >= scene.times.rise.from then
+    return {}
+  end
   local spot, risen = pose(scene, elapsed)
-  local boss = risen > 0 and figure.draw(scene.figure, spot, elapsed) or {}
+  local boss = draw_boss(scene, spot, elapsed, risen)
   local dim, cells = 1 - (1 - (scene.dim or DIM_PAGE)) * risen, {}
   for line = 0, scene.lines - 1 do
     local page = scene.page[line + 1] or {}
     for column = 0, scene.columns - 1 do
       local cell, glyph = line * scene.columns + column, page[column + 1]
       local shape = boss[cell]
-      if shape then
+      if shape and scene.sprite then
+        shape[3] = shape[3] * risen
+        cells[cell] = shape
+      elseif shape then
         cells[cell] = { canvas.GLYPHS[shape[1]], shape[2], shape[3] * risen, true }
       elseif glyph and glyph ~= " " then
         cells[cell] = { glyph, "page", dim }
@@ -276,6 +312,17 @@ end
 ---@field dusk? number the light left on what the glass holds, all of it by default
 ---@field behind? fun(column: integer, line: integer): number the light where no solid cell stands
 
+local function ink(held, colors, back, gone)
+  if not held then
+    return " ", back, back
+  end
+  local tone, shade = held[2], M.stepped(held[3] * gone)
+  if type(tone) == "table" then
+    return held[1], kit.mix(back, tone[1] or back, shade), kit.mix(back, tone[2] or back, shade)
+  end
+  return held[1], kit.mix(back, colors[tone] or colors.page, shade), back
+end
+
 --- Colors a frame, a row of cells per line.
 ---@param scene BattleScene
 ---@param elapsed number
@@ -299,17 +346,17 @@ function M.paint(scene, elapsed, cells, light, colors)
       local lit = light.behind and not (held and held[4]) and light.behind(column, line) or 0
       local back = kit.mix(colors.night, colors.behind, M.stepped(lit))
       back = kit.mix(back, burn, flash)
-      local glyph, front = " ", back
-      if held then
-        glyph = held[1]
-        front = kit.mix(back, colors[held[2]] or colors.page, M.stepped(held[3] * gone))
+      local glyph, front, background = ink(held, colors, back, gone)
+      local source = line * scene.columns + column
+      if scene.target then
+        source = inside and up * scene.columns + from or -1
       end
-      local spark = light.sparks.mask[line * scene.columns + column]
+      local spark = light.sparks.mask[source]
       if spark then
         glyph = canvas.GLYPHS[spark]
-        front = kit.mix(back, burn, M.stepped(light.sparks.shade[line * scene.columns + column]))
+        front = kit.mix(back, burn, M.stepped(light.sparks.shade[source]))
       end
-      row[column + 1] = { glyph, front, back }
+      row[column + 1] = { glyph, front, background }
     end
     rows[line + 1] = row
   end

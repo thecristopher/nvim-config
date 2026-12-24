@@ -61,7 +61,7 @@ local function blows_for(move, health, columns, lines)
 end
 
 --- Sets the stage of the end of a fight.
----@param opts { columns: integer, lines: integer, page: string[][], figure: Figure, move: string, health: number, scars: string[], seed: integer } scars is how hard each commit hit
+---@param opts { columns: integer, lines: integer, page: string[][], figure: Figure, target?: BattleTarget, move: string, health: number, scars: string[], seed: integer } scars is how hard each commit hit
 ---@return BattleScene
 function M.plant(opts)
   return battle.plant({
@@ -69,6 +69,7 @@ function M.plant(opts)
     lines = opts.lines,
     page = opts.page,
     figure = opts.figure,
+    target = opts.target,
     move = opts.move,
     times = M.TIMES,
     health = opts.health,

@@ -205,14 +205,14 @@ local say_now, deliver
 ---Counts a moment toward the week's approval and your health on the ladder without saying it,
 ---for one that happened while the character keeps quiet.
 ---@param moment string
-function M.witness(moment)
-  require("yggdrasil.approval").witness(moment)
+function M.witness(moment, after_dialogue)
+  require("yggdrasil.approval").witness(moment, after_dialogue)
   require("yggdrasil.ladder").witness(moment)
 end
 
 -- what happened counts toward the week's approval and your health on the ladder, said or not
-local function witness(moment)
-  M.witness(moment)
+local function witness(moment, opts)
+  M.witness(moment, opts and opts.after_dialogue)
 end
 
 -- says the held moments one by one: each that speaks out loud holds the rest until its voice is
@@ -321,7 +321,7 @@ local function follow(next_moment, spoke, wait_ms)
   if not next_moment then
     return
   end
-  witness(next_moment.moment)
+  witness(next_moment.moment, next_moment.opts)
   if spoke then
     waiting = vim.tbl_extend("force", next_moment, {
       at = vim.uv.now(),
@@ -401,7 +401,7 @@ end
 ---and anything else waits its turn (the newest, unless a louder one already waits).
 ---@param moment string like trial_passed, ci_failed, pushed or boss_felled
 ---@param vars table<string, string>|nil values for the line's holes, like branch or boss
----@param opts? { quiet?: boolean, as?: string, line?: string, aloud?: boolean, on_over?: fun(line: string|nil), next?: { moment: string, vars?: table, opts?: table } }
+---@param opts? { after_dialogue?: fun(play_scene: fun()), quiet?: boolean, as?: string, line?: string, aloud?: boolean, on_over?: fun(line: string|nil), next?: { moment: string, vars?: table, opts?: table } }
 ---quiet leaves the spoken words off screen, for moments that already show something of their own
 ---(the rest, the title screen). as has a boss cast in the lore's foes speak instead of the region's
 ---character, next is said right after this one, whatever else comes in between. line is said word for
@@ -410,7 +410,7 @@ end
 ---were no words to show, and never for a moment that lost its turn in the queue
 ---@return boolean spoke whether the character said it out loud, or will once the voice ends
 function M.say(moment, vars, opts)
-  witness(moment)
+  witness(moment, opts)
   -- Record the outcome before a busy voice queue can replace the announcement.
   if
     vars

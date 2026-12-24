@@ -177,7 +177,8 @@ end
 ---Counts a moment toward the character's approval, stirs her heart and plays the scene it opens, if any, then her
 ---last call when Friday afternoon came while she still has no fate.
 ---@param moment string like trial_passed or pr_opened
-function M.witness(moment)
+---@param after_dialogue? fun(play_scene: fun()) keep an earned scene behind its announcement
+function M.witness(moment, after_dialogue)
   local role = arc_of(require("yggdrasil.themes").current())
   if not (role and actions.counts(moment, role.arc)) then
     return
@@ -191,11 +192,20 @@ function M.witness(moment)
     return warned, { scene = scene, warning = warning, gained = gained }
   end, function(result, week)
     require("yggdrasil.approval.heart").pop(result.gained)
-    if result.scene then
-      play(result.scene, role, week)
-    end
-    if result.warning then
-      play(result.warning, role, week)
+    if result.scene or result.warning then
+      local function announce()
+        if result.scene then
+          play(result.scene, role, week)
+        end
+        if result.warning then
+          play(result.warning, role, week)
+        end
+      end
+      if after_dialogue then
+        after_dialogue(announce)
+      else
+        announce()
+      end
     end
   end)
 end

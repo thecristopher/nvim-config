@@ -77,6 +77,23 @@ local function move_for(opts)
   return require("yggdrasil.franchise").mechanic("finisher")
 end
 
+--- Load the assigned boss while the draft is open. Reading the fight does not advance it.
+---@param root string
+---@param branch string
+function M.warm(root, branch)
+  if
+    vim.env.TERM_PROGRAM ~= "ghostty"
+    or vim.g.yggdrasil_boss == false
+    or vim.g.yggdrasil_boss_png == false
+  then
+    return
+  end
+  if require("yggdrasil.cinema").enabled() and has_room() then
+    local foe = require("yggdrasil.branch_fight").foe(root, branch)
+    require("yggdrasil.cinema.battle").warm(foe.boss)
+  end
+end
+
 --- Lands a commit on its branch's boss, or crosses the screen without one.
 ---@param buf integer the draft being sent, the scene only plays while it is in front
 ---@param opts SendoffOpts

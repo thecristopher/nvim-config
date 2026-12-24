@@ -150,3 +150,52 @@ describe("pr_url", function()
     assert.is_nil(actions.pr_url(nil))
   end)
 end)
+
+describe("Aelith after the full moon", function()
+  local victory = require("yggdrasil.pr.victory")
+  local page = "https://github.com/thecristopher/nvim-config/pull/132"
+  local region = { pr_victories = { Rennala = "[proud] PR {number} is open." } }
+
+  it("names the confirmed PR and keeps other fights unchanged", function()
+    assert.equals("[proud] PR 132 is open.", victory.line(region, "Rennala", page))
+    assert.is_nil(victory.line(region, "Margit", page))
+    assert.is_nil(victory.line(region, "Rennala", ""))
+    assert.is_nil(victory.line({}, "Rennala", page))
+  end)
+
+  it("keeps the earned scene behind the PR line when the browser takes focus", function()
+    local motion = require("yggdrasil.motion")
+    local previous, steps = motion.focused, {}
+    local opts = assert(victory.after("PR 132 is open.", function()
+      steps[#steps + 1] = "browser"
+    end))
+    opts.after_dialogue(function()
+      steps[#steps + 1] = "scene"
+    end)
+    assert.same({}, steps)
+    rawset(motion, "focused", function()
+      return false
+    end)
+    opts.on_over()
+    opts.on_over()
+    vim.wait(600, function()
+      return false
+    end)
+    rawset(motion, "focused", previous)
+    assert.same({ "browser" }, steps)
+    vim.api.nvim_exec_autocmds("FocusGained", {})
+    vim.api.nvim_exec_autocmds("FocusGained", {})
+    assert.same({ "browser", "scene" }, steps)
+  end)
+
+  it("hands the browser the page only once", function()
+    local count = 0
+    local opts = assert(victory.after("The moon is down.", function()
+      count = count + 1
+    end))
+    assert.equals(0, count)
+    opts.on_over()
+    opts.on_over()
+    assert.equals(1, count)
+  end)
+end)

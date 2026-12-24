@@ -1481,6 +1481,17 @@ while motion is stilled. `vim.g.yggdrasil_cinema = false` turns the moments off.
   motion stilled. A PR crosses instead on a window under 80 columns or 24 lines. `:Cutscene commit [boss]`
   and `:Cutscene pr [boss]` preview them, with nothing sent and no runes paid: each commit previewed
   leaves its crack and the PR ends that fight
+- **Aelith's week in Ghostty.** Try `:Cutscene commit Radahn` followed by `:Cutscene pr Radahn`.
+  In a local Ghostty window the five bosses use animated PNG layers. Allow 1100 × 1120 pixels
+  for Margit, Godrick, Radahn and Godfrey, or 1430 × 1500 for Rennala. The PR adds 3.84 seconds
+  for the entrance and second phase. The last pose breaks along the branch's existing cracks.
+  Each sheet keeps the native pixels with a 256-color palette. The matching `kick.idx` contains
+  256 RGBA entries followed by a byte per pixel in row order, including Rennala's open eyes.
+  When changing a pose, check the seven contact points in `actions/contact.lua` against every
+  frame and update the frozen pose too. The same points guide the flashes and the glass.
+  Smaller windows, tmux and SSH use terminal cells. Set `vim.g.yggdrasil_boss_png = false` to
+  choose cells everywhere. Aelith's line with the PR number plays only after publishing a new PR
+  with the boss and dialogue enabled. The browser waits for the dialogue or up to 12 seconds.
 - **A commit's blow** (`battle.lua`, `actions/strike.lua`, about 2 seconds): the boss shows behind the page
   with every crack the branch's commits left, the lines the commit adds fly into the fist, the ones it
   removes fall as ash, and one blow lands with the subject under it. `read_diff` picks the lines and how

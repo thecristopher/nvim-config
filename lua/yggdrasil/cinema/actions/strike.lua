@@ -84,7 +84,7 @@ local function lay_out(lines, columns, rows, shift)
 end
 
 --- Sets the stage of a commit.
----@param opts { columns: integer, lines: integer, page: string[][], figure: Figure, move: string, health: number, left: number, scars: string[], seed: integer, diff: { added: string[], removed: string[], power: string } } left is the health after the blow, scars the commits before it
+---@param opts { columns: integer, lines: integer, page: string[][], figure: Figure, target?: BattleTarget, move: string, health: number, left: number, scars: string[], seed: integer, diff: { added: string[], removed: string[], power: string } } left is the health after the blow, scars the commits before it
 ---@return BattleScene
 function M.plant(opts)
   local power = battle.POWERS[opts.diff.power]
@@ -97,6 +97,7 @@ function M.plant(opts)
     lines = opts.lines,
     page = opts.page,
     figure = opts.figure,
+    target = opts.target,
     move = opts.move,
     times = M.TIMES,
     health = opts.health,
@@ -197,6 +198,9 @@ local function write_words(rows, scene, elapsed, text, colors)
   local wide = vim.fn.strdisplaywidth(subject)
   local col = math.floor(math.max(4, math.min(scene.columns - 4 - wide, x - wide / 2)))
   local line = math.min(scene.lines - 7, math.floor(y / 2 + scene.lines * 0.12) + 1)
+  if scene.layers then
+    line, col = scene.lines - 8, math.floor((scene.columns - wide) / 2)
+  end
   battle.hush(
     rows,
     { column = col + wide / 2, line = line, wide = math.max(20, wide + 6), tall = 2.6 },
@@ -207,8 +211,8 @@ local function write_words(rows, scene, elapsed, text, colors)
   local damage = tostring(math.max(1, math.floor((scene.health - blow.left) * 100 + 0.5)))
   local rise = math.floor(ease.ease("out_cubic", (elapsed - blow.at) / 700) * 2)
   battle.write(
-    rows[math.max(1, line - 2 - rise)],
-    math.floor(x) - 1,
+    rows[scene.layers and line + 1 or math.max(1, line - 2 - rise)],
+    scene.layers and math.floor(scene.columns / 2) - 1 or math.floor(x) - 1,
     damage,
     kit.mix(colors.light, 0xFFFFFF, 0.35),
     alpha

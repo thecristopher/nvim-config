@@ -26,9 +26,10 @@ describe("a travel", function()
     end
   end
 
-  local function play(on_covered)
+  local function play(on_covered, ready)
     local state = { on_covered = on_covered or note("loaded"), on_done = note("cleared") }
     signpost.play(state, {
+      ready = ready,
       duration = 1000,
       covered = 0.3,
       frame = function() end,
@@ -42,6 +43,28 @@ describe("a travel", function()
       return #tweens == count
     end)
   end
+
+  it("lets Rennala leave while her frames are loading", function()
+    local ready = { done = false }
+    local state = play(nil, ready)
+    assert.equals(0, #tweens)
+    signpost.skip(state, note("closed"))
+    ready.done = true
+    vim.wait(80, function()
+      return #tweens > 0
+    end)
+    assert.equals(0, #tweens)
+    assert.same({ "closed", "loaded", "cleared" }, steps)
+  end)
+
+  it("starts the fight once the frames are ready", function()
+    local ready = { done = false }
+    local state = play(nil, ready)
+    assert.equals(0, #tweens)
+    ready.done = true
+    assert.is_true(next_leg(1))
+    signpost.skip(state, note("closed"))
+  end)
 
   it("opens only once Inde's project has loaded behind it", function()
     play()
