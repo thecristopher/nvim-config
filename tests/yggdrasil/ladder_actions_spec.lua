@@ -188,7 +188,7 @@ describe("the ladder in the HUD", function()
 
   it("names today's boss with Claire's health and deaths", function()
     local item = assert(bar.hub_item())
-    assert.equal(require("yggdrasil.boss.actions").title_of(bar.boss()), item.name)
+    assert.equal(require("yggdrasil.boss.actions").title_of(assert(bar.boss())), item.name)
     assert.equal(2, item.count)
     assert.is_truthy(item.desc:find("Health 40/", 1, true))
   end)
