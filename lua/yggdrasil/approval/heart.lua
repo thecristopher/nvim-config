@@ -20,6 +20,7 @@ local SHADES = 4
 -- what changed since you last looked at her approval, by the character it happened with
 ---@type { character: string, gained: integer }|nil
 local unseen
+---@type { win: integer|nil, loop: table|nil, began: integer|nil }
 local flight = { win = nil, loop = nil, began = nil }
 -- each change makes the waits of the one before it stale
 local turn = 0
