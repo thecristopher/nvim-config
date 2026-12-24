@@ -3,13 +3,14 @@ local M = {}
 local serial = 0
 local pending
 
+-- The TUI is another process on the same terminal. Writing beside it cuts escapes in half and
+-- moves the cursor under a placement, so everything goes through its own queue.
 local function send(view, commands)
   local bytes = table.concat(commands)
   if view.write then
     return view.write(bytes)
   end
-  io.write(bytes)
-  io.flush()
+  vim.api.nvim_ui_send(bytes)
 end
 
 local function geometry()
@@ -31,6 +32,7 @@ local function surface(compact)
     or vim.env.SSH_CONNECTION
     or not ui
     or not ui.stdout_tty
+    or not vim.api.nvim_ui_send
     or vim.g.yggdrasil_boss_png == false
   then
     return
@@ -46,8 +48,7 @@ local function surface(compact)
   return { cw = cw, ch = ch, w = w, h = h, ids = {}, commands = {} }
 end
 
--- A redraw can interrupt a transfer on a busy TUI. Retry once if the
--- palette query following this particular batch never came back.
+-- Retry once if the palette query following this particular batch never came back.
 local function preload(view, commands)
   local ready = { done = false }
   view.ready = ready

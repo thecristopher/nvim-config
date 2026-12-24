@@ -1489,6 +1489,8 @@ while motion is stilled. `vim.g.yggdrasil_cinema = false` turns the moments off.
   256 RGBA entries followed by a byte per pixel in row order, including Rennala's open eyes.
   When changing a pose, check the seven contact points in `actions/contact.lua` against every
   frame and update the frozen pose too. The same points guide the flashes and the glass.
+  The layers travel through `nvim_ui_send`, in line with the editor's own drawing. A direct write to
+  the terminal races it and scatters the pieces.
   Smaller windows, tmux and SSH use terminal cells. Set `vim.g.yggdrasil_boss_png = false` to
   choose cells everywhere. Aelith's line with the PR number plays only after publishing a new PR
   with the boss and dialogue enabled. The browser waits for the dialogue or up to 12 seconds.
