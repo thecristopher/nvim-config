@@ -23,6 +23,7 @@ local ICONS = {
   review = "󰈈",
   reply = "󰏫",
   quest = "◆",
+  course = "◆",
   work = "󰓎",
   analyze = "󰍉",
   approve = "󰄬",
@@ -66,8 +67,10 @@ local function rows(quests)
     reviews = from("reviews", "list"),
     run = from("ci", "latest"),
     quests = quests or current_quests(),
+    courses = from("quest", "quests"),
     board = feeds.get("board"),
     mentions = feeds.get("mentions"),
+    answered = feeds.get("answered"),
     pulls = feeds.get("pulls"),
     ready = feeds.ready(),
   }, {
@@ -78,6 +81,9 @@ end
 
 local function details(row)
   local lines = { row.label, "", row.summary, "" }
+  if row.trail then
+    vim.list_extend(lines, { row.trail, "" })
+  end
   for _, why in ipairs(row.why) do
     table.insert(lines, "·  " .. why)
   end
@@ -95,11 +101,22 @@ local hints = {
   merge = "Review the approved PR",
   ci = "Inspect the failed run",
   approve = "Review the analysis in Desk",
+  analyze = "Choose who takes it, you or the team",
+}
+
+local course_hints = {
+  analyze = "Return to the analysis",
+  implement = "Open its repository and go on building",
+  review = "Open its PR",
+  qa = "Go on with the hand off to QA",
 }
 
 local function next_step(move, working)
   if working then
     return "Return to Claude"
+  end
+  if move.kind == "course" then
+    return course_hints[move.stage]
   end
   if move.quest then
     local campaign = require("yggdrasil.campaign.actions")
@@ -107,10 +124,49 @@ local function next_step(move, working)
     local stage = campaign.position(move.quest) or "Continue campaign"
     return campaign.guide(step) .. " · " .. stage
   end
-  return hints[move.kind] or "Open project and check saved progress"
+  return hints[move.kind] or "Read the ticket and choose its next step"
+end
+
+-- a Claude that waits for you says so, one at work only says it is there
+local function told(row, working)
+  local waits = row.move.kind == "course" and row.lane == actions.BLOCKING
+  return working and not waits and "Claude is on it" or row.why[1]
+end
+
+local function copies_item(row)
+  local function use()
+    require("yggdrasil.queue.moves").pick(row.copies, row.summary)
+  end
+  return {
+    id = row.id,
+    badge = "To do",
+    next_step = "Choose one of them",
+    hint_for = function()
+      return "Choose one of them"
+    end,
+    reasons = { ["To do"] = "The same work, once per repository" },
+    subject = row.label,
+    filtered = use,
+    icon = ICONS.analyze,
+    icon_hl = LANE_COLORS[row.lane],
+    name = row.label .. "  " .. row.summary,
+    slot = "Queue",
+    desc = "The same work, once per repository. Enter lists them.",
+    use = use,
+    check = function()
+      local lines = { row.label, "", row.summary, "" }
+      for _, one in ipairs(row.copies) do
+        table.insert(lines, one.label .. "  " .. one.summary)
+      end
+      return lines
+    end,
+  }
 end
 
 local function item(row)
+  if row.copies then
+    return copies_item(row)
+  end
   local moves = require("yggdrasil.queue.moves")
   local working = moves.working(row)
   return {
@@ -127,9 +183,9 @@ local function item(row)
     end,
     icon = working and "󰚩" or ICONS[row.move.kind],
     icon_hl = working and "YggHudFine" or LANE_COLORS[row.lane],
-    name = row.label .. "  " .. (working and "Claude is on it" or row.why[1]),
+    name = row.label .. "  " .. (told(row, working)),
     slot = "Queue",
-    desc = table.concat(vim.list_extend({ row.summary }, row.why), "  ·  "),
+    desc = table.concat(vim.list_extend({ row.trail or row.summary }, row.why), "  ·  "),
     use = function()
       moves.run(row)
     end,
@@ -154,6 +210,41 @@ local function refresh_item(name, desc)
       M.refresh(true)
     end,
   }
+end
+
+--- Takes the next step of one assigned ticket, wherever it was picked from.
+---@param issue table
+function M.take(issue)
+  local row = actions.build({
+    issues = { issue },
+    courses = from("quest", "quests"),
+    ready = feeds.ready(),
+  }, {
+    now = os.time(),
+    today = os.date("%Y-%m-%d") --[[@as string]],
+  })
+  for _, found in ipairs(row) do
+    if found.key == issue.key then
+      return require("yggdrasil.queue.moves").run(found)
+    end
+  end
+end
+
+--- Opens the brief of any ticket, yours or not, with everything that can be done about it.
+---@param issue table as the ticket finder gives it
+function M.choose(issue)
+  local row = actions.single(issue, {
+    mentions = feeds.get("mentions"),
+    courses = from("quest", "quests"),
+    ready = feeds.ready(),
+  })
+  require("yggdrasil.queue.moves").choose(row)
+end
+
+--- Looks for any ticket in Jira by its key or its words.
+---@param text? string
+function M.search(text)
+  require("yggdrasil.queue.search").open(text)
 end
 
 --- The queue as HUD items, the most pressing first. A source that failed says so on the first row,
@@ -196,11 +287,11 @@ function M.items(quests)
       id = "queue:board",
       icon = "󰍉",
       icon_hl = "YggHudDim",
-      name = ("%d of the team without an owner"):format(#unowned),
+      name = ("%d of the team to hand out"):format(#unowned),
       slot = "Queue",
-      desc = "Tickets nobody has yet. Enter lists them, by priority.",
+      desc = "Tickets nobody works on yet. Enter lists them, by priority.",
       use = function()
-        require("yggdrasil.queue.moves").pick(unowned)
+        require("yggdrasil.queue.moves").pick(unowned, "Tickets nobody works on yet")
       end,
     })
   end
@@ -243,6 +334,9 @@ function M.setup()
     M.refresh(true)
     require("yggdrasil.hud").open()
   end, { desc = "Ask Jira and GitHub again and open the day's queue" })
+  vim.api.nvim_create_user_command("Ticket", function(cmd)
+    M.search(cmd.args ~= "" and cmd.args or nil)
+  end, { nargs = "*", desc = "Find any ticket and choose what to do with it" })
   vim.api.nvim_create_autocmd({ "VimEnter", "FocusGained" }, {
     group = vim.api.nvim_create_augroup("yggdrasil_queue", { clear = true }),
     callback = function()

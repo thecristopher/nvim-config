@@ -45,4 +45,11 @@ function M.message(lines)
   return vim.trim(table.concat(kept, "\n"))
 end
 
+--- The last line a hook printed, what it is busy with.
+---@param output string
+---@return string|nil
+function M.last_line(output)
+  return vim.trim(output):match("[^\n]+$")
+end
+
 return M

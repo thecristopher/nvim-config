@@ -19,6 +19,9 @@ end
 vim.opt.rtp:prepend(repo_root)
 vim.opt.rtp:prepend(find_plenary())
 vim.opt.swapfile = false
+-- no spec reads or writes what you keep between sessions
+vim.env.XDG_STATE_HOME = vim.fn.tempname()
+vim.fn.mkdir(vim.fn.stdpath("state"), "p")
 -- specs speak Elizabeth unless they switch franchise on purpose, so the day never changes a result
 vim.g.yggdrasil_franchise = "elizabeth"
 vim.cmd("runtime plugin/plenary.vim")

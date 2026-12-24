@@ -3,6 +3,7 @@ local M = {}
 
 local contracts = {
   Committed = { root = "string", branch = "string" },
+  CommitSettled = { root = "string", branch = "string" },
   Published = { root = "string", branch = "string", head = "string" },
   TrialPassed = { root = "string" },
   TrialFailed = { root = "string" },

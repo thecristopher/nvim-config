@@ -7,6 +7,8 @@ local queue = require("yggdrasil.queue.actions")
 local M = {}
 
 M.WIDTH = 92
+-- steps answer to one digit, the ones past it only to Enter on their line
+M.LAST_KEY = 9
 -- the ask is shown whole up to here, the rest only sets the scene
 local ASK_LINES, ABOUT_LINES, COMMENT_LINES, COMMENTS = 24, 14, 3, 3
 
@@ -203,6 +205,26 @@ local function ticket(page, issue, mention, now)
       write(page, comment.lines, COMMENT_LINES)
     end
   end
+end
+
+--- The keys under the brief. Steps with a short name are all told, so a choice never looks like the
+--- only one, and the rest are counted.
+---@param choices { name: string, short?: string }[] the next one first
+---@return string
+function M.footer(choices)
+  local first = choices[1].short or choices[1].name:gsub(",.*", ""):lower()
+  local keys, index = { "Enter " .. first }, 2
+  while choices[1].short and choices[index] and choices[index].short and index <= M.LAST_KEY do
+    table.insert(keys, ("%d %s"):format(index, choices[index].short))
+    index = index + 1
+  end
+  local last = math.min(#choices, M.LAST_KEY)
+  if index == last then
+    table.insert(keys, index .. " more")
+  elseif index < last then
+    table.insert(keys, ("%d-%d more"):format(index, last))
+  end
+  return table.concat(vim.list_extend(keys, { "j k scroll", "q back" }), " · ")
 end
 
 --- The whole brief. What is not known yet is named as loading, and what failed says so.

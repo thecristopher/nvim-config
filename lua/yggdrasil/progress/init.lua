@@ -7,7 +7,7 @@ local M = {}
 ---@class YggProgress
 ---@field update fun(self: YggProgress, message?: string, fraction?: number)
 ---@field done fun(self: YggProgress, message?: string, opts?: { keep?: boolean })
----@field fail fun(self: YggProgress, message: string)
+---@field fail fun(self: YggProgress, message: string, opts?: { keep?: boolean })
 
 local function style()
   local ok, franchise = pcall(require, "yggdrasil.franchise")
@@ -119,9 +119,9 @@ function M.start(opts)
     end
   end
 
-  function task:fail(message)
+  function task:fail(message, fail_opts)
     if self.timer then
-      finish(message, vim.log.levels.ERROR)
+      finish(message, vim.log.levels.ERROR, fail_opts and fail_opts.keep)
     end
   end
 

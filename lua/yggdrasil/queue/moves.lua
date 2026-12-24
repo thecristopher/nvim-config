@@ -4,14 +4,18 @@ local M = {}
 
 local tab = require("yggdrasil.claude_panel.tab")
 
-local function claude(row, title, prompt)
+local function repos_dir()
   local cfg = require("yggdrasil.desk").config()
-  local dir = cfg and vim.fn.expand(cfg.repos_dir) or vim.fn.getcwd()
+  local dir = cfg and vim.fn.expand(cfg.repos_dir) or ""
+  return vim.fn.isdirectory(dir) == 1 and dir or vim.fn.getcwd()
+end
+
+local function claude(row, title, prompt)
   tab.open({
     id = row.id,
     title = row.label .. " · " .. title,
     prompt = prompt,
-    dir = vim.fn.isdirectory(dir) == 1 and dir or vim.fn.getcwd(),
+    dir = repos_dir(),
     on_done = function()
       require("yggdrasil.queue").refresh(true)
     end,
@@ -31,7 +35,7 @@ local function opens(name)
   end
 end
 
----@alias QueueStep { name: string, run: fun() }
+---@alias QueueStep { name: string, short?: string, run: fun() } short is its name in the footer
 
 -- what each kind of move offers, the next step first
 ---@type table<string, fun(move: table, row: QueueRow): QueueStep[]>
@@ -54,9 +58,9 @@ function MOVES.review(move, row)
 end
 
 -- the skill drafts the answer and posts it only after a yes
-function MOVES.reply(move, row)
+function MOVES.reply(move)
   local function run()
-    claude(row, "Answer", ("/ticket-reply %s comment %s"):format(move.key, move.comment))
+    require("yggdrasil.quest.answer").start(move.key, move.comment, repos_dir())
   end
   return { { name = "Draft an answer with Claude, posted only after your yes", run = run } }
 end
@@ -92,56 +96,112 @@ function MOVES.approve()
   return { { name = "Open the desk to approve its analysis", run = run } }
 end
 
-function MOVES.analyze(move, row)
-  local ask = "/ticket-analyze " .. move.key
-  return {
+function MOVES.course(move)
+  local names = {
+    analyze = "Go back to its analysis",
+    implement = "Open its repository and go on building",
+    review = "Open its PR",
+    qa = "Go on with the hand off to QA",
+  }
+  local quest = require("yggdrasil.quest")
+  local steps = {
     {
-      name = "Analyze it with Claude, reading only",
+      name = names[move.stage],
       run = function()
-        claude(row, "Analyze", ask .. ", read only: do not write anything in Jira")
-      end,
-    },
-    {
-      name = "Analyze it and take it, assigned to you and moved to Planning",
-      run = function()
-        claude(row, "Analyze", ask)
+        quest.resume(move.key)
       end,
     },
   }
+  if move.stopped then
+    table.insert(steps, {
+      name = "Drop its analysis, so the ticket asks again who takes it",
+      short = "drop it",
+      run = function()
+        quest.drop(move.key)
+      end,
+    })
+  end
+  return steps
 end
 
-function MOVES.work(move)
+local function build(move)
   return {
+    name = "Build it: open its repository, update it and start Claude",
+    short = "build",
+    run = function()
+      require("yggdrasil.quest").build(move.key)
+    end,
+  }
+end
+
+local function read_step(move, row)
+  return {
+    name = "Only read it: analyze it without touching Jira",
+    short = "only read",
+    run = function()
+      claude(
+        row,
+        "Analyze",
+        ("/ticket-analyze %s, read only: do not write anything in Jira"):format(move.key)
+      )
+    end,
+  }
+end
+
+function MOVES.read(move, row)
+  return { read_step(move, row) }
+end
+
+function MOVES.analyze(move, row)
+  local quest = require("yggdrasil.quest")
+  local mine = {
+    name = "It is for me: analyze it, then build it",
+    short = "for me",
+    run = function()
+      quest.analyze(move.key, true, move.from)
+    end,
+  }
+  local delegate = {
+    name = "It is to delegate: analyze it and hand it to the team",
+    short = "delegate",
+    run = function()
+      quest.analyze(move.key, false, move.from)
+    end,
+  }
+  -- Enter never takes a ticket from whoever is on it
+  if move.owner then
+    return { read_step(move, row), mine, delegate }
+  end
+  local steps = { mine, delegate, read_step(move, row) }
+  -- Refined is where an accepted plan leaves a ticket
+  if row.assigned and (move.status or ""):lower() == "refined" then
+    table.insert(steps, 3, build(move))
+  end
+  return steps
+end
+
+local function buildable(move)
+  return move.kind == "work"
+    and require("yggdrasil.quest.actions").entry(move.status or "", "indeterminate")
+      == "implement"
+end
+
+function MOVES.work(move, row)
+  local steps = {
     {
       name = "Go to its project",
       run = function()
         require("yggdrasil.jira").ticket(move.key)
       end,
     },
-    {
-      name = "Implement it with Claude",
-      run = function()
-        require("yggdrasil.desk").implement(move.key)
-      end,
-    },
   }
-end
-
-local function guided(move)
-  return {
-    name = "Open project and resume " .. move.key .. " from its saved step",
-    run = function()
-      require("yggdrasil.jira").ticket(move.key, function(dir)
-        require("yggdrasil.campaign").guide(dir, move.key)
-      end)
-    end,
-  }
+  if row.assigned and buildable(move) then
+    table.insert(steps, 1, build(move))
+  end
+  return steps
 end
 
 local function append(steps, move, row)
-  if move.project and row.assigned and (move.kind == "analyze" or move.kind == "work") then
-    table.insert(steps, guided(move))
-  end
   vim.list_extend(steps, MOVES[move.kind](move, row))
 end
 
@@ -158,6 +218,14 @@ function M.steps(row, preferred)
     if move ~= preferred then
       append(steps, move, row)
     end
+  end
+  if row.mention then
+    table.insert(steps, {
+      name = "Nothing to answer, take it off the queue",
+      run = function()
+        require("yggdrasil.queue.feeds").dismiss(row.mention.comment)
+      end,
+    })
   end
   table.insert(steps, {
     name = row.key and "Open the ticket in the browser" or "Open the PR in the browser",
@@ -183,22 +251,28 @@ function M.run(row, preferred)
     return
   end
   local move = preferred or row.move
-  if row.assigned and move.project and (move.kind == "analyze" or move.kind == "work") then
-    return guided(move).run()
-  end
-  if move.kind == "quest" then
-    return MOVES.quest(move, row)[1].run()
+  if move.kind == "quest" or move.kind == "course" then
+    return MOVES[move.kind](move, row)[1].run()
   end
   require("yggdrasil.queue.brief").open(row, M.steps(row, preferred))
 end
 
---- Lists the team's tickets nobody took, each one opening its brief.
+--- Opens a ticket's brief whatever its next step is, or goes to the Claude already working on it.
+---@param row QueueRow
+function M.choose(row)
+  if not tab.focus(row.id) then
+    require("yggdrasil.queue.brief").open(row, M.steps(row))
+  end
+end
+
+--- Lists some tickets, each one opening its brief.
 ---@param rows QueueRow[]
-function M.pick(rows)
+---@param prompt string
+function M.pick(rows, prompt)
   vim.ui.select(rows, {
-    prompt = "Tickets nobody has yet",
+    prompt = prompt,
     format_item = function(row)
-      return row.label .. "  " .. row.summary
+      return ("%s  %s  ·  %s"):format(row.label, row.summary, row.why[1])
     end,
   }, function(row)
     if row then

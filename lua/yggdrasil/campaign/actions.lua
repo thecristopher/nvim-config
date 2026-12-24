@@ -21,6 +21,19 @@ function M.matches(q, branch)
   return not ambiguous and (not key or key == q.ticket)
 end
 
+--- Whether an implementation moves to a branch: one that names its ticket, while it is being built.
+---@param q table|false|nil
+---@param branch string
+---@return boolean
+function M.follows(q, branch)
+  return q
+      and q.role == "implementation"
+      and q.stage == "implement"
+      and q.branch ~= branch
+      and M.ticket(branch) == q.ticket
+    or false
+end
+
 -- Only a user-written summary crosses the provider boundary. Never inject notes, logs or agent output.
 function M.context(q)
   if not q then

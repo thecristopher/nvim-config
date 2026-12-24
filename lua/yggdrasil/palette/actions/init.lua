@@ -43,6 +43,13 @@ M.ENTRIES = {
     cmd = "Jira",
   },
   {
+    icon = "󰍉",
+    name = "Tickets",
+    desc = "Find any ticket and choose what to do with it",
+    key = "<leader>jT",
+    cmd = "Ticket",
+  },
+  {
     icon = "\u{F06D0}",
     name = "Character UI",
     desc = "Preview the character's editor surfaces",
@@ -474,7 +481,7 @@ M.ENTRIES = {
   {
     icon = "󱜸 ",
     name = "Claude",
-    desc = "Summon Claude's panel, with a menu when it is not running",
+    desc = "Summon Claude's panel beside your code",
     key = "<leader>acc",
     cmd = "Summon",
   },

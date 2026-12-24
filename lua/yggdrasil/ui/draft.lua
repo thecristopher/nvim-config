@@ -1,9 +1,16 @@
--- A write saves a local draft, including when :wall writes every modified buffer.
+-- A write saves a local draft, including when :wall writes every modified buffer, and your edits are
+-- saved on their own, so a closed editor loses none.
 -- Only the buffer-local submit key may run a commit or publish a PR.
 local M = {}
 local api = vim.api
 local active = {}
-local paths = {}
+local keys = {}
+
+local SPACE = "draft"
+
+local function memory()
+  return require("yggdrasil.memory")
+end
 
 local function dimensions(kind)
   local width = math.max(1, math.min(vim.o.columns - 2, 104, math.floor(vim.o.columns * 0.84)))
@@ -24,12 +31,20 @@ function M.finish(buf)
   if not api.nvim_buf_is_valid(buf) then
     return
   end
-  if not paths[buf] then
+  if not keys[buf] then
     return
   end
-  vim.fn.delete(paths[buf])
-  -- Never close the user's current split if they left the draft during the operation.
-  api.nvim_buf_delete(buf, { force = true })
+  memory().put(SPACE, keys[buf], nil)
+  -- with no other file open Neovim keeps the window and puts an empty buffer in it, so the draft's
+  -- own window goes first. Never close the user's split if they left the draft in the meantime.
+  for _, win in ipairs(vim.fn.win_findbuf(buf)) do
+    if api.nvim_win_get_config(win).relative ~= "" then
+      api.nvim_win_close(win, true)
+    end
+  end
+  if api.nvim_buf_is_valid(buf) then
+    api.nvim_buf_delete(buf, { force = true })
+  end
 end
 
 local function bind_rewrite(buf, opts)
@@ -101,25 +116,20 @@ end
 
 function M.open(opts)
   local skin = require("yggdrasil.skin")
-  local folder = vim.fn.stdpath("state") .. "/yggdrasil/drafts"
-  vim.fn.mkdir(vim.fs.dirname(folder), "p")
-  if not vim.uv.fs_stat(folder) then
-    assert(vim.uv.fs_mkdir(folder, 448))
-  end
-  local path = folder .. "/" .. opts.kind .. "-" .. vim.fn.sha256(opts.key) .. ".md"
-  if active[path] then
-    local win = vim.fn.bufwinid(active[path])
+  local key = opts.kind .. "-" .. vim.fn.sha256(opts.key)
+  if active[key] then
+    local win = vim.fn.bufwinid(active[key])
     if win ~= -1 then
       api.nvim_set_current_win(win)
     end
     return
   end
-  local lines = opts.lines
-  if vim.fn.filereadable(path) == 1 then
+  local lines, saved = opts.lines, memory().get(SPACE, key)
+  if saved then
     local choice =
       vim.fn.confirm("Saved draft for " .. opts.label, "&Recover\n&Use new\n&Cancel", 1)
     if choice == 1 then
-      lines = vim.fn.readfile(path)
+      lines = saved
     elseif choice ~= 2 then
       return
     end
@@ -128,23 +138,29 @@ function M.open(opts)
   local bo = vim.bo[buf]
   bo.buftype = "acwrite"
   bo.bufhidden = "wipe"
-  api.nvim_buf_set_name(buf, path)
+  api.nvim_buf_set_name(buf, "draft://" .. key)
   bo.filetype = opts.filetype
   api.nvim_buf_set_lines(buf, 0, -1, false, lines)
   bo.modified = false
   local function save()
-    local ok =
-      require("yggdrasil.utils").write_state(path, api.nvim_buf_get_lines(buf, 0, -1, false))
-    if not ok then
-      error("Could not save draft at " .. path)
-    end
+    memory().put(SPACE, key, api.nvim_buf_get_lines(buf, 0, -1, false))
     bo.modified = false
   end
   api.nvim_create_autocmd("BufWriteCmd", { buffer = buf, callback = save })
+  -- one that was sent has nothing left to save, and it must stay forgotten
+  api.nvim_create_autocmd({ "TextChanged", "InsertLeave", "CursorHoldI" }, {
+    buffer = buf,
+    callback = function()
+      if bo.modified and bo.modifiable then
+        save()
+      end
+    end,
+  })
   local function footer()
     local subject = api.nvim_buf_get_lines(buf, 0, 1, false)[1] or ""
     local size = vim.fn.strchars(subject)
-    return (" ^S submit · ^D diff · ^R rewrite · ^H history · :w save · %d%s "):format(
+    return (" ^S submit · ^D diff%s · ^R rewrite · ^H history · %d%s "):format(
+      opts.choose and " · ^F files" or "",
       size,
       opts.kind == "commit" and "/72" or " chars"
     )
@@ -165,8 +181,8 @@ function M.open(opts)
     require("yggdrasil.cinema.route").stop()
     require("yggdrasil.chrome.surface").focus(win)
   end
-  paths[buf] = path
-  active[path] = buf
+  keys[buf] = key
+  active[key] = buf
   vim.wo[win].wrap = true
   vim.wo[win].linebreak = true
   api.nvim_create_autocmd({ "TextChanged", "TextChangedI" }, {
@@ -192,8 +208,8 @@ function M.open(opts)
     once = true,
     callback = function()
       api.nvim_del_autocmd(resize)
-      active[path] = nil
-      paths[buf] = nil
+      active[key] = nil
+      keys[buf] = nil
       opts.cleanup(buf)
     end,
   })
@@ -204,6 +220,13 @@ function M.open(opts)
     save()
     opts.submit(buf)
   end, { buffer = buf, desc = "Submit " .. opts.kind })
+  if opts.choose then
+    vim.keymap.set("n", "<C-f>", function()
+      if bo.modifiable then
+        opts.choose(buf)
+      end
+    end, { buffer = buf, desc = "Choose the files" })
+  end
   vim.keymap.set("n", "<C-d>", function()
     local _, preview = require("yggdrasil.ui.panel").open({
       title = opts.label,

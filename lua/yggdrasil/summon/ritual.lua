@@ -1,10 +1,10 @@
--- How Claude's panel comes and goes (<leader>acc). With no Claude running it offers the summoning
--- menu first (new, continue, resume, plan), then asks how it opens: a copilot beside the code or an
--- agent with the whole editor, the last one kept in state and offered first. A cover in the panel's floor slides off it toward the
--- edge while the summon mechanic's sprite pops (the sign or the radio), the summon
--- sound plays and the character may say a word. Sending it off slides the cover back over it. The
--- panel itself never changes width on the way, so Claude's terminal is laid out once. Motion
--- stilled, it just appears.
+-- How Claude's panel comes and goes (<leader>acc). With no Claude running it offers the menu
+-- first, how Claude starts (new, continue, resume, plan) and then how it opens, a copilot beside the
+-- code or an agent with the whole editor. <leader>acM offers it at any time. A cover in the
+-- panel's floor slides off it toward the edge while the summon mechanic's sprite pops (the sign or
+-- the radio), the summon sound plays and the character may say a word. Sending it off slides the
+-- cover back over it. The panel itself never changes width on the way, so Claude's terminal is laid
+-- out once. Motion stilled, it just appears.
 local actions = require("yggdrasil.summon.actions.ritual")
 
 local M = {}

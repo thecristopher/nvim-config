@@ -11,6 +11,16 @@ describe("message", function()
   end)
 end)
 
+describe("last_line", function()
+  it("tells Claire what the hook is checking now", function()
+    assert.equal("ok      lint", actions.last_line("ok      format\nok      lint\n"))
+  end)
+
+  it("is nothing while the hook stays quiet", function()
+    assert.is_nil(actions.last_line("\n"))
+  end)
+end)
+
 describe("vibe_line", function()
   it("colors the tone with the vibe Inde typed", function()
     local line = actions.vibe_line("date night", "message")

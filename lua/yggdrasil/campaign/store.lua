@@ -1,12 +1,15 @@
 -- Serialize each editor's requests. SQLite arbitrates between editors.
 local M = {}
-local folder = vim.fn.stdpath("state") .. "/yggdrasil"
 local worker = require("yggdrasil.utils").root() .. "/scripts/campaign.py"
 local queue = {}
 local running
 
+local function folder()
+  return vim.fn.stdpath("state") .. "/yggdrasil"
+end
+
 function M.exists()
-  return vim.uv.fs_stat(folder .. "/campaign.db") ~= nil
+  return vim.uv.fs_stat(folder() .. "/campaign.db") ~= nil
 end
 
 local function pump()
@@ -35,7 +38,7 @@ local function pump()
   end
   local ok = pcall(
     vim.system,
-    { vim.g.yggdrasil_python or "python3", "-I", worker, folder },
+    { vim.g.yggdrasil_python or "python3", "-I", worker, item.folder },
     { stdin = item.payload, text = true, timeout = 30000 },
     vim.schedule_wrap(done)
   )
@@ -56,7 +59,12 @@ function M.request(root, args, callback, fail)
     request.event_days = vim.g.yggdrasil_event_days
     request.task_days = vim.g.yggdrasil_task_days
   end
-  table.insert(queue, { payload = vim.json.encode(request), callback = callback, fail = fail })
+  table.insert(queue, {
+    folder = folder(),
+    payload = vim.json.encode(request),
+    callback = callback,
+    fail = fail,
+  })
   pump()
 end
 

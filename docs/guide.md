@@ -8,6 +8,7 @@ Open this file from any project with `:YggGuide` or the command palette's User g
 - [First five minutes](#first-five-minutes)
 - [Selection and editing](#selection-and-editing)
 - [Files and workspaces](#files-and-workspaces)
+- [Next step](#next-step)
 - [Instinct](#instinct)
 - [Jira work queue](#jira-work-queue)
 - [Companions and RPG](#companions-and-rpg)
@@ -30,6 +31,7 @@ Uppercase letters matter. Type a command beginning with `:` and press Enter to r
 | See today's work | `<leader>jh` opens the HUD on [the day's queue](#queue-reference). Enter takes the next step of a row. |
 | Review changes | `<leader>ps` opens changed files with their diff. Tab toggles staging. |
 | Search history | `<leader>ph` opens commits with a patch preview. |
+| Find any ticket | `/` on the HUD, `<leader>jT` or `:Ticket`. Enter [chooses what to do with it](#finding-a-ticket). |
 | Open Jira | `:Jira` or `<leader>jJ`. `:Jira!` forces a refresh. |
 | Work on a ticket | `<leader>pa` starts or selects a quest; `<leader>pn` continues it. |
 | Save | `<leader>w` or `:w`. |
@@ -98,14 +100,40 @@ The tree refreshes on save, terminal exit and return to Neovim; `R` refreshes ma
 `<leader>pq` gathers files for the active quest. `:YggWorkspace TICKET-123` records paths
 and window geometry for later, without saving unsaved text or processes.
 
+## Next step
+
+A piece of the statusline says the command you need next, worked out again after every save, commit, PR,
+test run, Claude turn and change of project. `Space n` or a click takes it. A Claude with its own tab says it
+at the right end of the bar over it, where Ctrl-N takes it.
+
+| Where the work stands | It suggests |
+| --- | --- |
+| A Claude out of sight needs you or finished its step | That ticket's step |
+| A file is not saved | `Space w` |
+| Claude is building in this repository | Watching it, never a commit halfway |
+| Conflicts | `Space ps` |
+| Changes on the base branch | `Space gN` |
+| Changes on a branch | `Space pc`, or `Space TT` when the last test run failed |
+| Commits without a PR, or not in it yet | `Space pp` |
+| The PR waits for its review | Opening it |
+| The PR is merged | `Space gM` |
+| Nothing pending | The first row of your queue |
+
+It never takes a row from your code. It uses the room the other pieces leave: the whole step, only its keys
+when there is less, or nothing. A PR about to open by itself always shows its seconds. GitHub is asked for a
+branch's PR at most every five minutes.
+
+`lua/yggdrasil/next/`: `actions` guesses and fits (`fit`, `room`), `place.lua` reads the clone and `statusline()`
+is the lualine piece.
+
 ## Instinct
 
 F4 shows context shortcuts beside the cursor without leaving a selection. Normal mode
 also offers `<leader>uh` and `:Instinct`. The hint leaves when you continue. When space
-is tight, only an explicit request shows a notification.
+is tight, only an explicit request shows a notification, with every shortcut whole.
 
 `:Instinct apprentice` shows more learning prompts; `experienced` is the default;
-`master` prioritizes Campaign and Git milestones; `off` keeps manual requests only.
+`master` and `off` keep manual requests only. What to do after a commit or a PR is the [next step](#next-step).
 `:Instinct reset` clears counters while preserving the profile. Focus, battery and
 pairing profiles silence automatic hints. Counters store known command usage locally,
 never typed text or keystroke sequences. Companion hints use local lines.
@@ -118,7 +146,8 @@ Completed issues are excluded. A due date of today is not overdue.
 
 | Key in Jira | Action |
 | --- | --- |
-| Enter on an issue | Travel to the repository that ticket is worked in and restore its session. |
+| Enter on an issue | Take its next step, the same as in the [day's queue](#queue-reference): a ticket to plan asks who takes it and is analyzed before any repository opens. |
+| `p` on an issue | Travel to the repository that ticket is worked in and restore its session. |
 | 1 through 9 | Travel to a project listed at the top of the queue. |
 | `o` on an issue | Open that issue in the browser. |
 | `r` | Refresh in the background, preserving the selected issue. |
@@ -129,12 +158,13 @@ HUD's queue (`jira/route.lua`). The first of these that names one local clone wi
 
 1. The repository you chose for that ticket before.
 2. Its Desk analysis, when it names a single repository.
-3. The GitHub links in its description, when they lead to a single clone.
-4. The project's entry in `projects` below.
+3. The repository in its title, where an analysis leaves the main one.
+4. Its labels, then the GitHub links in its description, when they lead to a single clone.
+5. The project's entry in `projects` below.
 
 When none does, it asks once with the project's mapped repository first, and remembers the
-answer for that ticket only. The description is read from Jira when you open the ticket,
-and only to find those links. Nothing here changes a branch.
+answer for that ticket only. Those fields are read from Jira when you open the ticket,
+and only to find its repository. Nothing here changes a branch.
 
 The shortcuts 1 through 9 travel by project instead: the first visit to an unmapped one asks
 which local repository belongs to it. Both answers are saved in `yggdrasil_jira_projects.json`
@@ -613,7 +643,7 @@ nvim -l claude/install.lua
 
 ### The panel
 
-`<leader>acc` summons Claude the franchise's way. With no Claude running it offers a menu first (a new conversation, the last one, a past one, or plan mode), then the panel slides in while the summon sign rises or the radio crackles. Claude's hooks tell the editor what it does over `$NVIM`, so the panel follows along:
+`<leader>acc` summons Claude the franchise's way. With no Claude running it asks which conversation (a new one, the last one, a past one or plan mode) and whether it opens beside your code or with the whole editor. Press the number of an option to take it. `<leader>acM` asks at any time. The panel slides in while the summon sign rises or the radio crackles. Claude's hooks tell the editor what it does over `$NVIM`, so the panel follows along:
 
 - **Crown**: the panel's winbar says what Claude is doing in the world's words ("Pondering", "Checking the files", "Reading the map"), with the permission mode's sigil, the context left as an estus flask or a typewriter page, one ally per helper alive, the tasks done, the model and the cost. A compaction drinks the flask or spends an ink ribbon
 - **Aura**: the border beside the panel breathes in the region's accent, reads Fine, Caution or Danger like the ECG
@@ -882,6 +912,7 @@ On macOS, F11 shows the desktop unless "Use F1, F2, etc. keys as standard functi
 | `:Quest [ticket role ref]` | Select a responsibility or search its history |
 | `:QuestNext` | Choose the next step for the active ticket |
 | `:YggGuide` | Open this unified guide in a new tab |
+| `:Ticket [words]` | [Find any ticket](#finding-a-ticket) and choose what to do with it |
 | `:Queue` | Ask Jira and GitHub again and open the [day's queue](#queue-reference) |
 | `:Jira[!]` | Assigned issues, cached metrics and local project shortcuts; ! forces refresh |
 | `:Companion <name> [expression]` | Preview a companion, including names with spaces |
@@ -1017,6 +1048,8 @@ The landing page in `docs/` wears one region a day, like the editor. Its colors 
 - [Repos](#repos-reference)
 - [Resize](#resize-reference)
 - [Queue](#queue-reference)
+- [Quest](#quest-reference)
+- [Memory](#memory-reference)
 - [Reviews](#reviews-reference)
 - [Roadmap](#roadmap-reference)
 - [Settings](#settings-reference)
@@ -1890,7 +1923,7 @@ its matching name on origin. Fetch before drafting if remote branches have moved
 
 | Draft key | Action |
 | --- | --- |
-| `:w`, `:wall` | Save locally under Neovim’s state directory in `yggdrasil/drafts`. Reopen the same workflow with matching revisions to recover the draft. |
+| `:w`, `:wall` | Save locally in the [memory](#memory-reference), which your edits also do on their own. Reopen the same workflow with matching revisions to recover the draft. |
 | Ctrl-D (Normal mode) | Inspect the changes, with a summary for large PRs. Press `q` to return. |
 | Ctrl-R (Normal mode) | Ask for a rewrite with instructions. Edits made during generation take precedence. |
 | Ctrl-H (Normal mode) | Restore one of the last ten versions kept in memory for this buffer. Restoring also keeps the current version. |
@@ -1901,7 +1934,7 @@ its matching name on origin. Fetch before drafting if remote branches have moved
 the URL even when the editor has since switched projects.
 
 
-Successful commits emit `User YggdrasilCommitted`. Creating or updating a pull request
+Successful commits emit `User YggdrasilCommitted`, and `User YggdrasilCommitSettled` once their scene is over. Creating or updating a pull request
 emits `User YggdrasilPublished`. Both expose the original `root` and `branch` via
 `event.data` even if another buffer is active when the operation finishes.
 
@@ -2636,14 +2669,8 @@ list, and Mentions shows the question. Enter still opens the full brief and
 `K` shows every reason. Loading and error notices stay visible in filtered results.
 The filter lasts for the open HUD and uses cached data.
 
-Enter on assigned work opens its mapped project, asking for the repository if needed.
-Campaign resumes the exact implementation there, including a paused one. Refined
-alone does not prove analysis. Without saved progress, choose ticket-analyze and
-record the findings you accept. Use a ticket branch, bind it if needed, then
-continue with ticket-implement, record the changes, ticket-verify, Trial,
-`<leader>pc` and `<leader>pp`. Use `<leader>pn` to resume between steps.
-After a successful Campaign publication, choose whether to open Jira for the
-manual update. No Jira transition or comment is sent by this shortcut.
+Enter on a ticket to plan opens its brief, which asks who takes it. From there its
+[quest](#quest-reference) runs until QA has it.
 Desk analyses awaiting approval keep their approval step. Reviews and mentions
 open the brief with the selected category first.
 
@@ -2655,7 +2682,7 @@ once. Each row says why it is there, and the order comes from fixed rules (`buil
 | --- | --- |
 | Blocking | CI failed on your PR or this branch, changes requested, a review a person asked you for, a comment where a person asks you something and has no answer from you |
 | Due | Tickets due today or overdue |
-| Active | The current quest, your approved PRs, tickets in progress |
+| Active | [Quests](#quest-reference) under way, your approved PRs, tickets in progress |
 | To decide | Analyses that wait on your approval, reviews asked by a robot, automatic progress reminders on your own tickets |
 | Next | The rest by Jira priority, with blocked tickets and work untouched for `STALE_DAYS` (30) at the end. Only `NEXT_LIMIT` (8) show, the last row opens the others |
 
@@ -2664,21 +2691,43 @@ Within a lane the kind of reason goes first, then the priority, then whoever has
 | Key | Action |
 | --- | --- |
 | Click, wheel | Select a row, walk the list |
-| Enter, double click | Continue assigned work or a quest, otherwise open the brief |
+| Enter, double click | Go on with a quest, otherwise open the brief |
 | K | Every reason it is there |
 | C | Open the ticket or the PR in the browser |
 
 Being named is not work. A comment counts only when its words to you ask for something, a question or
 a request like "please" or "can you" (`actions/asks.lua`). It is cut where it turns to somebody else, so
 a question for a teammate stays theirs, and quotes, code and a "cc" never count. The rules are plain
-words, so an odd phrasing can slip by either way. The team's unassigned tickets stay out of the ranking
-too: one row counts them and Enter lists them.
+words, so an odd phrasing can slip by either way.
+
+### Finding a ticket
+
+`/` on the HUD, `<leader>jT` or `:Ticket [words]` look for any ticket by its key or its words
+(`queue/search.lua`). Yours and the team's show at once, and from three letters on Jira adds up to 40 more,
+whoever has them. Enter opens the brief with what can be done: its next step, taking it for you,
+delegating it, only reading it or opening it in the browser. When somebody else has the ticket, Enter
+only reads it and the brief says that the other two put it under your name first.
+
+A ticket of yours you answered on stays up as "You answered, now plan it" for `ANSWERED_DAYS` (3) while
+nobody planned it. Tickets of the backlog with the same title after their `[repo]` share one row from
+`COPIES` (3) on, and Enter lists them.
+
+The team's tickets nobody works on stay out of the ranking too: one row counts them and Enter lists
+them, the blocked ones last, without epics and subtasks. They are the ones in To Do with no owner, or
+under somebody named in `backlog_holders` of the [desk's](#desk-reference) config
+(`[{ "name": "...", "account_id": "..." }]`), who keeps the backlog without working on it. A ticket needs
+the team's field in Jira to be there at all.
 
 The brief comes before any step (`brief.lua`): who asks you and their whole comment, or why the row is
 there, then what you can do about it, then the ticket (status, owner, description, latest comments) and
 the PR (size, description, failed checks, what the reviewer wants). It opens at once with what the queue
 knows and fills in as Jira and GitHub answer. Enter takes the first step, a number or Enter on its line
-any other, and `q` goes back with nothing started.
+any other, and `q` goes back with nothing started. The footer names every choice when the ticket asks
+whose it is (`Enter for me · 2 delegate`), and counts the other steps on the rest.
+
+A mention that needs no answer, like a "sure, thanks", leaves with "Nothing to answer, take it off the
+queue" in its brief. The [memory](#memory-reference) keeps it by comment, so a new question on the same ticket shows up again, and Jira is not told. A ticket with other
+reasons to be there keeps its row.
 
 Claude always opens in a tab of its own, named after the ticket and as wide as the editor
 (`yggdrasil/claude_panel/tab.lua`), so your side panel and its draft stay untouched. There is one per
@@ -2687,8 +2736,13 @@ it working. When Claude ends, its tab closes, you are back where you were and th
 sources again. If you had already moved to another tab you stay there, and a Claude that ended with an
 error keeps its tab so you can read it. A review started here does not open the browser, `C` does.
 
-The queue writes nothing in Jira by itself. `ticket-reply` posts only after a yes, and the brief offers
-analyzing apart from analyzing and taking the ticket, which assigns it to you and moves it to Planning. The sync after a published [review](#jira-after-a-review) is separate.
+A Claude that drafts an answer leaves once Jira has your comment (`quest/answer.lua`), a few seconds
+after its last words. If you were looking at it and the ticket is yours and unplanned, its brief opens
+next, asking who takes it. Press a key during the goodbye and it stays, with Ctrl-N to go on.
+
+The queue writes nothing in Jira by itself. `ticket-reply` posts only after a yes, and what a
+[quest](#quest-reference) writes is listed there. The sync after a published
+[review](#jira-after-a-review) is separate.
 
 Assigned tickets and reviews come from their own modules. `feeds.lua` asks for the rest in the
 background, on startup and when the focus returns, at most every five minutes (`TTL`): the team's
@@ -2700,6 +2754,111 @@ The board needs `team_jql` in the [desk's](#desk-reference) private config. Anal
 `analyses.json` in the desk's state folder, written at the end of each work session, so an approval
 shows after the next one. `vim.g.yggdrasil_queue = false`, or its switch in `:Yggdrasil`, turns the
 queue off.
+
+## Quest reference
+
+`lua/yggdrasil/quest/`: one course for every ticket, from the HUD to QA. The queue draws it as
+`● Analyze  ● Implement  ◉ Review  ○ QA`, Enter on the row goes on from the current step, and a step ends
+only when Jira or GitHub says so, never because Claude said it was done.
+
+| Step | What happens | It ends when |
+| --- | --- | --- |
+| Analyze | The brief asks whether the ticket is for you or to delegate, and `ticket-analyze` runs with that answer | Jira has it In Progress under your name, or under somebody else's |
+| Implement | The repository the analysis found opens, the default branch is pulled and `ticket-implement` starts. When Claude stops, the next step offers the commit, as many as it takes, and the PR draft comes after them | The PR is published |
+| Review | The ticket moves to Code Review on its own | Every PR of the ticket is merged |
+| QA | Claude prepares the test cases and the comment for QA out of sight and calls you for one yes. `notify_qa.sh` then waits for the staging deploy, comments, assigns and moves the ticket | Jira has it in Ready for QA/QC under somebody else's name |
+
+One step leads to the next. The bar over Claude's tab shows the course, and the
+[next step](#next-step) in the bar over it says what comes:
+
+| It says | What it does |
+| --- | --- |
+| `Ctrl-N open its repository and build it, by itself in 3 s` | The step is over. Claude's tab closes and the next one starts, Ctrl-N goes now and any other key stays |
+| `Ctrl-N review and commit the changes` | Claude stopped with changes on the ticket's branch. Ctrl-N opens the commit draft |
+| `Ctrl-N open its PR` | Everything is committed. Ctrl-N opens the PR draft |
+
+Every change of step draws the character's own curtain (`curtain.lua`), with the ticket, the step and the
+course on its sign. Going to another repository is one already, so it carries the sign instead of drawing a second.
+From a quest the commit draft takes every related change and the PR goes from the branch to its base
+without asking, Ctrl-D on the draft shows the diff. With files already staged the commit still asks.
+
+Large work goes in several commits. The draft's title says how many files it takes and Ctrl-F chooses only
+some, which writes a message for them. While changes are left the commit is offered again. Once all of
+them are in, the PR draft opens by itself after 3 s: `Space n` opens it now, any other key waits, and
+`Space N` goes back to Claude to build on. A commit during the review offers to update the PR the same way.
+
+### When it is cut halfway
+
+All a quest needs to go on is its record in the [memory](#memory-reference), so Enter on its row picks it up
+after a crash, a restart or a closed tab:
+
+| Cut during | Enter on its row |
+| --- | --- |
+| Analyze | Asks Jira first. A ticket already yours goes on to the build and one that left your hands closes its quest, else the same conversation opens. Its row can also drop it |
+| Implement | Opens the clone and the same conversation, and tells Claude which branch it is on |
+| A draft | Your edits are saved as you write and offered when the same draft opens again |
+| Review | Nothing to do, GitHub is asked when the editor opens |
+| QA | Opens the same conversation, and `notify_qa.sh` runs again only when your yes was already given |
+
+Claude is told that the editor closed: it goes on where it stopped, or says that it was done, and never
+takes it for a yes. When its conversation is gone the step starts over.
+
+Nothing is committed or published until your Ctrl-S on its draft. Without a step on offer Ctrl-N is Claude's own key.
+
+The analysis runs from the folder that holds your clones, since which one it needs is the first thing it
+finds out. No repository opens and none is asked for until it ends with the ticket in your hands.
+
+A delegated ticket ends after its analysis: Claude closes, the row leaves and you are back on the HUD. One
+that reached QA does the same and returns to the folder the quest began in. If you were looking at something
+else you stay there and only hear about it.
+
+Everything written in Jira goes through its REST API with your token, so it shows under your name. The
+only write without a yes is the move to Code Review, for a ticket assigned to you that is not past it
+yet, so a release PR never drags one back from QA. When Jira refuses it a warning says so and it is tried again.
+
+The clone is updated only when that is safe (`clone.lua`). Uncommitted changes, a detached HEAD or a
+default branch that cannot fast forward stop the quest with a message and nothing is touched. A clone
+already on the ticket's branch goes on from there. The default branch is `git config pr-helper.base`,
+else `staging`, `main` or `master`, else the one origin names.
+
+A PR closed without merging takes the quest back to Implement. One merged outside `staging` has no
+deploy `notify_qa.sh` can follow, so Claude asks you when QA can test it. GitHub is asked when the focus comes
+back and every five minutes. The first nvim to see the merge does the hand off, and the others say it is in another window.
+The wait for the deploy lives in that Claude, so closing its nvim pauses it and Enter on the row picks it up.
+
+Each step lives in its own file of `quest/stages/`, with a `resume` that goes on from the record. A ticket closed, reassigned or sent back to
+planning by hand in Jira ends its quest. [Campaign](#campaign-reference) keeps the local progress and XP
+in step: the implementation starts recorded and follows you to the ticket's branch. One left behind by a
+ticket that reached QA or was closed outside the editor closes on its own, without XP. `vim.g.yggdrasil_quest = false`,
+or its switch in `:Yggdrasil`, stops what moves on its own.
+
+The end of Claude's turn is read from its own terminal (`pulse.lua`): a working Claude redraws all the
+time, and one that stands still for `QUIET_MS` is done or waits for you. Its [hooks](#claude-ui-reference)
+say it sooner when they run, but an organization can turn them off with `allowManagedHooksOnly`.
+
+## Memory reference
+
+`lua/yggdrasil/memory/`: what the editor has to remember between sessions, in the `memory` table of
+[Campaign's database](#campaign-storage), each thing with its own time to live. `spaces.lua` is the one
+place that says what is kept and for how long:
+
+| Space | What it holds | It goes away |
+| --- | --- | --- |
+| `quest` | Each open quest: step, clone, PRs and the id of Claude's conversation, never its text | With its quest, or 30 days after its last change when only its analysis was started |
+| `draft` | Commits and PRs you edited and did not send | When it is sent, or 30 days after its last edit |
+| `dismissed` | Mentions you took off the queue, by comment | After 7 days, when they are not read again |
+
+What expired is never read, and its bytes are cleared from the database on the next write or the daily
+upkeep. Snapshots leave out everything with a time to live, since they outlive it.
+
+Reading is instant from a copy in each editor. A change shows at once and reaches the database moments
+later. When another editor wrote first it is applied again over the newest value, so two windows never
+undo each other and only one hands a merged ticket to QA. Other windows see it when they get the focus.
+
+The loose files of older versions (`yggdrasil_quests.json`, `yggdrasil_queue_dismissed.json` and
+`yggdrasil/drafts`) move in on the first start, and are deleted once the database has them. Editors
+opened before that need a restart. To remember something new, add its space and use
+`memory.get`, `memory.put` or `memory.update`.
 
 ## Reviews reference
 

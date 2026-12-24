@@ -160,6 +160,17 @@ describe("the queue's order", function()
     assert.same({ "HAL-2", "HAL-1" }, labels(actions.unowned(board, ready)))
   end)
 
+  it("says who holds a ticket and leaves the blocked ones last", function()
+    local board = {
+      issue("HAL-1", { priority = "P1 - High", status = "Blocked" }),
+      issue("HAL-2", { holder = "Claire" }),
+    }
+    local rows = actions.unowned(board, {})
+    assert.same({ "HAL-2", "HAL-1" }, labels(rows))
+    assert.equal("Claire holds it in the backlog", rows[1].why[1])
+    assert.equal("Blocked, Nobody has it yet", rows[2].why[1])
+  end)
+
   it("asks for approval once the desk analyzed a ticket", function()
     local rows = actions.build({
       issues = { issue("HAL-1"), issue("HAL-2") },
@@ -191,6 +202,103 @@ describe("the queue's order", function()
     }, CLOCK)
     assert.equal(actions.NEXT_LIMIT, #rows)
     assert.equal(3, hidden)
+  end)
+end)
+
+describe("a backlog full of copies", function()
+  local function copies(count)
+    local issues = {}
+    for i = 1, count do
+      local summary = ("[letter-%d] Fix the seal"):format(i)
+      issues[i] = issue("HAL-" .. i, { summary = summary, priority = "P1 - High" })
+    end
+    return issues
+  end
+
+  it("shows the same work once and leaves room for Inde's other tickets", function()
+    local issues = copies(20)
+    table.insert(issues, issue("HAL-90"))
+    local rows, hidden = actions.build({ issues = issues }, CLOCK)
+    assert.same({ "20 alike", "HAL-90" }, labels(rows))
+    assert.equal(20, #rows[1].copies)
+    assert.equal(0, hidden)
+  end)
+
+  it("keeps two alike apart, and one in progress on its own row", function()
+    assert.equal(2, #actions.build({ issues = copies(2) }, CLOCK))
+    local issues = copies(4)
+    issues[1].category, issues[1].status = "indeterminate", "In Progress"
+    assert.same({ "HAL-1", "3 alike" }, labels(actions.build({ issues = issues }, CLOCK)))
+  end)
+end)
+
+describe("a ticket Inde already answered on", function()
+  it("stays up until it is planned", function()
+    local issues = { issue("HAL-1", { priority = "P1 - High" }), issue("HAL-2") }
+    local rows = actions.build({ issues = issues, answered = { "HAL-2" } }, CLOCK)
+    assert.equal("HAL-2", rows[1].label)
+    assert.equal("You answered, now plan it", rows[1].why[1])
+    issues[2].category, issues[2].status = "indeterminate", "Code Review"
+    rows = actions.build({ issues = issues, answered = { "HAL-2" } }, CLOCK)
+    assert.is_false(vim.tbl_contains(rows[1].why, "You answered, now plan it"))
+  end)
+end)
+
+describe("a ticket found by hand", function()
+  local moves = require("yggdrasil.queue.moves")
+  local search = require("yggdrasil.queue.actions.search")
+
+  local function shorts(found)
+    return vim.tbl_map(function(step)
+      return step.short or step.name
+    end, moves.steps(actions.single(found, {})))
+  end
+
+  it("asks who takes one of Inde's", function()
+    local browser = "Open the ticket in the browser"
+    local mine = issue("HAL-1", { mine = true })
+    assert.same({ "for me", "delegate", "only read", browser }, shorts(mine))
+  end)
+
+  it("never takes Claire's ticket with a plain Enter", function()
+    local claire = issue("HAL-1", { owner = "Claire" })
+    assert.equal("only read", shorts(claire)[1])
+    assert.is_truthy(actions.single(claire, {}).why[1]:find("With Claire", 1, true))
+    claire.category, claire.status = "indeterminate", "In Progress"
+    assert.is_false(vim.tbl_contains(shorts(claire), "build"))
+    assert.is_true(vim.tbl_contains(shorts(claire), "for me"))
+  end)
+
+  it("only reads a closed one", function()
+    local steps = shorts(issue("HAL-1", { category = "done", status = "Done" }))
+    assert.is_true(vim.tbl_contains(steps, "only read"))
+    assert.is_false(vim.tbl_contains(steps, "for me"))
+  end)
+
+  it("asks Jira by key or by words, never with what could change the query", function()
+    assert.equal('key = "HAL-12"', search.query(" hal-12 ").jql)
+    local jql = search.query('vows" OR project = "umbrella').jql
+    assert.equal('text ~ "vows* OR* project* umbrella*" ORDER BY updated DESC', jql)
+    assert.is_nil(search.query("ab"))
+  end)
+
+  it("tells whose each one is", function()
+    local function found(assignee)
+      local raw = { key = "HAL-1", fields = { summary = "Vows", assignee = assignee } }
+      return search.whose(assert(search.found(raw, INDE, { ["claire-1"] = "Claire" })))
+    end
+    assert.equal("yours", found({ accountId = INDE, displayName = "Inde" }))
+    assert.equal("Claire", found({ accountId = "claire-1", displayName = "claire.r" }))
+    assert.equal("Malenia", found({ accountId = "malenia-1", displayName = "Malenia" }))
+    assert.equal("nobody", found(vim.NIL))
+  end)
+
+  it("puts what is already here first and each ticket once", function()
+    local here = { issue("HAL-1", { mine = true }), issue("HAL-2") }
+    local listed = search.merge("hal-1", here, { issue("HAL-1"), issue("HAL-12") })
+    assert.equal(2, #listed)
+    assert.is_true(listed[1].mine)
+    assert.equal("HAL-12", listed[2].key)
   end)
 end)
 
@@ -279,6 +387,28 @@ describe("mentions", function()
     assert.equal("3", assert(read({ asked, answered, again })).comment)
   end)
 
+  it("remembers for three days that Inde answered on her own ticket", function()
+    local function fields(created)
+      return {
+        key = "HAL-1",
+        fields = {
+          assignee = { accountId = INDE },
+          comment = {
+            comments = {
+              comment("1", "claire", "2026-12-15T09:00:00Z", { "@inde", "can you check?" }),
+              comment("2", INDE, created, { "On it" }),
+            },
+          },
+        },
+      }
+    end
+    assert.is_true(feeds.answered(fields("2026-12-20T09:00:00Z"), INDE, NOW))
+    assert.is_false(feeds.answered(fields("2026-12-16T09:00:00Z"), INDE, NOW))
+    local claire = fields("2026-12-20T09:00:00Z")
+    claire.fields.assignee.accountId = "claire"
+    assert.is_false(feeds.answered(claire, INDE, NOW))
+  end)
+
   it("ignores a copy and a mention older than the window", function()
     assert.is_nil(read({
       comment("1", "leon", "2026-12-20T09:00:00Z", { "Deployed. CC:", "@inde" }),
@@ -292,6 +422,57 @@ describe("mentions", function()
     assert.is_nil(read(reminder))
     assert.is_nil(read(reminder, "leon"))
     assert.is_true(assert(read(reminder, INDE)).bot)
+  end)
+end)
+
+describe("a mention that needs no answer", function()
+  local NOTE = { key = "HAL-9", comment = "741", ask = "Please keep my letter safe" }
+
+  it("leaves once Inde dismisses it, and a later question from Claire comes back", function()
+    local dismissed = { ["741"] = NOW }
+    local later = { key = "HAL-9", comment = "742", ask = "Dinner on Friday?" }
+    assert.same({}, feeds.waiting({ NOTE }, dismissed))
+    assert.same({ later }, feeds.waiting({ later }, dismissed))
+  end)
+
+  it("offers the step only on a row with a mention", function()
+    local moves = require("yggdrasil.queue.moves")
+    local function names(row)
+      return vim.tbl_map(function(step)
+        return step.name
+      end, moves.steps(row))
+    end
+    local move = { kind = "reply", key = "HAL-9", comment = "741" }
+    local step = "Nothing to answer, take it off the queue"
+    local asked = { id = "HAL-9", key = "HAL-9", label = "HAL-9", moves = { move }, mention = NOTE }
+    local plain = { id = "HAL-8", key = "HAL-8", label = "HAL-8", moves = {} }
+    assert.equal(step, names(asked)[2])
+    assert.is_false(vim.tbl_contains(names(plain), step))
+  end)
+end)
+
+describe("the team's backlog", function()
+  local CLAIRE = { ["712020:claire-1"] = "Claire" }
+
+  it("asks for what Claire holds besides what nobody has", function()
+    local alone = feeds.board_query("team = vows", {}).jql
+    local held = feeds.board_query("team = vows", CLAIRE).jql
+    assert.is_truthy(alone:find("AND assignee IS EMPTY ORDER", 1, true))
+    assert.is_truthy(held:find('(assignee IS EMPTY OR assignee IN ("712020:claire-1"))', 1, true))
+  end)
+
+  it("names the holder only on tickets that have one", function()
+    local function raw(key, assignee)
+      return { key = key, fields = { summary = "Vows", assignee = assignee } }
+    end
+    local found = feeds.board({
+      raw("HAL-1", { accountId = "712020:claire-1" }),
+      raw("HAL-2", vim.NIL),
+      { key = "Wesker's note" },
+    }, CLAIRE)
+    assert.equal(2, #found)
+    assert.equal("Claire", found[1].holder)
+    assert.is_nil(found[2].holder)
   end)
 end)
 
@@ -354,6 +535,39 @@ describe("the HUD around the queue", function()
     local items = { { id = "HAL-9" }, { id = "HAL-1" } }
     assert.equal(2, today.place_of(items, "HAL-1", 1))
     assert.equal(1, today.place_of(items, "gone", 1))
+  end)
+end)
+
+describe("the keys under a brief", function()
+  local brief = require("yggdrasil.queue.actions.brief")
+  local moves = require("yggdrasil.queue.moves")
+
+  local function footer(move, assigned)
+    local row = { id = "HAL-9", key = "HAL-9", moves = { move }, assigned = assigned }
+    return brief.footer(moves.steps(row))
+  end
+
+  it("tells Inde she can delegate a ticket, not only keep it", function()
+    assert.equal(
+      "Enter for me · 2 delegate · 3 only read · 4 more · j k scroll · q back",
+      footer({ kind = "analyze", key = "HAL-9", status = "To-Do" })
+    )
+  end)
+
+  it("fits the build of a refined ticket in the brief", function()
+    local text = footer({ kind = "analyze", key = "HAL-9", status = "Refined" }, true)
+    assert.is_truthy(text:find("3 build · 4 only read · 5 more", 1, true))
+    assert.is_true(vim.api.nvim_strwidth(text) <= brief.WIDTH)
+  end)
+
+  it("counts the other steps when the first has no short name", function()
+    local steps =
+      { { name = "Answer Claire, after your yes" }, { name = "Skip" }, { name = "Open" } }
+    assert.equal("Enter answer claire · 2-3 more · j k scroll · q back", brief.footer(steps))
+  end)
+
+  it("mentions no numbers when there is a single step", function()
+    assert.equal("Enter open · j k scroll · q back", brief.footer({ { name = "Open" } }))
   end)
 end)
 

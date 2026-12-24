@@ -364,7 +364,7 @@ local function published(buf, ctx, title, url)
   require("yggdrasil.campaign").git_event(ctx, "published", url)
   require("yggdrasil.engine").emit(
     "Published",
-    { root = ctx.root, branch = ctx.branch, head = ctx.head }
+    { root = ctx.root, branch = ctx.branch, head = ctx.head, url = actions.pr_url(url) }
   )
   local number = ctx.pr and ctx.pr.number or url:match("/pull/(%d+)") or ""
   local sendoff = require("yggdrasil.cinema.sendoff")
@@ -500,9 +500,9 @@ end
 
 -- Runs once source + destination are both chosen: prepares context, shows the
 -- diff preview, asks for an optional vibe, then hands off to do_draft.
-local function ask_vibe_and_draft(ctx, log, diff)
+local function ask_vibe_and_draft(ctx, log, diff, direct)
   local root, branch, base, base_r = ctx.root, ctx.branch, ctx.base, ctx.base_ref
-  preview_diff(root, base_r, branch, base, function()
+  local function write_draft()
     require("yggdrasil.campaign").draft(ctx, "pr", function(vibe, context)
       if vibe == nil then
         return
@@ -512,10 +512,15 @@ local function ask_vibe_and_draft(ctx, log, diff)
         do_draft(ctx, log, diff, vim.trim(vibe), stat, context)
       end)
     end)
-  end)
+  end
+  -- the draft shows the same diff on Ctrl-D
+  if direct then
+    return write_draft()
+  end
+  preview_diff(root, base_r, branch, base, write_draft)
 end
 
-local function proceed(root, branch, base, quest)
+local function proceed(root, branch, base, quest, direct)
   request(
     function()
       local remote = "refs/remotes/origin/" .. base
@@ -556,7 +561,7 @@ local function proceed(root, branch, base, quest)
             ctx.pr = pr
             task:update(nil, 1)
             task:done(say("context"))
-            ask_vibe_and_draft(ctx, log, diff)
+            ask_vibe_and_draft(ctx, log, diff, direct)
           end)
         end)
       end)
@@ -566,7 +571,9 @@ end
 
 -- ── Entry point ──────────────────────────────────────────────────────────────
 
-function M.open()
+--- Drafts a PR.
+---@param opts? { direct?: boolean } direct goes from this branch to its base without asking
+function M.open(opts)
   local root = require("yggdrasil.git").repo()
   local quest = require("yggdrasil.campaign").capture(root)
   if vim.fn.executable("gh") == 0 then
@@ -608,6 +615,9 @@ function M.open()
             proceed(root, source, destination, quest)
           end, source)
         end)
+      end
+      if opts and opts.direct and branch ~= default_base then
+        return proceed(root, branch, default_base, quest, true)
       end
       if branch == default_base or not quest or quest.branch ~= branch then
         return choose()

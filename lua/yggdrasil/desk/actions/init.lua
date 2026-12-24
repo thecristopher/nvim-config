@@ -18,6 +18,8 @@ M.DEFAULTS = {
   repos_dir = "~/Documents/GitHub",
   -- empty means nvim's own state folder, the scripts fall back to the same one
   state_dir = "",
+  -- who keeps the team's backlog under their name without working on it: { name, account_id }
+  backlog_holders = {},
   sync = {
     work_model = "opus",
   },
@@ -28,6 +30,21 @@ M.DEFAULTS = {
 ---@return table config with every key the desk reads
 function M.merge_config(raw)
   return vim.tbl_deep_extend("force", vim.deepcopy(M.DEFAULTS), raw or {})
+end
+
+---Who only keeps the team's backlog, so a ticket of theirs still waits for somebody to take it.
+---@param cfg table|nil
+---@return table<string, string> names by Jira account id
+function M.holders(cfg)
+  local names = {}
+  for _, holder in ipairs(cfg and cfg.backlog_holders or {}) do
+    local id = type(holder) == "table" and holder.account_id
+    -- the id goes inside a JQL string
+    if type(id) == "string" and id:match("^[%w:_-]+$") then
+      names[id] = type(holder.name) == "string" and holder.name or "Somebody"
+    end
+  end
+  return names
 end
 
 ---Turns a decoded inbox file into an item nvim can act on.

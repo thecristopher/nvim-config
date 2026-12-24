@@ -703,6 +703,12 @@ local function map_keys(buf)
   map("0", function()
     filter_home(nil)
   end)
+  map("/", function()
+    local queue = package.loaded["yggdrasil.queue"]
+    if queue and queue.enabled() then
+      queue.search()
+    end
+  end)
   map("?", function()
     require("yggdrasil.palette").open(state.atlas)
   end)

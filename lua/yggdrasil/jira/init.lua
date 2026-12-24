@@ -56,6 +56,12 @@ function M.list()
   return issues
 end
 
+--- When the last answer arrived, nil before the first one.
+---@return integer|nil epoch
+function M.fetched()
+  return fetched
+end
+
 --- Opens an issue in the browser.
 ---@param key string
 function M.browse(key)
@@ -69,11 +75,11 @@ local function mappings()
   return require("yggdrasil.utils").read_json_state(state_file) or {}
 end
 
-local function visit(dir, ready)
+local function visit(dir, ready, sign)
   if ready and dir == require("yggdrasil.git").repo() then
     return ready(dir)
   end
-  require("yggdrasil.repos").open(dir, nil, nil, ready)
+  require("yggdrasil.repos").open(dir, nil, sign, ready)
 end
 
 -- asks for a repository and remembers it under a project or a ticket
@@ -115,15 +121,16 @@ end
 --- Opens the repository a ticket is worked in, asking once per ticket when nothing names it.
 ---@param key string
 ---@param ready? fun(dir: string)
-function M.ticket(key, ready)
+---@param fresh? boolean its analysis just ended, so what it wrote in the ticket is read again
+function M.ticket(key, ready, fresh)
   local project = key:match("^([%w_]+)%-")
   local cfg = M.connection()
   local saved = mappings()
-  local opts = { chosen = saved[key], connection = cfg }
+  local opts = { chosen = saved[key], connection = cfg, fresh = fresh }
   require("yggdrasil.jira.route").find(key, opts, function(dir)
     dir = dir or existing(((cfg or {}).projects or {})[project])
     if dir then
-      return visit(dir, ready)
+      return visit(dir, ready, ready and key)
     end
     local clones = require("yggdrasil.jira.actions.route").offer(
       require("yggdrasil.repos").list(),
@@ -142,6 +149,13 @@ function M.open()
     fetched = fetched,
     project = M.project,
     ticket = M.ticket,
+    take = function(issue)
+      local queue = package.loaded["yggdrasil.queue"]
+      if queue and queue.enabled() then
+        return queue.take(issue)
+      end
+      M.ticket(issue.key)
+    end,
     snapshot = function()
       return issues, { running = running, error = problem, fetched = fetched }
     end,

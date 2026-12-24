@@ -160,6 +160,16 @@ return {
                 info = skin.icon("info") .. " ",
               },
             },
+            -- the command to use next, in whatever room is left, a click takes it
+            {
+              function()
+                return require("yggdrasil.next").statusline()
+              end,
+              color = ink("subtext0"),
+              on_click = function()
+                require("yggdrasil.next").go()
+              end,
+            },
           },
           lualine_x = {
             {

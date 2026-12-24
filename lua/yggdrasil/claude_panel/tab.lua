@@ -5,12 +5,16 @@ local M = {}
 
 -- leaves Claude working and goes back, from terminal and normal mode alike
 M.BACK = "<C-q>"
+-- takes the step its tab proposes
+M.NEXT = "<C-n>"
 
 ---@class ClaudeTab
 ---@field buf integer
 ---@field origin integer window it was opened from
 ---@field title string
 ---@field on_done? fun()
+---@field trail? string where its ticket is, told beside the title
+---@field hint? string the next step and the way back, told at the right end
 ---@field finished? boolean its work was done, so it was closed on purpose
 
 ---@type table<string, ClaudeTab>
@@ -38,6 +42,13 @@ function M.alive(id)
   return tabs[id] ~= nil and vim.api.nvim_buf_is_valid(tabs[id].buf)
 end
 
+--- The terminal Claude works on something in.
+---@param id string
+---@return integer|nil
+function M.buffer(id)
+  return M.alive(id) and tabs[id].buf or nil
+end
+
 -- the window it was opened from, or the HUD when that one is gone
 local function go_back(origin)
   vim.cmd.stopinsert()
@@ -47,11 +58,17 @@ local function go_back(origin)
   require("yggdrasil.hud").open()
 end
 
-local function dress(win, title)
-  vim.wo[win][0].winbar = (" %s%%=%s back, Claude keeps working "):format(
-    title:gsub("%%", "%%%%"),
-    M.BACK
-  )
+local function plain(text)
+  return (text:gsub("%%", "%%%%"))
+end
+
+local function bar(tab)
+  local title = plain(tab.title .. (tab.trail and "    " .. tab.trail or ""))
+  return (" %s%%=%s "):format(title, plain(tab.hint or M.BACK .. " back, Claude keeps working"))
+end
+
+local function dress(win, tab)
+  vim.wo[win][0].winbar = bar(tab)
   vim.wo[win][0].number = false
   vim.wo[win][0].relativenumber = false
   vim.wo[win][0].signcolumn = "no"
@@ -79,10 +96,57 @@ function M.focus(id)
     tab.origin = vim.api.nvim_get_current_win()
     vim.cmd("tab sbuffer " .. tab.buf)
     vim.t.name = tab.title
-    dress(vim.api.nvim_get_current_win(), tab.title)
+    dress(vim.api.nvim_get_current_win(), tab)
   end
   vim.cmd.startinsert()
   return true
+end
+
+--- The Claude on screen.
+---@return string|nil id
+function M.current()
+  local buf = vim.api.nvim_get_current_buf()
+  for id, tab in pairs(tabs) do
+    if tab.buf == buf then
+      return id
+    end
+  end
+end
+
+--- Says the next step over a Claude, beside its title.
+---@param id string
+---@param hint string
+function M.tell(id, hint)
+  local tab = tabs[id]
+  if not tab then
+    return
+  end
+  tab.hint = hint
+  for _, win in ipairs(vim.fn.win_findbuf(tab.buf)) do
+    if vim.api.nvim_win_get_config(win).relative == "" then
+      vim.wo[win][0].winbar = bar(tab)
+    end
+  end
+end
+
+--- The folder of the window you go back to from a Claude.
+---@param id string
+---@return string
+function M.origin_dir(id)
+  local tab = tabs[id]
+  if M.visible(id) and tab.origin and vim.api.nvim_win_is_valid(tab.origin) then
+    local place = vim.api.nvim_win_get_tabpage(tab.origin)
+    return vim.fn.getcwd(vim.fn.win_id2win(tab.origin), vim.api.nvim_tabpage_get_number(place))
+  end
+  return vim.fn.getcwd()
+end
+
+--- Goes back to where a Claude was opened from and leaves it working.
+---@param id string
+function M.leave(id)
+  if M.visible(id) then
+    go_back(tabs[id].origin)
+  end
 end
 
 -- closes what Claude left, moving the focus only when you were still looking at it
@@ -121,14 +185,17 @@ function M.finish(id)
   end
 end
 
-local function command(prompt, launcher)
-  local argv = launcher and vim.deepcopy(launcher) or { "claude" }
+local function command(opts)
+  local argv = opts.launcher and vim.deepcopy(opts.launcher) or { "claude" }
   local settings = vim.fn.stdpath("config") .. "/claude-settings.json"
   if vim.fn.filereadable(settings) == 1 then
     vim.list_extend(argv, { "--settings", settings })
   end
-  if prompt then
-    table.insert(argv, prompt)
+  if opts.session then
+    vim.list_extend(argv, { opts.resume and "--resume" or "--session-id", opts.session })
+  end
+  if opts.prompt then
+    table.insert(argv, opts.prompt)
   end
   return argv
 end
@@ -143,8 +210,9 @@ end
 local function launch(opts, buf, origin)
   local env = require("yggdrasil.editing").environment()
   vim.bo[buf].buflisted = false
-  tabs[opts.id] = { buf = buf, origin = origin, title = opts.title, on_done = opts.on_done }
-  vim.fn.jobstart(command(opts.prompt, opts.launcher), {
+  tabs[opts.id] =
+    { buf = buf, origin = origin, title = opts.title, on_done = opts.on_done, trail = opts.trail }
+  vim.fn.jobstart(command(opts), {
     term = true,
     cwd = opts.dir,
     -- jobstart takes an empty table for a list and refuses it
@@ -183,8 +251,8 @@ end
 
 --- Opens Claude on a prompt in its own tab, or goes to the one already working on the same thing.
 --- A launcher starts Claude its own way and brings its own prompt. A quiet one works off the screen
---- until `focus` brings its tab.
----@param opts { id: string, title: string, prompt?: string, launcher?: string[], dir: string, quiet?: boolean, on_done?: fun() }
+--- until `focus` brings its tab. A session names Claude's conversation, picked up again with `resume`.
+---@param opts { id: string, title: string, trail?: string, prompt?: string, launcher?: string[], session?: string, resume?: boolean, dir: string, quiet?: boolean, on_done?: fun() }
 ---@return boolean opened
 function M.open(opts)
   if opts.quiet and M.alive(opts.id) or not opts.quiet and M.focus(opts.id) then
@@ -204,7 +272,7 @@ function M.open(opts)
   vim.cmd("silent tcd " .. vim.fn.fnameescape(opts.dir))
   vim.t.name = opts.title
   launch(opts, vim.api.nvim_get_current_buf(), origin)
-  dress(vim.api.nvim_get_current_win(), opts.title)
+  dress(vim.api.nvim_get_current_win(), tabs[opts.id])
   vim.cmd.startinsert()
   changed()
   return true

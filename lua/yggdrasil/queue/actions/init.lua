@@ -2,6 +2,7 @@
 -- quests. What is nobody's yet stays out of it. Fixed rules decide the order, so the same day always reads the same.
 -- Pure logic only.
 local ticket_of = require("yggdrasil.campaign.actions").ticket
+local course = require("yggdrasil.quest.actions")
 
 local M = {}
 
@@ -11,6 +12,8 @@ M.BLOCKING, M.DUE, M.ACTIVE, M.DECIDE, M.NEXT = 1, 2, 3, 4, 5
 M.STALE_DAYS = 30
 -- the last lane is the backlog, Jira's own list shows the rest of it
 M.NEXT_LIMIT = 8
+-- tickets that only differ in their [repo] share one row from this many on
+M.COPIES = 3
 
 local DAY = 86400
 local PRIORITY_NAMES =
@@ -18,12 +21,15 @@ local PRIORITY_NAMES =
 local NO_PRIORITY = 5
 
 ---@class QueueMove
----@field kind "ci"|"changes"|"merge"|"review"|"reply"|"quest"|"work"|"analyze"|"approve"
+---@field kind "ci"|"changes"|"merge"|"review"|"reply"|"quest"|"work"|"analyze"|"approve"|"course"
 ---@field url? string
 ---@field key? string
 ---@field comment? string
 ---@field quest? table
 ---@field project? string
+---@field status? string
+---@field stage? string
+---@field stopped? boolean its analysis has no Claude open
 
 ---@class QueueSignal
 ---@field lane integer
@@ -47,6 +53,8 @@ local NO_PRIORITY = 5
 ---@field moves QueueMove[] every step its reasons offer, the next one first
 ---@field mention? table what somebody asked of you on it
 ---@field key? string ticket key
+---@field copies? QueueRow[] the tickets a row of the same work stands for
+---@field trail? string the whole course of its quest
 
 --- Where a Jira priority stands, 0 for the most urgent. Reads "P1 - High" and "High" alike.
 ---@param name string|nil
@@ -108,7 +116,44 @@ local function pull_identity(pr, text)
   return key or pr.url, { key = key, label = key or short, summary = pr.title }
 end
 
-local function add_quests(book, quests)
+local COURSE = {
+  analyze = { weight = 0, why = "Quest, Claude is analyzing it" },
+  implement = { weight = 0, why = "Quest, being built. Commit and open its PR to go on" },
+  review = { weight = 3, why = "Quest, its PR waits for the merge" },
+  qa = { weight = 0, why = "Quest, merged and on its way to QA" },
+}
+
+local function course_signal(quest)
+  local step = COURSE[quest.stage]
+  local signal = { lane = M.ACTIVE, weight = step.weight, why = step.why }
+  if quest.waiting then
+    signal.lane, signal.weight, signal.why = M.BLOCKING, 2, "Quest, Claude needs your yes"
+  elseif quest.stopped then
+    signal.why = "Quest, its analysis stopped halfway"
+  elseif quest.elsewhere then
+    signal.why = step.why .. ", in another window"
+  end
+  return signal
+end
+
+local function course_move(key, quest)
+  return { kind = "course", key = key, stage = quest.stage, stopped = quest.stopped }
+end
+
+local function add_courses(book, courses)
+  for key, quest in pairs(courses) do
+    local signal = course_signal(quest)
+    signal.move = course_move(key, quest)
+    add(book, key, { key = key }, signal)
+    book.rows[key].trail = course.trail(quest.stage)
+  end
+end
+
+local function add_quests(book, quests, courses)
+  -- a ticket on its course is told once, by the course
+  quests = vim.tbl_filter(function(quest)
+    return not courses[quest.ticket]
+  end, quests)
   for _, quest in ipairs(quests) do
     local blocked = quest.stage == "blocked"
     add(book, quest.ticket, { key = quest.ticket }, {
@@ -206,14 +251,22 @@ local function step_of(issue, ready)
   if ready[issue.key] then
     return { kind = "approve", key = issue.key }
   end
+  local unplanned = course.entry(issue.status, issue.category) == "choose"
+  return {
+    kind = unplanned and "analyze" or "work",
+    key = issue.key,
+    project = issue.project,
+    status = issue.status,
+  }
+end
+
+local function stuck(issue)
   local status = issue.status:lower()
-  local unplanned = issue.category == "new" or status == "planning" or status == "refined"
-  return { kind = unplanned and "analyze" or "work", key = issue.key, project = issue.project }
+  return status:find("block", 1, true) ~= nil or status == "on hold"
 end
 
 local function issue_place(issue, now)
-  local status = issue.status:lower()
-  if status:find("block", 1, true) or status == "on hold" then
+  if stuck(issue) then
     return M.NEXT, 3, issue.status
   end
   if issue.category ~= "indeterminate" then
@@ -226,9 +279,10 @@ local function issue_place(issue, now)
   return M.ACTIVE, 2, issue.status
 end
 
-local function add_issues(book, issues, ready, now, today)
-  for _, issue in ipairs(issues) do
-    local move = step_of(issue, ready)
+local function add_issues(book, sources, ready, now, today)
+  for _, issue in ipairs(sources.issues or {}) do
+    local quest = (sources.courses or {})[issue.key]
+    local move = quest and course_move(issue.key, quest) or step_of(issue, ready)
     local lane, weight, why = issue_place(issue, now)
     add(book, issue.key, issue, { lane = lane, weight = weight, why = why, move = move })
     book.rows[issue.key].assigned = true
@@ -246,6 +300,14 @@ local function add_issues(book, issues, ready, now, today)
         lane = M.DECIDE,
         weight = 1,
         why = "Analyzed, waits on your approval",
+        move = move,
+      })
+    end
+    if move.kind == "analyze" and vim.tbl_contains(sources.answered or {}, issue.key) then
+      add(book, issue.key, issue, {
+        lane = M.DECIDE,
+        weight = 2,
+        why = "You answered, now plan it",
         move = move,
       })
     end
@@ -282,8 +344,10 @@ local groups = {
   review = "Reviews",
   reply = "Mentions",
   quest = "Work",
+  course = "Work",
   work = "Work",
   analyze = "To do",
+  read = "To do",
   approve = "Decisions",
 }
 
@@ -329,7 +393,12 @@ local function before(a, b)
   return a.id < b.id
 end
 
---- The team's tickets nobody took, as rows of their own list.
+local function unowned_why(issue)
+  local why = issue.holder and issue.holder .. " holds it in the backlog" or "Nobody has it yet"
+  return stuck(issue) and issue.status .. ", " .. why or why
+end
+
+--- The team's tickets nobody works on, as rows of their own list, the blocked ones last.
 ---@param board table[]
 ---@param ready table<string, boolean>
 ---@return QueueRow[]
@@ -339,8 +408,8 @@ function M.unowned(board, ready)
     if not ready[issue.key] then
       add(book, issue.key, issue, {
         lane = M.NEXT,
-        weight = 1,
-        why = "Nobody has it yet",
+        weight = stuck(issue) and 3 or 1,
+        why = unowned_why(issue),
         move = step_of(issue, ready),
       })
     end
@@ -350,31 +419,124 @@ function M.unowned(board, ready)
   return rows
 end
 
+local function single_why(issue)
+  if issue.mine then
+    return "Yours, " .. issue.status
+  end
+  if issue.owner then
+    return ("With %s, %s. Analyzing it for you or to delegate puts it under your name first"):format(
+      issue.owner,
+      issue.status
+    )
+  end
+  return unowned_why(issue)
+end
+
+-- the ways on a ticket picked by hand: its own next step, then planning or reading it
+local function single_moves(issue, move)
+  local moves = { move }
+  if issue.category == "done" then
+    table.insert(moves, { kind = "read", key = issue.key })
+  elseif move.kind == "work" then
+    table.insert(moves, { kind = "analyze", key = issue.key, status = issue.status })
+  end
+  for _, one in ipairs(moves) do
+    one.from, one.owner = issue.from, issue.owner
+  end
+  return moves
+end
+
+--- The row of one ticket picked by hand, whoever has it, with everything that can be done about it.
+---@param issue table as the ticket finder gives it
+---@param sources { mentions?: table[], courses?: table<string, table>, ready?: table<string, boolean> }
+---@return QueueRow
+function M.single(issue, sources)
+  local book = { rows = {} }
+  local why = single_why(issue)
+  for order, move in ipairs(single_moves(issue, step_of(issue, sources.ready or {}))) do
+    add(book, issue.key, issue, { lane = M.NEXT, weight = order, why = why, move = move })
+  end
+  add_mentions(
+    book,
+    vim.tbl_filter(function(mention)
+      return mention.key == issue.key
+    end, sources.mentions or {})
+  )
+  local quest = (sources.courses or {})[issue.key]
+  if quest then
+    add_courses(book, { [issue.key] = quest })
+  end
+  local row = settle(book.rows[issue.key])
+  row.assigned = issue.mine
+  return row
+end
+
+local function copy_title(row)
+  if row.lane ~= M.NEXT then
+    return nil
+  end
+  return row.summary:match("^%s*%b[]%s*(.-)%s*$")
+end
+
+-- the same work filed once per repo is one thing to decide, placed where its first ticket was
+local function fold_copies(rows)
+  local alike = {}
+  for _, row in ipairs(rows) do
+    local title = copy_title(row)
+    if title then
+      alike[title] = alike[title] or {}
+      table.insert(alike[title], row)
+    end
+  end
+  local folded, told = {}, {}
+  for _, row in ipairs(rows) do
+    local title = copy_title(row)
+    local copies = title and alike[title] or {}
+    if not title or #copies < M.COPIES then
+      table.insert(folded, row)
+    elseif not told[title] then
+      told[title] = true
+      table.insert(folded, {
+        id = "copies:" .. title,
+        label = ("%d alike"):format(#copies),
+        summary = title,
+        lane = M.NEXT,
+        copies = copies,
+      })
+    end
+  end
+  return folded
+end
+
 --- The day's queue: one row per ticket, the most pressing first.
----@param sources { issues?: table[], mentions?: table[], reviews?: table[], pulls?: table[], board?: table[], quests?: table[], run?: table, ready?: table<string, boolean> }
+---@param sources { issues?: table[], mentions?: table[], answered?: string[], reviews?: table[], pulls?: table[], board?: table[], quests?: table[], courses?: table<string, table>, run?: table, ready?: table<string, boolean> }
 ---@param clock { now: integer, today: string }
 ---@return QueueRow[] rows
----@return integer hidden how many of the backlog stayed out
+---@return integer hidden how many tickets of the backlog stayed out
 function M.build(sources, clock)
   local book = { rows = {} }
   local ready = sources.ready or {}
-  add_issues(book, sources.issues or {}, ready, clock.now, clock.today)
+  add_issues(book, sources, ready, clock.now, clock.today)
   add_board(book, sources.board or {}, ready)
   add_mentions(book, sources.mentions or {})
   add_reviews(book, sources.reviews or {})
   add_pulls(book, sources.pulls or {}, clock.now)
   add_run(book, sources.run)
-  add_quests(book, sources.quests or {})
+  local courses = sources.courses or {}
+  add_courses(book, courses)
+  add_quests(book, sources.quests or {}, courses)
   local rows = vim.tbl_map(settle, vim.tbl_values(book.rows))
   table.sort(rows, before)
-  local shown, backlog = {}, 0
-  for _, row in ipairs(rows) do
+  local shown, backlog, hidden = {}, 0, 0
+  for _, row in ipairs(fold_copies(rows)) do
     backlog = backlog + (row.lane == M.NEXT and 1 or 0)
     if backlog <= M.NEXT_LIMIT then
       table.insert(shown, row)
+    else
+      hidden = hidden + (row.copies and #row.copies or 1)
     end
   end
-  return shown, #rows - #shown
+  return shown, hidden
 end
 
 return M

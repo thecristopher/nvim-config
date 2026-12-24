@@ -77,6 +77,8 @@ describe("local drafts", function()
   it("keeps :wall local and leaves the active split alone", function()
     local api = vim.api
     local draft = require("yggdrasil.ui.draft")
+    local state = vim.env.XDG_STATE_HOME
+    vim.env.XDG_STATE_HOME = vim.fn.tempname()
     local submitted = false
     local buf = assert(draft.open({
       kind = "commit",
@@ -91,11 +93,11 @@ describe("local drafts", function()
       end,
       cleanup = function() end,
     }))
-    local path = api.nvim_buf_get_name(buf)
+    local key = api.nvim_buf_get_name(buf):match("^draft://(.+)$")
     api.nvim_buf_set_lines(buf, 0, -1, false, { "draft" })
     vim.cmd.wall()
     assert.is_false(submitted)
-    assert.same({ "draft" }, vim.fn.readfile(path))
+    assert.same({ "draft" }, require("yggdrasil.memory").get("draft", key))
     local submit = vim.fn.maparg("<C-s>", "n", false, true).callback
     assert.is_function(submit)
     assert.is_function(vim.fn.maparg("<C-s>", "i", false, true).callback)
@@ -106,5 +108,7 @@ describe("local drafts", function()
     draft.finish(buf)
     assert.is_true(api.nvim_win_is_valid(win))
     assert.is_false(api.nvim_buf_is_valid(buf))
+    require("yggdrasil.campaign.store").drain()
+    vim.env.XDG_STATE_HOME = state
   end)
 end)

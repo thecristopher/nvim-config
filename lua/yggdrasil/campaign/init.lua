@@ -209,20 +209,6 @@ local function event(dir, q, kind, detail, cb)
   end
 end
 
-local function follow_up(ticket)
-  local jira = package.loaded["yggdrasil.jira"]
-  if not jira or not jira.connection() then
-    return
-  end
-  vim.ui.select({ "Open Jira to update the ticket", "Later" }, {
-    prompt = ticket .. " · PR published",
-  }, function(choice)
-    if choice == "Open Jira to update the ticket" then
-      jira.browse(ticket)
-    end
-  end)
-end
-
 function M.git_event(ctx, kind, detail)
   local q = ctx.quest
   if not q or q.branch ~= ctx.branch then
@@ -237,11 +223,7 @@ function M.git_event(ctx, kind, detail)
   then
     return
   end
-  event(ctx.root, q, kind, detail, function()
-    if kind == "published" then
-      follow_up(q.ticket)
-    end
-  end)
+  event(ctx.root, q, kind, detail)
 end
 
 function M.result(dir, q, run)
@@ -363,34 +345,74 @@ local function create(dir, ticket, role, ref, summary)
   )
 end
 
---- Resume the selected ticket in its own checkout, including a paused implementation.
+-- the steps between a new quest and its implementation, each taken once
+local CATCH_UP = { analyze = "analyzed", plan = "implement" }
+
+--- Keeps a ticket's local progress in step with its quest: an implementation whose analysis was
+--- already accepted.
 ---@param dir string
 ---@param ticket string
-function M.guide(dir, ticket)
-  if dir ~= root() then
-    return warn("Project changed. Select the ticket again.")
+---@param summary string
+function M.track(dir, ticket, summary)
+  local function catch_up(q)
+    local kind = q and q.ticket == ticket and CATCH_UP[q.stage]
+    if kind then
+      event(dir, q, kind, summary, catch_up)
+    end
   end
   store.request(dir, { op = "implementation", ticket = ticket }, function(saved)
-    if dir ~= root() then
+    if dir ~= root() or saved.stage == "delivered" then
       return
     end
-    if saved.stage == "delivered" then
-      return follow_up(ticket)
-    end
-    if saved.id then
-      return store.request(dir, { op = "select", id = saved.id }, function(data)
+    revision(dir, function(head)
+      store.request(dir, {
+        op = "create",
+        ticket = ticket,
+        role = "implementation",
+        branch = branch(dir),
+        head = head,
+        ref = "",
+        summary = summary,
+      }, function(data)
         update(dir, data)
-        if dir == root() then
-          M.advance(dir, data.current)
-        end
+        catch_up(data.current)
       end)
-    end
-    local key, ambiguous = actions.ticket(branch(dir))
-    if ambiguous or (key and key ~= ticket) then
-      return warn("Switch to a branch for " .. ticket .. " and try again.")
-    end
-    create(dir, ticket, "implementation")
+    end)
   end)
+end
+
+--- Closes the local progress of an implementation whose ticket moved on without it.
+---@param dir string
+---@param ticket string
+function M.settle(dir, ticket)
+  local q = states[dir] and states[dir].current
+  if q and q.ticket == ticket and q.role == "implementation" then
+    event(dir, q, "handed", "The ticket moved on in Jira")
+  end
+end
+
+--- The implementation a project is on, whatever branch is checked out.
+---@param dir string
+---@return string|nil ticket
+function M.building(dir)
+  local q = states[dir] and states[dir].current
+  return q and q.role == "implementation" and q.ticket or nil
+end
+
+local binding = false
+
+-- an implementation follows you to the branch created for its ticket
+local function follow_branch(dir)
+  local q = states[dir] and states[dir].current
+  local here = branch(dir)
+  if binding or not actions.follows(q, here) then
+    return
+  end
+  binding = true
+  event(dir, q, "bind", here)
+  vim.defer_fn(function()
+    binding = false
+  end, 2000)
 end
 
 local function input(dir, default)
@@ -959,6 +981,7 @@ function M.setup()
         end
       elseif states[dir] and states[dir].current then
         states[dir].bound = actions.matches(states[dir].current, branch(dir))
+        follow_branch(dir)
       end
     end)
   end

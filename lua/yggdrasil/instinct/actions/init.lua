@@ -26,8 +26,6 @@ local hints = {
       "Rename",
     },
   },
-  committed = { { "␣ pp", "Prepare PR" }, { "␣ ph", "History" } },
-  published = { { "␣ pn", "Continue" }, { "␣ pa", "Quests" } },
   insert = { { "Esc", "Normal mode" }, { "⇧←/→", "Select" } },
   tree = { { "l", "Preview" }, { "h", "Close folder" }, { "Enter", "Open" } },
   agent = { { "F6", "Draft" }, { "G", "Go to end" }, { "i", "Type" } },
@@ -71,7 +69,7 @@ function M.quest(quest)
   return rows
 end
 
---- Keeps rare shortcuts first and leaves milestone hints intact.
+--- Keeps rare shortcuts first.
 ---@param kind string
 ---@param options table
 ---@return table[]
@@ -85,11 +83,11 @@ function M.choose(kind, options)
   for rank, row in ipairs(rows or {}) do
     local uses = options.counts[row[1]] or 0
     local available = not options.available or options.available(row[1])
-    if available and (options.manual or options.milestone or uses < limit) then
+    if available and (options.manual or uses < limit) then
       output[#output + 1] = { key = row[1], label = row[2], rank = rank, uses = uses }
     end
   end
-  if options.profile == "experienced" and not options.manual and not options.milestone then
+  if options.profile == "experienced" and not options.manual then
     table.sort(output, function(a, b)
       if a.uses == b.uses then
         return a.rank < b.rank
@@ -112,28 +110,6 @@ function M.steps(previous, count, key)
   local next_count = previous == key and count + 1 or 1
   local kind = key == "j" and "down" or "up"
   return key, next_count, next_count == 10 and kind or nil
-end
-
---- Validates the origin again after a modal or terminal closes.
----@param event table
----@param dir string
----@param branch string
----@param quest? table
----@return string|nil
-function M.follow(event, dir, branch, quest)
-  if dir ~= event.root or (event.branch and branch ~= event.branch) then
-    return
-  end
-  if event.kind == "quest" then
-    if quest and event.id == quest.id and event.rev == quest.rev then
-      return "quest"
-    end
-    return
-  end
-  if event.kind == "committed" and quest and quest.role ~= "implementation" then
-    return "quest"
-  end
-  return event.kind
 end
 
 --- Places a hint in a blank span next to the cursor.
