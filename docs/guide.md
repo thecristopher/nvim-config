@@ -1499,6 +1499,12 @@ while motion is stilled. `vim.g.yggdrasil_cinema = false` turns the moments off.
   Try `:Cutscene pr Ketheric Thorm` for the volley and the last spear. The five bosses use the
   same 1100 × 1120 pixel minimum. The silver wave reuses the last frame of the pose sheet,
   with the sprite's alpha marking where ash rises. There is no separate frozen image to update.
+- **Magik in Limbo.** Try `:Cutscene commit Mephisto` and `:Cutscene pr Mephisto` in Limbo.
+  In Ghostty, the two faces slide in on either side of the boss, meet in a shower of
+  sparks and pull apart with the Soulsword. If either face is missing the fight continues.
+  The six strikes mix Soulsword, Stepping Discs, Umbral Incursion and Eldritch Whirl. The last
+  stroke divides the frozen pose through the same point as the page, then both halves slide
+  apart over the fire. The five bosses use the same 1100 × 1120 minimum as Shadowfell.
 - **A commit's blow** (`battle.lua`, `actions/strike.lua`, about 2 seconds): the boss shows behind the page
   with every crack the branch's commits left, the lines the commit adds fly into the fist, the ones it
   removes fall as ash, and one blow lands with the subject under it. `read_diff` picks the lines and how

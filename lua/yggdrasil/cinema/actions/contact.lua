@@ -2,6 +2,11 @@
 -- the native pose, independent of the number of rows Ghostty happens to show.
 local M = {}
 local bounds = {
+  imp = { x = 517, y = 426, dx = 2.7, dy = 3 },
+  mephisto = { x = 480, y = 380, dx = 6, dy = 5 },
+  sym = { x = 480, y = 335, dx = 5, dy = 5 },
+  nastirh = { x = 490, y = 375, dx = 5, dy = 5 },
+  belasco = { x = 449, y = 340, dx = 4, dy = 4 },
   viconia = { x = 580, y = 371, dx = 3.5, dy = 4 },
   ketheric = { x = 450, y = 295, dx = 5, dy = 5 },
   balthazar = { x = 513, y = 357, dx = 5, dy = 4 },

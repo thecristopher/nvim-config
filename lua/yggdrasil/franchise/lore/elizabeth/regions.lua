@@ -506,6 +506,13 @@ return {
   },
   {
     name = "limbo",
+    pr_victories = {
+      ["Limbo Imp"] = "[dry] I got your Enter key back. PR {number} is open.",
+      Mephisto = "[smug] PR {number} is open, Cris. And you still own your soul.",
+      ["S'ym"] = "[dry] He brought fists. We brought a sword. PR {number} is up.",
+      ["N'astirh"] = "[amused] I read the fine print. PR {number} is open.",
+      Belasco = "[proud] PR {number} is open, Cris. This time I chose the way out.",
+    },
     universe = "x_men",
     atlas = { home = "The Citadel" },
     places = {

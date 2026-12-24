@@ -30,6 +30,7 @@ local DIM_PAGE = 0.3
 local TALL = 0.9
 
 ---@class BattleBlow
+---@field technique? string
 ---@field spell? { column: integer, name: string, color: integer }
 ---@field at number ms it lands
 ---@field x number units of the figure

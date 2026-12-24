@@ -119,6 +119,38 @@ function M.open(directory, effect, spells)
   return view
 end
 
+--- Upload a short section of the blade at the grid's actual pixel slope.
+function M.edge(view, slope)
+  local pixels = {}
+  for y = 0, 31 do
+    for x = 0, 23 do
+      local d = math.abs(y - 15.5 - (x - 11.5) * slope)
+      local a = math.max(0, math.min(1, (9 - d) / 5))
+      pixels[#pixels + 1] = string.char(255, 104 + 151 * a, 24 + 217 * a, 255 * a)
+    end
+  end
+  view.ids.edge = view.ids.moon + 11
+  local command = "\27_Ga=t,f=32,i=%d,s=24,v=32,q=2;%s\27\\"
+  send(view, { command:format(view.ids.edge, vim.base64.encode(table.concat(pixels))) })
+end
+
+--- Load both faces together or leave the fight unobstructed.
+function M.clash(view, path, directory)
+  local command = "\27_Ga=t,t=f,f=100,i=%d,q=2;%s\27\\"
+  local small = view.w < 1600
+  local suffix = small and "-small.png" or ".png"
+  local hero = vim.api.nvim_get_runtime_file(path .. suffix, false)[1]
+  local foe = vim.api.nvim_get_runtime_file(directory .. "/clash" .. suffix, false)[1]
+  if hero and foe then
+    view.panel = small and 640 or 1024
+    view.ids.hero, view.ids.foe = view.ids.moon + 14, view.ids.moon + 15
+    send(view, {
+      command:format(view.ids.hero, vim.base64.encode(hero)),
+      command:format(view.ids.foe, vim.base64.encode(foe)),
+    })
+  end
+end
+
 --- Send the masked pixels as a single texture. The file lives until the placements are released.
 function M.fragments(view, bytes, width, height)
   local path = vim.fn.tempname()

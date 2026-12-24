@@ -15,13 +15,13 @@ return {
       boss_fell = { "[alarmed] Wait! I can fit through that crack!", "[weak] Who fixed the hole?" },
     },
   },
-  ["Stepping Disc Warden"] = {
+  ["Mephisto"] = {
     voice = "d056e4cabd094165b66a1acd65e00cc0",
     takes = {
-      boss_entered = { "[cold] Name your destination.", "[stern] This crossing is closed." },
-      boss_struck = { "[flat] Passage denied.", "[cold] Back to the beginning." },
-      boss_won = { "[low] Another traveler lost between doors.", "[dry] You should have waited." },
-      boss_fell = { "[shaken] The disc obeys you?", "[quiet] Passage granted." },
+      boss_entered = { "[cold] Have a seat. I insist.", "[stern] I saved the last page for you." },
+      boss_struck = { "[flat] You missed a clause.", "[cold] Just a little more ink." },
+      boss_won = { "[low] And the throne is mine.", "[dry] You signed in red." },
+      boss_fell = { "[shaken] You tore up the contract?", "[quiet] Keep the pen." },
     },
   },
   ["S'ym"] = {
