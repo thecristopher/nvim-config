@@ -113,6 +113,7 @@ return {
       input = { enabled = true },
       picker = {
         enabled = true,
+        sources = { select = require("yggdrasil.chrome.choice").source() },
         actions = {
           ygg_preview = function(picker)
             local item = picker:current()

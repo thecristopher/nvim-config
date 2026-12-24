@@ -75,11 +75,11 @@ local function mappings()
   return require("yggdrasil.utils").read_json_state(state_file) or {}
 end
 
-local function visit(dir, ready)
+local function visit(dir, ready, sign)
   if ready and dir == require("yggdrasil.git").repo() then
     return ready(dir)
   end
-  require("yggdrasil.repos").open(dir, nil, nil, ready)
+  require("yggdrasil.repos").open(dir, nil, sign, ready)
 end
 
 -- asks for a repository and remembers it under a project or a ticket
@@ -130,7 +130,7 @@ function M.ticket(key, ready, fresh)
   require("yggdrasil.jira.route").find(key, opts, function(dir)
     dir = dir or existing(((cfg or {}).projects or {})[project])
     if dir then
-      return visit(dir, ready)
+      return visit(dir, ready, ready and key)
     end
     local clones = require("yggdrasil.jira.actions.route").offer(
       require("yggdrasil.repos").list(),

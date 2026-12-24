@@ -54,6 +54,16 @@ local function draft_request(ctx, prompt, cb)
   end)
 end
 
+-- the files of a draft against all it could take, so a part of the work is never told as the whole
+local function scope(ctx)
+  if not ctx.paths then
+    return " · staged"
+  end
+  local taken, all = #ctx.paths, #ctx.all
+  local count = all == 1 and "1 file" or all .. " files"
+  return " · " .. (taken < all and taken .. " of " or "") .. count
+end
+
 local function open_editor(msg, ctx, prompt)
   local lines = vim.split(msg, "\n", { plain = true })
   vim.list_extend(lines, require("yggdrasil.git.actions").left_out_comments(ctx.skipped))
@@ -62,14 +72,12 @@ local function open_editor(msg, ctx, prompt)
     provider = ctx.provider,
     filetype = "gitcommit",
     title = say("window"),
-    label = vim.fs.basename(ctx.root)
-      .. " · "
-      .. ctx.branch
-      .. (ctx.paths and " · selected" or " · staged"),
+    label = vim.fs.basename(ctx.root) .. " · " .. ctx.branch .. scope(ctx),
     key = table.concat({ ctx.root, ctx.branch, ctx.head or "", ctx.tree }, "\n"),
     lines = lines,
     diff = ctx.diff,
     submit = M.submit,
+    choose = ctx.paths and #ctx.all > 1 and ctx.choose or nil,
     rewrite = function(current, instructions, done)
       local request = prompt
         .. "\n\nCurrent draft:\n"
@@ -121,12 +129,15 @@ local function committed(buf, ctx, msg)
         require("yggdrasil.git").voice_vars(root, ctx.branch)
       )
       require("yggdrasil.branch_fight").check(root)
+      -- the scene is over, whatever comes next has the screen
+      require("yggdrasil.engine").emit("CommitSettled", { root = root, branch = ctx.branch })
     end,
   })
   return say("done", { subject = subject })
 end
 
--- git commit runs in the background, so a slow pre-commit hook moves the bar instead of freezing
+-- git commit runs in the background and the bar says what a slow pre-commit hook is checking. A
+-- rejected commit stays on screen until you dismiss it
 local function commit(buf, ctx, msg)
   local tmp = vim.fn.tempname()
   vim.fn.writefile(vim.split(msg, "\n", { plain = true }), tmp)
@@ -136,9 +147,20 @@ local function commit(buf, ctx, msg)
     title = say("title"),
     message = say("committing"),
   })
+  local output = {}
+  local function hear(_, chunk)
+    if not chunk then
+      return
+    end
+    table.insert(output, chunk)
+    local line = actions.last_line(table.concat(output))
+    vim.schedule(function()
+      task:update(line and say("committing") .. "\n" .. line)
+    end)
+  end
   vim.system(
     git(ctx.root, { "commit", "-F", tmp }),
-    { text = true },
+    { text = true, stdout = hear, stderr = hear },
     vim.schedule_wrap(function(result)
       vim.fn.delete(tmp)
       if result.code ~= 0 then
@@ -147,9 +169,7 @@ local function commit(buf, ctx, msg)
           ctx.base = ctx.tree
           ctx.paths = nil
         end
-        task:fail(
-          "git commit failed:\n" .. vim.trim((result.stdout or "") .. "\n" .. (result.stderr or ""))
-        )
+        task:fail("git commit failed:\n" .. vim.trim(table.concat(output)), { keep = true })
         require("yggdrasil.banner").show("died", { subtitle = say("fell") })
         return
       end
@@ -187,14 +207,23 @@ function M.submit(buf)
   end)
 end
 
+local select_files
+
 local function prepare(plan)
+  -- choosing some narrows the paths, and choosing again starts from all of them
+  plan.all = plan.all or plan.paths
   index.request(index.prepare, plan, function(ctx)
     if not ctx then
       return notify_err("Could not prepare a commit. Check the branch, conflicts and Git index.")
     end
     local diff = require("yggdrasil.git.actions").trim_diff(ctx.diff, MAX_DIFF)
     local log = ctx.log or ""
-    ctx.quest = plan.quest
+    ctx.quest, ctx.all = plan.quest, plan.all
+    ctx.choose = function(buf)
+      select_files(plan, function()
+        draft.finish(buf)
+      end)
+    end
     local branch = ctx.branch
 
     require("yggdrasil.campaign").draft(ctx, "commit", function(vibe, context)
@@ -221,12 +250,14 @@ local function prepare(plan)
   end)
 end
 
-local function select_files(plan)
+---@param plan table
+---@param picked? fun() runs before the files chosen are drafted
+function select_files(plan, picked)
   require("snacks").picker.pick({
-    title = "Add whole files to staged changes · Tab select · Enter preview",
+    title = "Files for this commit · Tab select",
     items = vim.tbl_map(function(path)
-      return { text = path }
-    end, plan.paths),
+      return { text = path, file = vim.fs.joinpath(plan.root, path) }
+    end, plan.all or plan.paths),
     format = "text",
     confirm = function(picker)
       local items = picker:selected({ fallback = true })
@@ -238,13 +269,18 @@ local function select_files(plan)
         return item.text
       end, items)
       vim.schedule(function()
+        if picked then
+          picked()
+        end
         prepare(plan)
       end)
     end,
   })
 end
 
-function M.open()
+--- Drafts a commit.
+---@param opts? { direct?: boolean } direct takes every related change, asking only when some are staged
+function M.open(opts)
   local root = require("yggdrasil.git").repo()
   local quest = require("yggdrasil.campaign").capture(root)
   index.request(index.selection, root, function(plan)
@@ -268,7 +304,7 @@ function M.open()
     if root == require("yggdrasil.git").repo() then
       require("yggdrasil.cinema.route").show(2, plan.branch)
     end
-    if #options == 1 then
+    if #options == 1 or (opts and opts.direct and not plan.staged) then
       return prepare(plan)
     end
     vim.ui.select(options, { prompt = "Commit in " .. vim.fs.basename(root) }, function(choice)

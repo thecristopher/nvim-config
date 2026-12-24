@@ -1,5 +1,18 @@
 local actions = require("yggdrasil.desk.actions")
 
+describe("holders", function()
+  it("reads who keeps the backlog and drops an id that is not one", function()
+    local cfg = {
+      backlog_holders = {
+        { name = "Claire", account_id = "712020:claire-1" },
+        { name = "Wesker", account_id = '1") OR project = "umbrella' },
+      },
+    }
+    assert.same({ ["712020:claire-1"] = "Claire" }, actions.holders(cfg))
+    assert.same({}, actions.holders(nil))
+  end)
+end)
+
 describe("merge_config", function()
   local cfg = actions.merge_config({
     artifact_url = "https://claude.ai/artifact/claire-and-inde",

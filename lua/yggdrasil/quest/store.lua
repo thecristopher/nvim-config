@@ -1,59 +1,59 @@
 -- The open quests, one record per ticket, shared by every nvim. A record goes away with its quest.
 local M = {}
 
-local function path()
-  return vim.fn.stdpath("state") .. "/yggdrasil_quests.json"
+local SPACE = "quest"
+
+local function memory()
+  return require("yggdrasil.memory")
 end
 
 --- Every open quest by ticket key.
 ---@return table<string, QuestRecord>
 function M.all()
-  return require("yggdrasil.utils").read_json_state(path()) or {}
+  return memory().all(SPACE)
 end
 
 ---@param key string
 ---@return QuestRecord|nil
 function M.get(key)
-  return M.all()[key]
+  return memory().get(SPACE, key)
 end
 
 local function changed()
   vim.api.nvim_exec_autocmds("User", { pattern = "YggdrasilTodayChanged", modeline = false })
 end
 
---- Changes one record, reading it again first since another nvim may have written it.
+--- Changes one record over whatever any nvim left in it.
 ---@param key string
----@param change fun(record: QuestRecord|nil): QuestRecord|false|nil the new record, nil removes it and false leaves it
+---@param change fun(record: QuestRecord|nil): QuestRecord|false|nil the new record, nil removes it and false leaves it. It may run again
 ---@param done? fun(record: QuestRecord|nil) told the record written, nil when nothing was
 function M.update(key, change, done)
-  require("yggdrasil.state").update(path(), function(all)
-    local record = change(all[key] and vim.deepcopy(all[key]))
-    if record == false then
-      return nil
-    end
-    all[key] = record
-    -- an empty Lua table would be written as a list
-    return next(all) and all or vim.empty_dict(), record
-  end, function(ok, record)
-    if not ok then
-      vim.notify("Could not save the quest of " .. key, vim.log.levels.WARN, { title = "Quest" })
-    end
+  memory().update(SPACE, key, change, function(record)
     changed()
     if done then
-      done(ok and record or nil)
+      done(record)
     end
   end)
+  changed()
 end
 
---- Moves a quest to a stage, keeping what it knew.
+-- what belongs to the step it is on, and to the nvim that has it
+local function without_step(record)
+  record.analysis, record.pid = nil, nil
+  return record
+end
+
+--- Moves a quest to a stage, keeping what the next ones need.
 ---@param key string
 ---@param stage QuestStage
 ---@param fields? table
 ---@param done? fun(record: QuestRecord|nil)
 function M.advance(key, stage, fields, done)
   M.update(key, function(record)
-    local at = record and record.stage == stage and record.at or os.time()
-    return vim.tbl_extend("force", record or {}, fields or {}, { stage = stage, at = at })
+    local current = record and record.stage == stage and record or nil
+    local at = current and current.at or os.time()
+    local kept = current or without_step(record or {})
+    return vim.tbl_extend("force", kept, fields or {}, { stage = stage, at = at })
   end, done)
 end
 

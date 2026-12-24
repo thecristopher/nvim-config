@@ -2,11 +2,14 @@
 local asks = require("yggdrasil.queue.actions.asks")
 local document = require("yggdrasil.jira.actions.document")
 local epoch = require("yggdrasil.queue.actions").epoch
+local read_issue = require("yggdrasil.jira.actions").issue
 
 local M = {}
 
 M.MENTION_DAYS = 7
 M.ASK_LENGTH = 160
+-- a ticket you answered on stays in sight this long, so its plan is not forgotten
+M.ANSWERED_DAYS = 3
 
 M.PULLS_QUERY =
   [[query { viewer { pullRequests(states: OPEN, first: 50, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes {
@@ -14,17 +17,47 @@ M.PULLS_QUERY =
   commits(last: 1) { nodes { commit { statusCheckRollup { state } } } }
 } } } }]]
 
---- The search for the team's tickets nobody took yet.
+-- what the board leaves out too: containers, not work somebody can take
+local NOT_WORK = "issuetype != Epic AND issuetype NOT IN subTaskIssueTypes()"
+
+--- The search for the team's tickets nobody works on yet: without an owner, or kept by somebody who
+--- only holds the backlog.
 ---@param team_jql string the clause that means "our team"
+---@param holders table<string, string> names by account id
 ---@return table
-function M.board_query(team_jql)
+function M.board_query(team_jql, holders)
+  local ids = vim.tbl_keys(holders)
+  table.sort(ids)
+  local owner = "assignee IS EMPTY"
+  if #ids > 0 then
+    owner = ('(%s OR assignee IN ("%s"))'):format(owner, table.concat(ids, '", "'))
+  end
   return {
-    jql = ('(%s) AND statusCategory = "To Do" AND assignee IS EMPTY ORDER BY priority DESC, created ASC'):format(
-      team_jql
+    jql = ('(%s) AND statusCategory = "To Do" AND %s AND %s ORDER BY priority DESC, created ASC'):format(
+      team_jql,
+      NOT_WORK,
+      owner
     ),
-    fields = { "summary", "status", "priority", "project", "duedate", "updated" },
+    fields = { "summary", "status", "priority", "project", "duedate", "updated", "assignee" },
     maxResults = 50,
   }
+end
+
+--- The tickets of that search, each with the name of who holds it.
+---@param raw table[] Jira's issues
+---@param holders table<string, string>
+---@return table[]
+function M.board(raw, holders)
+  local found = {}
+  for _, one in ipairs(raw) do
+    local issue = read_issue(one)
+    if issue then
+      local assignee = type(one.fields) == "table" and one.fields.assignee
+      issue.holder = type(assignee) == "table" and holders[assignee.accountId] or nil
+      table.insert(found, issue)
+    end
+  end
+  return found
 end
 
 --- The search for open tickets whose comments name an account lately. Jira indexes a mention by its
@@ -98,6 +131,30 @@ function M.mention(raw, account, since)
   return open
 end
 
+--- Whether you lately answered what somebody asked you on a ticket of yours.
+---@param raw table an issue with its comments, as the search returns it
+---@param account string
+---@param now integer epoch
+---@return boolean
+function M.answered(raw, account, now)
+  local fields = type(raw.fields) == "table" and raw.fields or {}
+  local assignee = type(fields.assignee) == "table" and fields.assignee.accountId or nil
+  if assignee ~= account then
+    return false
+  end
+  local asked, at = false, nil
+  for _, comment in ipairs(type(fields.comment) == "table" and fields.comment.comments or {}) do
+    if type(comment.author) == "table" then
+      if comment.author.accountId ~= account then
+        asked = asked or mention_in(comment, account) ~= nil
+      elseif asked then
+        at = epoch(comment.created)
+      end
+    end
+  end
+  return at ~= nil and now - at <= M.ANSWERED_DAYS * 86400
+end
+
 --- The mentions still waiting, without the ones you said need no answer. It goes by comment, so a new
 --- question on the same ticket shows up again.
 ---@param mentions table[]
@@ -107,21 +164,6 @@ function M.waiting(mentions, dismissed)
   return vim.tbl_filter(function(mention)
     return dismissed[tostring(mention.comment)] == nil
   end, mentions)
-end
-
---- Adds a comment to the dismissed ones and forgets those too old to be read as mentions again.
----@param dismissed table<string, integer>
----@param comment string
----@param now integer epoch
----@return table<string, integer>
-function M.dismiss(dismissed, comment, now)
-  local kept = { [tostring(comment)] = now }
-  for id, at in pairs(dismissed) do
-    if id ~= tostring(comment) and now - at <= M.MENTION_DAYS * 86400 then
-      kept[id] = at
-    end
-  end
-  return kept
 end
 
 local CI = { FAILURE = "failed", ERROR = "failed", SUCCESS = "passed", PENDING = "running" }

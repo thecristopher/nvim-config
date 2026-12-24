@@ -150,6 +150,66 @@ class CampaignTest(unittest.TestCase):
         self.assertFalse(self.call("overview", projects=["a" * 64])["memory"])
         self.assertRaises(ValueError, self.call, "overview", projects=["a" * 64] * 13)
 
+    def remember(self, value, rev=0, space="draft", key="k", **kw):
+        return self.call(
+            "remember", space=space, key=key, value=value, rev=rev, **kw
+        )
+
+    def recalled(self):
+        return {row["key"]: row["value"] for row in self.call("recall")["rows"]}
+
+    def test_memory_expires_since_its_last_change(self):
+        rev = self.remember("a", days=30)["rev"]
+        self.remember("kept", key="quest")
+        self.now += 20 * campaign.DAY
+        self.assertTrue(self.remember("b", rev=rev, days=30)["kept"])
+        self.now += 20 * campaign.DAY
+        self.assertEqual(self.recalled(), {"k": "b", "quest": "kept"})
+        self.now += 11 * campaign.DAY
+        self.assertEqual(self.recalled(), {"quest": "kept"})
+        self.call("idle")
+        with sqlite3.connect(self.dir / "campaign.db") as db:
+            self.assertEqual(db.execute("SELECT count(*) FROM memory").fetchone()[0], 1)
+
+    def test_memory_refuses_a_stale_writer(self):
+        first = self.remember("a")
+        second = self.remember("b", rev=first["rev"])
+        lost = self.remember("c", rev=first["rev"])
+        self.assertEqual(
+            lost, dict(kept=False, value="b", rev=second["rev"])
+        )
+        self.assertTrue(self.remember(None, rev=second["rev"])["kept"])
+        # Written again after a removal, an old revision still does not match.
+        self.remember("d")
+        self.assertFalse(self.remember("e", rev=first["rev"])["kept"])
+        self.assertRaises(ValueError, self.remember, "x" * (campaign.MEMORY_LIMIT + 1), key="big")
+
+    def test_snapshots_leave_out_what_expires(self):
+        self.remember("secret draft", days=30)
+        self.remember("kept", key="quest")
+        name = self.call("backup")["backup"]
+        with sqlite3.connect(self.dir / name) as db:
+            self.assertEqual(
+                [row[0] for row in db.execute("SELECT key FROM memory")], ["quest"]
+            )
+        self.assertNotIn(b"secret draft", (self.dir / name).read_bytes())
+        self.assertEqual(list(self.dir.glob("*.partial*")), [])
+
+    def test_memory_joins_an_older_database(self):
+        db = campaign.connect(self.dir)
+        with db:
+            db.execute("DROP TABLE memory")
+        db.close()
+        q = self.start()
+        self.call(
+            "adopt",
+            items=[dict(space="quest", key="HAL-1", value="1", days=None)] * 2,
+        )
+        self.assertEqual(self.recalled(), {"HAL-1": "1"})
+        self.assertEqual(self.call("current")["current"], q)
+        with sqlite3.connect(self.dir / "campaign.db") as db:
+            self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 1)
+
     def test_large_history(self):
         q = self.start()
         db = campaign.connect(self.dir)

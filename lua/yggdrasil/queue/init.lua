@@ -70,6 +70,7 @@ local function rows(quests)
     courses = from("quest", "quests"),
     board = feeds.get("board"),
     mentions = feeds.get("mentions"),
+    answered = feeds.get("answered"),
     pulls = feeds.get("pulls"),
     ready = feeds.ready(),
   }, {
@@ -132,7 +133,40 @@ local function told(row, working)
   return working and not waits and "Claude is on it" or row.why[1]
 end
 
+local function copies_item(row)
+  local function use()
+    require("yggdrasil.queue.moves").pick(row.copies, row.summary)
+  end
+  return {
+    id = row.id,
+    badge = "To do",
+    next_step = "Choose one of them",
+    hint_for = function()
+      return "Choose one of them"
+    end,
+    reasons = { ["To do"] = "The same work, once per repository" },
+    subject = row.label,
+    filtered = use,
+    icon = ICONS.analyze,
+    icon_hl = LANE_COLORS[row.lane],
+    name = row.label .. "  " .. row.summary,
+    slot = "Queue",
+    desc = "The same work, once per repository. Enter lists them.",
+    use = use,
+    check = function()
+      local lines = { row.label, "", row.summary, "" }
+      for _, one in ipairs(row.copies) do
+        table.insert(lines, one.label .. "  " .. one.summary)
+      end
+      return lines
+    end,
+  }
+end
+
 local function item(row)
+  if row.copies then
+    return copies_item(row)
+  end
   local moves = require("yggdrasil.queue.moves")
   local working = moves.working(row)
   return {
@@ -196,6 +230,23 @@ function M.take(issue)
   end
 end
 
+--- Opens the brief of any ticket, yours or not, with everything that can be done about it.
+---@param issue table as the ticket finder gives it
+function M.choose(issue)
+  local row = actions.single(issue, {
+    mentions = feeds.get("mentions"),
+    courses = from("quest", "quests"),
+    ready = feeds.ready(),
+  })
+  require("yggdrasil.queue.moves").choose(row)
+end
+
+--- Looks for any ticket in Jira by its key or its words.
+---@param text? string
+function M.search(text)
+  require("yggdrasil.queue.search").open(text)
+end
+
 --- The queue as HUD items, the most pressing first. A source that failed says so on the first row,
 --- since a missing row could hide something that waits.
 ---@param quests? table[] the open quests across projects, the current project's when omitted
@@ -236,11 +287,11 @@ function M.items(quests)
       id = "queue:board",
       icon = "󰍉",
       icon_hl = "YggHudDim",
-      name = ("%d of the team without an owner"):format(#unowned),
+      name = ("%d of the team to hand out"):format(#unowned),
       slot = "Queue",
-      desc = "Tickets nobody has yet. Enter lists them, by priority.",
+      desc = "Tickets nobody works on yet. Enter lists them, by priority.",
       use = function()
-        require("yggdrasil.queue.moves").pick(unowned)
+        require("yggdrasil.queue.moves").pick(unowned, "Tickets nobody works on yet")
       end,
     })
   end
@@ -283,6 +334,9 @@ function M.setup()
     M.refresh(true)
     require("yggdrasil.hud").open()
   end, { desc = "Ask Jira and GitHub again and open the day's queue" })
+  vim.api.nvim_create_user_command("Ticket", function(cmd)
+    M.search(cmd.args ~= "" and cmd.args or nil)
+  end, { nargs = "*", desc = "Find any ticket and choose what to do with it" })
   vim.api.nvim_create_autocmd({ "VimEnter", "FocusGained" }, {
     group = vim.api.nvim_create_augroup("yggdrasil_queue", { clear = true }),
     callback = function()

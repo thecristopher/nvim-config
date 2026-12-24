@@ -112,7 +112,7 @@ function M.apply(tab, group, picking)
     tab.heading = "F " .. group .. "  0 All"
     tab.items = matches(tab.original, group, tab.missing and tab.missing[group])
   else
-    tab.heading = "All  ·  F Filters"
+    tab.heading = "All  ·  F Filters  ·  / Find a ticket"
     tab.items = tab.original
   end
 end

@@ -34,6 +34,13 @@ CREATE INDEX IF NOT EXISTS task_project ON tasks(project,id DESC);
 CREATE TABLE IF NOT EXISTS maintenance(key TEXT PRIMARY KEY, stamp INTEGER);
 PRAGMA user_version=1;
 """
+# Additive on purpose, so a version of the editor without it still opens the same database.
+MEMORY = """
+CREATE TABLE IF NOT EXISTS memory(space TEXT NOT NULL, key TEXT NOT NULL, value TEXT NOT NULL,
+ rev INTEGER NOT NULL, expires INTEGER, PRIMARY KEY(space,key)) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS memory_expiry ON memory(expires);
+"""
+MEMORY_LIMIT = 512 * 1024
 ROLES = {"implementation", "investigation", "triage", "review", "support"}
 TRANSITIONS = {
     "analyzed": ({"analyze", "plan", "implement"}, "plan", 10),
@@ -72,6 +79,12 @@ def connect(folder):
         db.execute("PRAGMA auto_vacuum=INCREMENTAL")
         db.execute("PRAGMA journal_mode=WAL")
         db.executescript("BEGIN IMMEDIATE;" + SCHEMA + "COMMIT;")
+    # What expires holds drafts, so its bytes are cleared and not only unlinked.
+    db.execute("PRAGMA secure_delete=ON")
+    if not db.execute(
+        "SELECT 1 FROM sqlite_master WHERE name='memory_expiry'"
+    ).fetchone():
+        db.executescript("BEGIN IMMEDIATE;" + MEMORY + "COMMIT;")
     return db
 
 
@@ -83,6 +96,10 @@ def backup(folder):
     dst = sqlite3.connect(tmp)
     try:
         src.backup(dst, pages=512)
+        # A snapshot outlives any time to live, so it never takes what has one.
+        dst.execute("DELETE FROM memory WHERE expires IS NOT NULL")
+        dst.commit()
+        dst.execute("VACUUM")
         if dst.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
             raise ValueError("Backup failed integrity check")
     finally:
@@ -93,6 +110,50 @@ def backup(folder):
         if re.fullmatch(r"snapshot-[0-9]+\.db", old.name):
             old.unlink()
     return target.name
+
+
+def forget_expired(db, now):
+    db.execute("DELETE FROM memory WHERE expires<=?", (now,))
+
+
+def write_memory(db, item, now):
+    if len(item["value"]) > MEMORY_LIMIT:
+        raise ValueError("Too large to remember")
+    # One counter for all, so a thing removed and written again never repeats a revision.
+    db.execute("INSERT OR IGNORE INTO maintenance VALUES('memory',0)")
+    db.execute("UPDATE maintenance SET stamp=stamp+1 WHERE key='memory'")
+    rev = db.execute("SELECT stamp FROM maintenance WHERE key='memory'").fetchone()[0]
+    days = item.get("days")
+    db.execute(
+        "INSERT OR REPLACE INTO memory VALUES(?,?,?,?,?)",
+        (item["space"], item["key"], item["value"], rev, days and now + days * DAY),
+    )
+    return rev
+
+
+def use_memory(db, args, now):
+    op = args["op"]
+    if op == "recall":
+        rows = db.execute(
+            "SELECT space,key,value,rev FROM memory WHERE expires IS NULL OR expires>?",
+            (now,),
+        )
+        return dict(rows=[dict(row) for row in rows])
+    forget_expired(db, now)
+    find = "SELECT value,rev FROM memory WHERE space=? AND key=?"
+    if op == "adopt":
+        for item in args["items"]:
+            if not db.execute(find, (item["space"], item["key"])).fetchone():
+                write_memory(db, item, now)
+        return {}
+    place = (args["space"], args["key"])
+    row = db.execute(find, place).fetchone()
+    if (row["rev"] if row else 0) != args["rev"]:
+        return dict(row or dict(value=None, rev=0), kept=False)
+    if args.get("value") is None:
+        db.execute("DELETE FROM memory WHERE space=? AND key=?", place)
+        return dict(kept=True, rev=0)
+    return dict(kept=True, rev=write_memory(db, args, now))
 
 
 def storage(db, folder, args, now):
@@ -126,6 +187,7 @@ def storage(db, folder, args, now):
                     raise ValueError("Database check failed, cleanup stopped")
                 db.execute("PRAGMA optimize")
                 mark("monthly")
+            forget_expired(db, now)
             result["removed"] = 0
             for table, query, params in (
                 ("events", events, cutoff),
@@ -177,6 +239,8 @@ def execute(db, folder, args, now):
     op = args["op"]
     if op in ("idle", "stats", "clean", "backup"):
         return storage(db, folder, args, now)
+    if op in ("recall", "remember", "adopt"):
+        return use_memory(db, args, now)
     if op == "overview":
         # Resolve only roots the editor already knows. Paths never cross this boundary.
         projects = args["projects"]
@@ -457,6 +521,7 @@ def run(folder, args, now=None):
         with db:
             if args["op"] not in (
                 "overview",
+                "recall",
                 "list",
                 "detail",
                 "stats",

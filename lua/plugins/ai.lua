@@ -100,6 +100,13 @@ return {
         end,
         desc = "Toggle Claude",
       },
+      {
+        "<leader>acM",
+        function()
+          require("yggdrasil.summon.ritual").menu()
+        end,
+        desc = "Choose how Claude starts",
+      },
       { "<leader>acf", "<cmd>ClaudeCodeFocus<cr>", desc = "Focus Claude" },
       { "<leader>acF", "<cmd>ClaudeFullscreen<cr>", desc = "Claude fullscreen" },
       { "<leader>acm", "<cmd>ClaudeCodeSelectModel<cr>", desc = "Select model" },

@@ -5,7 +5,6 @@ local actions = require("yggdrasil.instinct.actions")
 local memory = require("yggdrasil.instinct.memory")
 local context = require("yggdrasil.instinct.context")
 local view = require("yggdrasil.instinct.view")
-local workflow = require("yggdrasil.instinct.workflow")
 local pending, recent
 local last, remark = -math.huge, -math.huge
 local words = 0
@@ -37,11 +36,10 @@ local function title(kind, quest)
   end
 end
 
-local function present(kind, quest, manual, milestone)
+local function present(kind, quest, manual)
   local rows = actions.choose(kind, {
     quest = quest,
     manual = manual,
-    milestone = milestone,
     counts = memory.counts,
     profile = memory.profile,
     available = context.available,
@@ -126,7 +124,6 @@ local function offer(kind)
 end
 
 local function idle()
-  workflow.resume()
   if ready("symbol") and context.symbol() then
     offer("symbol")
   end
@@ -144,12 +141,9 @@ local function moved()
   end
 end
 
-local function entered(ev)
+local function entered()
   dismiss()
   recent = nil
-  if ev.event == "BufEnter" then
-    vim.schedule(workflow.resume)
-  end
 end
 
 local function mode_changed()
@@ -192,7 +186,6 @@ local function command(cmd)
     )
   end
   dismiss()
-  workflow.clear()
   memory.flush(choice)
   vim.notify("Instinct · " .. memory.profile, vim.log.levels.INFO, { title = "Shortcuts" })
 end
@@ -230,18 +223,7 @@ function M.setup()
       offer("modified")
     end
   end)
-  workflow.setup(group, enabled, function(kind, quest)
-    if not present(kind, quest, false, true) then
-      return false
-    end
-    pending = nil
-    last = vim.uv.now()
-    return true
-  end)
-  on("User", function()
-    dismiss()
-    workflow.clear()
-  end, { "YggdrasilSettingsChanged", "YggdrasilRegionSettled" })
+  on("User", dismiss, { "YggdrasilSettingsChanged", "YggdrasilRegionSettled" })
   require("yggdrasil.instinct.observe").setup(group, gesture, function()
     vim.schedule(dismiss)
   end, enabled)

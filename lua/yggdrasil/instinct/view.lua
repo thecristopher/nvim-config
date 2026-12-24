@@ -117,7 +117,7 @@ local function render(line, keys, row, col)
   return { win = win }
 end
 
---- Shows the actions that fit, falling back to a message for explicit requests.
+--- Shows the actions that fit. An explicit request gets every one, in a message when they do not.
 ---@param rows table[]
 ---@param heading? string
 ---@param manual? boolean
@@ -133,15 +133,12 @@ function M.show(rows, heading, manual)
     line, keys = format(rows, nil, budget)
   end
   local row, col
-  if #keys > 0 then
+  if #keys == #rows or (#keys > 0 and not manual) then
     row, col = locate(vim.fn.strdisplaywidth(line))
   end
   if not row then
     if manual then
-      local text = format(rows, heading, math.max(0, vim.o.columns - 15))
-      if vim.trim(text) == "" or vim.fn.strdisplaywidth(text) >= vim.o.columns - 12 then
-        text = rows[1].key
-      end
+      local text = format(rows, heading, math.huge)
       api.nvim_echo({ { vim.trim(text), "Normal" } }, false, {})
     end
     return false

@@ -94,6 +94,26 @@ describe("a Claude tab per ticket", function()
     end, 10))
   end)
 
+  it("shows its course and knows which Claude is on screen", function()
+    tab.open({
+      id = "HAL-5",
+      title = "HAL-5",
+      trail = "100% roses",
+      prompt = "",
+      dir = vim.fn.getcwd(),
+    })
+    local buf = vim.api.nvim_get_current_buf()
+    assert.is_truthy(vim.wo.winbar:find("100%% roses", 1, true))
+    tab.tell("HAL-5", "Ctrl-N open its PR")
+    assert.is_truthy(vim.wo.winbar:find("roses%=Ctrl-N open its PR", 1, true))
+    assert.equal("HAL-5", tab.current())
+    tab.finish("HAL-5")
+    assert.is_true(vim.wait(4000, function()
+      return not vim.api.nvim_buf_is_valid(buf)
+    end, 10))
+    assert.is_nil(tab.current())
+  end)
+
   it("works out of Inde's sight until it is asked for", function()
     local here = vim.api.nvim_get_current_win()
     tab.open({

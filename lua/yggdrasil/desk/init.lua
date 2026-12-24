@@ -46,6 +46,12 @@ local function state_dir(cfg)
   return vim.fn.stdpath("state") .. "/yggdrasil_desk"
 end
 
+---Who only keeps the team's backlog, by Jira account id, empty without a config.
+---@return table<string, string>
+function M.holders()
+  return actions.holders((M.config()))
+end
+
 ---The desk's state folder, nil without a config.
 ---@return string|nil
 function M.state_dir()

@@ -30,18 +30,14 @@ describe("Instinct", function()
     assert.equals(1, #rows)
     assert.equals("p", rows[1].key)
   end)
-  it("keeps milestones for master", function()
+  it("stays quiet for master", function()
     assert.same({}, actions.choose("modified", { profile = "master", counts = {} }))
-    assert.equals(
-      2,
-      #actions.choose("committed", { profile = "master", counts = {}, milestone = true })
-    )
   end)
   it("allows manual hints when automatic hints are off", function()
-    local opts = { profile = "off", counts = {}, milestone = true }
-    assert.same({}, actions.choose("published", opts))
+    local opts = { profile = "off", counts = {} }
+    assert.same({}, actions.choose("copied", opts))
     opts.manual = true
-    assert.equals(2, #actions.choose("published", opts))
+    assert.equals(2, #actions.choose("copied", opts))
   end)
   it("respects quiet profiles", function()
     for _, profile in ipairs({ "focus", "pairing", "battery" }) do
@@ -78,7 +74,6 @@ describe("Instinct", function()
 end)
 
 describe("Instinct and Campaign", function()
-  local event = { root = "/notes", branch = "feature/playlist", kind = "quest", id = 12, rev = 2 }
   local q = { id = 12, rev = 2, stage = "plan", role = "triage" }
   it("suggests delegating a triage ticket", function()
     local nextq = vim.tbl_extend("force", q, { step = campaign.steps(q)[1] })
@@ -88,20 +83,5 @@ describe("Instinct and Campaign", function()
     local quest = { role = "implementation", stage = "analyze" }
     quest.step = campaign.steps(quest, "ticket-analyze · completed (reported)")[1]
     assert.equals("Record analysis", actions.quest(quest)[1][2])
-  end)
-  it("checks project, branch and revision before revealing a hint", function()
-    assert.equals("quest", actions.follow(event, event.root, event.branch, q))
-    assert.is_nil(actions.follow(event, "/songs", event.branch, q))
-    assert.is_nil(actions.follow(event, event.root, "main", q))
-    assert.is_nil(actions.follow(event, event.root, event.branch, { id = 12, rev = 3 }))
-    assert.is_nil(actions.follow(event, event.root, event.branch, { id = 14, rev = 2 }))
-  end)
-  it("leaves PR preparation out of a triage task", function()
-    local commit = { kind = "committed", root = "/notes" }
-    assert.equals("quest", actions.follow(commit, event.root, event.branch, q))
-    assert.equals(
-      "committed",
-      actions.follow(commit, event.root, event.branch, { role = "implementation" })
-    )
   end)
 end)

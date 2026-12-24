@@ -75,11 +75,13 @@ M.ORDER = {
   "resize",
   "desk",
   "agents",
+  "memory",
   "campaign",
   "quest",
   "queue",
   "workbench",
   "instinct",
+  "next",
   "keys",
   "plugin_audit",
   "leader",
@@ -95,6 +97,8 @@ M.DEPENDENCIES = {
   skin = { "franchise" },
   signature = { "skin" },
   chrome = { "skin" },
+  quest = { "memory" },
+  queue = { "memory" },
 }
 
 --- Returns a module's setup dependencies without exposing the registry.

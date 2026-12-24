@@ -32,9 +32,37 @@ describe("the end of an analysis", function()
     assert.equal("away", quest.analyzed(ticket("Done", nil, "done"), INDE))
   end)
 
+  it("is still open while Claire only holds it in the backlog", function()
+    local holders = { [CLAIRE] = "Claire" }
+    assert.is_nil(quest.analyzed(ticket("To-Do", CLAIRE, "new"), INDE, holders))
+    assert.equal("away", quest.analyzed(ticket("Refined", CLAIRE), INDE, holders))
+    assert.equal("away", quest.analyzed(ticket("To-Do", CLAIRE, "new"), INDE))
+  end)
+
+  it("is still open while Claire's ticket has not moved since Inde picked it", function()
+    local from = { assignee = CLAIRE, status = "In Progress" }
+    assert.is_nil(quest.analyzed(ticket("In Progress", CLAIRE), INDE, {}, from))
+    assert.equal("away", quest.analyzed(ticket("Refined", CLAIRE), INDE, {}, from))
+    assert.equal("mine", quest.analyzed(ticket("In Progress", INDE), INDE, {}, from))
+  end)
+
   it("is still open while the ticket waits in Planning", function()
     assert.is_nil(quest.analyzed(ticket("Planning", INDE), INDE))
     assert.is_nil(quest.analyzed(ticket("To-Do", nil, "new"), INDE))
+  end)
+end)
+
+describe("a comment waiting on Inde", function()
+  it("is answered by what Inde wrote after it, not before nor by Claire", function()
+    local function comments(...)
+      return { comments = { ... } }
+    end
+    local inde = { accountId = INDE }
+    assert.is_true(quest.answered(comments({ id = "12", author = inde }), INDE, "9"))
+    assert.is_false(quest.answered(comments({ id = "8", author = inde }), INDE, "9"))
+    local claire = { id = "12", author = { accountId = CLAIRE } }
+    assert.is_false(quest.answered(comments(claire), INDE, "9"))
+    assert.is_false(quest.answered(nil, INDE, "9"))
   end)
 end)
 
@@ -165,5 +193,50 @@ describe("the local progress of a quest", function()
     assert.is_false(campaign.follows(false, "feature/HAL-1-vows"))
     q.stage = "publish"
     assert.is_false(campaign.follows(q, "feature/HAL-1-vows"))
+  end)
+end)
+
+describe("the pulse of a Claude", function()
+  local function after(state, tick, now)
+    return quest.pulse(state, tick, now)
+  end
+
+  it("is quiet once when it stands still, and busy again when it moves", function()
+    local state, event = after(nil, 1, 0)
+    state, event = after(state, 2, 9000)
+    assert.is_nil(event)
+    state, event = after(state, 2, 9000 + quest.QUIET_MS)
+    assert.equal("quiet", event)
+    state, event = after(state, 2, 20000)
+    assert.is_nil(event)
+    _, event = after(state, 3, 20500)
+    assert.equal("busy", event)
+  end)
+
+  it("waits while Claude opens its screen", function()
+    local state = after(nil, 1, 0)
+    local _, event = after(state, 1, quest.WARM_UP_MS - 1)
+    assert.is_nil(event)
+    _, event = after(state, 1, quest.WARM_UP_MS)
+    assert.equal("quiet", event)
+  end)
+end)
+
+describe("what a build needs next", function()
+  it("is a commit, then the PR, and nothing away from its branch", function()
+    local function step(on_branch, changes, ahead)
+      return quest.build_step({ on_branch = on_branch, changes = changes, ahead = ahead })
+    end
+    assert.equal("commit", step(true, " M vows.lua", 1))
+    assert.equal("publish", step(true, "", 1))
+    assert.is_nil(step(true, "", 0))
+    assert.is_nil(step(false, " M vows.lua", 2))
+  end)
+end)
+
+describe("a cut analysis", function()
+  it("stays until Jira is asked, whatever the list says", function()
+    local record = { stage = "analyze", at = 0 }
+    assert.is_false(require("yggdrasil.quest.actions").gone("HAL-1", record, {}))
   end)
 end)

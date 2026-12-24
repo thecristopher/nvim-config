@@ -11,6 +11,12 @@ M.PULL_FIELDS = "state,baseRefName"
 
 ---@alias QuestStage "analyze"|"implement"|"review"|"qa"
 
+---@class QuestAnalysis
+---@field mine boolean false to delegate it
+---@field dir string folder its conversation belongs to
+---@field session? string
+---@field from? { assignee?: string, status: string } where the ticket stood, when somebody else had it
+
 ---@class QuestRecord
 ---@field stage QuestStage
 ---@field at integer epoch it reached this stage
@@ -21,7 +27,8 @@ M.PULL_FIELDS = "state,baseRefName"
 ---@field base? string branch the merged PR went into
 ---@field asked? boolean Claude already has the hand off to QA in its session
 ---@field unmoved? boolean the PR is open but Jira refused the move to Code Review
----@field pid? integer the nvim that holds its QA hand off
+---@field pid? integer the nvim that holds its analysis or its QA hand off
+---@field analysis? QuestAnalysis
 
 ---@class QuestTicket
 ---@field status string
@@ -80,14 +87,42 @@ end
 --- How an analysis ended: the ticket is yours to build, it left your hands, or it is still open.
 ---@param ticket QuestTicket
 ---@param me string account id
+---@param holders? table<string, string> who only keeps the backlog, by account id
+---@param from? { assignee?: string, status: string } where it stood when the analysis began
 ---@return "mine"|"away"|nil
-function M.analyzed(ticket, me)
+function M.analyzed(ticket, me, holders, from)
+  -- still where it was before the analysis took it
+  local held = ticket.category == "new" and (holders or {})[ticket.assignee or ""] ~= nil
+  local unmoved = from ~= nil
+    and ticket.category ~= "done"
+    and ticket.assignee ~= me
+    and ticket.assignee == from.assignee
+    and ticket.status == from.status
+  if held or unmoved then
+    return nil
+  end
   if ticket.category == "done" or (ticket.assignee and ticket.assignee ~= me) then
     return "away"
   end
   if ticket.assignee == me and ticket.status:lower() == "in progress" then
     return "mine"
   end
+end
+
+--- Whether an account commented after a comment. Jira numbers them in the order they were written.
+---@param raw any Jira's list of comments
+---@param me string account id
+---@param comment string id of the comment waiting for an answer
+---@return boolean
+function M.answered(raw, me, comment)
+  local asked = tonumber(comment) or math.huge
+  for _, one in ipairs(type(raw) == "table" and raw.comments or {}) do
+    local author = type(one.author) == "table" and one.author.accountId
+    if author == me and (tonumber(one.id) or 0) > asked then
+      return true
+    end
+  end
+  return false
 end
 
 --- Whether QA has the ticket.
@@ -189,6 +224,10 @@ end
 ---@param issues table[] the open tickets assigned to you
 ---@return boolean
 function M.gone(key, record, issues)
+  -- the ticket may have been somebody else's all along, going on with it asks Jira
+  if record.stage == "analyze" then
+    return false
+  end
   for _, issue in ipairs(issues) do
     if issue.key == key then
       return record.stage == "implement" and M.entry(issue.status, issue.category) == "choose"
@@ -202,6 +241,53 @@ end
 ---@return string|nil
 function M.key_of(branch)
   return (ticket_of(branch))
+end
+
+-- a Claude that has not moved for this long is done or waits for you
+M.QUIET_MS = 2500
+-- opening its screen has pauses of its own
+M.WARM_UP_MS = 8000
+
+---@class QuestPulse
+---@field tick integer
+---@field since integer when it last moved
+---@field born integer
+---@field quiet boolean
+
+--- Follows a terminal by its change counter.
+---@param state QuestPulse|nil nil the first time
+---@param tick integer
+---@param now integer milliseconds
+---@return QuestPulse
+---@return "busy"|"quiet"|nil event only when it changes
+function M.pulse(state, tick, now)
+  if not state then
+    return { tick = tick, since = now, born = now, quiet = false }
+  end
+  local next_state = vim.tbl_extend("force", state, { tick = tick })
+  if tick ~= state.tick then
+    next_state.since, next_state.quiet = now, false
+    return next_state, state.quiet and "busy" or nil
+  end
+  local still = now - state.since >= M.QUIET_MS and now - state.born >= M.WARM_UP_MS
+  if still and not state.quiet then
+    next_state.quiet = true
+    return next_state, "quiet"
+  end
+  return next_state
+end
+
+--- What a build needs next from the state of its clone.
+---@param place { on_branch: boolean, changes: string, ahead: integer }
+---@return "commit"|"publish"|nil nil when there is nothing to take from it yet
+function M.build_step(place)
+  if not place.on_branch then
+    return nil
+  end
+  if place.changes ~= "" then
+    return "commit"
+  end
+  return place.ahead > 0 and "publish" or nil
 end
 
 --- The whole course with the step it is on.
@@ -230,24 +316,40 @@ local FIND_REPO = "Nobody knows yet which repository it lives in: find that out 
 ---@return string
 function M.analyze_prompt(key, mine)
   local who = mine
-      and 'This one is mine: follow "Taking it yourself". Do not start the implementation, the editor opens the repository and starts it once the ticket is In Progress.'
+      and 'This one is mine: follow "Taking it yourself". Do not start the implementation, the editor opens the repository and starts it once the ticket is In Progress. Close with what was done, without telling me to change branches or run a command: this tab goes on by itself.'
     or "This one is to delegate: recommend who on the team takes it, never me, and hand it off to them after my yes."
   return ("/ticket-analyze %s %s %s %s"):format(key, FIND_REPO, who, JIRA_RULE)
 end
 
---- What the implementation asks Claude.
----@param key string
+--- What a Claude whose editor closed is told. It never counts as an answer to what it had asked.
+---@param more? string
+---@return string
+function M.continue_prompt(more)
+  local text = "The editor closed and this conversation is open again. If your work was finished say so "
+    .. "in one line and change nothing, otherwise go on where you stopped. This is not a yes to anything "
+    .. "you asked me, a yes I gave before still counts."
+  return more and text .. " " .. more or text
+end
+
+--- Where the clone of a ticket stands, told to Claude.
 ---@param place { branch: string, base?: string } base is set when the clone was just updated on it
 ---@return string
-function M.implement_prompt(key, place)
-  local where = place.base
+function M.where(place)
+  return place.base
       and ("The clone is on %s, just pulled. Create the ticket's branch from there unless the plan names another base."):format(
         place.base
       )
     or ("The clone is already on %s, continue there."):format(place.branch)
-  return ("/ticket-implement %s %s Stop at the hand back: I commit and open the PR, and the test cases for QA wait for the merge. %s"):format(
+end
+
+--- What the implementation asks Claude.
+---@param key string
+---@param place { branch: string, base?: string }
+---@return string
+function M.implement_prompt(key, place)
+  return ("/ticket-implement %s %s Stop at the hand back: I commit and open the PR, the editor offers both when you finish so do not list the shortcuts, and the test cases for QA wait for the merge. %s"):format(
     key,
-    where,
+    M.where(place),
     JIRA_RULE
   )
 end

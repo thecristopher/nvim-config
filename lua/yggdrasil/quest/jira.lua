@@ -53,6 +53,22 @@ function M.read(key, done)
   end)
 end
 
+--- Reads whether you already answered a comment.
+---@param key string
+---@param comment string
+---@param done fun(answered: boolean|nil, problem: string|nil)
+function M.answered(key, comment, done)
+  session(done, function(call, me)
+    local path = ("issue/%s/comment?orderBy=-created&maxResults=20"):format(key)
+    call("GET", path, nil, function(data, err)
+      if not data then
+        return done(nil, err or ("Jira did not answer for " .. key))
+      end
+      done(actions.answered(data, me, comment))
+    end)
+  end)
+end
+
 local function move(call, key, done)
   local path = ("issue/%s/transitions"):format(key)
   call("GET", path, nil, function(data, err)

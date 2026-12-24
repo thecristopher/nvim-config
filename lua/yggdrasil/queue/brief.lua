@@ -100,7 +100,7 @@ end
 
 --- Opens a row's brief.
 ---@param row QueueRow
----@param steps { name: string, run: fun() }[] what can be done about it, the next step first
+---@param steps QueueStep[] what can be done about it, the next step first
 ---@return integer win
 function M.open(row, steps)
   local view = { row = row, steps = steps, waiting = 0, known = { problems = {} } }
@@ -120,7 +120,7 @@ function M.open(row, steps)
       pick(line, close)
     end
   end
-  for index = 2, math.min(9, #steps) do
+  for index = 2, math.min(actions.LAST_KEY, #steps) do
     keys[tostring(index)] = function(_, close)
       take(index, close)
     end
@@ -130,7 +130,7 @@ function M.open(row, steps)
     lines = { "" },
     width = actions.WIDTH,
     height = math.floor(vim.o.lines * 0.8),
-    footer = "Enter " .. steps[1].name:gsub(",.*", ""):lower() .. " · j k scroll · q back",
+    footer = actions.footer(steps),
     keys = keys,
   })
   view.buf = buf

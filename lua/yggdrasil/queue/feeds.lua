@@ -7,12 +7,11 @@ local M = {}
 -- a feed asks again only when its last answer is this old
 M.TTL = 5 * 60
 -- the comments you said need no answer, by id
-local DISMISSED_FILE = vim.fn.stdpath("state") .. "/yggdrasil_queue_dismissed.json"
 -- a week of mentions fits in two pages, the third is only a stop
 local MENTION_PAGES = 3
 
 ---@type table<string, { value?: table[], asked?: integer, running?: boolean, problem?: string }>
-local feeds = { board = {}, mentions = {}, pulls = {} }
+local feeds = { board = {}, mentions = {}, answered = {}, pulls = {} }
 local account
 
 local function changed()
@@ -44,16 +43,19 @@ end
 
 local function ask_board(call, team_jql)
   local feed = feeds.board
-  call("POST", "search/jql", actions.board_query(team_jql), function(data, err)
+  local holders = require("yggdrasil.desk").holders()
+  call("POST", "search/jql", actions.board_query(team_jql, holders), function(data, err)
     if not data then
       return settle(feed, nil, err)
     end
-    settle(feed, vim.tbl_map(require("yggdrasil.jira.actions").issue, data.issues or {}))
+    settle(feed, actions.board(data.issues or {}, holders))
   end)
 end
 
--- your own account id: the desk's config knows it, Jira says it otherwise
-local function whoami(call, done)
+--- Your own account id: the desk's config knows it, Jira says it otherwise.
+---@param call function Jira's client
+---@param done fun(account: string|nil, problem: string|nil)
+function M.whoami(call, done)
   account = account or vim.tbl_get(desk(), "owner", "account_id")
   if account then
     return done(account)
@@ -65,8 +67,9 @@ local function whoami(call, done)
 end
 
 local function ask_mentions(call, who)
-  local feed, found, page = feeds.mentions, {}, 0
-  local since = os.time() - actions.MENTION_DAYS * 86400
+  local feed, found, answered, page = feeds.mentions, {}, {}, 0
+  local now = os.time()
+  local since = now - actions.MENTION_DAYS * 86400
   local function read(token)
     page = page + 1
     local query = actions.mentions_query(who)
@@ -80,11 +83,15 @@ local function ask_mentions(call, who)
         if mention then
           table.insert(found, mention)
         end
+        if actions.answered(raw, who, now) then
+          table.insert(answered, raw.key)
+        end
       end
       local more = type(data.nextPageToken) == "string" and data.nextPageToken or nil
       if more and page < MENTION_PAGES then
         return read(more)
       end
+      feeds.answered.value = answered
       settle(feed, found, more and "Only the latest mentions were read" or nil)
     end)
   end
@@ -119,7 +126,7 @@ local function refresh_jira(force)
       ask_board(call, team_jql)
     end
     if mentions then
-      whoami(call, function(who, problem)
+      M.whoami(call, function(who, problem)
         if not who then
           return settle(feeds.mentions, nil, problem)
         end
@@ -153,22 +160,21 @@ function M.refresh(force)
 end
 
 --- The last answer of a feed, empty before the first one.
----@param name "board"|"mentions"|"pulls"
+---@param name "board"|"mentions"|"answered"|"pulls"
 ---@return table[]
 function M.get(name)
   local value = feeds[name].value or {}
   if name ~= "mentions" then
     return value
   end
-  local dismissed = require("yggdrasil.utils").read_json_state(DISMISSED_FILE) or {}
-  return actions.waiting(value, dismissed)
+  return actions.waiting(value, require("yggdrasil.memory").all("dismissed"))
 end
 
 --- Takes a mention off the queue without answering it. Only this machine knows, Jira is not told.
 ---@param comment string the comment's id
 function M.dismiss(comment)
-  require("yggdrasil.state").update(DISMISSED_FILE, function(dismissed)
-    return actions.dismiss(dismissed, comment, os.time())
+  require("yggdrasil.memory").update("dismissed", tostring(comment), function()
+    return os.time()
   end, function(saved)
     if saved then
       return changed()
