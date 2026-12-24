@@ -807,3 +807,154 @@ describe("Shadowheart's spells", function()
     assert.is_true(view.closed)
   end)
 end)
+
+describe("Magik in Limbo", function()
+  local rift = require("yggdrasil.cinema.actions.rift")
+  local lore = require("yggdrasil.franchise.lore.elizabeth")
+  local contact = require("yggdrasil.cinema.actions.contact")
+  local layers = require("yggdrasil.cinema.layers")
+  local aim = require("yggdrasil.cinema.actions.aim")
+
+  it("keeps Mephisto on Tuesday and Belasco on Friday", function()
+    assert.same({ "Limbo Imp", "Mephisto", "S'ym", "N'astirh", "Belasco" }, lore.ladders.limbo)
+    local regions = require("yggdrasil.franchise.lore.elizabeth.regions")
+    local region = vim.tbl_filter(function(item)
+      return item.name == "limbo"
+    end, regions)[1]
+    for _, name in ipairs(lore.ladders.limbo) do
+      local line = require("yggdrasil.pr.victory").line(
+        region,
+        name,
+        "https://github.com/thecristopher/nvim-config/pull/138"
+      )
+      assert.is_truthy(line:find("138", 1, true))
+      assert.is_string(require("yggdrasil.cinema.sprite").load(figures[name].sprite))
+    end
+  end)
+
+  it("uses the same four techniques for the branch and the volley", function()
+    local scene = plant({ move = "soulsword" })
+    local scars = {}
+    for n, name in ipairs({ "Soulsword", "Stepping Discs", "Umbral Incursion", "Eldritch Whirl" }) do
+      local hit = commit({ move = "soulsword", scars = scars })
+      assert.equals(name, hit.blows[1].technique)
+      assert.equals(name, scene.blows[n].technique)
+      table.insert(scars, "jab")
+    end
+  end)
+
+  it("splits through the heart and carries the page in the same direction", function()
+    local scene = plant({ move = "soulsword" })
+    local a, b = unpack(rift.seeds(scene))
+    assert.equals(scene.heart.x, (a.x + b.x) / 2)
+    assert.equals(scene.heart.y, (a.y + b.y) / 2)
+    assert.same({ 0, 0 }, { rift.slide(scene, 0) })
+    local dx, dy = rift.slide(scene, 0.3)
+    local x, y = math.floor(scene.heart.x), math.floor(scene.heart.y / 2) - 2
+    local cells = scene.move.scatter(scene, { [y * COLUMNS + x] = { "C", "page", 1 } }, 0.3, 1)
+    assert.equals("C", cells[(y + dy) * COLUMNS + x + dx][1])
+  end)
+
+  it("keeps both faces clear of the health bar on a narrow grid", function()
+    local clash = require("yggdrasil.cinema.actions.clash")
+    local view = {
+      w = 1100,
+      write = function() end,
+      h = 1120,
+      cw = 10,
+      ch = 20,
+      commands = {},
+      ids = { moon = 1, star = 3, hit = 4 },
+    }
+    local scene = plant({ move = "soulsword", columns = 110, lines = 56 })
+    require("yggdrasil.cinema.ghostty").clash(view, scene.move.clash, figures.Mephisto.layers)
+    assert.equals(640, view.panel)
+    for age = 400, 1740, 40 do
+      view.commands = {}
+      clash.draw(view, scene, age, 1940, 0, 0)
+      for index, id in ipairs({ view.ids.hero, view.ids.foe }) do
+        local cmd = view.commands[index]
+        assert.is_truthy(cmd:find("a=p,i=" .. id .. ",", 1, true))
+        local row = tonumber(cmd:match("%[(%d+);"))
+        local offset = tonumber(cmd:match("Y=(%d+)"))
+        local height = tonumber(cmd:match("h=(%d+)"))
+        assert.is_true((row - 1) * view.ch + offset + height <= view.h - 6 * view.ch)
+      end
+    end
+  end)
+
+  it("skips the duel when either face is missing", function()
+    local graphics = require("yggdrasil.cinema.ghostty")
+    local view = {
+      w = 1100,
+      ids = { moon = 1 },
+      write = function()
+        error("unexpected upload")
+      end,
+    }
+    graphics.clash(view, "images/cinema/missing", "images/bosses/imp")
+    graphics.clash(view, "images/cinema/clash", "images/bosses/missing")
+    assert.is_nil(view.ids.hero)
+    assert.is_nil(view.ids.foe)
+  end)
+
+  for _, name in ipairs(lore.ladders.limbo) do
+    it("cuts " .. name .. " into exactly two painted halves", function()
+      local figure = figures[name]
+      local bytes
+      local view = {
+        w = 2550,
+        h = 1659,
+        cw = 10,
+        ch = 21,
+        commands = {},
+        ids = { moon = 1, star = 2, hit = 3, pose0 = 4, pose1 = 5, pose2 = 6, eclipse = 7 },
+        write = function(data)
+          bytes = data
+        end,
+      }
+      local scene = plant({
+        move = "soulsword",
+        figure = figure,
+        columns = 255,
+        lines = 79,
+        target = contact.native(view, figure.effect),
+      })
+      scene.layers = view
+      assert.is_true(layers.prepare(scene))
+      local hero = "a=p,i=" .. view.ids.hero .. ","
+      local foe = "a=p,i=" .. view.ids.foe .. ","
+      layers.draw(view, scene, 1940, 4500)
+      assert.is_truthy(bytes:find(hero, 1, true))
+      assert.is_truthy(bytes:find(foe, 1, true))
+      assert.is_truthy(bytes:find("a=p,i=" .. view.ids.eclipse .. ",", 1, true))
+      local entrance = bytes
+      layers.draw(view, scene, 1940, 5200)
+      assert.is_not.equal(entrance, bytes)
+      assert.is_truthy(bytes:find(hero, 1, true))
+      assert.is_truthy(bytes:find(foe, 1, true))
+      layers.draw(view, scene, 2110, 2110 + layers.HOLD)
+      assert.is_truthy(bytes:find(hero, 1, true))
+      assert.is_truthy(bytes:find("a=p,i=" .. view.ids.edge .. ",", 1, true))
+      layers.draw(view, scene, 2200, 2200 + layers.HOLD)
+      assert.is_nil(bytes:find(hero, 1, true))
+      assert.is_nil(bytes:find(foe, 1, true))
+      assert.equals(2, #view.parts)
+      local first = view.parts[1]
+      local x0, y0 = first.x - first.left, first.y - first.top
+      local file =
+        assert(io.open(vim.api.nvim_get_runtime_file(figure.layers .. "/kick.idx", false)[1], "rb"))
+      local data = file:read("*a")
+      file:close()
+      for _, blow in ipairs(scene.blows) do
+        local x, y = aim.on_boss(scene, blow.x, blow.y)
+        local pixel = math.floor(y * view.ch / 2 - y0) * 960 + math.floor(x * view.cw - x0)
+        assert.is_true(data:byte(data:byte(1025 + pixel) * 4 + 4) > 127)
+      end
+      layers.draw(view, scene, 2600, 2600 + layers.HOLD)
+      assert.equals(2, select(2, bytes:gsub("a=p,i=" .. view.ids.glass .. ",", "")))
+      layers.draw(view, scene, 3700, 3700 + layers.HOLD)
+      assert.is_true(view.closed)
+    end)
+  end
+end)

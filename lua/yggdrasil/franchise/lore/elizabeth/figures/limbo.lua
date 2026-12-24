@@ -2,6 +2,9 @@
 return {
   -- ears, wings and a grin wider than its head
   ["Limbo Imp"] = {
+    sprite = "images/bosses/imp.rgba",
+    layers = "images/bosses/imp",
+    effect = "imp",
     colors = {
       hide = { "red", "overlay1", 0.35 },
       wing = { "mauve", "surface2", 0.4 },
@@ -127,135 +130,48 @@ return {
     },
     eyes = { { x = -9, y = 31 }, { x = -7.5, y = 31 }, { x = 7.5, y = 31 }, { x = 9, y = 31 } },
   },
-  -- a faceless guard between two discs of light
-  ["Stepping Disc Warden"] = {
+  -- A tall throne with two horned armrests.
+  ["Mephisto"] = {
+    sprite = "images/bosses/mephisto.rgba",
+    layers = "images/bosses/mephisto",
+    effect = "mephisto",
     colors = {
-      disc = { "yellow", "text", 0.25 },
-      plate = { "overlay1", "mauve", 0.35 },
-      dark = { "overlay0", "mauve", 0.4 },
-      rune = { "yellow", "peach", 0.35 },
-      eye = { "yellow", "text", 0.6 },
+      throne = { "yellow", "surface2", 0.52 },
+      cloak = { "red", "surface2", 0.4 },
+      face = { "red", "peach", 0.25 },
+      eye = { "yellow", "text", 0.3 },
     },
     parts = {
-      -- one disc behind him, one under his feet
       {
-        path = "M 0 -6 Q 28 -6 42 14 Q 50 32 42 52 Q 28 72 0 72 Q -28 72 -42 52 Q -50 32 -42 14 Q -28 -6 0 -6",
-        tone = "disc",
-        fill = 0.1,
+        path = "M -29 93 V 4 L -20 18 L 0 0 L 20 18 L 29 4 V 93",
+        tone = "throne",
+        fill = 0.25,
         edge = 1,
-        light = 0.85,
       },
       {
-        path = "M 0 2 Q 24 2 35 18 Q 42 33 35 48 Q 24 64 0 64 Q -24 64 -35 48 Q -42 33 -35 18 Q -24 2 0 2",
-        tone = "disc",
-        fill = 0.04,
-        edge = 0.9,
-        light = 0.7,
-      },
-      {
-        path = "M 38 20 L 44 17 M 42 33 L 48 33 M 38 46 L 44 49 M 22 4 L 25 -1 M 22 62 L 25 67",
-        tone = "rune",
-        light = 1,
-        stroke = 1.2,
+        path = "M 0 28 L -22 8 Q -8 30 -32 46 L -24 69 L -40 98 L 0 92",
+        tone = "cloak",
         mirror = true,
+        fill = 0.75,
       },
+      { path = "M -20 33 Q 0 26 20 33 L 24 68 L -24 68", tone = "cloak", fill = 0.8, edge = 1 },
+      { path = "M -9 17 L 0 20 L 9 17 L 6 27 L 0 32 L -6 27", tone = "face", fill = 1 },
       {
-        path = "M -56 92 Q -40 84 0 84 Q 40 84 56 92 Q 40 100 0 100 Q -40 100 -56 92",
-        tone = "disc",
-        fill = 0.35,
-        edge = 1,
-        light = 0.95,
-      },
-      -- plates from the neck to the floor
-      {
-        path = "M -16 62 L -22 92 L -5 94 L -2 72 L 2 72 L 5 94 L 22 92 L 16 62 L -16 62",
-        tone = "dark",
-        fill = 0.45,
-        edge = 1,
-        light = 0.7,
-      },
-      {
-        path = "M -16 60 L -20 80 L 0 88 L 20 80 L 16 60 L -16 60",
-        tone = "plate",
-        fill = 0.4,
-        edge = 1,
-        light = 0.75,
-      },
-      {
-        path = "M -15 32 Q -26 40 -22 52 L -16 64 L 16 64 L 22 52 Q 26 40 15 32 Q 0 38 -15 32",
-        tone = "plate",
-        fill = 0.5,
-        edge = 1,
-        light = 0.75,
-      },
-      {
-        path = "M 0 42 L 7 50 L 0 58 L -7 50 L 0 42",
-        tone = "rune",
-        fill = 0.7,
-        edge = 1,
-        light = 1,
-      },
-      {
-        path = "M 26 44 Q 38 52 38 62",
-        tone = "dark",
-        light = 0.8,
-        stroke = 4.4,
-        taper = 3.2,
+        path = "M -34 37 L -27 43 L -21 39 L -23 51 L -32 51",
+        tone = "throne",
         mirror = true,
+        fill = 1,
       },
-      {
-        path = "M 12 32 Q 28 22 40 34 L 42 48 Q 30 44 14 44 L 12 32",
-        tone = "plate",
-        fill = 0.6,
-        edge = 1,
-        light = 0.9,
-        mirror = true,
-      },
-      { path = "M 20 31 L 37 40", tone = "rune", light = 1, stroke = 0.8, mirror = true },
-      -- the halberd
-      {
-        path = "M 42 96 L 40 2",
-        tone = "dark",
-        light = 1,
-        stroke = 1.5,
-        sway = { x = 41, y = 62, turn = 0.03, beat = 2300 },
-      },
-      {
-        path = "M 40 -12 L 44 2 L 40 8 L 36 2 L 40 -12 M 42 6 Q 58 4 58 18 Q 54 26 42 22 Q 48 14 42 6",
-        tone = "rune",
-        fill = 0.65,
-        edge = 1,
-        light = 1,
-        sway = { x = 41, y = 62, turn = 0.03, beat = 2300 },
-      },
-      -- a helm with nothing in it but light
-      {
-        path = "M 9 12 Q 20 6 19 -6 Q 12 0 5 4",
-        tone = "plate",
-        fill = 0.55,
-        edge = 1,
-        light = 0.85,
-        mirror = true,
-      },
-      {
-        path = "M -11 14 Q -10 2 0 0 Q 10 2 11 14 L 9 30 L 0 38 L -9 30 L -11 14",
-        tone = "plate",
-        fill = 0.55,
-        edge = 1,
-        light = 0.85,
-      },
-      {
-        path = "M -7 18 L 7 18 L 1 24 L 1 33 L -1 33 L -1 24 L -7 18",
-        tone = "dark",
-        fill = 0.02,
-        edge = 0.6,
-        light = 0.4,
-      },
+      { path = "M -25 40 L -18 36 L 0 34", tone = "face", mirror = true, stroke = 3 },
+      { path = "M -17 88 L -6 53 L 19 79", tone = "throne", stroke = 7 },
     },
-    eyes = { { x = -3, y = 20.5 }, { x = 0, y = 20.5 }, { x = 3, y = 20.5 } },
+    eyes = { { x = -3, y = 23 }, { x = 3, y = 23 } },
   },
   -- more muscle than demon, the vest and the cigar
   ["S'ym"] = {
+    sprite = "images/bosses/sym.rgba",
+    layers = "images/bosses/sym",
+    effect = "sym",
     colors = {
       hide = { "mauve", "overlay1", 0.25 },
       vest = { "overlay0", "surface2", 0.3 },
@@ -374,6 +290,9 @@ return {
   },
   -- the schemer, all ears, cape and fingers, with the spell in his hands
   ["N'astirh"] = {
+    sprite = "images/bosses/nastirh.rgba",
+    layers = "images/bosses/nastirh",
+    effect = "nastirh",
     colors = {
       cape = { "overlay0", "mauve", 0.45 },
       hide = { "overlay2", "green", 0.35 },
@@ -470,6 +389,9 @@ return {
   },
   -- the lord of Limbo, horns, cape, sword and the five stones on his chest
   ["Belasco"] = {
+    sprite = "images/bosses/belasco.rgba",
+    layers = "images/bosses/belasco",
+    effect = "belasco",
     colors = {
       cape = { "overlay0", "red", 0.5 },
       skin = { "red", "overlay1", 0.2 },

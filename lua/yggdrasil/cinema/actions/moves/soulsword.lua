@@ -3,7 +3,7 @@
 -- burning between them.
 local aim = require("yggdrasil.cinema.actions.aim")
 local canvas = require("yggdrasil.opening.actions.canvas")
-local ease = require("yggdrasil.motion.actions")
+local rift = require("yggdrasil.cinema.actions.rift")
 
 -- the last cut climbs to the right, in radians
 local CUT = -0.52
@@ -13,14 +13,15 @@ local M = {
   behind = "red",
   cracks = false,
   cut = CUT,
+  clash = "images/cinema/clash",
   flash = { kick = 0.3, shatter = 0.3 },
   spots = {
-    { x = -8, y = 44, side = -1, angle = -0.75 },
-    { x = 8, y = 48, side = 1, angle = 0.62 },
-    { x = 0, y = 58, side = -1, angle = -0.2 },
-    { x = 10, y = 38, side = 1, angle = 1.15 },
-    { x = -10, y = 52, side = -1, angle = -1.1 },
-    { x = 2, y = 36, side = 1, angle = 0.25 },
+    { technique = "Soulsword", x = -8, y = 44, side = -1, angle = -0.75 },
+    { technique = "Stepping Discs", x = 8, y = 48, side = 1, angle = 0.62 },
+    { technique = "Umbral Incursion", x = 0, y = 58, side = -1, angle = -0.2 },
+    { technique = "Eldritch Whirl", x = 10, y = 38, side = 1, angle = 1.15 },
+    { technique = "Stepping Discs", x = -10, y = 52, side = -1, angle = -1.1 },
+    { technique = "Soulsword", x = 2, y = 36, side = 1, angle = 0.25 },
   },
 }
 
@@ -81,12 +82,43 @@ function M.charge(layer, scene, blow, full, elapsed)
   aim.sparks(layer, x, y, 3, scene.lines * 0.9 * blow.size, full, elapsed)
 end
 
--- the slash runs the whole cut and closes behind itself
+local function arc(layer, x, y, rx, ry, phase, sweep, shade)
+  local previous
+  for i = 0, 36 do
+    local angle = phase + sweep * i / 36
+    local point = { x * 2 + rx * math.cos(angle), y * 2 + ry * math.sin(angle) }
+    if previous then
+      canvas.line(layer, previous, point, 0.6 + 1.7 * i / 36, shade)
+    end
+    previous = point
+  end
+end
+
+local function flourish(layer, scene, blow, x, y, age)
+  local reach = scene.lines * 0.72
+  local t = (age + aim.SWING) / (aim.SWING + aim.BURST)
+  local power = math.sin(t * math.pi)
+  if blow.technique == "Stepping Discs" then
+    for side = -1, 1, 2 do
+      local cx = x + side * reach * math.cos(blow.angle)
+      local cy = y + side * reach * math.sin(blow.angle)
+      arc(layer, cx, cy, reach * 0.22, reach * 0.68, side * t * 7, 2 * math.pi, power)
+    end
+  elseif blow.technique == "Eldritch Whirl" then
+    arc(layer, x, y, reach * 1.7, reach * 0.82, t * 8, math.pi * 1.7, power)
+  elseif blow.technique == "Umbral Incursion" then
+    for side = -1, 1, 2 do
+      blade(layer, x, y + side * 4 * power, blow.angle, reach * 2, 1.5, power)
+    end
+  end
+end
+
 function M.blow(layer, scene, blow, age)
   if age < -aim.SWING or age >= aim.BURST then
     return
   end
   local x, y = aim.on_boss(scene, blow.x, blow.y)
+  flourish(layer, scene, blow, x, y, age)
   local long = scene.lines * 1.9 * (0.6 + 0.4 * blow.size)
   if age < 0 then
     local run = 1 + age / aim.SWING
@@ -129,17 +161,14 @@ end
 
 -- two halves, each sliding its own way along the cut and away from it
 function M.scatter(scene, cells, seconds, left)
-  local slid = ease.ease("in_cubic", math.min(1, seconds / 1.1)) * scene.columns * 1.1
-    + seconds * scene.lines * 0.25
+  local dx, dy = rift.slide(scene, seconds)
   local cos, sin = math.cos(CUT), math.sin(CUT)
   local out = {}
   for cell = 0, scene.columns * scene.lines - 1 do
     local column, line = cell % scene.columns, math.floor(cell / scene.columns)
     local over = (column - scene.heart.x) * sin - (line * 2 - scene.heart.y) * cos > 0
     local way = over and 1 or -1
-    local x = column + way * (cos * slid * 0.8 + sin * slid * 0.6)
-    local y = line * 2 + way * (sin * slid * 0.8 - cos * slid * 0.6)
-    local at_column, at_line = math.floor(x + 0.5), math.floor(y / 2 + 0.5)
+    local at_column, at_line = column + way * dx, line + way * dy
     if at_column >= 0 and at_column < scene.columns and at_line >= 0 and at_line < scene.lines then
       local held = cells[cell]
       out[at_line * scene.columns + at_column] = held

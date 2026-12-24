@@ -3,6 +3,8 @@ local aim = require("yggdrasil.cinema.actions.aim")
 local omens = require("yggdrasil.cinema.actions.omens")
 local spells = require("yggdrasil.cinema.actions.spells")
 local ash = require("yggdrasil.cinema.actions.ash")
+local rift = require("yggdrasil.cinema.actions.rift")
+local clash = require("yggdrasil.cinema.actions.clash")
 local M = {}
 
 -- Four original resolution poses per sheet. The extra width leaves room for hair.
@@ -91,18 +93,38 @@ function M.prepare(scene)
     return false
   end
   local box = { x = x, y = y, w = width, h = height, cw = view.cw, ch = view.ch }
-  local parts, bytes, w, h = fragments.pack(scene.glass.shards, box, pixels)
+  local seeds = scene.move.cut and rift.seeds(scene) or scene.glass.shards
+  local parts, bytes, w, h = fragments.pack(seeds, box, pixels)
   if not graphics.fragments(view, bytes, w, h) then
     return false
   end
   view.parts = parts
+  if scene.move.clash then
+    graphics.clash(view, scene.move.clash, scene.figure.layers)
+    if view.ids.foe then
+      view.slope = math.tan(scene.move.cut) * view.ch / (2 * view.cw)
+      graphics.edge(view, view.slope)
+    end
+  end
+  if scene.move.cut then
+    return true
+  end
   for _, shard in ipairs(scene.glass.shards) do
     omens.scatter(effect, shard)
   end
   return true
 end
 
-local function shatter(view, seconds, sx, sy)
+local function shatter(view, scene, seconds, sx, sy)
+  if scene.move.cut then
+    local dx, dy = rift.slide(scene, seconds)
+    for _, part in ipairs(view.parts) do
+      local x = part.x + (sx + part.seed.side * dx) * view.cw
+      local y = part.y + (sy + part.seed.side * dy) * view.ch
+      graphics.crop(view, "glass", -1, x, y, { part.u, part.v, part.w, part.h })
+    end
+    return
+  end
   if view.ash then
     return ash.draw(view, seconds, sx, sy)
   end
@@ -188,7 +210,7 @@ function M.draw(view, scene, elapsed, clock)
   end
   local sx, sy = battle.shake(scene, elapsed)
   if times.shatter and elapsed >= times.shatter.from then
-    shatter(view, (elapsed - times.shatter.from) / 1000, sx, sy)
+    shatter(view, scene, (elapsed - times.shatter.from) / 1000, sx, sy)
   else
     local frozen = pose_clock(times, elapsed, clock)
     local x, y = origin(view, frozen / 420, scene.figure.effect)
@@ -199,6 +221,9 @@ function M.draw(view, scene, elapsed, clock)
       y = math.max(0, y + 115 * rise ^ 3)
     end
     portrait(view, scene, clock, x + sx * view.cw, y + sy * view.ch, frozen)
+  end
+  if view.ids.edge then
+    clash.draw(view, scene, clock - INTRO - WAKE, elapsed, sx, sy)
   end
   graphics.commit(view)
 end

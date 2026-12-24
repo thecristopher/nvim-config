@@ -105,7 +105,7 @@ return {
   -- the weekend stays on the last. Shadowheart's walks her own story in Baldur's Gate 3, and
   -- Aelith's walks hers in the Lands Between, from the gate at Stormhill to the first Elden Lord
   ladders = {
-    limbo = { "Limbo Imp", "Stepping Disc Warden", "S'ym", "N'astirh", "Belasco" },
+    limbo = { "Limbo Imp", "Mephisto", "S'ym", "N'astirh", "Belasco" },
     shadowfell = {
       "Auntie Ethel",
       "Dror Ragzlin",
