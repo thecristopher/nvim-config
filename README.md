@@ -18,16 +18,16 @@ It used to be called Eldentree, a name that only spoke Elden Ring. The first sta
 
 ## Daily workflow
 
-| Command | What it opens |
-| --- | --- |
-| `<leader>pa` / `<leader>pn` | [Campaign](docs/guide.md#campaign-reference) tracks your part of a ticket, including handoffs and linked reviews. |
-| `:YggStorage` | Preview retention, check size and make a verified local backup. |
-| `:YggAgents` | [Agent activity](docs/guide.md#agents-reference): Claude hooks and terminal observations, with reports labeled as such. |
-| `:YggTask` / `:YggTasks` | [Project tasks](docs/guide.md#tasks-reference): choose a command, inspect output and request cancellation. |
-| `:YggWorkspaceProfile focus` | [Workspace settings](docs/guide.md#settings-workspace-profile) while the project is active. |
-| `:YggKeys` | [Editor mappings](docs/guide.md#leader-reference), including buffer-local shadowing. |
-| `:YggDialogue` | [Companion dialogue](docs/guide.md#voice-reference) in compact, immersive or cinematic presentations. |
-| `:YggPerformance` | [Performance](docs/guide.md#performance-reference): module timings, memory and runtime counters. |
+| Command                      | What it opens                                                                                                           |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `<leader>pa` / `<leader>pn`  | [Campaign](docs/guide.md#campaign-reference) tracks your part of a ticket, including handoffs and linked reviews.       |
+| `:YggStorage`                | Preview retention, check size and make a verified local backup.                                                         |
+| `:YggAgents`                 | [Agent activity](docs/guide.md#agents-reference): Claude hooks and terminal observations, with reports labeled as such. |
+| `:YggTask` / `:YggTasks`     | [Project tasks](docs/guide.md#tasks-reference): choose a command, inspect output and request cancellation.              |
+| `:YggWorkspaceProfile focus` | [Workspace settings](docs/guide.md#settings-workspace-profile) while the project is active.                             |
+| `:YggKeys`                   | [Editor mappings](docs/guide.md#leader-reference), including buffer-local shadowing.                                    |
+| `:YggDialogue`               | [Companion dialogue](docs/guide.md#voice-reference) in compact, immersive or cinematic presentations.                   |
+| `:YggPerformance`            | [Performance](docs/guide.md#performance-reference): module timings, memory and runtime counters.                        |
 
 Atlas opens on [recent projects and active quests](docs/guide.md#hud-landing-screen) at startup. Each universe names its three tabs. Atlas falls back to the world's compact inventory when the window is small. The original HUDs stay available. [Companion declarations](docs/guide.md#characters-reference) share expressions and wardrobe selection without resetting existing affinity.
 
@@ -75,3 +75,5 @@ live in the [unified English guide](docs/guide.md).
 - [See assigned Jira work and jump to projects](docs/guide.md#jira-work-queue).
 - [Meet the companions](docs/guide.md#companions-and-rpg) and [preview Aelith motion](docs/guide.md#aelith-expression-study).
 - [Run the checks](docs/guide.md#tests).
+
+- test
