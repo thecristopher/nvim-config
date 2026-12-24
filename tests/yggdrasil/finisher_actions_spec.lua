@@ -464,6 +464,21 @@ describe("Rennala in Ghostty", function()
     assert.equals(1, #screen.commands)
   end)
 
+  it("draws through the editor's own queue, never beside it", function()
+    local original, sent = vim.api.nvim_ui_send, {}
+    ---@diagnostic disable-next-line: duplicate-set-field
+    vim.api.nvim_ui_send = function(bytes)
+      table.insert(sent, bytes)
+    end
+    local screen = view()
+    graphics.place(screen, "pose0", 3, 53, 50)
+    local ok, err = pcall(graphics.commit, screen)
+    vim.api.nvim_ui_send = original
+    assert.is_true(ok, err)
+    assert.equals(1, #sent)
+    assert.is_truthy(sent[1]:find("a=p,i=1,", 1, true))
+  end)
+
   it("keeps the layers moving during the hold and releases only this fight", function()
     local scene = plant({ figure = figures.Rennala, columns = 216, lines = 80 })
     local screen, writes = view(), {}
