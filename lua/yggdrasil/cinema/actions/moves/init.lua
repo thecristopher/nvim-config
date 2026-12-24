@@ -15,6 +15,7 @@
 ---@field blow fun(layer: OpeningCanvas, scene: BattleScene, blow: table, age: number) one blow, age in ms from when it lands, negative before
 ---@field scar? fun(layer: OpeningCanvas, scene: BattleScene, mark: BattleMark) what a blow leaves besides the cracks
 ---@field final fun(layer: OpeningCanvas, scene: BattleScene, age: number, swing: number) the last blow, swing is how long it takes to arrive
+---@field wave? fun(scene: BattleScene, x: number, y: number, seconds: number): number, number, number, number, number
 ---@field scatter fun(scene: BattleScene, cells: table, seconds: number, left: number): table<integer, table> the screen coming apart, left is its light
 ---@field backlight fun(scene: BattleScene, power: number, elapsed: number): fun(column: integer, line: integer): number
 

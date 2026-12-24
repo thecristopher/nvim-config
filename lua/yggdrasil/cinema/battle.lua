@@ -118,7 +118,7 @@ local contact = require("yggdrasil.cinema.actions.contact")
 local function prepare_figure(figure)
   local view, sprite, target
   if figure.layers then
-    view = require("yggdrasil.cinema.ghostty").open(figure.layers, figure.effect)
+    view = require("yggdrasil.cinema.ghostty").open(figure.layers, figure.effect, figure.spells)
   end
   if view then
     target = contact.native(view, figure.effect)
@@ -196,7 +196,7 @@ end
 function M.warm(boss)
   local figure = figure_of(boss)
   if figure.layers then
-    require("yggdrasil.cinema.ghostty").warm(figure.layers, figure.effect)
+    require("yggdrasil.cinema.ghostty").warm(figure.layers, figure.effect, figure.spells)
   end
 end
 

@@ -30,6 +30,7 @@ local DIM_PAGE = 0.3
 local TALL = 0.9
 
 ---@class BattleBlow
+---@field spell? { column: integer, name: string, color: integer }
 ---@field at number ms it lands
 ---@field x number units of the figure
 ---@field y number
@@ -307,6 +308,7 @@ function M.held(scene, elapsed, frozen_at)
 end
 
 ---@class BattleLight
+---@field tint? integer
 ---@field sparks OpeningCanvas what burns over everything: the blows
 ---@field flash number how white the screen is, from 0 to 1
 ---@field dusk? number the light left on what the glass holds, all of it by default
@@ -354,7 +356,7 @@ function M.paint(scene, elapsed, cells, light, colors)
       local spark = light.sparks.mask[source]
       if spark then
         glyph = canvas.GLYPHS[spark]
-        front = kit.mix(back, burn, M.stepped(light.sparks.shade[source]))
+        front = kit.mix(back, light.tint or burn, M.stepped(light.sparks.shade[source]))
       end
       row[column + 1] = { glyph, front, background }
     end

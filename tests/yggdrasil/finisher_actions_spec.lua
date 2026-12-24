@@ -696,3 +696,114 @@ describe("where the glass breaks", function()
     assert.is_nil(fragments.expand(string.rep("x", 1026), 1))
   end)
 end)
+
+describe("Shadowheart's spells", function()
+  local layers = require("yggdrasil.cinema.layers")
+  local contact = require("yggdrasil.cinema.actions.contact")
+  local lore = require("yggdrasil.franchise.lore.elizabeth")
+  local aim = require("yggdrasil.cinema.actions.aim")
+
+  it("cycles casts by commit count and keeps the final spear", function()
+    local scars = {}
+    local scene = plant({ move = "moonlight" })
+    for i, name in ipairs({
+      "Ignis",
+      "Sacred Flame",
+      "Guiding Bolt",
+      "Ignis",
+      "Sacred Flame",
+      "Guiding Bolt",
+    }) do
+      local hit = commit({ move = "moonlight", scars = scars })
+      assert.equals(name, hit.blows[1].spell.name)
+      assert.equals(name, scene.blows[i].spell.name)
+      assert.is_table(strike.compose(hit, 740, COLORS, TEXT))
+      table.insert(scars, "hook")
+    end
+    assert.is_true(scene.blows[7].last)
+    assert.is_nil(scene.blows[7].spell)
+  end)
+
+  it("keeps the centre of every cast on the sprite at both window sizes", function()
+    for _, name in ipairs(lore.ladders.shadowfell) do
+      local figure = figures[name]
+      assert.is_true(figure.spells)
+      local pixels = assert(require("yggdrasil.cinema.sprite").load(figure.sprite))
+      for _, asset in ipairs({ "moon", "star", "eclipse", "pose0", "pose1", "pose2" }) do
+        assert.is_string(
+          vim.api.nvim_get_runtime_file(figure.layers .. "/" .. asset .. ".png", false)[1]
+        )
+      end
+      for _, size in ipairs({ { 255, 79 }, { 110, 36 } }) do
+        local columns, lines = unpack(size)
+        local target = contact.cells(columns, lines, figure.effect)
+        local scene = plant({
+          move = "moonlight",
+          figure = figure,
+          target = target,
+          columns = columns,
+          lines = lines,
+        })
+        local width = math.min(columns, math.floor(lines * 1.57))
+        for _, blow in ipairs(scene.blows) do
+          local x, y = aim.on_boss(scene, blow.x, blow.y)
+          local u = math.floor((x - math.floor((columns - width) / 2)) * 128 / width)
+          local v = math.floor((y - lines * 0.2) * 128 / width)
+          assert.is_true(pixels:byte((v * 128 + u) * 4 + 4) > 127, name)
+        end
+      end
+    end
+  end)
+
+  it("uses the frozen pose until the wave arrives and releases every placement", function()
+    local figure = figures[lore.ladders.shadowfell[4]]
+    local bytes
+    local view = {
+      cw = 10,
+      ch = 21,
+      w = 2550,
+      h = 1659,
+      commands = {},
+      ids = {
+        moon = 1,
+        star = 2,
+        hit = 3,
+        pose0 = 4,
+        pose1 = 5,
+        pose2 = 6,
+        eclipse = 7,
+        spells = 8,
+      },
+      write = function(data)
+        bytes = data
+      end,
+    }
+    local scene = plant({
+      move = "moonlight",
+      columns = 255,
+      lines = 79,
+      figure = figure,
+      target = contact.native(view, figure.effect),
+    })
+    scene.layers = view
+    assert.is_true(layers.prepare(scene))
+    assert.is_nil(view.ids.glass)
+    assert.is_string(vim.api.nvim_get_runtime_file("images/bosses/spells.png", false)[1])
+    layers.draw(view, scene, 1080, 3280)
+    assert.is_truthy(bytes:find("a=p,i=8,", 1, true))
+    layers.draw(view, scene, 2420, 2420 + layers.HOLD)
+    assert.is_truthy(bytes:find("a=p,i=5,", 1, true))
+    local area = 0
+    for _, tile in ipairs(view.ash) do
+      assert.equals("pose1", tile.sheet)
+      local age = scene.move.wave(scene, (tile.x + 40) / 10, (tile.y + 40) * 2 / 21, tile.start)
+      assert.is_true(math.abs(age) < 0.00001)
+      area = area + 80 * 80
+    end
+    assert.equals(960 * 960, area)
+    layers.draw(view, scene, 3020, 3020 + layers.HOLD)
+    assert.is_truthy(bytes:find("a=p,i=2,", 1, true))
+    layers.draw(view, scene, 3700, 3700 + layers.HOLD)
+    assert.is_true(view.closed)
+  end)
+end)

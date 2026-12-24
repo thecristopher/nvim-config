@@ -19,7 +19,7 @@ local winds = {
 
 function M.scatter(effect, shard)
   shard.turn = 0
-  if effect then
+  if winds[effect] then
     shard.vx, shard.vy = winds[effect](shard.vx, shard.vy)
   end
 end
@@ -42,7 +42,12 @@ local paths = {
 
 function M.spark(effect, index, clock, awake)
   local t = (index * 0.618 + clock / (awake and 1100 or 3000)) % 1
-  return paths[effect](t, index * 2.4)
+  local path = paths[effect]
+  if path then
+    return path(t, index * 2.4)
+  end
+  local angle = index * 2.4 + t * math.pi * 2
+  return (440 + 40 * sin(index)) * cos(angle), 440 * sin(angle)
 end
 
 return M

@@ -1,6 +1,8 @@
 local graphics = require("yggdrasil.cinema.ghostty")
 local aim = require("yggdrasil.cinema.actions.aim")
 local omens = require("yggdrasil.cinema.actions.omens")
+local spells = require("yggdrasil.cinema.actions.spells")
+local ash = require("yggdrasil.cinema.actions.ash")
 local M = {}
 
 -- Four original resolution poses per sheet. The extra width leaves room for hair.
@@ -23,9 +25,14 @@ local function impacts(view, scene, elapsed, sx, sy)
   local recoil = 0
   for _, blow in ipairs(scene.blows) do
     local age = elapsed - blow.at
+    if blow.spell and view.ids.spells and age < 210 then
+      spells.draw(view, scene, blow, age, sx, sy)
+    end
     if age >= 0 and age < 170 then
       local x, y = aim.on_boss(scene, blow.x, blow.y)
-      graphics.place(view, "hit", 6, (x + sx) * view.cw - 260, (y / 2 + sy) * view.ch - 260)
+      if not blow.spell or not view.ids.spells then
+        graphics.place(view, "hit", 6, (x + sx) * view.cw - 260, (y / 2 + sy) * view.ch - 260)
+      end
       recoil = -blow.side * (1 - age / 170) * 18
     end
   end
@@ -54,16 +61,28 @@ local function origin(view, phase, effect)
   return math.floor(math.max(0, math.min(x, view.w - 1430))), math.floor(y)
 end
 
+local function compact_pose(frozen)
+  local frame = math.floor(frozen / 150) % 12
+  local rect = { frame % 2 * 960, math.floor(frame / 2) % 2 * 960, 960, 960 }
+  return "pose" .. math.floor(frame / 4), rect
+end
+
 --- Freeze the pose at the kick. Ghostty translates cropped textures, so keep the
 --- matching glass pieces on that same trajectory without an independent spin.
 function M.prepare(scene)
   local view = scene.layers
+  local effect = scene.figure.effect
+  local clock = scene.times.kick.to + INTRO
+  local x, y = origin(view, clock / 420, effect)
+  if effect and scene.move.wave then
+    ash.prepare(scene, x, y, compact_pose(clock))
+    return true
+  end
   local path = vim.api.nvim_get_runtime_file(scene.figure.layers .. "/kick.idx", false)[1]
   local file = path and io.open(path, "rb")
   if not file then
     return false
   end
-  local effect = scene.figure.effect
   local width, height = effect and 960 or 1450, effect and 960 or 1254
   local packed = file:read(width * height + 1025)
   file:close()
@@ -71,8 +90,6 @@ function M.prepare(scene)
   if not pixels then
     return false
   end
-  local clock = scene.times.kick.to + INTRO
-  local x, y = origin(view, clock / 420, effect)
   local box = { x = x, y = y, w = width, h = height, cw = view.cw, ch = view.ch }
   local parts, bytes, w, h = fragments.pack(scene.glass.shards, box, pixels)
   if not graphics.fragments(view, bytes, w, h) then
@@ -86,6 +103,9 @@ function M.prepare(scene)
 end
 
 local function shatter(view, seconds, sx, sy)
+  if view.ash then
+    return ash.draw(view, seconds, sx, sy)
+  end
   for _, part in ipairs(view.parts) do
     local x, y, rect = fragments.position(part, seconds, view, sx, sy)
     if x then
@@ -117,10 +137,9 @@ local function champion(view, effect, x, y, frozen, age)
     local dx, dy = omens.spark(effect, i, frozen + math.max(0, age), awake)
     graphics.place(view, "star", i % 3 == 0 and 4 or -2, cx + dx - 24, cy + dy - 24)
   end
-  local frame = math.floor(frozen / 150) % 12
-  local rect = { frame % 2 * 960, math.floor(frame / 2) % 2 * 960, 960, 960 }
+  local sheet, rect = compact_pose(frozen)
   local lift = effect == "radahn" and 78 or 20
-  graphics.crop(view, "pose" .. math.floor(frame / 4), -1, x, y - math.floor(pulse * lift), rect)
+  graphics.crop(view, sheet, -1, x, y - math.floor(pulse * lift), rect)
 end
 
 local function portrait(view, scene, clock, x, y, frozen)

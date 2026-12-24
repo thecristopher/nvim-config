@@ -2,6 +2,10 @@
 return {
   -- a hag bent over her claws, all nose and wet hair
   ["Auntie Ethel"] = {
+    spells = true,
+    sprite = "images/bosses/ethel.rgba",
+    layers = "images/bosses/ethel",
+    effect = "ethel",
     colors = {
       rag = { "overlay0", "green", 0.4 },
       skin = { "green", "text", 0.15 },
@@ -90,6 +94,10 @@ return {
   },
   -- a hobgoblin built like a gate, tusks, topknot and maul
   ["Dror Ragzlin"] = {
+    spells = true,
+    sprite = "images/bosses/dror.rgba",
+    layers = "images/bosses/dror",
+    effect = "dror",
     colors = {
       iron = { "overlay1", "text", 0.25 },
       skin = { "red", "overlay1", 0.45 },
@@ -210,6 +218,10 @@ return {
   },
   -- the necromancer, stitched and swollen, his staff and his bones
   ["Balthazar"] = {
+    spells = true,
+    sprite = "images/bosses/balthazar.rgba",
+    layers = "images/bosses/balthazar",
+    effect = "balthazar",
     colors = {
       robe = { "overlay0", "mauve", 0.4 },
       skin = { "overlay2", "green", 0.3 },
@@ -320,6 +332,10 @@ return {
   },
   -- the general who cannot die, plate over bone, and his warhammer
   ["Ketheric Thorm"] = {
+    spells = true,
+    sprite = "images/bosses/ketheric.rgba",
+    layers = "images/bosses/ketheric",
+    effect = "ketheric",
     colors = {
       plate = { "overlay1", "blue", 0.25 },
       dark = { "overlay0", "surface2", 0.3 },
@@ -446,6 +462,10 @@ return {
   },
   -- Shar's dark sun behind white hair, a mace and a shield
   ["Viconia DeVir"] = {
+    spells = true,
+    sprite = "images/bosses/viconia.rgba",
+    layers = "images/bosses/viconia",
+    effect = "viconia",
     colors = {
       halo = { "mauve", "text", 0.25 },
       robe = { "overlay0", "mauve", 0.45 },

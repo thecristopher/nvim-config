@@ -240,12 +240,23 @@ end
 function M.compose(scene, elapsed, colors, text)
   local rows = battle.paint(scene, elapsed, battle.held(scene, elapsed), {
     sparks = draw_blow(scene, elapsed),
+    tint = scene.blows[1].spell and scene.blows[1].spell.color,
     flash = M.flash(scene, elapsed),
   }, colors)
   write_removed(rows, scene, elapsed, colors)
   write_added(rows, scene, elapsed, colors)
   local alpha = battle.stepped(beat("rise", elapsed) * (1 - beat("leave", elapsed)))
   battle.write_health(rows, scene, elapsed, text.name, colors, alpha)
+  local spell = scene.blows[1].spell
+  if spell and elapsed < M.TIMES.words.from and scene.columns >= #spell.name + 2 then
+    battle.write(
+      rows[scene.lines - 7],
+      math.floor((scene.columns - #spell.name) / 2),
+      spell.name,
+      spell.color,
+      alpha
+    )
+  end
   write_words(rows, scene, elapsed, text, colors)
   return rows
 end

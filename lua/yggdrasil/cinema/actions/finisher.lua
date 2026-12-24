@@ -79,6 +79,14 @@ function M.plant(opts)
   })
 end
 
+local function tint(scene, elapsed)
+  for _, blow in ipairs(scene.blows) do
+    if blow.spell and elapsed >= blow.at - 90 and elapsed < blow.at + 90 then
+      return blow.spell.color
+    end
+  end
+end
+
 local function draw_blows(scene, elapsed)
   local layer = canvas.new(scene.columns, scene.lines)
   for nth = 1, #FLURRY do
@@ -174,6 +182,7 @@ function M.compose(scene, elapsed, colors, text)
   end
   local rows = battle.paint(scene, elapsed, cells, {
     sparks = draw_blows(scene, elapsed),
+    tint = tint(scene, elapsed),
     flash = M.flash(scene, elapsed),
     dusk = dusk(scene, elapsed),
     behind = backlight(scene, elapsed),
