@@ -10,6 +10,7 @@
 ---@field flash { kick: number, shatter: number } how white the screen burns at the last blow and as it breaks
 ---@field cut? number the angle of its last blow, for a move that leaves cuts
 ---@field clash? string face shown opposite the boss before the final stroke
+---@field sweep? fun(scene: BattleScene, age: number, swing: number): fun(along: number): number, number
 ---@field dusk? number the light left on everything right before the last blow
 ---@field arm fun(scene: BattleScene, blow: table): number, number where a commit's lines gather, columns and doubled rows
 ---@field charge fun(layer: OpeningCanvas, scene: BattleScene, blow: table, full: number, elapsed: number) what they gather into, full from 0 to 1

@@ -76,6 +76,13 @@ function M.prepare(scene)
   local effect = scene.figure.effect
   local clock = scene.times.kick.to + INTRO
   local x, y = origin(view, clock / 420, effect)
+  if scene.move.clash then
+    graphics.clash(view, scene.move.clash, scene.figure.layers)
+    if view.ids.foe and scene.move.cut then
+      view.slope = math.tan(scene.move.cut) * view.ch / (2 * view.cw)
+      graphics.edge(view, view.slope)
+    end
+  end
   if effect and scene.move.wave then
     ash.prepare(scene, x, y, compact_pose(clock))
     return true
@@ -99,13 +106,6 @@ function M.prepare(scene)
     return false
   end
   view.parts = parts
-  if scene.move.clash then
-    graphics.clash(view, scene.move.clash, scene.figure.layers)
-    if view.ids.foe then
-      view.slope = math.tan(scene.move.cut) * view.ch / (2 * view.cw)
-      graphics.edge(view, view.slope)
-    end
-  end
   if scene.move.cut then
     return true
   end
@@ -222,7 +222,7 @@ function M.draw(view, scene, elapsed, clock)
     end
     portrait(view, scene, clock, x + sx * view.cw, y + sy * view.ch, frozen)
   end
-  if view.ids.edge then
+  if view.ids.foe then
     clash.draw(view, scene, clock - INTRO - WAKE, elapsed, sx, sy)
   end
   graphics.commit(view)

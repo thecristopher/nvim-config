@@ -66,14 +66,54 @@ local function slash(view, scene, elapsed, sx, sy)
   graphics.crop(view, "hit", 8, tip - 260, cy + (tip - cx) * view.slope - 260, { 0, 0, 520, 520 })
 end
 
+-- Follow the foot along the same curve as the terminal cells.
+local function crescent(view, scene, elapsed, sx, sy)
+  local kick = scene.times.kick
+  local age = elapsed - kick.to
+  local point = scene.move.sweep(scene, age, kick.to - kick.from)
+  local x, y
+  for step = 1, 24 do
+    local u, v = point(step / 24)
+    x, y = (u / 2 + sx) * view.cw, (v / 4 + sy) * view.ch
+    graphics.place(view, "star", 6, x - 24, y - 24)
+  end
+  if age < 0 then
+    graphics.crop(view, "hit", 7, x - 260, y - 260, { 0, 0, 520, 520 })
+  end
+end
+
+-- The portraits part around the spear. Its tip follows the page's cubic descent.
+local function moonlight(view, scene, age, swing)
+  local x = scene.heart.x * view.cw
+  local y = scene.heart.y * view.ch / 2
+  local charge = progress(age, 1190, 550)
+  local radius = (1 - charge) * view.panel * 0.42 + 26
+  for i = 1, 28 do
+    local a = age / 140 + i * math.pi / 14
+    local dx, dy = math.cos(a) * radius, math.sin(a) * radius
+    graphics.place(view, "star", 6, x + dx - 24, y + dy - 24)
+  end
+  if swing > 0 then
+    local tip = view.h * swing ^ 3
+    graphics.crop(view, "hit", 7, x - 260, tip - 260, { 0, 0, 520, 520 })
+  end
+end
+
 function M.draw(view, scene, age, elapsed, sx, sy)
   local kick = scene.times.kick
   if age >= 0 and elapsed < kick.to then
     local swing = progress(elapsed, kick.from, kick.to - kick.from)
     panels(view, scene.heart.x * view.cw, scene.heart.y * view.ch / 2, age, swing)
+    if scene.move.wave and age >= 1190 then
+      moonlight(view, scene, age, swing)
+    end
   end
   if elapsed >= kick.from and elapsed < kick.to + 90 then
-    slash(view, scene, elapsed, sx, sy)
+    if view.ids.edge then
+      slash(view, scene, elapsed, sx, sy)
+    elseif scene.move.sweep and elapsed <= kick.to + 60 then
+      crescent(view, scene, elapsed, sx, sy)
+    end
   end
 end
 

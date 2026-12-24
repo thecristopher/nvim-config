@@ -432,6 +432,48 @@ describe("Rennala in Ghostty", function()
     }
   end
 
+  local lore = require("yggdrasil.franchise.lore.elizabeth")
+  local contact = require("yggdrasil.cinema.actions.contact")
+  for _, name in ipairs(lore.ladders.limgrave) do
+    it("clears both faces before the kick breaks " .. name .. " into shards", function()
+      local screen, bytes = view(), ""
+      local figure = figures[name]
+      if figure.effect then
+        screen.w, screen.h = 1150, 1155
+      end
+      screen.write = function(data)
+        bytes = data
+      end
+      local scene = plant({
+        figure = figure,
+        columns = screen.w / screen.cw,
+        lines = screen.h / screen.ch,
+        target = contact.native(screen, figure.effect),
+      })
+      scene.layers = screen
+      assert.is_true(layers.prepare(scene))
+      assert.is_nil(screen.ids.edge)
+      assert.is_true(#screen.parts > 2)
+      local hero = "a=p,i=" .. screen.ids.hero .. ","
+      local foe = "a=p,i=" .. screen.ids.foe .. ","
+      layers.draw(screen, scene, 1940, 5200)
+      assert.is_truthy(bytes:find(hero, 1, true))
+      assert.is_truthy(bytes:find(foe, 1, true))
+      if name == "Rennala" then
+        assert.is_truthy(bytes:find("a=p,i=" .. screen.ids.eyes .. ",", 1, true))
+      end
+      local kick = scene.times.kick
+      local u, v = scene.move.sweep(scene, 0, kick.to - kick.from)(1)
+      assert.same({ scene.heart.x * 2, scene.heart.y * 2 }, { u, v })
+      layers.draw(screen, scene, kick.to, kick.to + layers.HOLD)
+      assert.is_nil(bytes:find(hero, 1, true))
+      assert.is_nil(bytes:find(foe, 1, true))
+      layers.draw(screen, scene, 2440, 2440 + layers.HOLD)
+      assert.is_truthy(bytes:find("a=p,i=" .. screen.ids.glass .. ",", 1, true))
+      graphics.commit(screen, true)
+    end)
+  end
+
   it("holds before the kick without replaying a hit", function()
     assert.equals(950, layers.elapsed(2100, 950))
     assert.equals(1940, layers.elapsed(4150, 950))
@@ -703,6 +745,21 @@ describe("Shadowheart's spells", function()
   local lore = require("yggdrasil.franchise.lore.elizabeth")
   local aim = require("yggdrasil.cinema.actions.aim")
 
+  it("pairs the cleric with each Shadowfell boss at both portrait sizes", function()
+    local graphics = require("yggdrasil.cinema.ghostty")
+    local move = plant({ move = "moonlight" }).move
+    assert.equals("images/cinema/shadowheart", move.clash)
+    for _, name in ipairs(lore.ladders.shadowfell) do
+      for _, width in ipairs({ 1100, 2550 }) do
+        local screen = { w = width, ids = { moon = 1 }, write = function() end }
+        graphics.clash(screen, move.clash, figures[name].layers)
+        assert.equals(width == 1100 and 640 or 1024, screen.panel)
+        assert.is_number(screen.ids.hero)
+        assert.is_number(screen.ids.foe)
+      end
+    end
+  end)
+
   it("cycles casts by commit count and keeps the final spear", function()
     local scars = {}
     local scene = plant({ move = "moonlight" })
@@ -729,7 +786,16 @@ describe("Shadowheart's spells", function()
       local figure = figures[name]
       assert.is_true(figure.spells)
       local pixels = assert(require("yggdrasil.cinema.sprite").load(figure.sprite))
-      for _, asset in ipairs({ "moon", "star", "eclipse", "pose0", "pose1", "pose2" }) do
+      for _, asset in ipairs({
+        "moon",
+        "star",
+        "eclipse",
+        "pose0",
+        "pose1",
+        "pose2",
+        "clash",
+        "clash-small",
+      }) do
         assert.is_string(
           vim.api.nvim_get_runtime_file(figure.layers .. "/" .. asset .. ".png", false)[1]
         )
@@ -791,6 +857,18 @@ describe("Shadowheart's spells", function()
     assert.is_string(vim.api.nvim_get_runtime_file("images/bosses/spells.png", false)[1])
     layers.draw(view, scene, 1080, 3280)
     assert.is_truthy(bytes:find("a=p,i=8,", 1, true))
+    local hero = "a=p,i=" .. view.ids.hero .. ","
+    local foe = "a=p,i=" .. view.ids.foe .. ","
+    assert.is_nil(bytes:find(hero, 1, true))
+    assert.is_nil(view.ids.edge)
+    layers.draw(view, scene, 1940, 5600)
+    assert.is_truthy(bytes:find(hero, 1, true))
+    assert.is_truthy(bytes:find(foe, 1, true))
+    layers.draw(view, scene, 2150, 2150 + layers.HOLD)
+    assert.is_truthy(bytes:find("a=p,i=" .. view.ids.hit .. ",", 1, true))
+    layers.draw(view, scene, 2200, 2200 + layers.HOLD)
+    assert.is_nil(bytes:find(hero, 1, true))
+    assert.is_nil(bytes:find(foe, 1, true))
     layers.draw(view, scene, 2420, 2420 + layers.HOLD)
     assert.is_truthy(bytes:find("a=p,i=5,", 1, true))
     local area = 0
