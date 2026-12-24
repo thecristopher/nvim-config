@@ -21,6 +21,7 @@ local M = {}
 ---@class Figure
 ---@field sprite? string
 ---@field layers? string
+---@field spells? boolean
 ---@field effect? string
 ---@field parts FigurePart[]
 ---@field eyes? { x: number, y: number }[]

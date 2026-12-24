@@ -1494,6 +1494,11 @@ while motion is stilled. `vim.g.yggdrasil_cinema = false` turns the moments off.
   Smaller windows, tmux and SSH use terminal cells. Set `vim.g.yggdrasil_boss_png = false` to
   choose cells everywhere. Aelith's line with the PR number plays only after publishing a new PR
   with the boss and dialogue enabled. The browser waits for the dialogue or up to 12 seconds.
+- **Shadowheart's week in Ghostty.** In Shadowfell, run `:Cutscene commit Ketheric Thorm`
+  three times to see Ignis, Sacred Flame and Guiding Bolt. The next commit starts the cycle again.
+  Try `:Cutscene pr Ketheric Thorm` for the volley and the last spear. The five bosses use the
+  same 1100 × 1120 pixel minimum. The silver wave reuses the last frame of the pose sheet,
+  with the sprite's alpha marking where ash rises. There is no separate frozen image to update.
 - **A commit's blow** (`battle.lua`, `actions/strike.lua`, about 2 seconds): the boss shows behind the page
   with every crack the branch's commits left, the lines the commit adds fly into the fist, the ones it
   removes fall as ash, and one blow lands with the subject under it. `read_diff` picks the lines and how

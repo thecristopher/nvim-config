@@ -80,8 +80,10 @@ end
 
 --- Reserve private IDs for this scene. Other portraits stay intact.
 ---@param directory string
+---@param effect? string
+---@param spells? boolean
 ---@return table?
-function M.open(directory, effect)
+function M.open(directory, effect, spells)
   local view = surface(effect)
   if not view then
     return
@@ -97,8 +99,14 @@ function M.open(directory, effect)
   if not effect then
     vim.list_extend(assets, { "amber", "pose3", "pose4", "pose5", "eyes" })
   end
+  if spells then
+    table.insert(assets, "spells")
+  end
   for index, name in ipairs(assets) do
     local folder = name == "hit" and "images/bosses/rennala" or directory
+    if name == "spells" then
+      folder = "images/bosses"
+    end
     local path = vim.api.nvim_get_runtime_file(folder .. "/" .. name .. ".png", false)[1]
     if not path or vim.fn.filereadable(path) ~= 1 then
       return
@@ -187,11 +195,14 @@ function M.commit(view, release)
 end
 
 --- Decode ahead of the fight while the draft is on screen.
-function M.warm(directory, effect)
+---@param directory string
+---@param effect? string
+---@param spells? boolean
+function M.warm(directory, effect, spells)
   if pending then
     return
   end
-  local view = M.open(directory, effect)
+  local view = M.open(directory, effect, spells)
   if not view then
     return
   end
