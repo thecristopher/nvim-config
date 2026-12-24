@@ -222,13 +222,15 @@ Las tomas y el texto de Limgrave salen de `aelith.lua`. Cuando Aelith hace el tr
 
 ## Los jefes de Aelith (Elden Ring)
 
-La escalera de su semana (`ladders` y `foes` en la lore, `yggdrasil/ladder`), del portón de Stormhill a la Mesa Redonda. Ninguno tiene voz propia en Fish Audio todavía, así que cada uno reusa una voz de los jefes de Shadowheart por arquetipo.
+La escalera de su semana (`ladders` y `foes` en la lore, `yggdrasil/ladder`), del portón de Stormhill al primer Elden Lord. Ninguno tiene voz propia en Fish Audio todavía, así que cada uno reusa una voz de los jefes de Shadowheart por arquetipo.
 
 - **Lunes, Margit**: el Fell Omen que cuida el portón de Stormveil. Desprecio arcaico, "thee" y "thou", te manda de vuelta a la gracia. Voz de Ketheric.
 - **Martes, Godrick the Grafted**: el señor de Stormveil que se injerta lo que le quita a los demás. Pomposo y a gritos, "kneel!". Voz de Dror.
 - **Miércoles, Rennala**: la Reina de la Luna Llena en su gran biblioteca, madre de Ranni. Soñadora y regia, "be reborn". Cae nombrando las estrellas de su hija. Voz de Viconia.
-- **Jueves, Morgott**: el Omen King en el trono de Leyndell, guardián solitario del Árbol Áureo. Grave y formal. En el juego es Margit con otro nombre, por eso comparten la voz de Ketheric.
-- **Viernes, Gideon Ofnir**: el All-Knowing, amo de la Mesa Redonda, que tuvo a Aelith atada a los Dedos. Suave y condescendiente, le dice "runaway". Hace de la Mother Superior de Shadowheart. Voz de Balthazar.
+- **Jueves, Starscourge Radahn**: el general que sostiene las estrellas, medio perdido por la podredumbre. Ruge como en su festival y solo es suave con Leonard, su caballo. Cae aliviado. Voz de Dror.
+- **Viernes, Godfrey, First Elden Lord**: el primer señor, un rey medido y honorable mientras Serosh le sujeta la furia, y Hoarah Loux cuando se suelta. Respeta los puños de Aelith. Voz de Ketheric.
+
+Malenia no sube a ninguna escalera: en el multiverso Elizabeth puede ser ella.
 
 Lo que nunca dirían: nada tierno con él, nada que no sea amenaza o burla. Sus líneas nunca son explícitas ni hablan de su cuerpo.
 

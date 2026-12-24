@@ -22,6 +22,13 @@ function M.boss_for(region)
   return lore.bosses[region] or lore.bosses[lore.regions[1].name]
 end
 
+--- Returns a boss's name with its title, the name alone for one the lore gives no title.
+---@param name string its name in the lore
+---@return string
+function M.title_of(name)
+  return (require("yggdrasil.franchise").current().titles or {})[name] or name
+end
+
 --- Returns how much health the boss has left, as a fraction of the worst moment of the fight.
 ---@param left integer hits the boss still takes before it falls
 ---@param peak integer most hits it had to take during the fight

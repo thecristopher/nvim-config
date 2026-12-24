@@ -318,13 +318,13 @@ end
 -- spoke and the banner the PR earns
 local function celebrate(ctx, url, fought)
   local root = ctx.root
-  local boss, foe
+  local _, foe
   if root then
-    boss, foe = require("yggdrasil.branch_fight").pr_opened(root, ctx.branch, fought)
+    _, foe = require("yggdrasil.branch_fight").pr_opened(root, ctx.branch, fought)
   end
   local plan, banner = require("yggdrasil.deed").plan(ctx.deed or {}, ctx.branch)
-  if not plan and boss then
-    plan = { moment = "boss_felled", vars = { boss = boss } }
+  if not plan and foe then
+    plan = { moment = "boss_felled", vars = { boss = foe } }
   end
   plan = plan or { moment = "pr_opened", vars = { number = url:match("/pull/(%d+)") or "" } }
   local vars = require("yggdrasil.git").voice_vars(root, ctx.branch)
