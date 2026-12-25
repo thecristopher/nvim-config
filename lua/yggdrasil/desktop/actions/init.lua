@@ -72,7 +72,7 @@ function M.app_for(term_program)
   return M.APPS[term_program or ""] or M.DEFAULT_APP
 end
 
---- What happened and where, like "Claude finished · nvim-config".
+--- What happened and where, like "Claude finished · yggdrasil".
 ---@param moment string
 ---@param cwd string|nil the folder Claude works in
 ---@return string

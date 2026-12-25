@@ -3,8 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Yggdrasil, a Neovim config whose branches are worlds</title>
-<meta name="description" content="A Neovim config that wakes up in a different world every week: colors, words, sounds, the start screen, bosses and banners all change with it.">
+<title>Yggdrasil | Neovim development environment</title>
+<link rel="icon" href="yggdrasil.png">
+<meta name="description" content="An immersive Neovim development environment with Atlas, ticket workflows, Git reviews and a different world each week.">
 <style>
   :root {
     --base: #1e1e2e; --mantle: #181825; --crust: #11111b; --surface: #313244;
@@ -21,10 +22,10 @@
   a { color: var(--gold); }
   code, pre { font-family: ui-monospace, "JetBrainsMono Nerd Font", Menlo, monospace; }
   .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
-  header { text-align: center; padding: 96px 0 56px; }
+  header { text-align: center; padding: 42px 0 56px; }
   .eyebrow { letter-spacing: .35em; text-transform: uppercase; color: var(--muted); font-size: 13px; }
   h1 {
-    margin: 12px 0 8px; font: 600 clamp(48px, 9vw, 96px)/1 Georgia, "Times New Roman", serif;
+    margin: 12px 0 8px; font: 600 clamp(24px, 9vw, 96px)/1 Georgia, "Times New Roman", serif;
     letter-spacing: .12em; color: var(--gold); text-shadow: 0 0 32px color-mix(in srgb, var(--gold) 25%, transparent);
   }
   .rule { width: 220px; height: 1px; margin: 20px auto; background: linear-gradient(90deg, transparent, var(--gold), transparent); }
@@ -61,20 +62,33 @@
 </head>
 <body>
 <header class="wrap">
-  <div class="eyebrow">A Neovim config</div>
+  <img src="yggdrasil.png" alt="" width="132" height="132" style="border-radius:50%">
+  <div class="eyebrow">Built on Neovim</div>
   <h1>YGGDRASIL</h1>
   <div class="rule"></div>
-  <p class="lede">A tree whose branches are worlds. Elizabeth crosses them with you, a new one every week, and the colors, the words, the sounds, the start screen, the way you travel and the way you rest all change with it.</p>
+  <p class="lede">From the first ticket to the final review, work inside Neovim with Atlas, code assistance and a companion from a different world each week.</p>
   <div class="today" aria-live="polite"></div>
-  <pre class="try"><span>$ </span>curl -fsSL https://raw.githubusercontent.com/thecristopher/nvim-config/main/scripts/try.sh | bash</pre>
+  <pre class="try"><span>$ </span>curl -fsSL https://raw.githubusercontent.com/thecristopher/yggdrasil/main/scripts/try.sh | bash</pre>
   <div class="links">
-    <a href="https://github.com/thecristopher/nvim-config">GitHub</a>
-    <a href="https://github.com/thecristopher/nvim-config#install">Install</a>
-    <a href="https://github.com/thecristopher/nvim-config#keys">Keys</a>
+    <a href="https://github.com/thecristopher/yggdrasil">GitHub</a>
+    <a href="https://github.com/thecristopher/yggdrasil/blob/main/docs/guide.md#install">Install</a>
+    <a href="https://github.com/thecristopher/yggdrasil/blob/main/docs/guide.md#keys">Keys</a>
   </div>
 </header>
 
 <main class="wrap">
+  <section>
+    <h2>Enter Yggdrasil</h2>
+    <p class="sub">A 45-second silent tour of Neovim in Ghostty. The opening and battles are edited for pacing.</p>
+    <video controls playsinline preload="none" style="width:100%" aria-label="Yggdrasil in Ghostty">
+      <a href="https://github.com/thecristopher/yggdrasil/blob/main/README.md">Explore the illustrated walkthrough</a>
+    </video>
+  </section>
+  <section>
+    <h2>Start in Atlas</h2>
+    <p class="sub">Open <code>&lt;leader&gt;jh</code> to see recent projects, quests and the next step on your branch.</p>
+    <figure><img data-src="images/demo/atlas.png" alt="Atlas in Ghostty with the Shadowfell theme"></figure>
+  </section>
   <section>
     <h2>A tree that grows with your work</h2>
     <p class="sub">The first launch of the day builds the world of the week in your terminal, all of it text: the eclipse over the Shadowfell, the Erdtree over Limgrave or the Soulsword falling into Limbo. The repo's name shapes it, your commits fill it and the days you worked leave their lights. It stands over the start screen and stays with you while you rest.</p>
@@ -127,11 +141,14 @@
   </section>
 </main>
 
-<footer class="wrap">Yggdrasil is a fan made Neovim config. Every game, comic and character it honors belongs to its owners.</footer>
+<footer class="wrap">Yggdrasil is a fan project built on Neovim. Every game, comic and character it honors belongs to its owners.</footer>
 
 <script>
   // the GIFs live in the repo, outside the folder Pages serves, so they load from raw GitHub
-  const raw = "https://raw.githubusercontent.com/thecristopher/nvim-config/main/";
+  const raw = "https://raw.githubusercontent.com/thecristopher/yggdrasil/main/";
+  const trailer = document.querySelector("video");
+  trailer.poster = raw + "images/demo/atlas.png";
+  trailer.src = raw + "images/demo/yggdrasil.mp4";
   document.querySelectorAll("img[data-src]").forEach((img) => {
     img.loading = "lazy";
     img.src = raw + img.dataset.src;
