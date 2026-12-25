@@ -38,7 +38,10 @@ local function finish(task, result)
   if task.cancelled or passed then
     task.progress:done(task.status)
   else
-    task.progress:fail(task.status)
+    local problem = task.progress.stream.problem
+    task.progress:fail(
+      task.status .. (problem and "\n" .. problem or "") .. "\n:YggProgress · logs"
+    )
   end
   remember(task)
   if vim.g.yggdrasil_task_history == true then
@@ -69,23 +72,15 @@ function M.run(dir, name, argv)
     name = name,
     started = vim.uv.hrtime(),
     efm = vim.bo.errorformat,
-    output = "",
     status = "Running",
     progress = require("yggdrasil.progress").start({
       id = "ygg_task:" .. key,
       title = "Task · " .. name,
+      root = dir,
       message = table.concat(argv, " "),
     }),
   }
   running[key] = task
-  local function capture(err, data)
-    if err then
-      task.output = actions.append(task.output, tostring(err) .. "\n")
-    end
-    if data then
-      task.output = actions.append(task.output, data)
-    end
-  end
   local ok, job = pcall(
     vim.system,
     argv,
@@ -93,8 +88,8 @@ function M.run(dir, name, argv)
       cwd = dir,
       text = true,
       timeout = 900000,
-      stdout = capture,
-      stderr = capture,
+      stdout = task.progress.stream.stdout,
+      stderr = task.progress.stream.stderr,
     },
     vim.schedule_wrap(function(result)
       finish(task, result)
@@ -102,14 +97,20 @@ function M.run(dir, name, argv)
   )
   if ok then
     task.job = job
+    task.progress.cancel = function()
+      if task.job and not task.cancelled then
+        task.cancelled = true
+        pcall(task.job.kill, task.job, 15)
+      end
+    end
   else
-    capture(tostring(job))
+    task.progress.stream.stdout(tostring(job))
     finish(task, { code = -1 })
   end
 end
 
 local function log(task)
-  local output = task.output:gsub("\27%[[%d;]*m", "")
+  local output = task.progress.stream.log:gsub("\27%[[%d;]*m", "")
   local lines = vim.split(output, "\n", { plain = true })
   for i, line in ipairs(lines) do
     lines[i] = vim.fn.strtrans(line)
@@ -195,6 +196,11 @@ function M.setup()
       end
     end,
   })
+  vim.api.nvim_create_user_command(
+    "YggProgress",
+    require("yggdrasil.progress").open,
+    { desc = "Inspect recent operations" }
+  )
   vim.api.nvim_create_user_command("YggTask", M.pick, { desc = "Run a project task" })
   vim.api.nvim_create_user_command(
     "YggTasks",

@@ -26,6 +26,7 @@ function M.run()
   local quest = campaign.capture(root)
   local task = require("yggdrasil.progress").start({
     id = "yggdrasil_trial:" .. root,
+    root = root,
     title = say("title"),
     message = say("facing", { command = table.concat(cmd, " ") }),
   })
@@ -39,9 +40,9 @@ function M.run()
   local ok, err = pcall(
     vim.system,
     cmd,
-    { cwd = root, text = true },
+    { cwd = root, text = true, stdout = task.stream.stdout, stderr = task.stream.stderr },
     vim.schedule_wrap(function(result)
-      local output = (result.stdout or "") .. (result.stderr or "")
+      local output = task.stream.log
       local engine = require("yggdrasil.engine")
       local passed = result.code == 0 and (result.signal or 0) == 0
       if
@@ -62,7 +63,7 @@ function M.run()
         require("yggdrasil.banner").show("felled", { subtitle = say("won") })
         require("yggdrasil.voice").say("trial_passed", { trial_root = root })
       else
-        task:fail(actions.tail(output, 15))
+        task:fail((task.stream.problem or actions.tail(output, 15)) .. "\n:YggProgress · logs")
         require("yggdrasil.banner").show("died", { subtitle = say("lost") })
         local vars = { trial_root = root }
         local case = actions.failure(output)

@@ -3,8 +3,12 @@
 local actions = require("yggdrasil.progress.actions")
 
 local M = {}
+local history = require("yggdrasil.progress.history")
+local stream = require("yggdrasil.progress.actions.stream")
 
 ---@class YggProgress
+---@field stream table
+---@field cancel? fun()
 ---@field update fun(self: YggProgress, message?: string, fraction?: number)
 ---@field done fun(self: YggProgress, message?: string, opts?: { keep?: boolean })
 ---@field fail fun(self: YggProgress, message: string, opts?: { keep?: boolean })
@@ -62,8 +66,41 @@ local function stop(timer)
   end
 end
 
+local function note(task, message)
+  local elapsed = actions.elapsed(vim.uv.now() - task.started)
+  table.insert(task.events, elapsed .. "  " .. message:sub(1, 512))
+  if #task.events > 60 then
+    table.remove(task.events, 1)
+  end
+end
+
+local function display(task, now)
+  local s = task.stream
+  local lines = { task.message }
+  if s.tool then
+    table.insert(lines, s.tool .. " · " .. actions.elapsed(now - s.since))
+  end
+  if s.line then
+    table.insert(lines, vim.fn.strcharpart(s.line, 0, 140))
+  end
+  if s.passed then
+    local total = s.total and (" · " .. s.total .. " total") or ""
+    table.insert(lines, ("%d passed · %d failed"):format(s.passed, s.failed) .. total)
+  end
+  if now - s.last >= 15000 then
+    table.insert(lines, "No update for " .. actions.elapsed(now - s.last) .. " · :YggProgress")
+  end
+  return actions.text(
+    table.concat(lines, "\n"),
+    s.fraction or task.fraction,
+    now - task.started,
+    task.bar,
+    actions.text_width(vim.o.columns)
+  )
+end
+
 ---Starts a progress notification that redraws itself until done or fail is called.
----@param opts { id: string, title: string, message: string, fraction?: number }
+---@param opts { id: string, title: string, message: string, root?: string, fraction?: number }
 ---@return YggProgress
 function M.start(opts)
   local task = {
@@ -73,12 +110,21 @@ function M.start(opts)
     fraction = opts.fraction,
     started = vim.uv.now(),
     bar = style(),
+    stream = stream.new(),
+    events = {},
+    root = opts.root or vim.fn.getcwd(),
   }
 
+  note(task, task.message)
   local function draw()
-    local width = actions.text_width(vim.o.columns)
-    local text =
-      actions.text(task.message, task.fraction, vim.uv.now() - task.started, task.bar, width)
+    if task.reported ~= task.stream.fraction then
+      task.reported = task.stream.fraction
+      show_native_bar()
+    end
+    if task.hidden then
+      return
+    end
+    local text = display(task, vim.uv.now())
     vim.notify(text, vim.log.levels.INFO, { id = task.id, title = task.title, timeout = false })
   end
 
@@ -86,6 +132,8 @@ function M.start(opts)
     stop(task.timer)
     task.timer = nil
     running[task.id] = nil
+    note(task, message)
+    history.finish(task, message:sub(1, 512))
     local elapsed = vim.uv.now() - task.started
     local took = actions.elapsed(elapsed)
     local text = actions.wrap(("%s (%s)"):format(message, took), actions.text_width(vim.o.columns))
@@ -105,12 +153,19 @@ function M.start(opts)
   end
 
   function task:update(message, fraction)
+    if not self.timer then
+      return
+    end
+    if message then
+      note(self, message)
+      stream.stage(self.stream, nil, vim.uv.now())
+      self.stream.line, self.stream.fraction = nil, nil
+    end
+    self.stream.last = vim.uv.now()
     self.message = message or self.message
     self.fraction = fraction or self.fraction
-    if self.timer then
-      draw()
-      show_native_bar()
-    end
+    draw()
+    show_native_bar()
   end
 
   function task:done(message, done_opts)
@@ -129,6 +184,7 @@ function M.start(opts)
   if previous then
     stop(previous.timer)
     previous.timer = nil
+    history.finish(previous, "Superseded")
   end
   running[task.id] = task
   show_native_bar()
@@ -143,6 +199,11 @@ function M.start(opts)
     end)
   )
   return task
+end
+
+---Inspect active and recently finished operations.
+function M.open()
+  history.open(running)
 end
 
 function M.count()

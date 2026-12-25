@@ -132,16 +132,17 @@ M.LINGER_FAIL_MS = 2500
 
 ---The terminal's own bar for the waits running now: the average when every one knows its end,
 ---busy when any does not, clear when none is left.
----@param tasks table<string, { fraction?: number }> the waits still running, by id
+---@param tasks table<string, { fraction?: number, stream?: { fraction?: number } }> the waits still running, by id
 ---@return "clear"|"value"|"busy" state
 ---@return number fraction
 function M.native_bar(tasks)
   local total, count = 0, 0
   for _, task in pairs(tasks) do
-    if not task.fraction then
+    local fraction = task.stream and task.stream.fraction or task.fraction
+    if not fraction then
       return "busy", 0
     end
-    total = total + task.fraction
+    total = total + fraction
     count = count + 1
   end
   if count == 0 then

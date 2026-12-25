@@ -284,13 +284,18 @@ end
 -- ── Submit: push if needed, then gh pr create/edit ──────────────────────────
 
 -- runs a step without blocking the editor, so the progress bar keeps moving
-local function step(root, cmd, on_ok, on_fail)
+local function step(root, cmd, on_ok, on_fail, task)
+  if task and cmd[2] == "push" then
+    table.insert(cmd, 3, "--progress")
+  end
   vim.system(
     cmd,
-    { text = true, cwd = root },
+    { text = true, cwd = root, stderr = task and task.stream.stderr or nil },
     vim.schedule_wrap(function(res)
       if res.code ~= 0 then
-        return on_fail(vim.trim((res.stderr or "") .. (res.stdout or "")))
+        return on_fail(
+          vim.trim((task and task.stream.log or res.stderr or "") .. (res.stdout or ""))
+        )
       end
       on_ok(vim.trim(res.stdout or ""))
     end)
@@ -404,6 +409,7 @@ local function failed(buf, task, msg)
 end
 
 local function publish(buf, ctx, title, body, task)
+  task:update("Verifying " .. ctx.branch .. " against " .. ctx.base)
   request(unchanged, ctx, function(valid)
     if not valid then
       return failed(buf, task, "Branch changed. Reopen the PR draft.")
@@ -473,7 +479,7 @@ function M.submit(buf)
         publish(buf, ctx, title, body, task)
       end, function(err)
         failed(buf, task, "git push failed:\n" .. err)
-      end)
+      end, task)
     end
   )
 end

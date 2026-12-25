@@ -139,44 +139,43 @@ end
 
 -- git commit runs in the background and the bar says what a slow pre-commit hook is checking. A
 -- rejected commit stays on screen until you dismiss it
-local function commit(buf, ctx, msg)
+local function commit(buf, ctx, msg, task)
   local tmp = vim.fn.tempname()
   vim.fn.writefile(vim.split(msg, "\n", { plain = true }), tmp)
   vim.bo[buf].modifiable = false
-  local task = require("yggdrasil.progress").start({
-    id = "commit_claude:" .. ctx.root .. ":" .. ctx.branch,
-    title = say("title"),
-    message = say("committing"),
-  })
-  local output = {}
-  local function hear(_, chunk)
-    if not chunk then
-      return
-    end
-    table.insert(output, chunk)
-    local line = actions.last_line(table.concat(output))
-    vim.schedule(function()
-      task:update(line and say("committing") .. "\n" .. line)
-    end)
-  end
-  vim.system(
+  task:update(say("committing") .. " · Git & hooks")
+  local ok, err = pcall(
+    vim.system,
     git(ctx.root, { "commit", "-F", tmp }),
-    { text = true, stdout = hear, stderr = hear },
+    { text = true, stdout = task.stream.stdout, stderr = task.stream.stderr },
     vim.schedule_wrap(function(result)
       vim.fn.delete(tmp)
-      if result.code ~= 0 then
+      if result.code ~= 0 or (result.signal or 0) ~= 0 then
         if vim.api.nvim_buf_is_valid(buf) then
           vim.bo[buf].modifiable = true
           ctx.base = ctx.tree
           ctx.paths = nil
         end
-        task:fail("git commit failed:\n" .. vim.trim(table.concat(output)), { keep = true })
+        local log = require("yggdrasil.progress.actions.stream").lines(task.stream.log)
+        local problem = task.stream.problem or vim.trim(table.concat(log, "\n")):sub(-300)
+        task:fail(
+          "git commit failed\n" .. problem .. "\n:YggProgress · logs and quickfix",
+          { keep = true }
+        )
         require("yggdrasil.banner").show("died", { subtitle = say("fell") })
         return
       end
-      task:done(committed(buf, ctx, msg))
+      local summary = committed(buf, ctx, msg)
+      task:done(summary .. (task.stream.hash and " · " .. task.stream.hash or ""))
     end)
   )
+  if not ok then
+    vim.fn.delete(tmp)
+    if vim.api.nvim_buf_is_valid(buf) then
+      vim.bo[buf].modifiable = true
+    end
+    task:fail(tostring(err))
+  end
 end
 
 function M.submit(buf)
@@ -194,17 +193,27 @@ function M.submit(buf)
 
   vim.bo[buf].modifiable = false
   ctx.buf = buf
+  local task = require("yggdrasil.progress").start({
+    id = "commit_claude:" .. ctx.root .. ":" .. ctx.branch,
+    title = say("title"),
+    root = ctx.root,
+    message = "Checking branch, index and draft",
+  })
+  ctx.on_stage = function()
+    task:update("Staging " .. #ctx.paths .. " selected files")
+  end
   index.request(index.stage, ctx, function(ready)
+    ctx.on_stage = nil
     if not vim.api.nvim_buf_is_valid(buf) then
-      return
+      return task:done("Draft closed")
     end
     if not ready then
       vim.bo[buf].modifiable = true
-      return notify_err(
+      return task:fail(
         "Branch or changes differ from this draft. Reopen the commit and inspect the diff."
       )
     end
-    commit(buf, ctx, msg)
+    commit(buf, ctx, msg, task)
   end)
 end
 

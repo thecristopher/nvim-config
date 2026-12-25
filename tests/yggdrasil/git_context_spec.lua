@@ -18,7 +18,10 @@ describe("deferred Git operations", function()
     end)
     package.loaded["yggdrasil.progress"] = {
       start = function()
-        return { update = function() end }
+        return {
+          stream = require("yggdrasil.progress.actions.stream").new(),
+          update = function() end,
+        }
       end,
     }
     package.loaded["yggdrasil.franchise"] = {
@@ -46,6 +49,7 @@ describe("deferred Git operations", function()
   it("merges inside the original repository after switching buffers", function()
     git.sync()
     assert.equals("fetch", commands[1].cmd[4])
+    assert.equals("--progress", commands[1].cmd[5])
     root = "/second"
     commands[1].done({ code = 0 })
     assert.is_true(vim.wait(500, function()
