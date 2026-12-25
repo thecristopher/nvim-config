@@ -21,7 +21,7 @@ local PRIORITY_NAMES =
 local NO_PRIORITY = 5
 
 ---@class QueueMove
----@field kind "ci"|"changes"|"merge"|"review"|"reply"|"quest"|"work"|"analyze"|"approve"|"course"
+---@field kind "waiting"|"checks"|"ci"|"changes"|"merge"|"review"|"reply"|"quest"|"work"|"analyze"|"approve"|"course"
 ---@field url? string
 ---@field key? string
 ---@field comment? string
@@ -167,6 +167,10 @@ end
 
 local function pull_signal(pr)
   local at = M.epoch(pr.updated)
+  if pr.stale then
+    return { lane = M.ACTIVE, weight = 3, why = "Refresh GitHub for #" .. pr.number, at = at },
+      "checks"
+  end
   if pr.ci == "failed" then
     return { lane = M.BLOCKING, weight = 1, why = ("CI failed on #%d"):format(pr.number), at = at },
       "ci"
@@ -175,30 +179,70 @@ local function pull_signal(pr)
     local why = ("Changes requested on #%d"):format(pr.number)
     return { lane = M.BLOCKING, weight = 2, why = why, at = at }, "changes"
   end
+  if not pr.draft and pr.ci ~= "passed" then
+    local why = pr.ci == "running" and "Checks running" or "Checks unconfirmed"
+    return { lane = M.ACTIVE, weight = 3, why = why .. " on #" .. pr.number, at = at }, "checks"
+  end
+  if pr.review == "REVIEW_REQUIRED" and not pr.draft then
+    return {
+      lane = M.ACTIVE,
+      weight = 4,
+      why = "Checks passed, review required on #" .. pr.number,
+      at = at,
+    },
+      "waiting"
+  end
   if pr.review == "APPROVED" and not pr.draft then
-    local why = ("#%d is approved, ready to merge"):format(pr.number)
+    local why = ("#%d is approved with passing checks"):format(pr.number)
     return { lane = M.ACTIVE, weight = 1, why = why, at = at }, "merge"
   end
 end
 
-local function add_pulls(book, pulls, now)
+local function reconcile(pr, run)
+  if not run or not pr.sha or run.sha ~= pr.sha or run.branch ~= pr.branch then
+    return pr
+  end
+  if run.state == "failed" or (run.state == "running" and pr.ci == "passed") then
+    return vim.tbl_extend("force", pr, { ci = run.state })
+  end
+  return pr
+end
+
+local function add_pulls(book, pulls, now, run)
   for _, pr in ipairs(pulls) do
-    local signal, kind = pull_signal(pr)
+    local signal, kind = pull_signal(reconcile(pr, run))
     if signal and days_since(pr.updated, now) <= M.STALE_DAYS then
+      if pr.sha then
+        signal.why = signal.why .. " · " .. pr.sha:sub(1, 8)
+      end
       signal.move = { kind = kind, url = pr.url }
       local id, about = pull_identity(pr, pr.branch .. " " .. pr.title)
       add(book, id, about, signal)
+      if kind == "ci" and pr.review == "CHANGES_REQUESTED" then
+        add(book, id, about, {
+          lane = M.BLOCKING,
+          weight = 2,
+          why = "Changes requested on #" .. pr.number,
+          move = { kind = "changes", url = pr.url },
+        })
+      end
     end
   end
 end
 
 -- the open branch's own run, for a branch whose PR is not open yet
-local function add_run(book, run)
+local function add_run(book, run, pulls)
   if not run or run.state ~= "failed" then
     return
   end
   local key = ticket_of(run.branch)
-  add(book, key or run.branch, { key = key, summary = run.workflow }, {
+  local id = key or run.branch
+  for _, pr in ipairs(pulls) do
+    if run.sha and pr.sha == run.sha and run.branch == pr.branch and not key then
+      id = pr.url
+    end
+  end
+  add(book, id, { key = key, summary = run.workflow }, {
     lane = M.BLOCKING,
     weight = 1,
     why = "CI failed on this branch",
@@ -340,6 +384,8 @@ end
 local groups = {
   ci = "PR / CI",
   changes = "PR / CI",
+  waiting = "PR / CI",
+  checks = "PR / CI",
   merge = "PR / CI",
   review = "Reviews",
   reply = "Mentions",
@@ -520,8 +566,8 @@ function M.build(sources, clock)
   add_board(book, sources.board or {}, ready)
   add_mentions(book, sources.mentions or {})
   add_reviews(book, sources.reviews or {})
-  add_pulls(book, sources.pulls or {}, clock.now)
-  add_run(book, sources.run)
+  add_pulls(book, sources.pulls or {}, clock.now, sources.run)
+  add_run(book, sources.run, sources.pulls or {})
   local courses = sources.courses or {}
   add_courses(book, courses)
   add_quests(book, sources.quests or {}, courses)

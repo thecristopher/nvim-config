@@ -309,7 +309,7 @@ end
 -- nothing to play
 local function play(path, on_done, on_start, aloud)
   if path and require("yggdrasil.sound").speak(path, on_done, { force = aloud }) then
-    return on_start(true)
+    return on_start(true, path)
   end
   on_start(false)
   vim.schedule(on_done)
@@ -400,7 +400,7 @@ end
 ---@param vars table<string, string>|nil
 ---@param on_done? fun() called once the take is over, or right away when it could not play, so
 ---the words leave the screen with the voice
----@param on_start? fun(heard: boolean) called once the take starts playing, false when it never will
+---@param on_start? fun(heard: boolean, path?: string) called once the take starts playing, false when it never will
 ---@param current? fun(): boolean whether the moment still holds the voice, a take voiced on the spot
 ---that arrives once its moment no longer holds the voice stays quiet
 ---@param as? string a boss speaking instead of the region's character

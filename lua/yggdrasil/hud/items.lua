@@ -29,11 +29,15 @@ local function as_kind(items, kind)
   return items
 end
 
-local function git(root, args)
-  local result =
-    vim.system(vim.list_extend({ "git", "-C", root }, args), { text = true }):wait(3000)
-  return result.code == 0 and vim.split(vim.trim(result.stdout or ""), "\n", { trimempty = true })
-    or {}
+local function preview(root, args, head, empty)
+  return function(done)
+    require("yggdrasil.hud.preview").read(root, args, function(lines)
+      if #lines == 0 and empty then
+        lines = { empty }
+      end
+      done(vim.list_extend(head, lines))
+    end)
+  end
 end
 
 local function run(action)
@@ -115,16 +119,6 @@ function M.actions()
   )
 end
 
--- the last commit that touched a file, read only when Check asks for it
-local function last_commit(path)
-  local root = vim.fs.root(path, ".git")
-  if not root then
-    return nil
-  end
-  local lines = git(root, { "log", "-1", "--format=%ar · %an · %s", "--", path })
-  return lines[1]
-end
-
 local function file_details(path)
   local stat = vim.uv.fs_stat(path)
   local lines = {
@@ -134,11 +128,11 @@ local function file_details(path)
     "Size      " .. (stat and (math.ceil(stat.size / 1024) .. " KB") or "?"),
     "Modified  " .. (stat and os.date("%Y-%m-%d %H:%M", stat.mtime.sec) or "?"),
   }
-  local commit = last_commit(path)
-  if commit then
-    table.insert(lines, "Commit    " .. commit)
+  local root = vim.fs.root(path, ".git")
+  if not root then
+    return lines
   end
-  return lines
+  return preview(root, { "log", "-1", "--format=Commit    %ar · %an · %s", "--", path }, lines)
 end
 
 -- the path from where you stand and how long ago it was last written
@@ -251,12 +245,14 @@ local function branch_item(root, current, parsed)
       switch_branch(root, branch)
     end,
     check = function()
-      return vim.list_extend({ branch, "" }, git(root, { "log", "--oneline", "-10", branch }))
+      return preview(root, { "log", "--oneline", "-10", branch }, { branch, "" })
     end,
     combine = function()
-      return vim.list_extend(
+      return preview(
+        root,
+        { "diff", "--stat", "HEAD..." .. branch },
         { "HEAD against " .. branch, "" },
-        git(root, { "diff", "--stat", "HEAD..." .. branch })
+        "No changes on this branch."
       )
     end,
   }
@@ -282,15 +278,21 @@ local function stash_items(root, lines)
       name = message,
       desc = ref .. ", applying it keeps it in the stash.",
       use = function()
-        vim.notify(
-          table.concat(git(root, { "stash", "apply", ref }), "\n"),
-          vim.log.levels.INFO,
-          { title = "Git" }
+        vim.system(
+          { "git", "-C", root, "stash", "apply", ref },
+          { text = true },
+          vim.schedule_wrap(function(result)
+            background.forget()
+            vim.notify(
+              (result.stdout or "") .. (result.stderr or ""),
+              result.code == 0 and vim.log.levels.INFO or vim.log.levels.ERROR,
+              { title = "Git" }
+            )
+          end)
         )
-        background.forget()
       end,
       check = function()
-        return vim.list_extend({ ref, "" }, git(root, { "stash", "show", "--stat", ref }))
+        return preview(root, { "stash", "show", "--stat", ref }, { ref, "" })
       end,
     }
   end, lines)
@@ -451,9 +453,11 @@ function M.projects(snapshot)
         require("yggdrasil.repos").open(repo)
       end,
       check = function()
-        return vim.list_extend(
+        return preview(
+          repo,
+          { "status", "--short" },
           { vim.fs.basename(repo), "", "Branch  " .. branch, "" },
-          git(repo, { "status", "--short" })
+          "Clean working tree."
         )
       end,
     })
@@ -516,10 +520,11 @@ local function change_item(root, line)
       end
     end,
     check = function()
-      local diff = git(root, { "diff", "--stat", "HEAD", "--", path })
-      return vim.list_extend(
+      return preview(
+        root,
+        { "diff", "--stat", "HEAD", "--", path },
         { path, "", label, "" },
-        #diff > 0 and diff or { "No diff against HEAD yet." }
+        "No diff against HEAD yet."
       )
     end,
     combine = function()

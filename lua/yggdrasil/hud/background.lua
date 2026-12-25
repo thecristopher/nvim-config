@@ -36,6 +36,7 @@ end
 
 --- Drops every cached value, so the next build fetches fresh ones (after a branch switch, say).
 function M.forget()
+  require("yggdrasil.hud.preview").clear()
   entries = {}
 end
 

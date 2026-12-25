@@ -14,7 +14,7 @@ M.ANSWERED_DAYS = 3
 M.PULLS_QUERY =
   [[query { viewer { pullRequests(states: OPEN, first: 50, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes {
   number title url isDraft headRefName reviewDecision updatedAt repository { nameWithOwner }
-  commits(last: 1) { nodes { commit { statusCheckRollup { state } } } }
+  commits(last: 1) { nodes { commit { oid statusCheckRollup { state } } } }
 } } } }]]
 
 -- what the board leaves out too: containers, not work somebody can take
@@ -194,6 +194,7 @@ function M.pulls(stdout)
       updated = pr.updatedAt,
       repo = pr.repository.nameWithOwner,
       ci = CI[state],
+      sha = vim.tbl_get(pr, "commits", "nodes", 1, "commit", "oid"),
     }
   end, nodes)
 end

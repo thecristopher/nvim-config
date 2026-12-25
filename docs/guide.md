@@ -397,6 +397,17 @@ A terminal of at least 40 columns by 22 rows is required.
 
 ### Companion Studio
 
+Try `:CompanionStudio Magik teasing`, `:CompanionStudio Aelith daydreaming`
+or `:CompanionStudio Shadowheart ahem`. Each uses its own portrait and six
+motion frames. The throat clearing gesture follows the first detected pause
+between 240 and 1100 ms in a local clip. Written lines hold the full gesture for
+1.25 seconds. Late analysis and machines without ffmpeg use an 820 ms hold.
+
+The older source archive lives outside the runtime tree. From a full clone,
+run `./scripts/restore-companion-art.sh` to recover and verify
+`.local-art/Archive.zip` from Git. If your checkout is shallow, fetch the
+history containing commit `c0d3fbb` first. The script preserves an existing copy.
+
 Run `:CompanionStudio` from an editing window or the palette. It opens the
 current companion when available. Try `:CompanionStudio Aelith angry` to see
 the original angry portrait. `:CompanionMotion Aelith angry` opens the same view.
@@ -844,6 +855,13 @@ Every leader key lives in one list, `lua/yggdrasil/leader/actions/init.lua`, gro
 While several cursors are active, `n` / `N` add the next or previous match, `q` / `Q` skip one, `<Left>` / `<Right>` switch the main cursor and `<Esc>` clears them.
 
 ### Git, CI and PRs
+
+Check and Combine load Git previews in the background and reuse the result for
+three seconds. Moving away discards a late preview. The branch monitor reads
+up to 100 runs on HEAD and keeps the latest attempt per workflow and event.
+Open `:CI` to inspect a failure. The PR / CI filter also shows the revision,
+pending checks, requested changes and outstanding reviews. An approval only
+gets a merge action with a passing rollup. The action opens GitHub for review.
 
 | Key                         | Action                                                      |
 | --------------------------- | ----------------------------------------------------------- |
@@ -3980,7 +3998,14 @@ role has one with it.
   to the authored lines. Existing choices and story outcomes remain under the director's control.
 - The CLI runs in a temporary directory with a read-only sandbox. Its prompt includes lore,
   existing and banned takes, stage, lifetime affinity, weekday, daypart and up to eight recent
-  event labels. The writer does not collect project files, repo names, branches or music.
+  event labels. Project memory adds up to 32 event labels or recognized scripted
+  exchanges from the last 30 days, including their age and whether they belong
+  to this task. Repository and task identifiers stay local as hashes. The writer
+  receives no project files, repository names, branch names or music.
+  Use `:Voice forget` to clear project history without changing affinity, saved
+  takes or the audio budget. Set `vim.g.yggdrasil_dialogue_memory = false`
+  to stop recording and recalling it. When scenes have equal coverage, a recent
+  commit or push gives the current boss victory priority.
   Placeholders such as `{branch}` and `{number}` are filled locally. Live Fish receives
   the final spoken text, which may contain these values.
 - Audio plays from the cache when available. On a miss, Live mode requests the selected line.

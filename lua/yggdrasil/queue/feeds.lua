@@ -164,6 +164,11 @@ end
 ---@return table[]
 function M.get(name)
   local value = feeds[name].value or {}
+  if name == "pulls" and feeds.pulls.problem then
+    return vim.tbl_map(function(pr)
+      return vim.tbl_extend("force", pr, { stale = true })
+    end, value)
+  end
   if name ~= "mentions" then
     return value
   end

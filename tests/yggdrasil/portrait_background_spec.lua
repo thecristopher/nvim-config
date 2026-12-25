@@ -44,6 +44,22 @@ describe("avatar backgrounds", function()
     vim.fn.delete(file)
   end)
 
+  it("decodes the next gesture without opening a second window", function()
+    local count = #api.nvim_list_wins()
+    local source
+    rawset(Snacks.image, "image", {
+      new = function(path)
+        source = path
+      end,
+    })
+    portrait.prime(file)
+    assert.equal(file, vim.uv.fs_readlink(source) or source)
+    assert.equal(count, #api.nvim_list_wins())
+    if source ~= file then
+      vim.fn.delete(source)
+    end
+  end)
+
   it("matches the editor behind Claire without blending pixel identifiers", function()
     for _, slot in ipairs({ "hud_face", "editor_face" }) do
       portrait.show(parent, file, anchor, slot)

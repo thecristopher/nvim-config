@@ -98,17 +98,47 @@ local function draw(character, line, face)
   avatar.show(shown.win, place, file, character)
 end
 
-local function open(character, line, speaking, face, lead)
+local function prime(content)
+  if
+    shown.content ~= content or actions.dialogue_mode(vim.g.yggdrasil_dialogue_mode) == "compact"
+  then
+    return
+  end
+  local file = avatar.file(content.character, "ahem")
+  if not file then
+    return
+  end
+  local portrait = require("yggdrasil.hud.portrait")
+  portrait.prime(file)
+  if not require("yggdrasil.motion").enabled() then
+    return
+  end
+  local frames = require("yggdrasil.voice.motion.assets").inspect(file).frames
+  for i, frame in ipairs(vim.tbl_values(frames)) do
+    vim.defer_fn(function()
+      if shown.content == content then
+        portrait.prime(frame)
+      end
+    end, i * 180)
+  end
+end
+
+local function open(character, line, speaking, face, lead, path)
   local content = { character = character, line = line, face = lead or face }
   shown.content = content
   draw(character, line, content.face)
-  if lead then
+  if face == "daydreaming" then
     vim.defer_fn(function()
+      prime(content)
+    end, 350)
+  end
+  if lead then
+    require("yggdrasil.voice.cue").after(path, function()
       if shown.content == content then
         content.face = face
         draw(character, line, face)
       end
-    end, 820)
+    end)
   end
   shown.said = shown.said + 1
   shown.speaking = speaking
@@ -157,8 +187,8 @@ end
 ---@param character string|nil who says it, their name goes on the frame
 ---@param line string what they say
 ---@return fun() done takes this line away, and does nothing once a newer one replaced it
-function M.speak(character, line, face, lead)
-  local hide = open(character, line, true, face, lead)
+function M.speak(character, line, face, lead, path)
+  local hide = open(character, line, true, face, lead, path)
   return function()
     local current = shown.speaking
     hide()

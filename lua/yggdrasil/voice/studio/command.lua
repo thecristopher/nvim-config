@@ -4,6 +4,7 @@ local M = {}
 
 M.SUBCOMMANDS = {
   "status",
+  "forget",
   "stats",
   "live",
   "local",
@@ -57,6 +58,13 @@ local function ban()
 end
 
 local HANDLERS = {
+  forget = function()
+    if require("yggdrasil.voice.studio.memory").clear() then
+      notify("Project dialogue history cleared")
+    else
+      notify("Could not remove dialogue history", vim.log.levels.ERROR)
+    end
+  end,
   status = function()
     notify(table.concat(require("yggdrasil.voice.studio").status(), "\n"))
   end,

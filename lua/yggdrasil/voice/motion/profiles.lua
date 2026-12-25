@@ -14,6 +14,9 @@ local M = {
     "affectionate",
     "laughing",
     "surprised",
+    "daydreaming",
+    "ahem",
+    "teasing",
   },
   poses = { "neutral", "lowered", "closed", "breath1", "breath2", "breath3", "breath4" },
 }
@@ -48,6 +51,9 @@ end
 
 -- The first three profiles stay in sync with the original comparison.
 local profiles = {
+  daydreaming = { rest(4), breath(3, 3, 4, 7, 3, 3, 3), blink(2, 2, 2), rest(8) },
+  ahem = { rest(1), blink(1, 1, 1), breath(1, 1, 1, 1, 1, 1, 1), rest(5) },
+  teasing = { rest(3), blink(1, 1, 1), rest(2), quick(), rest(12) },
   angry = { rest(3), quick(), rest(4), quick(), rest(9), blink(1, 1, 1), rest(3), quick(), rest(6) },
   happy = {
     rest(6),
