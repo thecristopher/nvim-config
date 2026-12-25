@@ -84,6 +84,44 @@ describe("voice queue", function()
 
   after_each(restore)
 
+  it("changes expression after the voice finishes without counting a second victory", function()
+    local region = { name = "limbo", character = "Magik" }
+    package.loaded["yggdrasil.themes"].current = function()
+      return region
+    end
+    local seen, faces = 0, {}
+    voice.witness = function()
+      seen = seen + 1
+    end
+    package.loaded["yggdrasil.voice.dialogue"].speak = function(_, _, face, lead)
+      table.insert(faces, { face, lead })
+      return function() end
+    end
+    local pair = require("yggdrasil.franchise.lore.elizabeth.banter").Magik[2]
+    voice.say("pushed", nil, require("yggdrasil.voice.banter").options("pushed", region, pair))
+    assert.same({ { "daydreaming" } }, faces)
+    performed[1].on_done()
+    vim.wait(500, function()
+      return #faces == 2
+    end)
+    assert.same({ { "daydreaming" }, { "teasing", "ahem" } }, faces)
+    assert.equal(1, seen)
+  end)
+
+  it("drops the correction when the speaker changes", function()
+    local region = { name = "limbo", character = "Magik" }
+    package.loaded["yggdrasil.themes"].current = function()
+      return region
+    end
+    voice.witness = function() end
+    local pair = require("yggdrasil.franchise.lore.elizabeth.banter").Magik[1]
+    voice.say("pushed", nil, require("yggdrasil.voice.banter").options("pushed", region, pair))
+    region = { name = "limgrave", character = "Aelith" }
+    performed[1].on_done()
+    vim.wait(100)
+    assert.equal(1, #performed)
+  end)
+
   it("lets Claire finish the title's line before she greets Inde in the new region", function()
     title.playing = true
     voice.say("title_shown", nil, { quiet = true })

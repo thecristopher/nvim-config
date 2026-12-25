@@ -11,10 +11,11 @@ M.PRICE_PER_MILLION = 15
 
 M.DEFAULTS = {
   -- what the paid model may spend in a day before the free one takes over
-  daily = 0.5,
+  daily = 0.10,
+  monthly = 2,
   -- the prepaid balance the paid model never digs below
   floor = 0.5,
-  -- times a day the studio asks Claude for fresh takes for one role
+  -- times a day the studio asks the writer for fresh takes for one role
   writes = 3,
 }
 
@@ -31,7 +32,7 @@ end
 ---@return table
 function M.rollover(ledger, today)
   local fresh = vim.deepcopy(ledger or {})
-  fresh.mode = fresh.mode or "live"
+  fresh.mode = fresh.mode or "local"
   if fresh.day ~= today then
     fresh.day, fresh.spent, fresh.writes = today, 0, 0
   end
@@ -45,7 +46,7 @@ end
 ---Whether the paid model may voice a take today, and why not when it may not.
 ---@param ledger table rolled over to today
 ---@param bytes integer length of the take
----@param limits { daily: number, floor: number }
+---@param limits { daily: number, monthly?: number, floor: number }
 ---@return boolean allowed
 ---@return string|nil reason
 function M.paid_allowed(ledger, bytes, limits)
@@ -56,6 +57,9 @@ function M.paid_allowed(ledger, bytes, limits)
   if (ledger.spent or 0) + cost > limits.daily then
     return false, "daily cap reached"
   end
+  if limits.monthly and (ledger.month_spent or 0) + cost > limits.monthly then
+    return false, "monthly cap reached"
+  end
   if ledger.balance and ledger.balance - cost < limits.floor then
     return false, "balance at the floor"
   end
@@ -65,7 +69,7 @@ end
 ---The model that voices a take: the paid one while the budget allows, the free one otherwise.
 ---@param ledger table rolled over to today
 ---@param bytes integer
----@param limits { daily: number, floor: number }
+---@param limits { daily: number, monthly?: number, floor: number }
 ---@return string
 function M.model(ledger, bytes, limits)
   return M.paid_allowed(ledger, bytes, limits) and M.PAID or M.FREE
@@ -148,10 +152,12 @@ end
 
 ---What the paid model may still spend today, never below zero.
 ---@param ledger table rolled over to today
----@param limits { daily: number }
+---@param limits { daily: number, monthly?: number }
 ---@return number dollars
 function M.left_today(ledger, limits)
-  return math.max(0, limits.daily - (ledger.spent or 0))
+  local day = limits.daily - (ledger.spent or 0)
+  local month = (limits.monthly or math.huge) - (ledger.month_spent or 0)
+  return math.max(0, math.min(day, month))
 end
 
 ---The studio's line on the HUD: the paid budget left today and the week's cache hits.
@@ -165,8 +171,8 @@ function M.hub_desc(left, rate)
 end
 
 ---The limits in use: the defaults, with any the config sets over them.
----@param overrides { daily?: number, floor?: number, writes?: integer }|nil
----@return { daily: number, floor: number, writes: integer }
+---@param overrides { daily?: number, monthly?: number, floor?: number, writes?: integer }|nil
+---@return { daily: number, monthly?: number, floor: number, writes: integer }
 function M.limits(overrides)
   return vim.tbl_extend("force", M.DEFAULTS, overrides or {})
 end

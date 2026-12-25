@@ -73,6 +73,10 @@ function M.save_library(library)
   write_json(lines_file(), library)
 end
 
+function M.update_library(change, done)
+  require("yggdrasil.state").update(lines_file(), change, done)
+end
+
 ---The takes banned with :Voice ban, by role, never said or written again.
 ---@return table<string, string[]>
 function M.banned()

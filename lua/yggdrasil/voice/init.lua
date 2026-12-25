@@ -139,7 +139,7 @@ end
 ---@return string|nil character who says it
 ---@return boolean spoke whether the character said it out loud
 ---@return string? take original line including acting direction
-function M.speak(moment, vars, on_done, on_start, current, as, words, aloud)
+function M.speak(moment, vars, on_done, on_start, current, as, words, aloud, fallback)
   on_start = on_start or function() end
   if vim.g.yggdrasil_voice == false then
     return nil, nil, false
@@ -155,25 +155,23 @@ function M.speak(moment, vars, on_done, on_start, current, as, words, aloud)
   elseif not directed and not as then
     directed = require("yggdrasil.voice.director").take(region, moment, vars)
   end
-  local performed, take = require("yggdrasil.voice.studio").perform(
-    region,
-    moment,
-    vars,
-    on_done,
-    on_start,
-    current,
-    as,
-    directed,
-    aloud
-  )
+  if not directed and fallback then
+    directed = fallback(region)
+  end
+  local studio = require("yggdrasil.voice.studio")
+  if studio.dynamic and (not words or moment == "answered" or words:find("PR %d+")) then
+    directed = studio.dynamic(region, moment, vars, as, directed) or directed
+  end
+  local performed, take =
+    studio.perform(region, moment, vars, on_done, on_start, current, as, directed, aloud)
   if performed then
     return performed, as or region.character, true, take
   end
   if directed then
-    local role = require("yggdrasil.voice.studio").role(region)
+    local role = as and studio.foe(as) or studio.role(region)
     if not role or not vim.tbl_contains(role.banned, directed) then
       return require("yggdrasil.voice.studio.actions").plain(directed),
-        region.character,
+        as or region.character,
         false,
         directed
     end
@@ -263,31 +261,47 @@ local function speaking_line(moment, vars, opts)
   local over, release = false, nil
   local heard, pending = nil, nil
   local line, character, spoke, take
-  line, character, spoke, take = M.speak(moment, vars, function()
-    over = true
-    if heard == false then
-      -- the voice never came and its words are written, the next line lets them be read
-      vim.defer_fn(function()
+  line, character, spoke, take = M.speak(
+    moment,
+    vars,
+    function()
+      over = true
+      if heard == false then
+        -- the voice never came and its words are written, the next line lets them be read
+        vim.defer_fn(function()
+          voice_over(id)
+        end, reading_time(line, opts))
+      else
         voice_over(id)
-      end, reading_time(line, opts))
-    else
-      voice_over(id)
+      end
+      if release then
+        release()
+      end
+    end,
+    function(started)
+      heard = started
+      if pending then
+        local show = pending
+        pending = nil
+        vim.schedule(function()
+          show(started)
+        end)
+      end
+    end,
+    function()
+      return speaking ~= nil and speaking.id == id
+    end,
+    opts.as,
+    opts.line,
+    opts.aloud,
+    function(region)
+      local joke = require("yggdrasil.voice.banter").pick(moment, region, opts)
+      if joke then
+        opts.face, opts.next = joke.face, joke.next
+        return joke.line
+      end
     end
-    if release then
-      release()
-    end
-  end, function(started)
-    heard = started
-    if pending then
-      local show = pending
-      pending = nil
-      vim.schedule(function()
-        show(started)
-      end)
-    end
-  end, function()
-    return speaking ~= nil and speaking.id == id
-  end, opts.as, opts.line, opts.aloud)
+  )
   if not spoke and speaking and speaking.id == id then
     speaking = before
   end
@@ -321,7 +335,11 @@ local function follow(next_moment, spoke, wait_ms)
   if not next_moment then
     return
   end
-  witness(next_moment.moment, next_moment.opts)
+  if next_moment.opts and next_moment.opts.continuation then
+    next_moment.opts.generation = voices_started
+  else
+    witness(next_moment.moment, next_moment.opts)
+  end
   if spoke then
     waiting = vim.tbl_extend("force", next_moment, {
       at = vim.uv.now(),
@@ -336,10 +354,10 @@ local function follow(next_moment, spoke, wait_ms)
 end
 
 -- shows a line's words, written or while its voice is heard, and calls over(line) once it is done
-local function show_line(line, character, face, spoke, voice, over)
+local function show_line(line, character, face, spoke, voice, over, lead)
   local dialogue = require("yggdrasil.voice.dialogue")
   local function write()
-    dialogue.write(character, line, face)
+    dialogue.write(character, line, face, lead)
     vim.defer_fn(over, actions.reading_ms(line, vim.g.yggdrasil_dialogue_reading_factor))
   end
   if not spoke then
@@ -350,7 +368,7 @@ local function show_line(line, character, face, spoke, voice, over)
     if not heard then
       return write()
     end
-    local hide = dialogue.speak(character, line, face)
+    local hide = dialogue.speak(character, line, face, lead)
     voice.keep(function()
       hide()
       over()
@@ -371,15 +389,16 @@ end
 
 -- says a moment now: out loud with its words held until the voice ends, or written
 function say_now(moment, vars, opts)
-  opts = opts or {}
+  opts = vim.tbl_extend("force", {}, opts or {})
   local line, character, spoke, keep, when_heard, take = speaking_line(moment, vars, opts)
   follow(opts.next, spoke, reading_time(line, opts))
   local over = once_over(opts.on_over, line)
+  local face = opts.face or require("yggdrasil.voice.avatar").expression(moment, take)
   if line then
     said = { character = character, moment = moment, line = line, spoke = spoke }
     require("yggdrasil.engine").emit("Reaction", {
       character = character,
-      face = require("yggdrasil.voice.avatar").expression(moment, take),
+      face = face,
       moment = moment,
       line = line,
     })
@@ -388,8 +407,7 @@ function say_now(moment, vars, opts)
     vim.schedule(over)
     return spoke
   end
-  local face = require("yggdrasil.voice.avatar").expression(moment, take)
-  show_line(line, character, face, spoke, { keep = keep, when_heard = when_heard }, over)
+  show_line(line, character, face, spoke, { keep = keep, when_heard = when_heard }, over, opts.lead)
   return spoke
 end
 
@@ -435,6 +453,18 @@ end
 
 -- says a moment now, later or never, by what holds the screen and the voice already speaking
 function deliver(moment, vars, opts)
+  if
+    opts
+    and opts.continuation
+    and (
+      opts.generation ~= voices_started
+      or hushed()
+      or require("yggdrasil.franchise").name() ~= "elizabeth"
+      or require("yggdrasil.themes").current().name ~= opts.continuation
+    )
+  then
+    return false
+  end
   if hushed() then
     held = actions.hold(held, { moment = moment, vars = vars, opts = opts })
     return true

@@ -1122,6 +1122,13 @@ idle pause. After at least 24 hours away, a morning or region arrival can use a 
 for that tier and the previous companion. Weekly story requirements still apply.
 Daily totals come from the active week's `history` via `by_day`.
 
+At 350 lifetime affinity per role, Shadowheart, Magik and Aelith can slip a double meaning
+into an ordinary successful commit, push, CI or PR reaction (8% chance, ten minutes between
+jokes per role per session). Story lines and scripted victories keep priority. The first take
+uses `daydreaming`. The correction opens with `ahem`, then turns `flustered` or `teasing`.
+Both takes use your regular dialogue and voice settings, including Fish Audio when enabled.
+Set `vim.g.yggdrasil_banter = false` to disable these lines.
+
 Approval puts her in one of the `STAGES` of her arc:
 
 - `guarded` until `arc.doubt_at`
@@ -3148,7 +3155,7 @@ the director compares counts of lines containing TODO on read and save.
 It only keeps the count in the buffer. The local `yggdrasil_companions.json` uses hashes for project and
 track identity. Toggle these reactions with `:Yggdrasil director`.
 
-New lines can use Fish Audio credits in Live mode. The overnight queue can prioritize
+New lines can use Fish Audio credits in Live mode. The optional overnight queue can prioritize
 the next story page or a likely test reaction within the existing budget. A late response can populate the cache
 after the four-second wait expires. The ledger coordinates reservations between editor
 instances. The existing voice models and reference IDs stay in place.
@@ -3950,7 +3957,7 @@ A role that speaks another language than the one it is read in sets `language` (
 speaks Japanese, `language = "ja"`), and each of its takes is `spoken words || English subtitle`.
 Fish Audio only gets the spoken part (`spoken`, `for_model`), the dialogue box and the written
 fallback only show the subtitle (`plain`), the checks measure the subtitle, and the writer asks
-Claude for both parts. A spec fails when such a role has a take without its subtitle, or any other
+Codex for both parts. A spec fails when such a role has a take without its subtitle, or any other
 role has one with it.
 
 - A script take recorded by hand in the repo (`sounds/<franchise>/voices/<region>/`, named
@@ -3961,34 +3968,25 @@ role has one with it.
   when its audio starts, and one that never plays (late, failed) shows them as a written line, so
   the words on screen are always the ones being heard. Clips made by hand in the Fish Audio app can also go straight into
   the cache under their take's name (`store.path(voice, "drama-3", take)`), the way Claire's 64 did.
-- A moment plays a cached take at once. A share of them (`FRESH_CHANCE`) also voices a take nobody
-  has heard yet in the background (`choose` returns it as the prefetch), so the next time it plays
-  from the cache. Only a moment with nothing cached, or a take that names what just happened, waits
-  on the network, and a take that arrives after `LATE_MS` stays cached without playing: its words
-  leave written.
-- A take already on its way to Fish Audio is never asked twice: the baker and every moment that
-  wants it wait on the same request.
-- Holes (`HOLES` in its actions) let a take say what really happened: `{branch}` read as words
-  (`speakable_branch`), `{number}` and `{boss}`. `SHARED_HOLES` (`{weekday}`, `{daypart}`,
-  `{repo}`) work at any moment. Every role has a third take at `pushed`, `pr_opened`,
-  `boss_felled` and `morning` with one, and a spec keeps each hole on a moment that can fill it.
-  Takes with holes are voiced when they happen and cached per text.
-- A baker caches the role in use ahead of time with Drama 3, one take every 20 seconds while the
-  budget allows. While the editor rests (`resting` in yggdrasil/rest) or late at night
-  (`NIGHT_FROM` to `NIGHT_UNTIL`, `night` in its actions) it bakes every 5 seconds
-  (`NIGHT_BAKE_EVERY_MS`), so what is left of the day's paid budget goes to tomorrow instead of
-  being lost at midnight: a moment with no audio at all goes first (`next_to_bake_at_night`), and
-  the stage her arc may reach next is baked too (`stage_after`). The pace drops back on the tick
-  the rest ends, a take already on its way still lands. Once every take has audio, a writer asks Claude (headless, quiet) for fresh takes
-  for the moments with the fewest, from the role's voice sheet in `docs/voices/` and the takes it
-  already has, a few runs a day (`MAX_FRESH` kept per moment). Claude answers `CANDIDATES` lines
-  per moment and the first that passes `actions/check.lua` joins: one leading direction, one known
-  paired tag at most, closed, holes the moment can fill, `MAX_WORDS`, and no paraphrase of a take
-  the role has or banned (`SIMILAR` word overlap). Past `MAX_FRESH`, the oldest take without audio
-  leaves first, so paid audio stays. The writer is also told where Cris is right now
-  (`context_brief` in its actions): the repo, the branch, the weekday and daypart and the song
-  playing, by name only and never a file's contents, to set the mood. Since takes are said again on
-  other days, it is told never to name the branch or song outright and to use the holes instead.
+- Text generation runs independently of Fish. Install and sign in to the Codex CLI for
+  automatic batches. Set `vim.g.yggdrasil_dialogue_writer = false` to disable generation.
+  `:Voice local` controls Fish only. New ledgers start in local mode. Saved modes persist.
+- By default the active role gets up to three automatic batches a day across editor instances
+  (`vim.g.yggdrasil_studio_writes`), spaced at least 30 minutes apart. A recent boss can take
+  the second slot. The writer rotates through underrepresented events, prioritizes the last
+  observed reaction and requests up to three scene variants per batch. Once unlocked, a joke
+  is stored as one pair and played in two takes. Explicit caller text stays verbatim except
+  for recognized choice replies and PR templates. Unavailable or invalid variants fall back
+  to the authored lines. Existing choices and story outcomes remain under the director's control.
+- The CLI runs in a temporary directory with a read-only sandbox. Its prompt includes lore,
+  existing and banned takes, stage, lifetime affinity, weekday, daypart and up to eight recent
+  event labels. The writer does not collect project files, repo names, branches or music.
+  Placeholders such as `{branch}` and `{number}` are filled locally. Live Fish receives
+  the final spoken text, which may contain these values.
+- Audio plays from the cache when available. On a miss, Live mode requests the selected line.
+  Responses after the playback deadline can populate the cache without interrupting the editor.
+  Only `vim.g.yggdrasil_studio_preload = true` enables speculative synthesis, the night queue
+  and advance audio for unselected choices. These share the same budget as live playback.
 - Every new take is leveled to the same loudness (`LOUDNESS`, `loudnorm_command` in its fish
   actions) by ffmpeg in the background once it lands, and put over the take when done, so it plays
   at once and later plays sound as loud as the rest. Takes already cached, imported or recorded by
@@ -3996,10 +3994,12 @@ role has one with it.
 - `:Voice ban` bans the take said last: it leaves the role and the library, its audio goes, and the
   writer is told to write nothing like it. Bans live in `banned.json` beside `lines.json`, travel
   with an export, survive `:Voice prune all` and stop an import from bringing the take back.
-- Money: Drama 3 while the day's spend stays under `vim.g.yggdrasil_studio_daily` (0.50) and the
-  balance above `vim.g.yggdrasil_studio_floor` (0.50), the free model (`s2.1-pro-free`) after that
-  or when Fish Audio answers 402. The ledger lives in `yggdrasil_studio.json` in state, and the
-  prepaid balance is the hard cap.
+- Estimated Drama 3 limits default to USD 0.10 daily (`vim.g.yggdrasil_studio_daily`)
+  and USD 2 monthly (`vim.g.yggdrasil_studio_monthly`), with a USD 0.50 balance floor
+  (`vim.g.yggdrasil_studio_floor`). Pending reservations count against both limits.
+  Above either cap, at the known balance floor or after HTTP 402, Live uses the existing
+  `s2.1-pro-free` fallback. Estimates use the local byte rate in `actions/budget.lua`.
+  They cannot enforce provider billing or track other machines or apps.
 - Audio and fresh takes live in `stdpath("data")/yggdrasil/voices`, out of the repo:
   `<voice id>/<model>-<hash>-<length>.mp3` at 64 kbps, and `lines.json` for the fresh takes.
 - The key comes from `FISH_API_KEY` or `~/.config/fish-audio/key`
@@ -4011,7 +4011,7 @@ role has one with it.
   the ones voiced on the spot (`hit_rate`), and takes voiced by Drama 3 against the free model.
   `hub_item()` gives the HUD the same in one item from the ledger alone. `:Voice local`
   never calls Fish Audio again and plays only what is cached, `:Voice live` brings it back.
-  `:Voice write` asks Claude for fresh takes now. `:Voice prune` deletes free takes that have a paid
+  `:Voice write` asks Codex for an extra batch outside the automatic quota. `:Voice prune` deletes free takes that have a paid
   version and takes no role says anymore once they are a month old (it also runs once a day on its
   own), `:Voice prune all` empties the cache and leaves the recorded clips alone. `:Voice export [file]` packs the audio and fresh
   takes into a `.tar.gz` (the desktop by default), `:Voice import <file>` adds one without

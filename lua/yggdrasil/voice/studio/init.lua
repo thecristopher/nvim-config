@@ -1,9 +1,4 @@
--- The voice studio: a role cast with a Fish Audio voice (`voice` in the lore's script.lua) says its
--- takes out loud. Cached takes play at once, a share of moments voice one nobody has heard yet,
--- a baker caches the script ahead of time while the budget allows, and once every take is cached
--- a writer asks Claude for fresh ones in moderation. Drama 3 voices while the daily cap and the
--- balance allow it, the free model after that. :Voice local stops every call to Fish Audio and
--- plays only what is cached, :Voice live brings them back. vim.g.yggdrasil_studio = false skips it.
+-- Write text independently from Fish. Only selected lines need audio by default.
 local actions = require("yggdrasil.voice.studio.actions")
 local budget = require("yggdrasil.voice.studio.actions.budget")
 local fish = require("yggdrasil.voice.studio.fish")
@@ -23,12 +18,14 @@ local last_bake = 0
 -- callbacks waiting on each take Fish Audio is voicing, by the file it lands in, so a take asked
 -- twice (the baker and a moment, two moments) is paid once
 local inflight = {}
+local pending_foe
 -- the take said last, for :Voice last and :Voice ban
 local last = nil
 
 local function limits()
   return budget.limits({
     daily = vim.g.yggdrasil_studio_daily,
+    monthly = vim.g.yggdrasil_studio_monthly,
     floor = vim.g.yggdrasil_studio_floor,
     writes = vim.g.yggdrasil_studio_writes,
   })
@@ -77,6 +74,7 @@ function M.role(region, at_stage)
     key = key,
     franchise = franchise.name(),
     character = region.character,
+    region = region,
     world = region.title or lore.title,
     bond = actions.bond(lore.coach and lore.coach.bond or nil, script.brief),
     voice = script.voice,
@@ -160,6 +158,7 @@ local function reserve(role, text, done)
     end
     local available = vim.deepcopy(ledger)
     available.spent = (available.spent or 0) + held
+    available.month_spent = (available.month_spent or 0) + held
     if available.balance then
       available.balance = available.balance - held
     end
@@ -285,6 +284,9 @@ end
 ---@param region table a region from yggdrasil.themes
 ---@param lines string[]
 function M.prepare(region, lines)
+  if vim.g.yggdrasil_studio_preload ~= true then
+    return
+  end
   local role = M.role(region)
   if not (live() and role and role.voice and require("yggdrasil.sound").audible()) then
     return
@@ -336,6 +338,47 @@ local function voice_now(role, take, on_done, on_start, current, aloud)
     answer(nil)
   end, actions.LATE_MS)
   voice_take(role, take, answer)
+end
+
+-- Prefer a validated writer take even in text-only mode. Bind variables locally.
+function M.dynamic(region, moment, vars, as, original)
+  if not enabled() then
+    return
+  end
+  local role = speaker(region, as)
+  if not role then
+    return
+  end
+  if as and role.takes[moment] then
+    pending_foe = role
+  end
+  if original then
+    moment, vars = require("yggdrasil.voice.studio.variants").lookup(original, region)
+  elseif not role.takes[moment] then
+    return
+  end
+  require("yggdrasil.voice.studio.writer").observe(role, moment)
+  local fresh = (store.library()[role.key] or {})[moment]
+  if not fresh or #fresh == 0 then
+    return
+  end
+  local lines = actions.pool({}, fresh, speakable(vars), moment)
+  if original then
+    lines = vim.tbl_filter(function(line)
+      return not vim.tbl_contains(role.banned, line)
+    end, lines)
+  end
+  local key = "dynamic/" .. role.key .. "/" .. moment
+  local history = recent.get(key) or {}
+  if #lines == 1 and history[1] == lines[1] then
+    recent.note(key, "")
+    return
+  end
+  local take = voice_actions.pick(lines, math.random(), history)
+  if take then
+    recent.note(key, take)
+  end
+  return take
 end
 
 -- the lines a moment can say, with their audio and where each came from
@@ -395,7 +438,7 @@ function M.perform(region, moment, vars, on_done, on_start, current, as, directe
   end
   recent.note(recent_key, take)
   last = { role = role, moment = moment, take = origin[take], line = take }
-  if prefetch then
+  if prefetch and vim.g.yggdrasil_studio_preload == true then
     voice_take(role, prefetch, function() end)
   end
   if voice_first then
@@ -504,16 +547,22 @@ local function refresh_balance(force)
   end)
 end
 
--- asks Claude for fresh takes for a role, once its script and fresh takes are all cached
+-- Serialize the text quota across editors. No audio key is needed.
 local function write_more(role)
   local ledger = store.ledger()
-  if require("yggdrasil.voice.studio.writer").busy() or not budget.writer_due(ledger, limits()) then
+  if
+    not role
+    or not require("yggdrasil.voice.studio.author").available()
+    or require("yggdrasil.voice.studio.writer").busy()
+    or not budget.writer_due(ledger, limits())
+  then
     return
   end
   store.update(function(data)
-    if not budget.writer_due(data, limits()) or data.mode ~= "live" then
+    if not budget.writer_due(data, limits()) or os.time() - (data.last_write or 0) < 1800 then
       return nil
     end
+    data.last_write = os.time()
     data.writes = (data.writes or 0) + 1
     return data, true
   end, function(ok, allowed)
@@ -562,8 +611,7 @@ local function roles_to_bake(night)
   end, roles)
 end
 
--- caches the next take any role is missing with the paid model, or writes more for the region's
--- character when every take is cached
+-- Optional preload shares the same reservations as on-demand playback.
 local function bake_next(roles, night)
   local role, take
   for _, candidate in ipairs(roles) do
@@ -573,7 +621,7 @@ local function bake_next(roles, night)
     end
   end
   if not take then
-    return roles[1] and write_more(roles[1])
+    return
   end
   if not budget.paid_allowed(store.ledger(), #take, limits()) then
     return
@@ -595,11 +643,25 @@ local function night_now()
   return actions.night(os.date("*t").hour --[[@as integer]], resting())
 end
 
+local next_write = 0
 local function bake_tick()
-  local night = night_now()
-  if baking or not live() or #vim.api.nvim_list_uis() == 0 then
+  if not enabled() or vim.g.yggdrasil_voice == false or #vim.api.nvim_list_uis() == 0 then
     return
   end
+  if os.time() >= next_write then
+    next_write = os.time() + 300
+    local current = M.role(require("yggdrasil.themes").current())
+    local count = store.ledger().writes or 0
+    if current and pending_foe and pending_foe.franchise == current.franchise and count == 1 then
+      write_more(pending_foe)
+    else
+      write_more(current)
+    end
+  end
+  if vim.g.yggdrasil_studio_preload ~= true or baking or not live() then
+    return
+  end
+  local night = night_now()
   if not actions.bake_due(vim.uv.now() - last_bake, night) then
     return
   end
@@ -651,6 +713,11 @@ end
 function M.status()
   local ledger = store.ledger()
   local lines = {
+    ("Writer: %s (%d/%d automatic batches today)"):format(
+      require("yggdrasil.voice.studio.author").available() and "Codex" or "offline",
+      ledger.writes or 0,
+      limits().writes
+    ),
     ("Mode: %s%s"):format(ledger.mode, store.key() and "" or " (no Fish Audio key)"),
     ("Spent today: $%.3f of $%.2f, this month $%.3f"):format(
       ledger.spent or 0,
@@ -658,19 +725,23 @@ function M.status()
       ledger.month_spent or 0
     ),
     ("Balance: %s"):format(ledger.balance and ("$%.2f"):format(ledger.balance) or "unknown"),
-    ("Model now: %s"):format(budget.model(ledger, 120, limits())),
+    ("Monthly cap: %s"):format(limits().monthly and ("$%.2f"):format(limits().monthly) or "unset"),
+    ("Model now: %s"):format(live() and budget.model(ledger, 120, limits()) or "cached only"),
   }
   local role = M.role(require("yggdrasil.themes").current())
   if not (role and role.voice) then
     return vim.list_extend(lines, { "This role has no cast voice yet" })
   end
   local fresh = store.library()[role.key] or {}
+  local authored = vim.tbl_count(fresh)
+  fresh.affinity_banter = nil
   local voiced, total = actions.coverage(role.takes, fresh, function(text)
     return audio(role, text) ~= nil
   end)
   return vim.list_extend(lines, {
     ("%s: %d of %d takes voiced"):format(role.character, voiced, total),
-    ("Fresh takes written today: %d of %d runs"):format(ledger.writes or 0, limits().writes),
+    ("Generated dialogue: %d scene or event pools"):format(authored),
+    ("Audio preload: %s"):format(vim.g.yggdrasil_studio_preload == true and "on" or "off"),
   })
 end
 
@@ -714,7 +785,9 @@ function M.stats()
       rate and (" (%d%% from the cache)"):format(rate) or ""
     ),
     ("  voiced by Drama 3 %d, by the free model %d"):format(week.drama, week.free),
-    ("Baker: %s pace"):format(night_now() and "night" or "day"),
+    vim.g.yggdrasil_studio_preload == true and ("Baker: %s pace"):format(
+      night_now() and "night" or "day"
+    ) or "Baker: off",
   }
 end
 
