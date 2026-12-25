@@ -2687,6 +2687,23 @@ This is a reproducibility check, not a compatibility or vulnerability scanner.
 
 ## Progress reference
 
+Use `:YggProgress` to inspect active work and the last twelve results in this session.
+Choose an entry, then press `r` to refresh, `m` to minimize or restore its bar, `Q` to send
+recognized file locations to quickfix, or `q` to close. Only project tasks offer `c` to
+request cancellation. The editor keeps the last 64 KiB of each streamed log in memory.
+After 15 seconds of silence the bar reports time since the last update.
+
+On Ctrl-S the commit draft checks the branch and index before staging selected files.
+Git runs the hooks once. A rejected draft stays editable. Inspect the log, correct the
+problem and submit again, or reopen the draft if the diff changed. The same stream reader
+handles `:Trial`, project tasks and Git network progress. Tool names, counts and test
+names depend on what each runner prints. Plenary reports completed files in batches.
+A percentage belongs to the current step. When the total is unknown the bar sweeps.
+
+Use `:CI!` to request a snapshot of jobs and active steps for the known GitHub run.
+`:CI` keeps its normal action. Claude hooks report tool activity during ticket analysis,
+implementation and PR review. A finished agent turn alone does not complete a ticket.
+
 `lua/yggdrasil/progress/`: the one way to report a wait. `require("yggdrasil.progress").start({ id, title,
 message })` keeps a notification on screen with a bar in the skin's `music.bar` style and the
 elapsed time, redrawn until `task:done(message)` or `task:fail(message)`, and `task:update(message,

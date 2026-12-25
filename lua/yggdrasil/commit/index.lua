@@ -112,6 +112,9 @@ function M.stage(ctx)
     return false
   end
   if ctx.paths then
+    if ctx.on_stage then
+      ctx.on_stage()
+    end
     if
       not run(ctx.root, vim.list_extend({ "--literal-pathspecs", "add", "-A", "--" }, ctx.paths))
     then

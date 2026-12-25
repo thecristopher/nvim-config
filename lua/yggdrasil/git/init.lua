@@ -52,12 +52,18 @@ end
 ---@param task? YggProgress the progress bar that reports the failure, a plain notification otherwise
 ---@param root? string
 local function run(args, on_ok, task, root)
+  local command = git(args, root)
+  if task and vim.tbl_contains({ "push", "pull", "fetch", "checkout" }, args[1]) then
+    table.insert(command, 5, "--progress")
+  end
   vim.system(
-    git(args, root),
-    { text = true },
+    command,
+    { text = true, stderr = task and task.stream.stderr or nil },
     vim.schedule_wrap(function(result)
       if result.code ~= 0 then
-        local output = vim.trim((result.stderr or "") .. "\n" .. (result.stdout or ""))
+        local output = vim.trim(
+          (task and task.stream.log or result.stderr or "") .. "\n" .. (result.stdout or "")
+        )
         local message = "git " .. args[1] .. " failed:\n" .. output
         if task then
           return task:fail(message)
@@ -78,6 +84,7 @@ local function progress(message)
   return require("yggdrasil.progress").start({
     id = "yggdrasil_git",
     title = "Git",
+    root = M.repo(),
     message = message,
   })
 end

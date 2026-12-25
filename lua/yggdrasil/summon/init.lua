@@ -106,6 +106,7 @@ local function record_turn()
 end
 
 local function dispatch(before, event)
+  require("yggdrasil.progress.agent").receive(event, state)
   require("yggdrasil.summon.trail").on_event(event, state)
   require("yggdrasil.summon.quest").on_event(event, before, state)
   require("yggdrasil.summon.aura").update(before, state)

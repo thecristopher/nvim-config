@@ -231,6 +231,12 @@ M.ENTRIES = {
     key = "<leader>TT",
     cmd = "Trial",
   },
+  {
+    icon = "󰓛 ",
+    name = "Progress",
+    desc = "Inspect operations, logs and diagnostics",
+    cmd = "YggProgress",
+  },
   { icon = "󰓛 ", name = "Project task", desc = "Run a project task", cmd = "YggTask" },
   {
     icon = "󰓛 ",

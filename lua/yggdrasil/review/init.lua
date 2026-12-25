@@ -63,7 +63,7 @@ local function open_report(pr, analysis)
 end
 
 local function analyze(pr, diff, task)
-  task:update(say("reading", { number = pr.number }))
+  task:update(say("reading", { number = pr.number }) .. " · " .. #diff .. " bytes", 2 / 3)
   local prompt = actions.build_prompt(pr, diff, vim.g.yggdrasil_review_lang)
   require("yggdrasil.voice").say(
     "claude_asked",
@@ -105,13 +105,14 @@ function M.review(target, root)
     end
 
     pr.root = root
-    task:update(say("diff", { number = number }))
+    task:update(say("diff", { number = number }), 1 / 3)
     gh(root, { "pr", "diff", pr.url, "--color=never" }, function(diff)
       if diff.code ~= 0 or vim.trim(diff.stdout or "") == "" then
         return task:fail(
           vim.trim(diff.stderr or "") ~= "" and vim.trim(diff.stderr) or "This PR has no diff"
         )
       end
+      task:update("Selecting review provider", 2 / 3)
       require("yggdrasil.git.provider").choose(pr, "review", function(selected)
         if not selected then
           return task:done("Cancelled")

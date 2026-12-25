@@ -344,7 +344,12 @@ function M.setup()
       M.check()
     end,
   })
-  vim.api.nvim_create_user_command("CI", M.open, { desc = "Open the branch's CI run" })
+  vim.api.nvim_create_user_command("CI", function(opts)
+    if opts.bang and run and run.id and root then
+      return require("yggdrasil.ci.progress").inspect(run, root)
+    end
+    M.open()
+  end, { bang = true, desc = "Open CI or inspect jobs with !" })
   timer = assert(vim.uv.new_timer())
   vim.defer_fn(M.check, 3000)
 end

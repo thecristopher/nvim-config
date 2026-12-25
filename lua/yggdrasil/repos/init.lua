@@ -270,17 +270,19 @@ local function greet_blank_page()
 end
 
 -- swaps the project behind the travel: keeps the old session, moves in and brings the new one back
-local function arrive(repo, first_visit, picker, guided)
+local function arrive(repo, first_visit, picker, guided, task)
   local sessions = vim.g.yggdrasil_project_sessions ~= false and M.root() ~= repo
   if sessions then
     leave_project()
   end
+  task:update("Opening " .. vim.fs.basename(repo))
   vim.fn.chdir(repo)
   M.record_visit(repo)
   if not first_visit then
     require("yggdrasil.sound").play("continue")
   end
   if sessions then
+    task:update("Restoring project session")
     require("yggdrasil.repos.session").load()
   end
   if guided then
@@ -308,15 +310,30 @@ function M.open(repo, picker, context, ready)
   local route = require("yggdrasil.cinema.route")
   route.stop()
   local branch = M.branch(repo)
+  local failed = false
   require("yggdrasil.fog").roll(context and (name .. " · " .. context) or name, {
     caption = vim.g.yggdrasil_cinema ~= false and branch or nil,
     effect = require("yggdrasil.franchise.universe").current().travel,
     duration = require("yggdrasil.signpost.actions").PROJECT_MS,
     on_covered = function()
-      arrive(repo, first_visit, picker, ready ~= nil)
+      local task = require("yggdrasil.progress").start({
+        id = "ygg_travel",
+        root = repo,
+        title = name,
+        message = "Switching projects",
+      })
+      local ok, err = pcall(arrive, repo, first_visit, picker, ready ~= nil, task)
+      if not ok then
+        failed = true
+        return task:fail(tostring(err))
+      end
+      task:done("Opened " .. name)
     end,
     -- only the first visit is spoken, coming back happens too often to hear the same line every time
     on_done = function()
+      if failed then
+        return
+      end
       if branch and not picker and not first_visit and M.root() == repo then
         route.show(1, branch)
       end
