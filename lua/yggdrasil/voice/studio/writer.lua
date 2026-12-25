@@ -33,8 +33,15 @@ local scene = require("yggdrasil.voice.studio.actions.scene")
 local author = require("yggdrasil.voice.studio.author")
 
 -- Only event names are remembered. No project paths, ticket text or branch names.
+local memory = require("yggdrasil.voice.studio.memory")
 local history = {}
+--- Record an eligible event for the next writing session.
+---@param role table
+---@param moment string
 function M.observe(role, moment)
+  if role and role.region then
+    return memory.note(role, moment)
+  end
   if not role or not role.takes[moment] then
     return
   end
@@ -43,8 +50,41 @@ function M.observe(role, moment)
   history[role.key] = vim.list_slice(seen, 1, 8)
 end
 
+local function next_scenes(role, seeds, visited, fresh, last)
+  local keys = vim.tbl_keys(seeds)
+  local victories = role.region and role.region.pr_victories or {}
+  local imminent = last == "pushed"
+    or last == "committed"
+    or last == "ci_passed"
+    or last == "pr_drafting"
+  local next_line = imminent and next(victories) and victories[require("yggdrasil.boss").guard()]
+  local function rank(key)
+    if seeds[key] == next_line then
+      return 1
+    end
+    if visited[key] then
+      return 2
+    end
+    return 3
+  end
+  table.sort(keys, function(a, b)
+    local x, y = rank(a), rank(b)
+    if x == y then
+      return a < b
+    end
+    return x < y
+  end)
+  return writer.moments_to_write(keys, fresh, 3)
+end
+
+--- Choose events and scenes for the existing batch allowance.
+---@param role table
+---@param fresh table
+---@return string[], string, table
 function M.plan(role, fresh)
-  local seen = history[role.key] or {}
+  local seeds = variants.seeds(role)
+  local recall, visited, recent = memory.recall(role, seeds)
+  local seen = role.region and recent or history[role.key] or {}
   local moments = writer.moments_to_write(role.order, fresh, writer.MOMENTS_PER_RUN)
   if seen[1] and not vim.tbl_contains(moments, seen[1]) then
     table.insert(moments, 1, seen[1])
@@ -65,9 +105,8 @@ function M.plan(role, fresh)
     table.insert(moments, scene.key)
     extra = extra .. "\n" .. scene.brief(pairs)
   end
-  local seeds = variants.seeds(role)
-  local keys = vim.fn.sort(vim.tbl_keys(seeds))
-  for _, key in ipairs(writer.moments_to_write(keys, fresh, 3)) do
+  extra = extra .. recall
+  for _, key in ipairs(next_scenes(role, seeds, visited, fresh, seen[1])) do
     table.insert(moments, key)
     extra = extra
       .. "\n"

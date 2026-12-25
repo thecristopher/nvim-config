@@ -40,6 +40,8 @@ end
 -- what each kind of move offers, the next step first
 ---@type table<string, fun(move: table, row: QueueRow): QueueStep[]>
 local MOVES = {
+  waiting = opens("Open the review thread"),
+  checks = opens("Inspect the PR checks"),
   ci = opens("Open the failed run"),
   changes = opens("Open the PR's comments"),
   merge = opens("Open the PR to merge it"),

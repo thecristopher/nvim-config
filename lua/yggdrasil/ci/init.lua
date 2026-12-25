@@ -4,7 +4,7 @@ local actions = require("yggdrasil.ci.actions")
 
 local M = {}
 
----@type { state: string, workflow: string, url: string, sha: string, id: integer|nil }|nil
+---@type table|nil
 local run = nil
 local root = nil
 ---@type string|nil
@@ -76,40 +76,85 @@ end
 
 local schedule
 
---- Asks gh for the latest run of the branch, in the background.
+local function revision(dir, done)
+  vim.system(
+    { "git", "rev-parse", "--verify", "HEAD" },
+    { cwd = dir, text = true, timeout = 3000 },
+    vim.schedule_wrap(function(result)
+      done(result.code == 0 and vim.trim(result.stdout) or nil)
+    end)
+  )
+end
+
+local function finish(dir, name, sha, output)
+  asking = false
+  if not enabled() then
+    return
+  end
+  local repos = require("yggdrasil.repos")
+  if dir ~= repos.root() or name ~= repos.branch(dir) then
+    settle(nil)
+    return M.check()
+  end
+  settle(output and actions.parse(output, sha) or nil)
+  schedule()
+end
+
+local function poll(dir, name, sha)
+  if not sha then
+    return finish(dir, name, nil, nil)
+  end
+  local args = {
+    "gh",
+    "run",
+    "list",
+    "--branch",
+    name,
+    "--commit",
+    sha,
+    "--limit",
+    "100",
+    "--json",
+    actions.FIELDS,
+  }
+  vim.system(
+    args,
+    { cwd = dir, text = true, timeout = 20000 },
+    vim.schedule_wrap(function(result)
+      revision(dir, function(current)
+        if current ~= sha then
+          asking = false
+          settle(nil)
+          return M.check()
+        end
+        finish(dir, name, sha, result.code == 0 and result.stdout or nil)
+      end)
+    end)
+  )
+end
+
+--- Check all workflows for the current commit without blocking the editor.
 function M.check()
   if not enabled() or asking then
     return
   end
-  local previous_root, previous_branch = root, branch
-  root = require("yggdrasil.repos").root()
-  -- read from .git/HEAD, a git process here would block every FocusGained
-  branch = root and require("yggdrasil.repos").branch(root)
-  if previous_root ~= root or previous_branch ~= branch then
-    run = nil
+  local repos = require("yggdrasil.repos")
+  local dir = repos.root()
+  local name = dir and repos.branch(dir)
+  if dir ~= root or name ~= branch then
+    settle(nil)
   end
-  if not branch then
-    run = nil
-    return
+  root, branch = dir, name
+  if not dir or not name then
+    return schedule()
   end
   asking = true
-  vim.system(
-    { "gh", "run", "list", "--branch", branch, "--limit", "1", "--json", actions.FIELDS },
-    { cwd = root, text = true, timeout = 20000 },
-    vim.schedule_wrap(function(result)
-      asking = false
-      if not enabled() then
-        return
-      end
-      local repos = require("yggdrasil.repos")
-      if root ~= repos.root() or (root and branch ~= repos.branch(root)) then
-        run = nil
-        return M.check()
-      end
-      settle(result.code == 0 and actions.parse(result.stdout) or nil)
-      schedule()
-    end)
-  )
+  revision(dir, function(sha)
+    if run and run.sha ~= sha then
+      settle(nil)
+    end
+    poll(dir, name, sha)
+  end)
 end
 
 -- the next question waits longer while nothing runs, and none goes out while nvim is unfocused
@@ -156,7 +201,8 @@ function M.hub_item()
   if not run then
     return nil
   end
-  local label = actions.label(run, words())
+  local current = run
+  local label = actions.label(current, words())
   return {
     icon = actions.GLYPHS[run.state],
     icon_hl = GROUPS[run.state],
@@ -165,14 +211,14 @@ function M.hub_item()
     desc = ("%s on %s, %s."):format(label, branch or "this branch", run.workflow),
     use = M.open,
     check = function()
-      return {
+      return vim.list_extend({
         label,
         "",
         "Branch    " .. (branch or "?"),
-        "Workflow  " .. run.workflow,
+        "Commit    " .. current.sha:sub(1, 8),
         "",
-        run.url,
-      }
+        current.url,
+      }, current.details or {})
     end,
   }
 end

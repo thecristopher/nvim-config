@@ -128,7 +128,7 @@ end
 ---@param vars table<string, string>|nil values for the line's holes, like branch or boss
 ---@param on_done? fun() called once a spoken line is over (a Fish Audio take may still be on its
 ---way when this returns), never for a written one
----@param on_start? fun(heard: boolean) called once the voice starts, false when it never will, so
+---@param on_start? fun(heard: boolean, path?: string) called once the voice starts, false when it never will, so
 ---its words only show while it is heard
 ---@param current? fun(): boolean whether the moment still holds the voice, so a take still on its
 ---way from Fish Audio stays quiet once its moment no longer holds the voice
@@ -259,7 +259,7 @@ local function speaking_line(moment, vars, opts)
   local id, before = voices_started, speaking
   speaking = { priority = actions.priority(moment), id = id }
   local over, release = false, nil
-  local heard, pending = nil, nil
+  local heard, pending, clip
   local line, character, spoke, take
   line, character, spoke, take = M.speak(
     moment,
@@ -278,13 +278,13 @@ local function speaking_line(moment, vars, opts)
         release()
       end
     end,
-    function(started)
-      heard = started
+    function(started, path)
+      heard, clip = started, path
       if pending then
         local show = pending
         pending = nil
         vim.schedule(function()
-          show(started)
+          show(started, path)
         end)
       end
     end,
@@ -323,7 +323,7 @@ local function speaking_line(moment, vars, opts)
       pending = show
       return
     end
-    show(heard)
+    show(heard, clip)
   end
   return line, character, spoke, keep, when_heard, take
 end
@@ -364,11 +364,11 @@ local function show_line(line, character, face, spoke, voice, over, lead)
     return write()
   end
   -- the words wait for the voice: shown while it is heard, or written when it never comes
-  voice.when_heard(function(heard)
+  voice.when_heard(function(heard, path)
     if not heard then
       return write()
     end
-    local hide = dialogue.speak(character, line, face, lead)
+    local hide = dialogue.speak(character, line, face, lead, path)
     voice.keep(function()
       hide()
       over()

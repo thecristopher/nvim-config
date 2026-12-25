@@ -482,35 +482,40 @@ local function use(item)
   end)
 end
 
-local function check(item)
-  if not item or not item.check then
+local preview = require("yggdrasil.hud.preview")
+local function inspect(item, action)
+  if not item or not item[action] then
     return
   end
-  sound("hud_check", "hud_select")
-  -- the safe room reads every item like one of its files, the file's own lines after its details
-  if style() == "inventory" then
-    local lines = item.check()
-    local head = floats.file_head(item.path)
-    if #head > 0 then
-      vim.list_extend(lines, { "", ("─"):rep(20), "" })
-      vim.list_extend(lines, head)
+  sound("hud_" .. action, "hud_select")
+  local owner, win = state, vim.api.nvim_get_current_win()
+  preview.show(item[action](), function(lines)
+    if
+      not state
+      or state ~= owner
+      or vim.api.nvim_get_current_win() ~= win
+      or M.selected() ~= item
+    then
+      return
     end
-    return floats.show_reader(item.name, lines, function()
-      sound("hud_page", "hud_move")
-    end)
-  end
-  floats.show_details(item.name, item.check(), selection_on_screen())
+    if action == "check" and style() == "inventory" then
+      local head = floats.file_head(item.path)
+      if #head > 0 then
+        vim.list_extend(lines, { "", ("─"):rep(20), "" })
+        vim.list_extend(lines, head)
+      end
+      return floats.show_reader(item.name, lines, function()
+        sound("hud_page", "hud_move")
+      end)
+    end
+    floats.show_details(item.name, lines, selection_on_screen())
+  end)
 end
-
+local function check(item)
+  inspect(item, "check")
+end
 local function combine(item)
-  if not item or not item.combine then
-    return
-  end
-  sound("hud_combine", "hud_select")
-  local result = item.combine()
-  if type(result) == "table" then
-    floats.show_details(item.name, result, selection_on_screen())
-  end
+  inspect(item, "combine")
 end
 
 local COMMANDS = {
@@ -806,6 +811,7 @@ local function cleanup()
   last_place = not state.campaign
       and { style = state.style, tab = state.tab, cursor = state.cursor }
     or nil
+  preview.clear()
   state = nil
 end
 

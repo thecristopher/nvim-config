@@ -10,3 +10,5 @@ lua/yggdrasil/options_local.lua
 # Python helper caches
 __pycache__/
 *.py[cod]
+
+/.local-art/

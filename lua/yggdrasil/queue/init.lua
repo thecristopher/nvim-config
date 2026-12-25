@@ -17,6 +17,8 @@ local LANE_COLORS = {
 }
 
 local ICONS = {
+  waiting = "󰈈",
+  checks = "◌",
   ci = "󰅖",
   changes = "󰏫",
   merge = "󰄬",
@@ -99,6 +101,8 @@ local hints = {
   reply = "Read the question and prepare a reply",
   changes = "Inspect the requested changes",
   merge = "Review the approved PR",
+  waiting = "Check who still needs to review",
+  checks = "Check the latest revision",
   ci = "Inspect the failed run",
   approve = "Review the analysis in Desk",
   analyze = "Choose who takes it, you or the team",

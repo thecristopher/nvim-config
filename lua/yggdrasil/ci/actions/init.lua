@@ -12,7 +12,7 @@ M.GLYPHS = { running = "󰑮", passed = "󰄬", failed = "󰅖" }
 
 -- the failing step's last lines are where the error is, the rest of a log is setup noise
 M.LOG_LINES = 40
-M.FIELDS = "status,conclusion,workflowName,url,headSha,databaseId"
+M.FIELDS = "status,conclusion,workflowName,url,headSha,databaseId,workflowDatabaseId,event"
 
 function M.matches(publication, root, branch, run)
   return publication ~= nil
@@ -23,26 +23,54 @@ function M.matches(publication, root, branch, run)
     and publication.head == run.sha
 end
 
---- Reads the latest run from `gh run list --json` with M.FIELDS.
----@param stdout string|nil
----@return { state: "running"|"passed"|"failed", workflow: string, url: string, sha: string, id: integer|nil }|nil
-function M.parse(stdout)
-  local ok, runs = pcall(vim.json.decode, stdout or "")
-  if not ok or type(runs) ~= "table" or not runs[1] then
+local function result(run)
+  if run.status ~= "completed" then
+    return "running"
+  end
+  if run.conclusion == "skipped" or run.conclusion == "neutral" then
     return nil
   end
-  local run = runs[1]
-  local state = "running"
-  if run.status == "completed" then
-    state = run.conclusion == "success" and "passed" or "failed"
+  return run.conclusion == "success" and "passed" or "failed"
+end
+
+local priority = { failed = 3, running = 2, passed = 1 }
+--- Pick the blocker among the newest attempts for one revision.
+---@param stdout string|nil
+---@param head? string
+---@return table|nil
+function M.parse(stdout, head)
+  local ok, runs = pcall(vim.json.decode, stdout or "", { luanil = { object = true } })
+  if not ok or type(runs) ~= "table" or type(runs[1]) ~= "table" then
+    return nil
   end
-  return {
-    state = state,
-    workflow = run.workflowName or "",
-    url = run.url or "",
-    sha = run.headSha or "",
-    id = run.databaseId,
-  }
+  head = head or runs[1].headSha or ""
+  local seen, details = {}, {}
+  local selected
+  for _, item in ipairs(runs) do
+    local key = tostring(item.workflowDatabaseId or item.workflowName) .. "/" .. (item.event or "")
+    if (item.headSha or "") == head and not seen[key] then
+      seen[key] = true
+      local state = result(item)
+      if state then
+        local name = item.workflowName or "CI"
+        table.insert(details, name .. " · " .. state)
+        if not selected or priority[state] > priority[selected.state] then
+          selected = {
+            state = state,
+            workflow = name,
+            url = item.url or "",
+            sha = head,
+            id = item.databaseId,
+            details = details,
+          }
+        end
+      end
+    end
+  end
+  if #runs >= 100 and selected and selected.state == "passed" then
+    return nil
+  end
+  return selected
 end
 
 --- The statusline text for a run, empty when there is none.

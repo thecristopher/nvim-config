@@ -216,6 +216,21 @@ local function dialogue_source(file)
   return file
 end
 
+--- Let the terminal decode an upcoming expression without opening a window.
+---@param file string
+function M.prime(file)
+  if
+    not (Snacks and Snacks.image and Snacks.image.image)
+    or not require("yggdrasil.terminal").can_draw(file)
+  then
+    return
+  end
+  local source = dialogue_source(file)
+  forget_stale_copies(source)
+  reload_if_changed(source, false)
+  pcall(Snacks.image.image.new, source)
+end
+
 local function draw_with_pixels(view, file, anchor, fresh, slot)
   if not (Snacks and Snacks.image and Snacks.image.placement) then
     return false
