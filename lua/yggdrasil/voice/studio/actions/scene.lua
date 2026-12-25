@@ -10,7 +10,7 @@ function M.decode(line)
   if cue ~= "teasing" and cue ~= "flustered" then
     return
   end
-  if check.usable(setup, M.key) and check.usable(reply, M.key) then
+  if check.usable(setup, M.key, {}) and check.usable(reply, M.key, {}) then
     return { setup = vim.trim(setup), reply = vim.trim(reply), knowing = cue == "teasing" }
   end
 end

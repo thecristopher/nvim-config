@@ -105,7 +105,7 @@ function M.write(role, cb)
     fresh = fresh,
     banned = role.banned,
     language = role.language,
-    context = require("yggdrasil.voice.actions").context(os.date("*t")),
+    context = require("yggdrasil.voice.actions").context(os.date("*t") --[[@as osdate]]),
     extra = extra,
   })
   author.run(prompt, function(res)

@@ -172,7 +172,7 @@ end
 
 ---The limits in use: the defaults, with any the config sets over them.
 ---@param overrides { daily?: number, monthly?: number, floor?: number, writes?: integer }|nil
----@return { daily: number, monthly?: number, floor: number, writes: integer }
+---@return { daily: number, monthly: number, floor: number, writes: integer }
 function M.limits(overrides)
   return vim.tbl_extend("force", M.DEFAULTS, overrides or {})
 end

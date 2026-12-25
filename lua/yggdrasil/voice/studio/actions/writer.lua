@@ -222,7 +222,7 @@ function M.context_brief(context)
 end
 
 ---The prompt that asks the model for one fresh take per moment in a character's voice.
----@param brief { character: string, world: string, sheet: string|nil, bond: string|nil, moments: string[], takes: table<string, string[]>, fresh: table<string, string[]>, banned?: string[], language?: string, context?: table }
+---@param brief { character: string, world: string, sheet: string|nil, bond: string|nil, moments: string[], takes: table<string, string[]>, fresh: table<string, string[]>, banned?: string[], language?: string, context?: table, extra?: string }
 ---@return string
 function M.prompt(brief)
   local parts = {

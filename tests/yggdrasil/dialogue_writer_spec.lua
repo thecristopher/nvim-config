@@ -5,7 +5,7 @@ local tasks = require(prefix .. ".actions.writer")
 local variants = require(prefix .. ".variants")
 local author = require(prefix .. ".author")
 local store = require(prefix .. ".store")
-local approval = require("yggdrasil.approval")
+local approval = require("yggdrasil.approval") --[[@as table]]
 local banter = require("yggdrasil.voice.banter")
 local budget = require(prefix .. ".actions.budget")
 

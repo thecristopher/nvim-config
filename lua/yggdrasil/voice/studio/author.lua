@@ -10,7 +10,7 @@ function M.run(prompt, done)
     return done({ code = 1 })
   end
   local dir = vim.fn.tempname()
-  if vim.fn.mkdir(dir, "", 448) ~= 1 then
+  if not vim.uv.fs_mkdir(dir, 448) then
     return done({ code = 1 })
   end
   local function finish(result)

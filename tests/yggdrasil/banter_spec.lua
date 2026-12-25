@@ -1,4 +1,4 @@
-local approval = require("yggdrasil.approval")
+local approval = require("yggdrasil.approval") --[[@as table]]
 local region = { name = "limbo", character = "Magik" }
 local banter, random, affinity, enabled
 
