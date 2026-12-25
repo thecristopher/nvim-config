@@ -98,9 +98,18 @@ local function draw(character, line, face)
   avatar.show(shown.win, place, file, character)
 end
 
-local function open(character, line, speaking, face)
-  shown.content = { character = character, line = line, face = face }
-  draw(character, line, face)
+local function open(character, line, speaking, face, lead)
+  local content = { character = character, line = line, face = lead or face }
+  shown.content = content
+  draw(character, line, content.face)
+  if lead then
+    vim.defer_fn(function()
+      if shown.content == content then
+        content.face = face
+        draw(character, line, face)
+      end
+    end, 820)
+  end
   shown.said = shown.said + 1
   shown.speaking = speaking
   local said = shown.said
@@ -111,9 +120,9 @@ local function open(character, line, speaking, face)
   end
 end
 
-local function write_now(character, line, face)
+local function write_now(character, line, face, lead)
   vim.defer_fn(
-    open(character, line, false, face),
+    open(character, line, false, face, lead),
     actions.reading_ms(line, vim.g.yggdrasil_dialogue_reading_factor)
   )
 end
@@ -135,12 +144,12 @@ end
 ---speaking it waits for the voice to end instead of cutting it.
 ---@param character string|nil who says it, their name goes on the frame
 ---@param line string what they say
-function M.write(character, line, face)
+function M.write(character, line, face, lead)
   if shown.speaking then
-    waiting = { character = character, line = line, face = face }
+    waiting = { character = character, line = line, face = face, lead = lead }
     return
   end
-  write_now(character, line, face)
+  write_now(character, line, face, lead)
 end
 
 ---Shows a spoken line in the dialogue box, replacing the line on screen, until the returned
@@ -148,15 +157,15 @@ end
 ---@param character string|nil who says it, their name goes on the frame
 ---@param line string what they say
 ---@return fun() done takes this line away, and does nothing once a newer one replaced it
-function M.speak(character, line, face)
-  local hide = open(character, line, true, face)
+function M.speak(character, line, face, lead)
+  local hide = open(character, line, true, face, lead)
   return function()
     local current = shown.speaking
     hide()
     local next_line = waiting
     if current and not shown.speaking and next_line then
       waiting = nil
-      write_now(next_line.character, next_line.line, next_line.face)
+      write_now(next_line.character, next_line.line, next_line.face, next_line.lead)
     end
   end
 end

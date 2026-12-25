@@ -3,7 +3,18 @@ local characters = require("yggdrasil.voice.characters")
 describe("companion registry", function()
   it("keeps the existing companions and adds Scarlet Witch", function()
     assert.same({ "Aelith", "Magik", "Scarlet Witch", "Shadowheart" }, characters.names())
-    assert.equal(12, #assert(characters.get("Aelith")).faces)
+    assert.equal(12, #assert(characters.get("Scarlet Witch")).faces)
+    for _, hero in ipairs({ "Shadowheart", "Magik", "Aelith" }) do
+      local spec = assert(characters.get(hero))
+      assert.equal(15, #spec.faces)
+      for _, face in ipairs({ "daydreaming", "ahem", "teasing", "flustered" }) do
+        assert.is_true(vim.tbl_contains(spec.faces, face))
+        assert.equal(
+          1,
+          vim.fn.filereadable("images/companions/" .. spec.id .. "/" .. face .. ".png")
+        )
+      end
+    end
     local spec = assert(characters.get("Aelith"))
     assert.is_nil(spec.outfit_state)
     assert.equal("aelith", characters.directory(spec, "armor"))

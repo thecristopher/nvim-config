@@ -1,4 +1,4 @@
--- Pure logic of the studio's writer: the prompt that asks Claude for fresh takes in a character's
+-- Pure logic of the studio's writer: the prompt that asks the model for fresh takes in a character's
 -- voice, and how its answer joins the takes the role already has.
 local check = require("yggdrasil.voice.studio.actions.check")
 local studio = require("yggdrasil.voice.studio.actions")
@@ -142,7 +142,9 @@ end
 -- one moment of the prompt: what happened, the holes it may use and the takes to never repeat
 local function moment_brief(moment, takes, fresh)
   local lines = { ("- %s: %s."):format(moment, M.CONTEXT[moment] or moment) }
-  vim.list_extend(lines, hole_brief(moment))
+  if not moment:match("^scene_") and moment ~= "affinity_banter" then
+    vim.list_extend(lines, hole_brief(moment))
+  end
   for _, take in ipairs(vim.list_extend(vim.deepcopy(takes or {}), fresh or {})) do
     table.insert(lines, "  Already said: " .. take)
   end
@@ -219,8 +221,8 @@ function M.context_brief(context)
   }, "\n")
 end
 
----The prompt that asks Claude for one fresh take per moment in a character's voice.
----@param brief { character: string, world: string, sheet: string|nil, bond: string|nil, moments: string[], takes: table<string, string[]>, fresh: table<string, string[]>, banned?: string[], language?: string, context?: table }
+---The prompt that asks the model for one fresh take per moment in a character's voice.
+---@param brief { character: string, world: string, sheet: string|nil, bond: string|nil, moments: string[], takes: table<string, string[]>, fresh: table<string, string[]>, banned?: string[], language?: string, context?: table, extra?: string }
 ---@return string
 function M.prompt(brief)
   local parts = {
@@ -254,6 +256,9 @@ function M.prompt(brief)
       "- No em dashes, no quotes around the line.",
     }, "\n")
   )
+  if brief.extra then
+    table.insert(parts, brief.extra)
+  end
   local spoken_in = language_brief(brief.language)
   if spoken_in then
     table.insert(parts, spoken_in)
@@ -276,7 +281,7 @@ function M.prompt(brief)
   return table.concat(parts, "\n\n")
 end
 
--- the candidates Claude answered for a moment, one line or a list of them
+-- the candidates the model answered for a moment, one line or a list of them
 local function candidates(answer)
   if type(answer) == "string" then
     return { answer }
@@ -284,7 +289,7 @@ local function candidates(answer)
   return type(answer) == "table" and answer or {}
 end
 
----The fresh takes in Claude's answer, the first candidate per moment that passes the checks, the
+---The fresh takes in the model's answer, the first candidate per moment that passes the checks, the
 ---rest thrown away.
 ---@param stdout string|nil the answer, a JSON object possibly wrapped in prose or a code fence
 ---@param moments string[] the moments that were asked
@@ -292,7 +297,7 @@ end
 ---paraphrase of one never joins
 ---@param subtitled? boolean the role speaks a language it is not read in, every take carries a subtitle
 ---@return table<string, string>
-function M.parse(stdout, moments, known, subtitled)
+function M.parse(stdout, moments, known, subtitled, seeds)
   local json = (stdout or ""):match("%b{}")
   local ok, data = pcall(vim.json.decode, json or "")
   if not ok or type(data) ~= "table" then
@@ -301,7 +306,17 @@ function M.parse(stdout, moments, known, subtitled)
   local takes = {}
   for _, moment in ipairs(moments) do
     for _, candidate in ipairs(candidates(data[moment])) do
-      if check.usable(candidate, moment, (known or {})[moment], subtitled) then
+      local seed = seeds and seeds[moment]
+      local kind = seed and "pr_opened" or moment
+      if
+        check.usable(candidate, kind, (known or {})[moment], subtitled)
+        and (not seed or require("yggdrasil.voice.studio.variants").valid(seed, candidate))
+        and not candidate:find("%c")
+        and (
+          moment ~= "affinity_banter"
+          or require("yggdrasil.voice.studio.actions.scene").decode(candidate)
+        )
+      then
         takes[moment] = vim.trim(candidate)
         break
       end

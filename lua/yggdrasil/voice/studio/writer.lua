@@ -1,4 +1,4 @@
--- Asks Claude (headless, subscription) for fresh takes in a role's voice, from its voice sheet and
+-- Asks the background writer for fresh takes in a role's voice, from its voice sheet and
 -- the takes it already has, and keeps them in the studio's library.
 local store = require("yggdrasil.voice.studio.store")
 local writer = require("yggdrasil.voice.studio.actions.writer")
@@ -14,28 +14,68 @@ local function sheet(franchise, character)
 end
 
 -- every take a moment already has, banned ones too, so a paraphrase of any never joins
-local function known(role, fresh)
+local function known(role, fresh, seeds)
   local all = {}
   for _, moment in ipairs(role.order) do
     all[moment] = vim.list_extend(vim.deepcopy(role.takes[moment] or {}), fresh[moment] or {})
     vim.list_extend(all[moment], role.banned or {})
   end
+  for key, seed in pairs(seeds) do
+    all[key] = vim.list_extend({ seed }, fresh[key] or {})
+    vim.list_extend(all[key], role.banned or {})
+  end
+  all.affinity_banter = fresh.affinity_banter or {}
   return all
 end
 
--- where Cris is right now, by name only: the repo, the branch, the hour and the song playing
-local function context()
-  local root = require("yggdrasil.git").repo()
-  local repo = root and vim.fn.fnamemodify(root, ":t") or nil
-  local now = require("yggdrasil.voice.actions").context(os.date("*t") --[[@as osdate]], repo) --[[@as table]]
-  local project = require("yggdrasil.repos").root()
-  now.branch = project and require("yggdrasil.repos").branch(project) or nil
-  local ok, music = pcall(require, "yggdrasil.music")
-  local track = ok and music.now_playing() or nil
-  if track and track.playing then
-    now.song = { title = track.title, artist = track.artist }
+local variants = require("yggdrasil.voice.studio.variants")
+local scene = require("yggdrasil.voice.studio.actions.scene")
+local author = require("yggdrasil.voice.studio.author")
+
+-- Only event names are remembered. No project paths, ticket text or branch names.
+local history = {}
+function M.observe(role, moment)
+  if not role or not role.takes[moment] then
+    return
   end
-  return now
+  local seen = history[role.key] or {}
+  table.insert(seen, 1, moment)
+  history[role.key] = vim.list_slice(seen, 1, 8)
+end
+
+function M.plan(role, fresh)
+  local seen = history[role.key] or {}
+  local moments = writer.moments_to_write(role.order, fresh, writer.MOMENTS_PER_RUN)
+  if seen[1] and not vim.tbl_contains(moments, seen[1]) then
+    table.insert(moments, 1, seen[1])
+  end
+  local pairs = role.franchise == "elizabeth"
+    and require("yggdrasil.franchise.lore.elizabeth.banter")[role.character]
+  local affinity = role.region and require("yggdrasil.approval").affinity(role.region) or 0
+  local extra = ("Story stage %s. Lifetime affinity %d. Recent events, newest first: %s. Use these for tone only. Keep ordinary lines non-suggestive."):format(
+    role.stage or "initial",
+    affinity,
+    table.concat(seen, ", ")
+  )
+  if
+    pairs
+    and vim.g.yggdrasil_banter ~= false
+    and affinity >= require("yggdrasil.voice.banter").threshold
+  then
+    table.insert(moments, scene.key)
+    extra = extra .. "\n" .. scene.brief(pairs)
+  end
+  local seeds = variants.seeds(role)
+  local keys = vim.fn.sort(vim.tbl_keys(seeds))
+  for _, key in ipairs(writer.moments_to_write(keys, fresh, 3)) do
+    table.insert(moments, key)
+    extra = extra
+      .. "\n"
+      .. key
+      .. " rewrite this exact scene in character. Preserve meaning, objects, outcome and exact placeholders, add none: "
+      .. seeds[key]
+  end
+  return moments, extra, seeds
 end
 
 ---Whether a run is on its way, so two never ask for the same moments.
@@ -44,7 +84,7 @@ function M.busy()
   return writing
 end
 
----Asks Claude for one fresh take per moment for the role's moments with the fewest, and adds the
+---Asks the writer for one fresh take per moment for the role's moments with the fewest, and adds the
 ---answer to the library.
 ---@param role { key: string, franchise: string, character: string, world: string, bond?: string, voice?: string, takes: table<string, string[]>, banned: string[], order: string[], language?: string }
 ---@param cb fun(added: integer) called on the main loop with how many takes joined the library
@@ -54,7 +94,7 @@ function M.write(role, cb)
   end
   writing = true
   local fresh = store.library()[role.key] or {}
-  local moments = writer.moments_to_write(role.order, fresh, writer.MOMENTS_PER_RUN)
+  local moments, extra, seeds = M.plan(role, fresh)
   local prompt = writer.prompt({
     character = role.character,
     world = role.world,
@@ -65,23 +105,32 @@ function M.write(role, cb)
     fresh = fresh,
     banned = role.banned,
     language = role.language,
-    context = context(),
+    context = require("yggdrasil.voice.actions").context(os.date("*t") --[[@as osdate]]),
+    extra = extra,
   })
-  require("yggdrasil.claude").run(prompt, function(res)
+  author.run(prompt, function(res)
     writing = false
     local new = res.code == 0
-        and writer.parse(res.stdout, moments, known(role, fresh), role.language ~= nil)
+        and writer.parse(
+          res.stdout,
+          moments,
+          known(role, fresh, seeds),
+          role.language ~= nil,
+          seeds
+        )
       or {}
     if vim.tbl_isempty(new) then
       return cb(0)
     end
-    local library = store.library()
-    library[role.key] = writer.merge(library[role.key], new, function(take)
-      return role.voice ~= nil and store.cached(role.voice, take) ~= nil
+    store.update_library(function(library)
+      library[role.key] = writer.merge(library[role.key], new, function(take)
+        return role.voice ~= nil and store.cached(role.voice, take) ~= nil
+      end)
+      return library
+    end, function(ok)
+      cb(ok and vim.tbl_count(new) or 0)
     end)
-    store.save_library(library)
-    cb(vim.tbl_count(new))
-  end, { quiet = true })
+  end)
 end
 
 return M

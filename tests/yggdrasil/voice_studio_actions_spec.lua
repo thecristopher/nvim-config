@@ -334,9 +334,9 @@ describe("budget", function()
   local limits = budget.limits()
   local today = budget.rollover(nil, "2026-11-27")
 
-  it("starts Inde's day with nothing spent and the studio live", function()
+  it("starts a new studio in cache-only mode", function()
     assert.equal(0, today.spent)
-    assert.equal("live", today.mode)
+    assert.equal("local", today.mode)
   end)
 
   it("starts the spend over on a new day but keeps the balance", function()

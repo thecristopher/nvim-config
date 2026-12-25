@@ -164,6 +164,16 @@ function M.progress(region)
   return actions.stage(state, role.arc), #bond.unlocked
 end
 
+---Lifetime points for this role, independent of weekly story resets.
+function M.affinity(region)
+  local role = arc_of(region)
+  if not role then
+    return 0
+  end
+  local _, bond = load(role)
+  return bond.affinity
+end
+
 function M.stage(region)
   return (M.progress(region))
 end

@@ -71,6 +71,9 @@ function M.register(spec)
   if type(faces) ~= "table" or not vim.islist(faces) or #faces == 0 then
     return false, "A companion needs expressions"
   end
+  if spec.extra_faces then
+    faces = vim.list_extend(vim.deepcopy(faces), spec.extra_faces)
+  end
   for _, face in ipairs(faces) do
     if not identifier(face) then
       return false, "Invalid expression"

@@ -64,6 +64,7 @@ describe("studio lifecycle", function()
   end)
   after_each(function()
     studio.stop()
+    vim.g.yggdrasil_studio_preload = nil
     for _, name in ipairs(modules) do
       package.loaded[name] = saved[name]
     end
@@ -100,6 +101,24 @@ describe("studio lifecycle", function()
     jobs[2].finish("failed")
     assert.same({}, ledger.pending)
   end)
+  it("counts pending paid requests against the monthly cap across jobs", function()
+    ledger.month_spent = budget.limits().monthly - budget.cost(6)
+    for _, line in ipairs({ "First", "Other" }) do
+      studio.perform({}, "trial_failed", {}, nil, nil, nil, nil, line)
+    end
+    assert.equal(budget.PAID, jobs[1].job.model)
+    assert.equal(budget.FREE, jobs[2].job.model)
+    jobs[1].finish("ok")
+    jobs[2].finish("ok")
+    assert.is_true(ledger.month_spent <= budget.limits().monthly)
+    assert.same({}, ledger.pending)
+  end)
+
+  it("skips audio for unselected replies by default", function()
+    studio.prepare({}, { "One", "Two" })
+    assert.equal(0, #jobs)
+  end)
+
   it("registers controls even when disabled at startup, then toggles without a restart", function()
     vim.g.yggdrasil_studio = false
     studio.setup()
@@ -107,11 +126,13 @@ describe("studio lifecycle", function()
     vim.g.yggdrasil_studio = true
     studio.refresh()
     studio.stop()
+    vim.g.yggdrasil_studio_preload = nil
     ledger.mode = "local"
     assert.is_nil(studio.perform({}, "trial_failed", {}, nil, nil, nil, nil, "Again"))
     assert.equal(0, #jobs)
   end)
   it("voices Malenia's replies ahead without playing them, and none in local mode", function()
+    vim.g.yggdrasil_studio_preload = true
     studio.prepare({}, { "One song", "All of them" })
     assert.equal(2, #jobs)
     jobs[1].finish("ok")

@@ -20,7 +20,7 @@ local function notify(message, level)
 end
 
 local function write()
-  notify("Asking Claude for fresh takes…")
+  notify("Asking Codex for fresh takes…")
   require("yggdrasil.voice.studio").write_now(function(added)
     notify(
       added > 0 and ("%d fresh takes joined the role"):format(added) or "No fresh takes came back"
