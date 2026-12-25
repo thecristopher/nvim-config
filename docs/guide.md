@@ -5,6 +5,7 @@ Start with the workflows below. The command and key tables provide the full inve
 the module references explain configuration and implementation details.
 Open this file from any project with `:YggGuide` or the command palette's User guide action.
 
+- [Existing checkouts](#existing-checkouts)
 - [First five minutes](#first-five-minutes)
 - [Selection and editing](#selection-and-editing)
 - [Files and workspaces](#files-and-workspaces)
@@ -513,12 +514,29 @@ This manual preview uses terminal cells and leaves automatic reactions alone.
 - Optional: Claude Code or Codex CLI for drafts and reviews. Pick one per operation with [`:YggProvider`](#git-providers).
 - Optional: a GitHub Copilot account for inline suggestions. Run `:Copilot auth` once, the first use downloads Copilot's language server
 
+## Existing checkouts
+
+Keep the checkout directory, any symlink to it and your usual Neovim profile.
+The repository rename requires no state migration. In the checkout, check
+`git remote -v` first. If origin points to the former upstream, run **one**
+of the following commands, matching your existing transport. Keep fork remotes intact.
+
+```sh
+git remote set-url origin https://github.com/thecristopher/yggdrasil.git
+# Or for SSH
+git remote set-url origin git@github.com:thecristopher/yggdrasil.git
+```
+
+Verify with `git ls-remote origin HEAD` and `:checkhealth yggdrasil`.
+Update repository names in any personal watch lists. Leave local project paths
+unchanged so Atlas can find your recent work and project settings.
+
 ## Install
 
 To try it first without touching your own config, run it under its own `NVIM_APPNAME`. Its plugins and state live apart from `~/.config/nvim`, and `--clean` removes all of it.
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/thecristopher/nvim-config/main/scripts/try.sh | bash
+curl -fsSL https://raw.githubusercontent.com/thecristopher/yggdrasil/main/scripts/try.sh | bash
 # later: ./scripts/try.sh --clean (or the same curl with "bash -s -- --clean")
 ```
 
@@ -526,12 +544,12 @@ To keep it, back up any existing config first, then clone this repo where Neovim
 
 ```sh
 # macOS and Linux
-git clone https://github.com/thecristopher/nvim-config ~/.config/nvim
+git clone https://github.com/thecristopher/yggdrasil ~/.config/nvim
 ```
 
 ```powershell
 # Windows
-git clone https://github.com/thecristopher/nvim-config $env:LOCALAPPDATA\nvim
+git clone https://github.com/thecristopher/yggdrasil $env:LOCALAPPDATA\nvim
 ```
 
 Launch `nvim` and lazy.nvim bootstraps itself and installs every plugin on the first run. Mason installs the language servers.
@@ -1015,6 +1033,16 @@ commit fails here and not in CI. `./scripts/install.sh` turns it on, or
 `git config core.hooksPath .githooks` in a clone you already have.
 
 `./scripts/startup.sh [runs] [file]` measures median times to UIEnter, VeryLazy handlers and completion of the deferred queue in a pseudo-terminal. Open `:YggPerformance` for live module timings, memory, event counters and voice usage. `./scripts/check-core.sh` measures isolated core setup without plugins; CI uses a generous 3000 ms ceiling to catch large regressions. This is not a full startup benchmark.
+
+## Release policy
+
+Development follows `main`. For a reproducible checkout, record the commit
+with `git rev-parse HEAD` and keep its matching `lazy-lock.json`.
+The first stable release is planned as `v1.0.0`. Use major versions for
+incompatible changes to public commands, settings or saved state, minor
+versions for compatible features and patch versions for fixes. Before
+tagging a release, verify CI, a fresh install and an upgrade from an existing
+profile. Document any migration and recovery steps in the release notes.
 
 ## Demos
 
@@ -1750,7 +1778,7 @@ during that short window. An unavailable focus probe stays quiet rather than gue
 The note goes out through `terminal-notifier` (Homebrew, macOS only):
 
 - title: the region's character
-- subtitle: what happened and the repo (`subtitle`), like `Claude finished · nvim-config`
+- subtitle: what happened and the repo (`subtitle`), like `Claude finished · yggdrasil`
 - message: the line she just said out loud through the hook, so the words match her voice, else
   her written line for the moment (`voice.line`), else what happened
 - image: the region's portrait of the day (`hud/photos.portrait_file`)
@@ -1785,7 +1813,7 @@ notifications of 16 modules go through `Snacks`. With lazy.nvim:
 
 ```lua
 {
-  "thecristopher/nvim-config",
+  "thecristopher/yggdrasil",
   name = "yggdrasil",
   lazy = false,
   priority = 900,
@@ -2455,7 +2483,7 @@ An exact repository path wins over the night playlist (22:00 to 05:59 local time
 
 ```lua
 vim.g.yggdrasil_soundtrack = {
-  projects = { [vim.fn.expand("~/Documents/GitHub/nvim-config")] = "Workshop" },
+  projects = { [vim.fn.expand("~/Documents/GitHub/yggdrasil")] = "Workshop" },
   project = "Focus",
   night = "After Hours",
   debug = "Dark Ambient",

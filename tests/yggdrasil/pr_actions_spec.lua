@@ -153,7 +153,7 @@ end)
 
 describe("Aelith after the full moon", function()
   local victory = require("yggdrasil.pr.victory")
-  local page = "https://github.com/thecristopher/nvim-config/pull/132"
+  local page = "https://github.com/thecristopher/yggdrasil/pull/132"
   local region = { pr_victories = { Rennala = "[proud] PR {number} is open." } }
 
   it("names the confirmed PR and keeps other fights unchanged", function()

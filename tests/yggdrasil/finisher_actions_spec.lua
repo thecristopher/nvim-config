@@ -618,8 +618,7 @@ describe("Aelith's week in Ghostty", function()
     it("can show " .. boss .. " in either renderer and hand the PR to Aelith", function()
       local figure = figures[boss]
       assert.is_string(require("yggdrasil.cinema.sprite").load(figure.sprite))
-      local line =
-        victory.line(region, boss, "https://github.com/thecristopher/nvim-config/pull/134")
+      local line = victory.line(region, boss, "https://github.com/thecristopher/yggdrasil/pull/134")
       assert.is_truthy(line:find("134", 1, true))
       local path = figure.layers .. "/"
       for _, name in ipairs({ "star", "moon", "eclipse", "pose0", "pose1", "pose2" }) do
@@ -903,7 +902,7 @@ describe("Magik in Limbo", function()
       local line = require("yggdrasil.pr.victory").line(
         region,
         name,
-        "https://github.com/thecristopher/nvim-config/pull/138"
+        "https://github.com/thecristopher/yggdrasil/pull/138"
       )
       assert.is_truthy(line:find("138", 1, true))
       assert.is_string(require("yggdrasil.cinema.sprite").load(figures[name].sprite))

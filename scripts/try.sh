@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # Tries Yggdrasil without touching your own Neovim: the config lives under its own NVIM_APPNAME,
 # so its plugins, state and cache stay apart from ~/.config/nvim and go away with --clean.
-#   curl -fsSL https://raw.githubusercontent.com/thecristopher/nvim-config/main/scripts/try.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/thecristopher/yggdrasil/main/scripts/try.sh | bash
 #   ./scripts/try.sh            runs this clone
 #   ./scripts/try.sh --clean    removes everything the trial left behind
 set -euo pipefail
 
 app="yggdrasil-try"
 config="${XDG_CONFIG_HOME:-$HOME/.config}/$app"
-url="https://github.com/thecristopher/nvim-config.git"
+url="https://github.com/thecristopher/yggdrasil.git"
 
 if [ "${1:-}" = "--clean" ]; then
   rm -rf "$config" \

@@ -22,13 +22,9 @@
       "Bash(echo \"EXIT: $?\")",
       "Bash(git -c yggdrasil.quotepath=false --no-pager diff --no-color --no-ext-diff --diff-filter=u main...feature/new-configuration)",
       "Bash(git config *)",
-      "Bash(echo \"exit=$? \\(should be non-zero/empty = unset\\)\")",
-      "Bash(SCRATCH=/private/tmp/claude-502/-Users-cristopher-cervantes-Documents-GitHub-nvim-config/3e59643f-a55d-460a-98cc-eb7a1d893a81/scratchpad *)"
+      "Bash(echo \"exit=$? \\(should be non-zero/empty = unset\\)\")"
     ],
-    "defaultMode": "acceptEdits",
-    "additionalDirectories": [
-      "/private/tmp/claude-502/-Users-cristopher-cervantes-Documents-GitHub-nvim-config/3e59643f-a55d-460a-98cc-eb7a1d893a81/scratchpad"
-    ]
+    "defaultMode": "acceptEdits"
   },
   "hooks": {
     "SessionStart": [
@@ -47,7 +43,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "/Users/cristopher.cervantes/Documents/GitHub/nvim-config/.claude/nvim-reload.sh"
+            "command": "\"$CLAUDE_PROJECT_DIR/.claude/nvim-reload.sh\""
           }
         ]
       }
