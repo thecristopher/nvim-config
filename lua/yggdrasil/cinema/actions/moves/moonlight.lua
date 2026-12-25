@@ -10,6 +10,7 @@ local bolt = { column = 2, name = "Guiding Bolt", color = 0x87eaff }
 
 local M = {
   light = "yellow",
+  clash = "images/cinema/shadowheart",
   cracks = true,
   flash = { kick = 0.9, shatter = 0.25 },
   dusk = 0.35,

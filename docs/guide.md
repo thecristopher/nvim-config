@@ -1494,9 +1494,12 @@ while motion is stilled. `vim.g.yggdrasil_cinema = false` turns the moments off.
   Smaller windows, tmux and SSH use terminal cells. Set `vim.g.yggdrasil_boss_png = false` to
   choose cells everywhere. Aelith's line with the PR number plays only after publishing a new PR
   with the boss and dialogue enabled. The browser waits for the dialogue or up to 12 seconds.
+  In Limgrave, try `:Cutscene pr Rennala`. Aelith and the boss face off during the pause.
+  Their portraits separate as the kick lands and the glass breaks.
 - **Shadowheart's week in Ghostty.** In Shadowfell, run `:Cutscene commit Ketheric Thorm`
   three times to see Ignis, Sacred Flame and Guiding Bolt. The next commit starts the cycle again.
-  Try `:Cutscene pr Ketheric Thorm` for the volley and the last spear. The five bosses use the
+  Try `:Cutscene pr Ketheric Thorm` for the volley. The two faces meet above the boss,
+  then pull apart as the last spear falls through the circle of light. The five bosses use the
   same 1100 × 1120 pixel minimum. The silver wave reuses the last frame of the pose sheet,
   with the sprite's alpha marking where ash rises. There is no separate frozen image to update.
 - **Magik in Limbo.** Try `:Cutscene commit Mephisto` and `:Cutscene pr Mephisto` in Limbo.

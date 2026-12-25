@@ -9,6 +9,7 @@ local kit = require("yggdrasil.opening.actions.kit")
 local M = {
   light = "peach",
   cracks = true,
+  clash = "images/cinema/aelith",
   flash = { kick = 0.95, shatter = 0.5 },
   spots = {
     { x = -16, y = 46, side = -1 },
@@ -49,19 +50,26 @@ function M.blow(layer, scene, blow, age)
 end
 
 -- the kick sweeps in as a crescent, thick where the foot is
-function M.final(layer, scene, age, swing)
-  if age < -swing or age > 60 then
-    return
-  end
+function M.sweep(scene, age, swing)
   local swung = ease.ease("in_cubic", ease.progress(age + swing, swing))
   local reach = scene.lines * 3.4
   local x, y = scene.heart.x * 2, scene.heart.y * 2
   local from, bend = { x + reach, y + reach * 0.5 }, { x + reach * 0.85, y - reach * 0.5 }
-  local px, py = kit.curve(from, bend, { x, y }, math.max(0, swung - 0.55))
+  return function(along)
+    local t = math.max(0, swung - 0.55 * (1 - along))
+    return kit.curve(from, bend, { x, y }, t)
+  end
+end
+
+function M.final(layer, scene, age, swing)
+  if age < -swing or age > 60 then
+    return
+  end
+  local point = M.sweep(scene, age, swing)
+  local px, py = point(0)
   for step = 1, 24 do
     local along = step / 24
-    local t = math.max(0, swung - 0.55 * (1 - along))
-    local nx, ny = kit.curve(from, bend, { x, y }, t)
+    local nx, ny = point(along)
     canvas.line(layer, { px, py }, { nx, ny }, 0.5 + 6 * along * along, along)
     px, py = nx, ny
   end
