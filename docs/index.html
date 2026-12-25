@@ -78,6 +78,13 @@
 
 <main class="wrap">
   <section>
+    <h2>Enter Yggdrasil</h2>
+    <p class="sub">A 45-second silent tour of Neovim in Ghostty. The opening and battles are edited for pacing.</p>
+    <video controls playsinline preload="none" style="width:100%" aria-label="Yggdrasil in Ghostty">
+      <a href="https://github.com/thecristopher/yggdrasil/blob/main/README.md">Explore the illustrated walkthrough</a>
+    </video>
+  </section>
+  <section>
     <h2>Start in Atlas</h2>
     <p class="sub">Open <code>&lt;leader&gt;jh</code> to see recent projects, quests and the next step on your branch.</p>
     <figure><img data-src="images/demo/atlas.png" alt="Atlas in Ghostty with the Shadowfell theme"></figure>
@@ -139,6 +146,9 @@
 <script>
   // the GIFs live in the repo, outside the folder Pages serves, so they load from raw GitHub
   const raw = "https://raw.githubusercontent.com/thecristopher/yggdrasil/main/";
+  const trailer = document.querySelector("video");
+  trailer.poster = raw + "images/demo/atlas.png";
+  trailer.src = raw + "images/demo/yggdrasil.mp4";
   document.querySelectorAll("img[data-src]").forEach((img) => {
     img.loading = "lazy";
     img.src = raw + img.dataset.src;

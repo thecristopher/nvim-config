@@ -22,6 +22,19 @@ class DistributionTests(unittest.TestCase):
             for asset in re.findall(r'images/demo/[\w.-]+', page):
                 self.assertTrue((ROOT / asset).is_file(), asset)
 
+    def test_tour_links_to_local_media_and_guide_sections(self):
+        readme = (ROOT / "README.md").read_text()
+        guide = (ROOT / "docs/guide.md").read_text()
+        anchors = {re.sub(r"[^\w -]", "", heading.lower()).replace(" ", "-")
+                   for heading in re.findall(r"^#+ (.+)$", guide, re.MULTILINE)}
+        for target in re.findall(r"docs/guide.md#([\w-]+)", readme):
+            self.assertIn(target, anchors)
+        trailer = "images/demo/yggdrasil.mp4"
+        self.assertIn(f"]({trailer}?raw=true)", readme)
+        self.assertIn(trailer, (ROOT / "docs/index.html").read_text())
+        with (ROOT / trailer).open("rb") as video:
+            self.assertEqual(video.read(8)[4:], b"ftyp")
+
     def test_reload_follows_the_checkout(self):
         hooks = json.loads((ROOT / ".claude/settings.json").read_text())["hooks"]
         command = hooks["PostToolUse"][0]["hooks"][0]["command"]
@@ -33,7 +46,7 @@ class DistributionTests(unittest.TestCase):
 
     def test_trial_keeps_the_default_profile(self):
         with tempfile.TemporaryDirectory() as folder:
-            env = dict(os.environ, HOME=folder)
+            env = dict(os.environ, HOME=folder, NVIM_LOG_FILE=str(Path(folder) / "nvim.log"))
             for name in ("CONFIG", "DATA", "CACHE", "STATE"):
                 env[f"XDG_{name}_HOME"] = folder
             existing = Path(folder) / "nvim"
