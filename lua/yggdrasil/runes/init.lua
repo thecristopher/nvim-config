@@ -4,20 +4,23 @@ local motion = require("yggdrasil.motion")
 
 local M = {}
 
-local state_file = vim.fn.stdpath("state") .. "/yggdrasil_runes"
+local state_file = vim.fn.stdpath("state") .. "/yggdrasil_runes.json"
+-- the tally of before, "held bloodstain", only read until the first change lands in the new file
+local old_file = vim.fn.stdpath("state") .. "/yggdrasil_runes"
 local state = { held = 0, bloodstain = 0 }
 local shown = 0
 local edits = {}
 local roll
 
-local function load()
-  local ok, lines = pcall(vim.fn.readfile, state_file, "", 1)
-  state = actions.decode(ok and lines[1] or nil)
-  shown = state.held
+local function old_text()
+  local ok, lines = pcall(vim.fn.readfile, old_file, "", 1)
+  return ok and lines[1] or nil
 end
 
-local function save()
-  require("yggdrasil.utils").write_state(state_file, { actions.encode(state) })
+local function load()
+  local stored = require("yggdrasil.utils").read_json_state(state_file) or {}
+  state = actions.tally(stored, old_text)
+  shown = state.held
 end
 
 -- worlds with a merchant greet you each time your purse crosses another milestone
@@ -30,11 +33,10 @@ local function visit_merchant(before, after, merchant)
   vim.notify(lines[math.random(#lines)], vim.log.levels.INFO, { title = "Merchant" })
 end
 
-local function settle(next_state, merchant)
+local function show(before, after, merchant)
   local from = shown
-  visit_merchant(state.held, next_state.held, merchant)
-  state = next_state
-  save()
+  visit_merchant(before.held, after.held, merchant)
+  state = after
   if roll then
     roll:stop()
   end
@@ -48,12 +50,29 @@ local function settle(next_state, merchant)
   })
 end
 
+-- every editor pays into the same purse, so a change lands on what the file holds now and never on
+-- what this one remembers
+local function settle(change, merchant)
+  local before
+  require("yggdrasil.state").update(state_file, function(stored)
+    before = actions.tally(stored, old_text)
+    local after = change(before)
+    return after, after
+  end, function(saved, after)
+    if saved then
+      show(before, after, merchant)
+    end
+  end)
+end
+
 --- Pays runes, the counter rolls up to the new tally.
 ---@param amount integer
 ---@param opts? { merchant?: boolean } merchant = false pays without the merchant's visit
 function M.award(amount, opts)
   if amount > 0 then
-    settle(actions.award(state, amount), (opts or {}).merchant)
+    settle(function(tally)
+      return actions.award(tally, amount)
+    end, (opts or {}).merchant)
   end
 end
 
@@ -61,7 +80,9 @@ end
 ---@param amount integer
 function M.spend(amount)
   if amount > 0 then
-    settle(actions.spend(state, amount))
+    settle(function(tally)
+      return actions.spend(tally, amount)
+    end)
   end
 end
 
@@ -69,7 +90,9 @@ end
 ---@param kind string the banner's name, like felled or died
 ---@param opts? { merchant?: boolean } merchant = false pays without the merchant's visit
 function M.after_banner(kind, opts)
-  settle(actions.after_banner(state, kind), (opts or {}).merchant)
+  settle(function(tally)
+    return actions.after_banner(tally, kind)
+  end, (opts or {}).merchant)
 end
 
 --- The purse as the HUD shows it: the tally rolling to its new value, and the bloodstain if any.

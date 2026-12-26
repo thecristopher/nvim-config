@@ -1,5 +1,7 @@
 -- Pure pieces of the desk: config merge, the inbox the work session fills, the status line and the
 -- implement and review targets.
+local tickets = require("yggdrasil.campaign.actions")
+
 local M = {}
 
 M.DEFAULT_CONFIG_PATH = "~/.claude/skills/desk/config.json"
@@ -64,6 +66,26 @@ function M.inbox_item(raw)
   -- the id names the outbox file, so it can never hold a path
   local id = type(raw.queue_id) == "string" and raw.queue_id:match("^[%w_-]+$") or nil
   return { kind = raw.kind, key = raw.key, repo = repo, queue_id = id }
+end
+
+---Whether a tab may open now. In any other mode it would take the keys of what is being typed.
+---@param mode string from nvim_get_mode
+---@return boolean
+function M.can_open(mode)
+  -- nt is a terminal nobody types in
+  return mode == "n" or mode == "nt"
+end
+
+---Leaves out the PRs gh found only because their text names a longer key, SPLT-123 for SPLT-12.
+---@param prs table[] decoded output of pr_search_argv
+---@param key string ticket key
+---@return table[]
+function M.about(prs, key)
+  return vim.tbl_filter(function(pr)
+    local text = ("%s\n%s"):format(pr.title or "", pr.body or "")
+    local longer = text:upper():find(vim.pesc(key:upper()) .. "%d") ~= nil
+    return not longer or tickets.names(text, key)
+  end, prs)
 end
 
 ---Describes the work session from its lock and result files.
@@ -158,7 +180,7 @@ function M.pr_search_argv(key, org)
     "--state",
     "open",
     "--json",
-    "number,title,url,repository",
+    "number,title,url,repository,body",
   }
 end
 
@@ -193,16 +215,18 @@ done]]
   return { "sh", "-c", script, "sh", repos_dir, key }
 end
 
----Turns branch scan output into unique repo and branch pairs, remote names dropped.
+---Turns branch scan output into unique repo and branch pairs, remote names dropped. The scan also
+---lists the branches of longer keys, and those are left out.
 ---@param stdout string output of branch_scan_argv
+---@param key string ticket key
 ---@return { repo: string, branch: string }[]
-function M.branch_hits(stdout)
+function M.branch_hits(stdout, key)
   local out, seen = {}, {}
   for line in (stdout or ""):gmatch("[^\n]+") do
     local repo, branch = line:match("^([^\t]+)\t(.+)$")
     branch = branch and branch:gsub("^origin/", "")
     local id = repo and (repo .. "\t" .. branch)
-    if id and branch ~= "HEAD" and branch ~= "origin" and not seen[id] then
+    if id and tickets.names(branch, key) and not seen[id] then
       seen[id] = true
       table.insert(out, { repo = repo, branch = branch })
     end

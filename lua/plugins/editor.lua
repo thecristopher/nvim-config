@@ -66,7 +66,8 @@ return {
       },
       {
         "S",
-        mode = { "n", "x", "o" },
+        -- S over a selection is surround's, <C-Space> grows a selection by syntax instead
+        mode = { "n", "o" },
         function()
           require("flash").treesitter()
         end,
@@ -166,7 +167,11 @@ return {
       local ai = require("mini.ai")
       return {
         n_lines = 500,
+        -- al and il are the loops of plugins/treesitter, an and in still reach the next one
+        mappings = { around_last = "", inside_last = "" },
         custom_textobjects = {
+          -- b stays Vim's parentheses, mini.ai would take the nearest bracket of any kind
+          b = { "%b()", "^.().*().$" },
           -- Whole buffer
           g = function()
             local from = { line = 1, col = 1 }

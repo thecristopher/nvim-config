@@ -4,6 +4,26 @@ local function song(title, artist)
   return { title = title, artist = artist }
 end
 
+describe("counted", function()
+  local theme = { title = "Aerith's Theme", artist = "Uematsu", duration = 200 }
+
+  it("knows the play another editor counted", function()
+    local store = history.record({}, "2026", "song", theme, 1000)
+    assert.is_true(history.counted(store, "2026", "song", theme, 1100))
+  end)
+
+  it("counts Inde's song again once that play is over", function()
+    local store = history.record({}, "2026", "song", theme, 1000)
+    assert.is_false(history.counted(store, "2026", "song", theme, 1300))
+  end)
+
+  it("counts it again after another song", function()
+    local store = history.record({}, "2026", "song", theme, 1000)
+    store = history.record(store, "2026", "other", theme, 1050)
+    assert.is_false(history.counted(store, "2026", "song", theme, 1100))
+  end)
+end)
+
 describe("record", function()
   it("counts every time Claire and Inde put their song on", function()
     local store = {}

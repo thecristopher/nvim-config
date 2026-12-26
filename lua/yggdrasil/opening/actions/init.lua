@@ -206,6 +206,29 @@ local function settle(color, step, night)
   return out
 end
 
+-- the same colors come back in every frame, so each scene remembers what they settled on. Past this
+-- many it forgets them all, or a day of leaves in the wind would keep piling them up
+local REMEMBERED = 8192
+
+-- settle for one step of a scene, remembering its answers while the night stays the same
+local function settler(scene, step, night)
+  scene.settled = scene.settled or {}
+  local memory = scene.settled[step]
+  if not memory or memory.night ~= night or memory.count > REMEMBERED then
+    memory = { night = night, count = 0, known = {} }
+    scene.settled[step] = memory
+  end
+  local known = memory.known
+  return function(color)
+    local out = known[color]
+    if not out then
+      out = settle(color, step, night)
+      known[color], memory.count = out, memory.count + 1
+    end
+    return out
+  end
+end
+
 local function flip(mask)
   local out = 0
   for _, pair in ipairs({
@@ -247,7 +270,8 @@ function M.compose(scene, elapsed, colors)
   local body, pure = scene.stage.BODY, scene.stage.PURE
   local named = scene.named and beat("name") or 0
   -- a tree that stays up for hours settles on fewer colors than one that passes by
-  local ink, page = scene.grown and 32 or 12, scene.grown and 6 or 4
+  local ink = settler(scene, scene.grown and 32 or 12, colors.night)
+  local page = settler(scene, scene.grown and 6 or 4, colors.night)
   local rows = {}
 
   local function above(line, column)
@@ -303,8 +327,7 @@ function M.compose(scene, elapsed, colors)
       elseif named > 0 and line >= scene.name_top - 1 and line <= scene.words_row + 1 then
         front = mix(front, back, 0.75 * named)
       end
-      row[column + 1] =
-        { canvas.GLYPHS[mask], settle(front, ink, colors.night), settle(back, page, colors.night) }
+      row[column + 1] = { canvas.GLYPHS[mask], ink(front), page(back) }
     end
     rows[line + 1] = row
   end

@@ -43,4 +43,12 @@ function M.layout(said, choices)
   return { lines = lines, answers = answers, first = first }
 end
 
+---The quiet notice that a question waits.
+---@param character string
+---@param key string the key that opens it
+---@return string
+function M.notice(character, key)
+  return ("%s is waiting for your answer\n%s opens it"):format(character, key)
+end
+
 return M

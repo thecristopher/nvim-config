@@ -46,6 +46,86 @@ describe("notices", function()
   end)
 end)
 
+describe("notices on a small window", function()
+  it("calls Claire's split terminal small and her full screen not", function()
+    assert.is_true(notices.small(63, 24))
+    assert.is_true(notices.small(140, 20))
+    assert.is_false(notices.small(136, 40))
+  end)
+
+  it("moves to the bottom only when it would cover the line under Inde's cursor", function()
+    local small = { columns = 63, lines = 24, cursor = 3 }
+    assert.is_false(notices.on_top(small, 4))
+    assert.is_true(notices.on_top(vim.tbl_extend("force", small, { cursor = 15 }), 4))
+    assert.is_true(notices.on_top({ columns = 136, lines = 40, cursor = 3 }, 4))
+  end)
+
+  it("never lets a long wait hold back Malenia's short notes", function()
+    local wait, first, second = { timeout = 0 }, { timeout = 3000 }, { timeout = 3000 }
+    assert.same({ first, second, wait }, notices.passing_first({ wait, first, second }))
+  end)
+
+  it("shows fewer lines of any notice and says where the rest is", function()
+    local lines = vim.split(("Claire\n"):rep(9) .. "Inde", "\n")
+    local shown = notices.brief(lines, "info", "<leader>uN", notices.SMALL_LINES)
+    assert.equal(notices.SMALL_LINES, #shown)
+    assert.equal("7 more lines  <leader>uN", shown[#shown])
+  end)
+end)
+
+describe("the notifier of a small window", function()
+  local chrome = require("yggdrasil.chrome.notify")
+  local columns
+
+  before_each(function()
+    columns = vim.o.columns
+    vim.o.columns = 60
+  end)
+
+  after_each(function()
+    vim.o.columns = columns
+  end)
+
+  it("keeps one popup and makes the others wait their turn", function()
+    local hidden = 0
+    local function popup(id, timeout)
+      return {
+        id = id,
+        timeout = timeout,
+        shown = 1,
+        layout = { top = 2 },
+        win = {
+          hide = function()
+            hidden = hidden + 1
+          end,
+        },
+      }
+    end
+    local queue = { popup("logins", 0), popup("claire", 3000), popup("inde", 3000) }
+    local notifier = {
+      opts = {},
+      queue = queue,
+      sort = function(_, given)
+        return given or queue
+      end,
+    }
+    local buf = vim.api.nvim_create_buf(false, true)
+    chrome.style(
+      buf,
+      { id = "logins", timeout = 0, msg = "Logging in", level = "info", added = 1 },
+      { opts = {}, hl = { title = "Title" }, notifier = notifier }
+    )
+    local sorted = notifier:sort()
+    assert.equal(1, #sorted)
+    assert.equal("claire", sorted[1].id)
+    assert.equal(2, hidden)
+    assert.is_nil(queue[1].shown)
+    assert.equal(3, #notifier:sort(queue))
+    assert.is_true(chrome.busy())
+    vim.api.nvim_buf_delete(buf, { force = true })
+  end)
+end)
+
 describe("notifications on screen", function()
   local chrome = require("yggdrasil.chrome.notify")
   local snacks

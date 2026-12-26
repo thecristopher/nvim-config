@@ -9,6 +9,8 @@ local ns = vim.api.nvim_create_namespace("yggdrasil_messages")
 local store_file = vim.fn.stdpath("state") .. "/yggdrasil_messages.json"
 -- extmark id to message text, per buffer
 local marks = {}
+-- the messages past the end of the file, per buffer. They have no line to glow on and stay stored
+local beyond = {}
 
 local function read_store()
   local ok, lines = pcall(vim.fn.readfile, store_file)
@@ -58,22 +60,22 @@ function M.render(buf)
     return
   end
   vim.api.nvim_buf_clear_namespace(buf, ns, 0, -1)
-  marks[buf] = {}
+  marks[buf], beyond[buf] = {}, {}
   local repo, file = locate(buf)
   if not repo then
     return
   end
 
-  local line_count = vim.api.nvim_buf_line_count(buf)
-  for _, message in ipairs(actions.for_file(read_store(), repo, file)) do
-    if message.line <= line_count then
-      local id = vim.api.nvim_buf_set_extmark(buf, ns, message.line - 1, 0, {
-        virt_text = { { "  󰏫 " .. message.text, "YggMessage" } },
-        virt_text_pos = "eol",
-        hl_mode = "combine",
-      })
-      marks[buf][id] = message.text
-    end
+  local within
+  within, beyond[buf] =
+    actions.split(actions.for_file(read_store(), repo, file), vim.api.nvim_buf_line_count(buf))
+  for _, message in ipairs(within) do
+    local id = vim.api.nvim_buf_set_extmark(buf, ns, message.line - 1, 0, {
+      virt_text = { { "  󰏫 " .. message.text, "YggMessage" } },
+      virt_text_pos = "eol",
+      hl_mode = "combine",
+    })
+    marks[buf][id] = message.text
   end
 end
 
@@ -86,7 +88,7 @@ local function current_positions(buf)
       table.insert(messages, { line = mark[2] + 1, text = text })
     end
   end
-  return messages
+  return vim.list_extend(messages, vim.deepcopy(beyond[buf] or {}))
 end
 
 local function save_positions(buf)
@@ -228,7 +230,7 @@ function M.setup()
   vim.api.nvim_create_autocmd("BufWipeout", {
     group = group,
     callback = function(ev)
-      marks[ev.buf] = nil
+      marks[ev.buf], beyond[ev.buf] = nil, nil
     end,
   })
 

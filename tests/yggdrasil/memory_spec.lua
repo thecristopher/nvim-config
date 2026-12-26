@@ -131,6 +131,30 @@ describe("what the editor remembers", function()
     assert.is_nil(memory.get("draft", "commit-1"))
   end)
 
+  it("keeps a change while the database is busy and saves it later", function()
+    local memory, request, busy = editor(), campaign.request, 1
+    local notify = vim.notify
+    vim.notify = function() end
+    rawset(campaign, "request", function(root, args, done, fail)
+      if busy > 0 then
+        busy = busy - 1
+        assert.equal(campaign.RETRYING, fail(true))
+        return
+      end
+      busy = busy - 1
+      return request(root, args, done, fail)
+    end)
+    memory.put("draft", "commit-1", { "Promise Inde a dance" })
+    assert.same({ "Promise Inde a dance" }, memory.get("draft", "commit-1"))
+    wait("the second try", function()
+      return busy < 0
+    end)
+    settled()
+    rawset(campaign, "request", request)
+    vim.notify = notify
+    assert.same({ "Promise Inde a dance" }, refreshed(editor()).get("draft", "commit-1"))
+  end)
+
   it("moves the old files once and lets them go", function()
     local home = vim.fn.stdpath("state")
     vim.fn.mkdir(home .. "/yggdrasil/drafts", "p")

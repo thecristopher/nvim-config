@@ -7,19 +7,15 @@ local actions = require("yggdrasil.sigils.actions")
 
 local M = {}
 
-local FONT_FILES = {
-  vim.fs.joinpath(vim.env.HOME or "", "Library", "Fonts", "YggdrasilSigils.otf"),
-  "/Library/Fonts/YggdrasilSigils.otf",
-}
-
 -- lores are loaded once, so a skin is only traded the first time
 local worn = {}
 
 --- Tells whether the font is installed where the terminal finds it.
 ---@return boolean
 function M.installed()
-  for _, path in ipairs(FONT_FILES) do
-    if vim.uv.fs_stat(path) then
+  local folders = actions.font_folders(require("yggdrasil.platform").name(), vim.env)
+  for _, folder in ipairs(folders) do
+    if vim.uv.fs_stat(vim.fs.joinpath(folder, actions.FONT_FILE)) then
       return true
     end
   end

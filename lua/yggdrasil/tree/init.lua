@@ -186,14 +186,11 @@ local function room_component(_, node, state)
   end
   local relative = actions.relative(root, vim.fs.normalize(node.path))
   local entry = known(root)
-  if not relative or not (entry.errors.dirs[relative] or entry.todos.dirs[relative]) then
+  if not relative then
     return {}
   end
-  local mark = actions.folder_mark("left", skin_tree())
-  if mark and not entry.errors.dirs[relative] then
-    mark.highlight = "YggTreeMessage"
-  end
-  return mark or {}
+  local left = entry.errors.dirs[relative] and "left" or entry.todos.dirs[relative] and "todo"
+  return actions.folder_mark(left or nil, skin_tree()) or {}
 end
 
 local function marks_component(_, node, state)

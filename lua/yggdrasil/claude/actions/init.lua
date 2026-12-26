@@ -56,9 +56,21 @@ end
 -- the drafts are read by code and by other people, so they never wear the week's character
 M.PLAIN_SETTINGS = vim.json.encode({ outputStyle = "default" })
 
--- the prompt rides on stdin because cmd.exe cuts arguments at the first newline and caps them at 8k
-function M.command(bin)
-  return { bin, "-p", "--disallowedTools", M.DISALLOWED_TOOLS, "--settings", M.PLAIN_SETTINGS }
+-- the small jobs nobody drafts with, like a song's translation
+M.FAST_MODEL = "claude-haiku-5-5"
+
+-- a draft is no turn of yours: without the editor's socket its hooks reach no panel, and the hook
+-- itself stays quiet when it reads the second one
+M.ENV = { NVIM = "", YGGDRASIL_CLAUDE_HEADLESS = "1" }
+
+--- The headless call. The prompt rides on stdin because cmd.exe cuts arguments at the first newline
+--- and caps them at 8k.
+---@param bin string
+---@param model? string the CLI's own default when nil
+---@return string[]
+function M.command(bin, model)
+  local cmd = { bin, "-p", "--disallowedTools", M.DISALLOWED_TOOLS, "--settings", M.PLAIN_SETTINGS }
+  return model and vim.list_extend(cmd, { "--model", model }) or cmd
 end
 
 return M

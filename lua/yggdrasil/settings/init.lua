@@ -73,6 +73,15 @@ local FOLLOW = {
   terminal_background = function()
     require("yggdrasil.terminal").apply()
   end,
+  ghostty_config = function()
+    require("yggdrasil.terminal").apply()
+  end,
+  iterm_profiles = function()
+    require("yggdrasil.terminal").apply()
+  end,
+  daylight = function()
+    require("yggdrasil.themes").relight()
+  end,
 }
 
 local function set_live(changes)

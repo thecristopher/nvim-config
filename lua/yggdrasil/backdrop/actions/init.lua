@@ -607,4 +607,34 @@ function M.file_name(franchise, region, svg)
   return ("%s_%s_%08x.png"):format(franchise, safe, hash(svg))
 end
 
+-- three worlds with their phases of the day, so a week never renders its own twice
+M.KEPT = 20
+-- a render takes seconds, so what one left half done this long ago is nobody's anymore
+local ABANDONED_S = 3600
+
+--- Names the renders nobody needs: the oldest images past the ones worth keeping, and what a render
+--- cut short left behind. Anything this module does not write is never named.
+---@param files { name: string, at: integer }[] what the folder holds and when each was written, in seconds
+---@param in_use string[] file names that always stay
+---@param now integer seconds
+---@return string[] names
+function M.stale(files, in_use, now)
+  local images, names = {}, {}
+  for _, file in ipairs(files) do
+    local half = file.name:match("%.png%.%d+%.tmp$") or file.name:match("%.svg$")
+    if half and now - file.at > ABANDONED_S then
+      names[#names + 1] = file.name
+    elseif file.name:match("%.png$") and not vim.tbl_contains(in_use, file.name) then
+      images[#images + 1] = file
+    end
+  end
+  table.sort(images, function(a, b)
+    return a.at == b.at and a.name < b.name or a.at > b.at
+  end)
+  for index = M.KEPT + 1, #images do
+    names[#names + 1] = images[index].name
+  end
+  return names
+end
+
 return M

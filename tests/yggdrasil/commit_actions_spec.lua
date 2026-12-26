@@ -47,3 +47,60 @@ describe("prompt", function()
     end
   end)
 end)
+
+describe("notes", function()
+  it("names the new files before the ones left out", function()
+    assert.same({
+      "",
+      "# New files in this commit:",
+      "#   love/letter.txt",
+      "",
+      "# Left out of this commit:",
+      "#   .env",
+    }, actions.notes({ "love/letter.txt" }, { ".env" }))
+  end)
+
+  it("says nothing without files to name", function()
+    assert.same({}, actions.notes({}, {}))
+  end)
+
+  it("counts the files past the ones it names", function()
+    local new = {}
+    for index = 1, actions.MOST_NAMED + 5 do
+      new[index] = index .. ".txt"
+    end
+    local notes = actions.notes(new, {})
+    assert.equal("#   and 5 more", notes[#notes])
+  end)
+end)
+
+describe("renote", function()
+  it("writes the comments again and leaves Claire's message alone", function()
+    local lines = { "Add the vows", "", "For Inde.", "", "# New files in this commit:", "#   old" }
+    assert.same(
+      { "Add the vows", "", "For Inde.", "", "# New files in this commit:", "#   vows.txt" },
+      actions.renote(lines, { "vows.txt" }, {})
+    )
+  end)
+end)
+
+describe("blocked", function()
+  it("names the files in conflict", function()
+    local why = actions.blocked({
+      detached = false,
+      rebasing = false,
+      conflicts = { "vows.txt", "ring.txt" },
+    })
+    assert.is_truthy(assert(why):find("vows.txt, ring.txt", 1, true))
+  end)
+
+  it("tells a rebase from a detached HEAD", function()
+    local why = assert(actions.blocked({ detached = true, rebasing = true, conflicts = {} }))
+    assert.is_truthy(why:find("rebase", 1, true))
+    assert.is_nil(why:find("detached", 1, true))
+  end)
+
+  it("has nothing to say on a healthy branch", function()
+    assert.is_nil(actions.blocked({ detached = false, rebasing = false, conflicts = {} }))
+  end)
+end)

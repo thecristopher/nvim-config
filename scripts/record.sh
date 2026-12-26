@@ -49,6 +49,12 @@ if [ -f "$btb_dir/scripts/demo-sandbox.mjs" ]; then
   export DEMO_BTB_ER=$(node "$btb_dir/scripts/demo-sandbox.mjs" "$sandbox/btb/er" malenia python word-frequency)
 fi
 
+# your own PRs and reviews stay out of the takes too
+mkdir -p "$sandbox/bin"
+printf '#!/bin/sh\nexit 1\n' >"$sandbox/bin/gh"
+chmod +x "$sandbox/bin/gh"
+
+export DEMO_BIN="$sandbox/bin"
 export DEMO_ROOTS="$sandbox/repos"
 export DEMO_REPO="$sandbox/repos/haligtree"
 export DEMO_LUA="$PWD/docs/tapes/demo.lua"

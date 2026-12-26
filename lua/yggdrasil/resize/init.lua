@@ -275,34 +275,56 @@ local function on_key(key)
   end
 end
 
--- the splits as they stood while the terminal held still, put back after a size that bounced
+-- the splits as they stood while the terminal held still, put back once a new size settles
+---@type ResizeLayout|nil
 local steady
 local bouncing = false
 
+-- a fixed size only holds against a neighbor: the tree pins its height too, yet it always fills it
+local function shares(win, before, after)
+  return (neighbor(win, before) or neighbor(win, after)) ~= nil
+end
+
+---@return ResizeLayout
 local function snapshot()
   local sizes = { columns = vim.o.columns, lines = vim.o.lines, wins = {} }
   for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
     if vim.api.nvim_win_get_config(win).relative == "" then
-      sizes.wins[win] = { vim.api.nvim_win_get_width(win), vim.api.nvim_win_get_height(win) }
+      sizes.wins[win] = {
+        width = vim.api.nvim_win_get_width(win),
+        height = vim.api.nvim_win_get_height(win),
+        fixed_width = vim.wo[win].winfixwidth and shares(win, "h", "l"),
+        fixed_height = vim.wo[win].winfixheight and shares(win, "k", "j"),
+      }
     end
   end
   return sizes
 end
 
--- only the same splits go back, a window opened or closed meanwhile leaves the layout to nvim
+local function split_order(sizes)
+  local wins = vim.tbl_keys(sizes.wins)
+  table.sort(wins, function(a, b)
+    return vim.fn.win_id2win(a) < vim.fn.win_id2win(b)
+  end)
+  return wins
+end
+
+---Gives every split a size, false when a window opened or closed meanwhile.
+---@param sizes ResizeLayout
+---@return boolean restored
 local function restore(sizes)
-  local function wins(of)
-    local list = vim.tbl_keys(of.wins)
-    table.sort(list)
-    return list
+  local wins = split_order(sizes)
+  if not vim.deep_equal(wins, split_order(snapshot())) then
+    return false
   end
-  if not vim.deep_equal(wins(snapshot()), wins(sizes)) then
-    return
+  -- a size set early moves when its neighbor takes its own, the second pass settles every one
+  for _ = 1, 2 do
+    for _, win in ipairs(wins) do
+      pcall(utils.set_width, win, sizes.wins[win].width)
+      pcall(utils.set_height, win, sizes.wins[win].height)
+    end
   end
-  for win, size in pairs(sizes.wins) do
-    pcall(utils.set_width, win, size[1])
-    pcall(utils.set_height, win, size[2])
-  end
+  return true
 end
 
 local function remember_steady()
@@ -311,16 +333,38 @@ local function remember_steady()
   end
 end
 
+-- a real new size keeps the share each split had, only <leader>se goes back to the defaults
+local function follow_size()
+  if not steady or not restore(actions.scaled(steady, vim.o.columns, vim.o.lines)) then
+    return M.reset()
+  end
+  fit_tree(false)
+end
+
+-- mini.animate would replay the sizes nvim handed out over the ones put back here, so it holds
+-- still from the first change until the last WinScrolled of the new layout went by
+local function hold_animation()
+  vim.g.minianimate_disable = true
+end
+
+local function release_animation()
+  vim.defer_fn(function()
+    if not bouncing then
+      vim.g.minianimate_disable = vim.g.yggdrasil_motion == false
+    end
+  end, 50)
+end
+
 local function settled()
   bouncing = false
-  local came_back = steady and steady.columns == vim.o.columns and steady.lines == vim.o.lines
-  if came_back then
+  if steady and steady.columns == vim.o.columns and steady.lines == vim.o.lines then
     restore(steady)
   elseif not require("yggdrasil.claude_panel").is_fullscreen() then
-    M.reset()
+    follow_size()
   end
   steady = snapshot()
   draw()
+  release_animation()
 end
 
 function M.setup()
@@ -376,6 +420,7 @@ function M.setup()
     group = group,
     callback = function()
       bouncing = true
+      hold_animation()
       settle:stop()
       settle:start(actions.SETTLE_MS, 0, vim.schedule_wrap(settled))
     end,

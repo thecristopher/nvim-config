@@ -8,6 +8,9 @@ local M = {}
 
 local inbox_watch = nil
 
+-- the nvim in front takes a request first, any other only what nobody took after this
+M.FALLBACK_MS = 1500
+
 local function notify(msg, level)
   vim.notify(msg, level or vim.log.levels.INFO, { title = "Desk", id = "yggdrasil_desk_note" })
 end
@@ -139,7 +142,7 @@ end
 ---@param cb fun(prs: table[])
 local function prs_by_branch(cfg, key, cb)
   vim.system(actions.branch_scan_argv(cfg.repos_dir, key), { text = true }, function(res)
-    local hits = actions.branch_hits(res.stdout)
+    local hits = actions.branch_hits(res.stdout, key)
     local found, left = {}, #hits
     if left == 0 then
       return cb(found)
@@ -163,6 +166,7 @@ end
 local function find_prs(cfg, key, cb)
   vim.system(actions.pr_search_argv(key, cfg.github_org), { text = true }, function(res)
     local prs = decode(res)
+    prs = prs and actions.about(prs, key)
     if not prs or #prs > 0 then
       return cb(prs)
     end
@@ -185,9 +189,19 @@ local function pick_target(key, targets, done)
   end)
 end
 
+local function typing()
+  return not actions.can_open(vim.api.nvim_get_mode().mode)
+end
+
+-- a tab popping up mid sentence would steal the typing, so say it instead
+local function tell_ready(kind, key, done)
+  local cmd = kind == "implement" and "DeskImplement" or "DeskReview"
+  return tell(done, ("%s is ready in nvim, run :%s %s"):format(key, cmd, key))
+end
+
 ---Finds the open PR of a ticket and reviews it, asking when there are several.
 ---@param key string ticket key
----@param done? fun(msg: string) told what happened
+---@param done? fun(msg: string) told what happened, only for a request that came from the page
 function M.review(key, done)
   local cfg, reason = M.config()
   if not cfg then
@@ -213,6 +227,10 @@ function M.review(key, done)
       end)
       if #targets == 0 then
         return tell(done, ("No open PR for %s, by key or by branch"):format(key))
+      end
+      -- gh takes a while and you may be typing by now
+      if done and typing() then
+        return tell_ready("review", key, done)
       end
       if #targets == 1 then
         return review_target(targets[1], done)
@@ -241,10 +259,8 @@ local function open_item(item, state)
   local done = function(msg)
     report(state, item.queue_id, msg)
   end
-  -- a tab popping up mid sentence would steal the typing, so say it instead
-  if vim.api.nvim_get_mode().mode:sub(1, 1) == "i" then
-    local cmd = item.kind == "implement" and "DeskImplement" or "DeskReview"
-    return tell(done, ("%s is ready in nvim, run :%s %s"):format(item.key, cmd, item.key))
+  if typing() then
+    return tell_ready(item.kind, item.key, done)
   end
   if item.kind == "implement" then
     M.implement(item.key, item.repo, done)
@@ -269,13 +285,22 @@ local function drain_inbox(dir)
   end
 end
 
+local function offer_inbox(dir)
+  if require("yggdrasil.terminal").focused() then
+    return drain_inbox(dir)
+  end
+  vim.defer_fn(function()
+    drain_inbox(dir)
+  end, M.FALLBACK_MS)
+end
+
 local function watch_inbox(cfg)
   if inbox_watch then
     return
   end
   local dir = state_dir(cfg) .. "/inbox"
   vim.fn.mkdir(dir, "p")
-  drain_inbox(dir)
+  offer_inbox(dir)
   inbox_watch = assert(vim.uv.new_fs_event())
   -- the work session writes the file in one go, a short pause lets the write land before reading
   local timer = assert(vim.uv.new_timer())
@@ -285,7 +310,7 @@ local function watch_inbox(cfg)
       200,
       0,
       vim.schedule_wrap(function()
-        drain_inbox(dir)
+        offer_inbox(dir)
       end)
     )
   end)

@@ -83,14 +83,17 @@ function M.file_marks(relative, threads, messages, tree)
   return marks
 end
 
---- The mark beside a folder: the skin's glyph for a room still left, nothing once it is cleared,
---- so the one mark in the tree is the folder that needs you.
----@param state "left"|"cleared"|nil from M.folder_state
+--- The mark beside a folder: the skin's glyph while errors are left in it, another one when only
+--- TODOs are, nothing once it is cleared, so the one mark in the tree is the folder that needs you.
+---@param state "left"|"todo"|"cleared"|nil
 ---@param tree table skin.tree
 ---@return { text: string, highlight: string }|nil
 function M.folder_mark(state, tree)
   if state == "left" then
     return { text = tree.left .. " ", highlight = "YggTreeLeft" }
+  end
+  if state == "todo" then
+    return { text = tree.todo .. " ", highlight = "YggTreeMessage" }
   end
   return nil
 end

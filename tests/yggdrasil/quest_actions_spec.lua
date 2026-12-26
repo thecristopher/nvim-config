@@ -46,6 +46,22 @@ describe("the end of an analysis", function()
     assert.equal("mine", quest.analyzed(ticket("In Progress", INDE), INDE, {}, from))
   end)
 
+  it("only allows the build of what Inde already had In Progress", function()
+    local mine = { mine = true, status = "In Progress" }
+    local found = { assignee = INDE, status = "In Progress" }
+    assert.equal("allowed", quest.analyzed(ticket("In Progress", INDE), INDE, {}, mine))
+    assert.equal("allowed", quest.analyzed(ticket("In Progress", INDE), INDE, {}, found))
+    local planned = { mine = true, status = "Planning" }
+    assert.equal("mine", quest.analyzed(ticket("In Progress", INDE), INDE, {}, planned))
+  end)
+
+  it("never makes Inde's what Inde chose to delegate", function()
+    local mine = { mine = true, status = "In Progress" }
+    assert.is_nil(quest.analyzed(ticket("In Progress", INDE), INDE, {}, mine, true))
+    assert.is_nil(quest.analyzed(ticket("In Progress", INDE), INDE, {}, nil, true))
+    assert.equal("away", quest.analyzed(ticket("Refined", CLAIRE), INDE, {}, mine, true))
+  end)
+
   it("is still open while the ticket waits in Planning", function()
     assert.is_nil(quest.analyzed(ticket("Planning", INDE), INDE))
     assert.is_nil(quest.analyzed(ticket("To-Do", nil, "new"), INDE))
@@ -102,9 +118,17 @@ describe("the PRs of a quest", function()
     local open = { state = "OPEN", base = "main" }
     assert.equal("merged", quest.pulls_state({ merged, merged }))
     assert.equal("open", quest.pulls_state({ merged, open }))
-    assert.equal("closed", quest.pulls_state({ merged, { state = "CLOSED", base = "main" } }))
     assert.equal("open", quest.pulls_state({}))
     assert.equal("staging", quest.base_of({ open, merged }))
+  end)
+
+  it("leave out the one Claire closed and opened again", function()
+    local closed = { state = "CLOSED", base = "main" }
+    assert.equal("merged", quest.pulls_state({ closed, merged }))
+    assert.equal("open", quest.pulls_state({ closed, { state = "OPEN", base = "main" } }))
+    assert.equal("closed", quest.pulls_state({ closed, closed }))
+    local shipped = { state = "MERGED", base = "main" }
+    assert.equal("main", quest.base_of({ { state = "CLOSED", base = "staging" }, shipped }))
   end)
 
   it("are kept once each", function()
@@ -121,6 +145,66 @@ describe("a quest Jira took elsewhere", function()
     assert.is_true(quest.gone("HAL-1", record, {}))
     assert.is_true(quest.gone("HAL-1", record, listed("Planning")))
     assert.is_false(quest.gone("HAL-1", record, listed("In Progress")))
+  end)
+end)
+
+describe("a build that began from a refined ticket", function()
+  local function listed(status)
+    return { { key = "HAL-1", status = status, category = "indeterminate" } }
+  end
+
+  it("goes on while Jira still shows it there", function()
+    local record = { stage = "implement", at = 0, began = "Refined" }
+    assert.is_false(quest.gone("HAL-1", record, listed("Refined")))
+    assert.is_true(quest.gone("HAL-1", record, listed("Planning")))
+  end)
+
+  it("moved on once Jira shows another status", function()
+    local record = { stage = "implement", at = 0, began = "Refined" }
+    assert.is_false(quest.moved_on("HAL-1", record, listed("Refined")))
+    assert.is_true(quest.moved_on("HAL-1", record, listed("In Progress")))
+    assert.is_false(quest.moved_on("HAL-1", { stage = "implement" }, listed("In Progress")))
+  end)
+end)
+
+describe("the branches of a ticket", function()
+  it("are the exact ones, the local before origin's", function()
+    local refs = {
+      "refs/heads/feature/HAL-12-roses",
+      "refs/remotes/origin/HEAD",
+      "refs/remotes/origin/feature/HAL-1-vows",
+    }
+    local there = { { name = "feature/HAL-1-vows", remote = true } }
+    assert.same(there, quest.branches_of(refs, "HAL-1"))
+    table.insert(refs, "refs/heads/bugfix/HAL-1-ring")
+    local here = { { name = "bugfix/HAL-1-ring", remote = false } }
+    assert.same(here, quest.branches_of(refs, "HAL-1"))
+  end)
+end)
+
+describe("the PRs of a branch", function()
+  local pulls = {
+    { state = "MERGED", baseRefName = "staging", headRefOid = "a1" },
+    { state = "MERGED", baseRefName = "main", headRefOid = "b2" },
+    { state = "CLOSED", baseRefName = "staging", headRefOid = "c3" },
+  }
+
+  it("give the heads merged into the base", function()
+    assert.same({ "a1" }, quest.merged_heads(pulls, "staging"))
+    assert.is_false(quest.has_open(pulls))
+    assert.is_true(quest.has_open({ { state = "OPEN" } }))
+  end)
+
+  it("are nothing when GitHub answers something else", function()
+    assert.is_nil(quest.branch_pulls(""))
+    assert.is_nil(quest.branch_pulls('{"message":"Bad credentials"}'))
+    assert.same({}, quest.branch_pulls("[]"))
+  end)
+
+  it("tell Claude not to go back to a merged branch", function()
+    local place = { branch = "staging", base = "staging", merged = { "feature/HAL-1-vows" } }
+    local told = quest.where(place)
+    assert.is_truthy(told:find("already merged (feature/HAL-1-vows)", 1, true))
   end)
 end)
 
@@ -227,10 +311,23 @@ describe("what a build needs next", function()
     local function step(on_branch, changes, ahead)
       return quest.build_step({ on_branch = on_branch, changes = changes, ahead = ahead })
     end
-    assert.equal("commit", step(true, " M vows.lua", 1))
-    assert.equal("publish", step(true, "", 1))
-    assert.is_nil(step(true, "", 0))
-    assert.is_nil(step(false, " M vows.lua", 2))
+    assert.equal("commit", step(true, 1, 1))
+    assert.equal("publish", step(true, 0, 1))
+    assert.is_nil(step(true, 0, 0))
+    assert.is_nil(step(false, 1, 2))
+  end)
+
+  it("never waits for what a commit leaves out, but does for a conflict", function()
+    local noise = { { code = "??", path = ".env.local" }, { code = "??", path = "logs/hunk.log" } }
+    assert.equal(0, quest.pending(noise))
+    assert.equal(1, quest.pending({ { code = "UU", path = "vows.lua" }, noise[1] }))
+    assert.equal(
+      2,
+      quest.pending({
+        { code = "M ", path = "vows.lua" },
+        { code = "??", path = "ring.lua" },
+      })
+    )
   end)
 end)
 

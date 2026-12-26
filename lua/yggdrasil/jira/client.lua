@@ -1,4 +1,5 @@
--- Credentials are read from Keychain and passed to curl through stdin only.
+-- Credentials are read from Keychain, secret-tool or the environment (actions/credentials.lua) and
+-- passed to curl through stdin only.
 local M = {}
 
 local function escaped(value)
@@ -110,18 +111,41 @@ local function pages(cfg, token, done)
   page()
 end
 
-local function credentials(cfg, done)
+-- hands over the token of one source, nil when it has none
+local function read_source(source, done)
+  if source.env then
+    return done(vim.trim(vim.env[source.env] or ""))
+  end
   vim.system(
-    { "security", "find-generic-password", "-a", cfg.email, "-s", cfg.service, "-w" },
+    source.command,
     { text = true, timeout = 10000 },
     vim.schedule_wrap(function(result)
-      local token = vim.trim(result.stdout or "")
-      if result.code ~= 0 or token == "" then
-        return done(nil, "Jira token unavailable in macOS Keychain.")
-      end
-      done(token)
+      done(result.code == 0 and vim.trim(result.stdout or "") or nil)
     end)
   )
+end
+
+local function credentials(cfg, done)
+  local platform = require("yggdrasil.platform")
+  if not platform.has("curl") then
+    return done(nil, "Jira needs curl.")
+  end
+  local actions = require("yggdrasil.jira.actions.credentials")
+  local name = platform.name()
+  local sources = actions.sources(name, cfg, platform.has)
+  local function try(index)
+    local source = sources[index]
+    if not source then
+      return done(nil, actions.missing(name, sources))
+    end
+    read_source(source, function(token)
+      if token and token ~= "" then
+        return done(token)
+      end
+      try(index + 1)
+    end)
+  end
+  try(1)
 end
 
 --- Retrieves every page of assigned issues.
@@ -140,9 +164,6 @@ end
 ---@param cfg table
 ---@param done fun(call:function?,err:string?)
 function M.session(cfg, done)
-  if vim.fn.has("mac") == 0 or vim.fn.executable("curl") == 0 then
-    return done(nil, "Jira requires curl and macOS Keychain")
-  end
   credentials(cfg, function(token, err)
     if not token then
       return done(nil, err)

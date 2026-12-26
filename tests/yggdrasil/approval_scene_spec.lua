@@ -10,10 +10,15 @@ describe("a scene that asks something", function()
     "yggdrasil.themes",
   }
   local utils = require("yggdrasil.utils")
-  local saved, read, bonds, said, prepared, asked, approval
+  local saved, read, bonds, said, prepared, asked, announced, approval
+  local real_date = os.date
 
   before_each(function()
-    saved, bonds, said, prepared, asked = {}, nil, {}, {}, {}
+    -- a Wednesday, since Friday afternoons bring her last call before anything else
+    rawset(os, "date", function(format, time)
+      return format == "%w" and not time and "3" or real_date(format, time)
+    end)
+    saved, bonds, said, prepared, asked, announced = {}, nil, {}, {}, {}, {}
     for _, name in ipairs(STUBBED) do
       saved[name] = package.loaded[name]
       package.loaded[name] = nil
@@ -50,14 +55,18 @@ describe("a scene that asks something", function()
       end,
     }
     package.loaded["yggdrasil.approval.question"] = {
-      ask = function(question)
+      open = function(question)
         asked[#asked + 1] = question
+      end,
+      announce = function(character)
+        announced[#announced + 1] = character
       end,
     }
     approval = require("yggdrasil.approval")
   end)
 
   after_each(function()
+    rawset(os, "date", real_date)
     rawset(utils, "read_json_state", read)
     for _, name in ipairs(STUBBED) do
       package.loaded[name] = saved[name]
@@ -96,25 +105,43 @@ describe("a scene that asks something", function()
     assert.equal("doubting", said[1].moment)
   end)
 
-  it("asks once her line is over, with every reply voiced ahead", function()
+  it("tells you once her line is over, with every reply voiced ahead and no panel", function()
     cross_the_line()
     assert.equal("doubting", said[1].moment)
     assert.is_true(#prepared >= 2)
+    assert.equal(0, #announced)
+    said[1].opts.on_over("The brand went quiet.")
+    said[1].opts.on_over("The brand went quiet.")
+    assert.same({ "Aelith" }, announced)
     assert.equal(0, #asked)
+  end)
+
+  it("opens the question with the words she said when Claire asks for it", function()
+    cross_the_line()
     said[1].opts.on_over("The brand went quiet.")
-    said[1].opts.on_over("The brand went quiet.")
-    assert.equal(1, #asked)
+    approval.answer()
     assert.equal("The brand went quiet.", asked[1].line)
+  end)
+
+  it("keeps waiting while Claire ignores her, and the heart opens it whenever she wants", function()
+    cross_the_line()
+    said[1].opts.on_over(nil)
+    assert.is_true(approval.waiting())
+    approval.click()
+    assert.equal("Will you stay, Claire?", asked[1].line)
+    assert.is_true(approval.waiting())
   end)
 
   it("says her reply out loud and stops asking", function()
     cross_the_line()
     said[1].opts.on_over("The brand went quiet.")
     assert.is_truthy(approval.hub_item().desc:find("waiting for your answer", 1, true))
+    approval.answer()
     local choice = asked[1].choices[1]
     asked[1].on_answer(choice, 1)
     assert.equal("answered", said[2].moment)
     assert.equal(choice.reply, said[2].opts.line)
+    assert.is_false(approval.waiting())
     assert.is_nil(approval.hub_item().desc:find("waiting for your answer", 1, true))
   end)
 end)

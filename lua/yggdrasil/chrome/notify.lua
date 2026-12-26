@@ -12,6 +12,9 @@ local STAY_MS = 3000
 -- the notices on screen by what they say, and the line burning under each one
 local seen, fuses = {}, {}
 
+-- the notifier that draws them, known since its first popup
+local notifier
+
 local function skin_icons()
   return require("yggdrasil.skin").current().icons
 end
@@ -78,6 +81,57 @@ local function light_fuse(notif, ctx, group)
   })
 end
 
+local function small()
+  return notices.small(vim.o.columns, vim.o.lines)
+end
+
+-- leaves the first popup alone on a small window, the others come back once it is gone
+local function one_at_a_time(sorted)
+  local first
+  for _, notif in ipairs(notices.passing_first(sorted)) do
+    if not first then
+      first = notif
+    elseif notif.win and notif.shown then
+      -- its time counts from when it shows again, and with no row of its own it is drawn again
+      notif.shown, notif.layout.top = nil, nil
+      notif.win:hide()
+    end
+  end
+  return { first }
+end
+
+-- the order belongs to the notifier's own instance, the only way in once it runs
+local function adopt(instance)
+  if notifier == instance or type(instance) ~= "table" or type(instance.sort) ~= "function" then
+    return
+  end
+  notifier = instance
+  local sort = instance.sort
+  instance.sort = function(self, notifs, fields)
+    local sorted = sort(self, notifs, fields)
+    -- the history sorts through here too, always naming its list
+    return (notifs == nil and small()) and one_at_a_time(sorted) or sorted
+  end
+  instance.sorted = nil
+end
+
+local function place(height)
+  if not (notifier and notifier.opts) then
+    return
+  end
+  notifier.opts.top_down = notices.on_top({
+    columns = vim.o.columns,
+    lines = vim.o.lines,
+    cursor = vim.fn.win_screenpos(0)[1] + vim.fn.winline() - 1,
+  }, height)
+end
+
+---Whether a notice is on screen or waiting for its turn, for whoever wants to come after them.
+---@return boolean
+function M.busy()
+  return notifier ~= nil and next(notifier.queue or {}) ~= nil
+end
+
 ---A snacks.notifier style.
 ---@param buf integer
 ---@param notif table snacks.notifier.Notif
@@ -92,7 +146,15 @@ function M.style(buf, notif, ctx)
   ctx.opts.title = { { " " .. label .. " ", group } }
   ctx.opts.title_pos = skin.presentation().notify.title_pos
   ctx.opts.border = skin.border()
-  local lines = notices.brief(vim.split(notif.msg, "\n"), level, HISTORY_KEY)
+  if notif.whole_words then
+    ctx.opts.wo = vim.tbl_extend("force", ctx.opts.wo or {}, { linebreak = true })
+  end
+  adopt(ctx.notifier)
+  -- what stays until it ends keeps every line, its last one is a bar or a link
+  local limit = small() and notif.timeout ~= 0 and notices.SMALL_LINES or nil
+  local lines = notices.brief(vim.split(notif.msg, "\n"), level, HISTORY_KEY, limit)
+  -- the frame's two lines go with the text
+  place(#lines + 2)
   vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
   light_fuse(notif, ctx, group)
   -- yggdrasil/links hides the notification whose link was clicked
@@ -123,6 +185,14 @@ function M.setup()
   if snacks and snacks.config and snacks.config.notifier.enabled then
     rawset(vim, "notify", M.send)
   end
+  vim.api.nvim_create_autocmd("VimResized", {
+    group = vim.api.nvim_create_augroup("yggdrasil_notices", { clear = true }),
+    callback = function()
+      if notifier then
+        notifier.sorted = nil
+      end
+    end,
+  })
 end
 
 ---Underlines every url in a notification and makes it a link the terminal opens on Cmd+click

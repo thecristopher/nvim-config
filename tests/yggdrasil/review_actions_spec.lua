@@ -46,17 +46,6 @@ describe("picker_items", function()
   end)
 end)
 
-describe("trim_diff", function()
-  it("leaves a small diff alone", function()
-    assert.equals("+ ada", actions.trim_diff("+ ada", 100))
-  end)
-
-  it("cuts a big diff and says how much was dropped", function()
-    local trimmed = actions.trim_diff(string.rep("x", 50), 10)
-    assert.truthy(trimmed:find("showing 10 of 50 characters", 1, true))
-  end)
-end)
-
 describe("build_prompt", function()
   it("defaults the analysis to Spanish", function()
     assert.truthy(actions.build_prompt(leon_pr, "+ jill"):find("in Spanish", 1, true))
@@ -64,6 +53,15 @@ describe("build_prompt", function()
 
   it("honors another language when Claire asks for one", function()
     assert.truthy(actions.build_prompt(leon_pr, "+ jill", "English"):find("in English", 1, true))
+  end)
+
+  it("names every file of a diff too big to read whole", function()
+    local diff = "diff --git a/ada.lua b/ada.lua\n"
+      .. ("+ ada\n"):rep(20000)
+      .. "diff --git a/inde.lua b/inde.lua\n+ inde"
+    local prompt = actions.build_prompt(leon_pr, diff)
+    assert.is_true(#prompt < actions.MAX_DIFF + 5000)
+    assert.truthy(prompt:find("b/inde.lua\n+ inde", 1, true))
   end)
 
   it("includes the diff", function()

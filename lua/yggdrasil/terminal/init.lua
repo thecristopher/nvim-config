@@ -4,6 +4,7 @@
 -- skin's opacity in Kitty and Ghostty until set back to skin.
 -- vim.g.yggdrasil_terminal_background = false leaves the terminal alone.
 local actions = require("yggdrasil.terminal.actions")
+local ghostty = require("yggdrasil.terminal.actions.ghostty")
 
 local M = {}
 
@@ -147,14 +148,17 @@ local OPACITY_FILE = vim.fn.stdpath("state") .. "/yggdrasil_opacity"
 
 local chosen_opacity
 
+-- read again before every use, since any other nvim may have chosen another one since
 local function load_opacity()
-  local ok, lines = pcall(vim.fn.readfile, OPACITY_FILE, "", 1)
-  if ok and lines[1] then
-    chosen_opacity = actions.parse_opacity(lines[1])
+  chosen_opacity = nil
+  if vim.uv.fs_stat(OPACITY_FILE) then
+    local ok, lines = pcall(vim.fn.readfile, OPACITY_FILE, "", 1)
+    chosen_opacity = ok and lines[1] and actions.parse_opacity(lines[1]) or nil
   end
 end
 
 local function apply_opacity()
+  load_opacity()
   local opacity = chosen_opacity or skin().kitty_opacity
   if M.name() ~= "kitty" or not vim.g.yggdrasil_kitty_remote or not opacity then
     return
@@ -167,11 +171,13 @@ local function apply_opacity()
 end
 
 -- Ghostty includes this file from its own config with `config-file = ?~/.config/ghostty/yggdrasil`
-local GHOSTTY_FILE = vim.fs.joinpath(vim.env.HOME or "", ".config", "ghostty", "yggdrasil")
+local PLATFORM = require("yggdrasil.platform").name()
+local GHOSTTY_FILE = ghostty.file(PLATFORM, vim.env)
 
--- reloading only works on macOS, where Ghostty takes AppleScript
 local function wants_ghostty()
-  return M.name() == "ghostty" and vim.g.yggdrasil_ghostty_config and vim.fn.has("mac") == 1
+  return M.name() == "ghostty"
+    and vim.g.yggdrasil_ghostty_config
+    and ghostty.dressable(PLATFORM, vim.env.TERM_PROGRAM_VERSION)
 end
 
 -- every nvim dressing Ghostty leaves its pid here, so only the last one to leave undresses it
@@ -248,23 +254,60 @@ local function watch_settled()
   settled_watch:start(SETTLED_FILE, SETTLED_POLL_MS, vim.schedule_wrap(on_settled_note))
 end
 
--- writes and reloads only when the file changes, every reload makes Ghostty lay out its fonts again
-local function write_ghostty(settings)
+-- Ghostty on Linux takes no AppleScript, its own process reloads on a signal
+local LISTING = { "ps", "-eo", "pid=,ppid=,comm=" }
+
+local function signal_ghostty(result)
+  local owner = result.code == 0 and ghostty.owner(result.stdout or "", own_pid())
+  if owner then
+    vim.uv.kill(owner, "sigusr2")
+  end
+end
+
+---@param leaving? boolean nvim closes right after, so the signal has to be out before
+local function reload_by_signal(leaving)
+  if leaving then
+    return signal_ghostty(vim.system(LISTING, { text = true }):wait(500))
+  end
+  vim.system(
+    LISTING,
+    { text = true },
+    vim.schedule_wrap(function(result)
+      signal_ghostty(result)
+      settled()
+    end)
+  )
+end
+
+-- writes and reloads only when the file changes, every reload makes Ghostty lay out its fonts again.
+-- It is compared with the file and not with what this nvim last wrote, which another one may have
+-- replaced
+---@param settings GhosttySettings|nil
+---@param leaving? boolean the reload outlives this nvim, and nobody here waits for it
+local function write_ghostty(settings, leaving)
   local lines = actions.ghostty_config(settings)
   local ok, current = pcall(vim.fn.readfile, GHOSTTY_FILE)
   if ok and vim.deep_equal(current, lines) then
-    return nil
+    return
   end
   vim.fn.mkdir(vim.fs.dirname(GHOSTTY_FILE), "p")
   -- written aside and renamed over, so Ghostty (or another nvim) never reads half a file
   local staged = ("%s.%d.tmp"):format(GHOSTTY_FILE, own_pid())
   vim.fn.writefile(lines, staged)
   vim.uv.fs_rename(staged, GHOSTTY_FILE)
-  return vim.system(
-    { "osascript", "-e", actions.ghostty_reload_script() },
-    {},
-    vim.schedule_wrap(settled)
-  )
+  if PLATFORM ~= "mac" then
+    return reload_by_signal(leaving)
+  end
+  local reload = { "osascript", "-e", actions.ghostty_reload_script() }
+  if leaving then
+    -- let go of the process, or nvim would wait for it before it closes
+    local process = vim.uv.spawn(reload[1], { args = vim.list_slice(reload, 2), detached = true })
+    if process then
+      process:unref()
+    end
+    return
+  end
+  vim.system(reload, {}, vim.schedule_wrap(settled))
 end
 
 -- the shaders move on their own, so they follow motion's switch and an expedition stills them too
@@ -280,6 +323,12 @@ end
 
 local apply_ghostty
 
+-- whether the terminal window is in front, which decides who writes the file every nvim shares, and a
+-- desktop notification is only worth it when it is not
+local focused = true
+-- what changed here while another tab or app was in front, applied on the way back
+local waiting = false
+
 -- the backdrop renders in the background the first time, and dresses Ghostty once it is on disk
 local function backdrop_path()
   return require("yggdrasil.backdrop").path(function()
@@ -287,24 +336,26 @@ local function backdrop_path()
   end)
 end
 
-local FONT_FOLDERS = {
-  vim.fs.joinpath(vim.env.HOME or "", "Library", "Fonts"),
-  "/Library/Fonts",
-}
 local fonts_found = {}
+
+-- Linux keeps each family in a folder of its own, macOS puts every font in one
+local function has_font(folder, prefix)
+  local function matches(name)
+    return vim.startswith(name, prefix)
+  end
+  if PLATFORM == "mac" then
+    return vim.iter(require("yggdrasil.utils").list_dir(folder)):any(matches)
+  end
+  return vim.fs.find(matches, { path = folder, type = "file", limit = 1 })[1] ~= nil
+end
 
 local function font_installed(family)
   if fonts_found[family] == nil then
     local prefix = actions.font_file_prefix(family)
-    fonts_found[family] = false
-    for _, folder in ipairs(FONT_FOLDERS) do
-      for _, name in ipairs(require("yggdrasil.utils").list_dir(folder)) do
-        if vim.startswith(name, prefix) then
-          fonts_found[family] = true
-          break
-        end
-      end
-    end
+    local folders = require("yggdrasil.sigils.actions").font_folders(PLATFORM, vim.env)
+    fonts_found[family] = vim.iter(folders):any(function(folder)
+      return has_font(folder, prefix)
+    end)
   end
   return fonts_found[family]
 end
@@ -318,12 +369,18 @@ local function sigils_map()
   return require("yggdrasil.sigils.actions").codepoint_map()
 end
 
+-- nil while the backdrop still renders: a config without it would reload Ghostty twice
 local function ghostty_settings()
-  local settings = actions.with_opacity(skin().ghostty, chosen_opacity)
+  local backdrop, rendering = backdrop_path()
+  if rendering then
+    return nil
+  end
+  local settings =
+    actions.with_opacity(ghostty.settings_for(skin().ghostty, PLATFORM), chosen_opacity)
   settings = actions.with_cell_opacity(settings)
   settings = actions.with_fonts(settings, skin().fonts, font_installed)
   settings = actions.with_codepoint_map(settings, sigils_map())
-  settings = actions.with_backdrop(settings, backdrop_path())
+  settings = actions.with_backdrop(settings, backdrop)
   if not wants_shaders() then
     return settings
   end
@@ -335,19 +392,24 @@ function apply_ghostty()
   if not wants_ghostty() then
     return
   end
+  if not focused then
+    waiting = true
+    return
+  end
+  waiting = false
+  load_opacity()
   local settings = ghostty_settings()
   if not settings then
     return
   end
-  -- compared by content, a chosen opacity builds a fresh table on every apply
-  local written = table.concat(actions.ghostty_config(settings), "\n")
-  if worn.ghostty == written then
-    return
+  if not worn.ghostty then
+    worn.ghostty = true
+    register_instance()
+    watch_settled()
   end
-  worn.ghostty = written
-  register_instance()
-  watch_settled()
   write_ghostty(settings)
+  local image = settings["background-image"] --[[@as string?]]
+  require("yggdrasil.backdrop").prune({ image })
 end
 
 --- Dresses the terminal for the franchise in use.
@@ -450,9 +512,6 @@ local function opacity_command(cmd)
   M.set_opacity(opacity)
 end
 
--- whether the terminal window is in front, a desktop notification is only worth it when it is not
-local focused = true
-
 --- Tells whether the terminal around nvim has the focus.
 ---@return boolean
 function M.focused()
@@ -485,12 +544,7 @@ local function restore()
   end
   -- other nvims still wear the skin, so only the last one to leave hands Ghostty its own look back
   if wants_ghostty() and worn.ghostty and #unregister_instance() == 0 then
-    local reloading = write_ghostty(nil)
-    -- waits a moment so the reload is not cut off when nvim exits right after, but never long
-    -- enough to make quitting feel stuck
-    if reloading then
-      reloading:wait(500)
-    end
+    write_ghostty(nil, true)
   end
   -- the terminal is back to its own look, so the next apply has to send everything again
   worn = {}
@@ -544,6 +598,9 @@ function M.setup()
     group = group,
     callback = function()
       focused = true
+      if waiting then
+        apply_ghostty()
+      end
     end,
   })
   vim.api.nvim_create_autocmd("FocusLost", {

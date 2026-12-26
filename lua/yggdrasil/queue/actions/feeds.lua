@@ -24,8 +24,9 @@ local NOT_WORK = "issuetype != Epic AND issuetype NOT IN subTaskIssueTypes()"
 --- only holds the backlog.
 ---@param team_jql string the clause that means "our team"
 ---@param holders table<string, string> names by account id
+---@param token? string where the next page starts
 ---@return table
-function M.board_query(team_jql, holders)
+function M.board_query(team_jql, holders, token)
   local ids = vim.tbl_keys(holders)
   table.sort(ids)
   local owner = "assignee IS EMPTY"
@@ -40,6 +41,7 @@ function M.board_query(team_jql, holders)
     ),
     fields = { "summary", "status", "priority", "project", "duedate", "updated", "assignee" },
     maxResults = 50,
+    nextPageToken = token,
   }
 end
 
@@ -58,6 +60,14 @@ function M.board(raw, holders)
     end
   end
   return found
+end
+
+--- The page after an answer of Jira.
+---@param data table
+---@return string|nil token nil on the last page
+function M.next_page(data)
+  local token = data.nextPageToken
+  return data.isLast ~= true and type(token) == "string" and token ~= "" and token or nil
 end
 
 --- The search for open tickets whose comments name an account lately. Jira indexes a mention by its

@@ -10,6 +10,9 @@ local STATE_FILE = vim.fn.stdpath("state") .. "/yggdrasil_logins.json"
 local START_DELAY_MS = 2000
 
 local running = false
+-- what a failed login said may name accounts, so it is never written to disk
+---@type table<string, string>
+local reasons = {}
 
 local function enabled()
   return vim.g.yggdrasil_logins ~= false and #vim.api.nvim_list_uis() > 0
@@ -28,22 +31,35 @@ local function read_state()
   return require("yggdrasil.utils").read_json_state(STATE_FILE) or {}
 end
 
----@param state YggLoginState
-local function write_state(state)
-  require("yggdrasil.utils").write_state(STATE_FILE, { vim.json.encode(state) })
+---@param change fun(state: YggLoginState): YggLoginState|nil, any
+---@param done? fun(ok: boolean, value: any)
+local function change_state(change, done)
+  require("yggdrasil.state").update(STATE_FILE, change, done)
 end
 
-local function record(name, ok)
-  local state = read_state()
-  state.last = state.last or {}
-  state.last[name] = { at = os.time(), ok = ok }
-  write_state(state)
+local function alive(pid)
+  local process = vim.api.nvim_get_proc(pid)
+  return type(process) == "table" and process.name == "nvim"
 end
 
-local function release()
-  local state = read_state()
-  state.busy_until = nil
-  write_state(state)
+local function record(name, ok, reason)
+  reasons[name] = not ok and reason or nil
+  change_state(function(state)
+    state.last = state.last or {}
+    state.last[name] = { at = os.time(), ok = ok }
+    if state.pid == vim.uv.os_getpid() then
+      -- several slow logins in a row outlive the lock the first one took
+      state.busy_until = os.time() + actions.LOCK_S
+    end
+    return state
+  end)
+end
+
+---@param cut? boolean
+local function release(cut)
+  change_state(function(state)
+    return actions.released(state, vim.uv.os_getpid(), cut)
+  end)
   running = false
   vim.api.nvim_exec_autocmds("User", { pattern = "YggdrasilTodayChanged", modeline = false })
 end
@@ -54,7 +70,7 @@ local function run(cmd, on_exit)
     cmd,
     { text = true, timeout = actions.TIMEOUT_MS },
     vim.schedule_wrap(function(result)
-      on_exit(result.code == 0)
+      on_exit(result.code == 0, actions.last_line(result.stderr))
     end)
   )
   if not ok then
@@ -67,8 +83,8 @@ end
 local function settle(login, task, done)
   local function log_in()
     task:update(("Logging in to %s"):format(login.name))
-    run(login.login, function(ok)
-      record(login.name, ok)
+    run(login.login, function(ok, reason)
+      record(login.name, ok, reason)
       done(ok)
     end)
   end
@@ -127,19 +143,35 @@ function M.ensure(opts)
   if #logins == 0 then
     return
   end
-  local state = read_state()
-  if not opts.force and actions.locked(state, os.time()) then
-    return
-  end
   running = true
-  state.busy_until = os.time() + actions.LOCK_S
-  write_state(state)
-  local task = require("yggdrasil.progress").start({
-    id = "yggdrasil_logins",
-    title = "Logins",
-    message = "Checking what the day needs",
-  })
-  walk(logins, opts, task)
+  change_state(function(state)
+    if not opts.force and actions.locked(state, os.time(), alive) then
+      return nil, false
+    end
+    return actions.claimed(state, vim.uv.os_getpid(), os.time()), true
+  end, function(ok, claimed)
+    if not (ok and claimed) then
+      running = false
+      if not ok then
+        local problem = "Could not write " .. STATE_FILE .. ", :Login tries again"
+        vim.notify(problem, vim.log.levels.WARN, { title = "Logins" })
+      end
+      return
+    end
+    local task = require("yggdrasil.progress").start({
+      id = "yggdrasil_logins",
+      title = "Logins",
+      message = "Checking what the day needs",
+    })
+    walk(logins, opts, task)
+  end)
+end
+
+-- the nvim that was logging in closed or died, so the one you came back to takes over
+local function take_over()
+  if not running and actions.abandoned(read_state(), alive) then
+    M.ensure()
+  end
 end
 
 --- The HUD's item for the logins, nil when none is configured.
@@ -163,7 +195,7 @@ function M.hub_item()
       M.ensure({ force = true })
     end,
     check = function()
-      return vim.list_extend({ "Logins", "" }, actions.rows(logins, last, os.time()))
+      return vim.list_extend({ "Logins", "" }, actions.rows(logins, last, os.time(), reasons))
     end,
   }
 end
@@ -173,6 +205,16 @@ function M.setup()
     M.ensure({ force = true })
   end, { desc = "Run the logins the day needs" })
   vim.defer_fn(M.ensure, START_DELAY_MS)
+  local group = vim.api.nvim_create_augroup("yggdrasil_logins", { clear = true })
+  vim.api.nvim_create_autocmd("FocusGained", { group = group, callback = take_over })
+  vim.api.nvim_create_autocmd("VimLeavePre", {
+    group = group,
+    callback = function()
+      if running then
+        release(true)
+      end
+    end,
+  })
 end
 
 return M

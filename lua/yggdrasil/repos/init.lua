@@ -211,10 +211,47 @@ local function buffer_infos()
   end, vim.api.nvim_list_bufs())
 end
 
+-- the folder whose session is open. Reading a file of another repo moves nvim's cwd there (auto
+-- root), and saving by cwd would then write this project's files over that repo's session
+local home
+local hopping = false
+
+local function same_folder(one, other)
+  return (vim.uv.fs_realpath(one) or one) == (vim.uv.fs_realpath(other) or other)
+end
+
+--- Tells whether a repo is the project open here, the one whose session is kept.
+---@param root string
+---@return boolean
+function M.is_home(root)
+  local mine = M.root(home)
+  return mine ~= nil and same_folder(mine, root)
+end
+
+-- persistence names a session after the cwd and writes it inside, so it has to stand at home
+local function go_home()
+  if home and not same_folder(home, vim.fn.getcwd()) then
+    vim.cmd.cd({ args = { vim.fn.fnameescape(home) }, mods = { noautocmd = true, silent = true } })
+  end
+end
+
+local function at_home(run)
+  local cwd = vim.fn.getcwd()
+  go_home()
+  local ok, result = pcall(run)
+  if vim.fn.getcwd() ~= cwd then
+    vim.cmd.cd({ args = { vim.fn.fnameescape(cwd) }, mods = { noautocmd = true, silent = true } })
+  end
+  if not ok then
+    error(result, 0)
+  end
+  return result
+end
+
 -- the tree window would come back as an empty husk, so it never goes into a session
 local function save_session()
   pcall(vim.api.nvim_command, "Neotree close")
-  require("persistence").save()
+  at_home(require("persistence").save)
 end
 
 local function close_project_buffers(infos)
@@ -225,7 +262,7 @@ end
 
 -- keeps the session of the repo you are leaving and clears its files, unsaved work stays open
 local function leave_project()
-  if not M.root() then
+  if not M.root(home) then
     return
   end
   local infos = buffer_infos()
@@ -253,10 +290,12 @@ function M.restore_branch_session()
   if vim.g.yggdrasil_project_sessions == false then
     return false
   end
-  if vim.fn.filereadable(persistence.current()) == 0 then
+  local file = at_home(persistence.current)
+  if vim.fn.filereadable(file) == 0 then
     return false
   end
   close_project_buffers(buffer_infos())
+  go_home()
   require("yggdrasil.repos.session").load()
   return true
 end
@@ -271,12 +310,14 @@ end
 
 -- swaps the project behind the travel: keeps the old session, moves in and brings the new one back
 local function arrive(repo, first_visit, picker, guided, task)
-  local sessions = vim.g.yggdrasil_project_sessions ~= false and M.root() ~= repo
+  local sessions = vim.g.yggdrasil_project_sessions ~= false and not M.is_home(repo)
   if sessions then
     leave_project()
   end
   task:update("Opening " .. vim.fs.basename(repo))
   vim.fn.chdir(repo)
+  -- a visit may have left the cwd there already, and then no DirChanged says so
+  home = repo
   M.record_visit(repo)
   if not first_visit then
     require("yggdrasil.sound").play("continue")
@@ -551,12 +592,16 @@ local function maybe_change_root(buf)
   local cwd = vim.fn.getcwd()
   local root = git_root(vim.fs.dirname(file))
   if root and actions.should_change_root(file, cwd, root) then
-    vim.fn.chdir(root)
+    -- with a project open this is only a visit, its session stays the one to keep
+    hopping = M.root(home) ~= nil
+    pcall(vim.fn.chdir, root)
+    hopping = false
   end
 end
 
 -- launching inside a repo you know continues the game, unless the title screen already plays today
 local function continue_on_launch()
+  home = home or vim.fn.getcwd()
   local root = M.root()
   local returning = actions.returning(read_json_list(visits_file), root)
   M.record_visit(vim.fn.getcwd())
@@ -574,9 +619,18 @@ function M.setup()
   })
   vim.api.nvim_create_autocmd("DirChanged", {
     group = group,
-    callback = function()
+    callback = function(ev)
+      if ev.match == "global" and not hopping then
+        home = vim.fn.getcwd()
+      end
       M.record_visit(vim.fn.getcwd())
     end,
+  })
+  -- persistence saves by cwd when nvim closes, right after this
+  vim.api.nvim_create_autocmd("User", {
+    group = group,
+    pattern = "PersistenceSavePre",
+    callback = go_home,
   })
 
   vim.api.nvim_create_autocmd("BufReadPost", {

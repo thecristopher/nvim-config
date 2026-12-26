@@ -46,6 +46,20 @@ function M.for_file(store, repo, file)
   return list
 end
 
+--- Splits a file's messages into the ones its lines can hold and the ones past its end, like after
+--- switching to a branch where the file is shorter.
+---@param messages table[] as { line, text }
+---@param line_count integer
+---@return table[] within
+---@return table[] beyond
+function M.split(messages, line_count)
+  local within, beyond = {}, {}
+  for _, message in ipairs(messages) do
+    table.insert(message.line <= line_count and within or beyond, message)
+  end
+  return within, beyond
+end
+
 --- Tells whether a file's messages still sit where the store has them, so a save that moved
 --- nothing writes nothing.
 ---@param store table

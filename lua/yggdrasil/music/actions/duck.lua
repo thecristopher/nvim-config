@@ -45,6 +45,48 @@ function M.lowered(volume)
   return math.floor(volume * M.RATIO + 0.5)
 end
 
+---@class DuckRecord what the music was lowered from, shared by every editor through state
+---@field original? integer
+---@field lowered? integer
+---@field pid? integer the editor that brings it back
+
+--- Whether a record is one its editor still answers for.
+---@param record DuckRecord|nil
+---@param alive fun(pid: integer): boolean
+---@return boolean
+function M.live(record, alive)
+  if not record or not tonumber(record.original) then
+    return false
+  end
+  local pid = tonumber(record.pid)
+  return pid ~= nil and alive(pid)
+end
+
+--- Whether the music is still as low as an editor that is gone left it. Any other volume is yours.
+---@param record DuckRecord|nil
+---@param volume integer the volume now
+---@param alive fun(pid: integer): boolean
+---@return boolean
+function M.abandoned(record, volume, alive)
+  return record ~= nil
+    and tonumber(record.original) ~= nil
+    and not M.live(record, alive)
+    and volume == record.lowered
+end
+
+--- The record of an editor about to lower the music. Music already lowered keeps the volume it came
+--- from, and the last editor to need it low is the one that brings it back.
+---@param record DuckRecord|nil the one in state
+---@param volume integer the volume now
+---@param pid integer this editor
+---@param alive fun(pid: integer): boolean
+---@return DuckRecord
+function M.take(record, volume, pid, alive)
+  local kept = M.live(record, alive) or M.abandoned(record, volume, alive)
+  local original = kept and record and record.original or volume
+  return { original = original, lowered = M.lowered(original), pid = pid }
+end
+
 --- The volumes the music climbs through on its way back, ending exactly where it was.
 ---@param from integer the lowered volume
 ---@param to integer the volume before the voice

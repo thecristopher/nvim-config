@@ -120,7 +120,13 @@ local function place_float(place)
     lines[index] = ""
   end
   vim.api.nvim_buf_set_lines(scratch(), 0, -1, false, lines)
-  if sky.win and vim.api.nvim_win_is_valid(sky.win) then
+  local open = sky.win and vim.api.nvim_win_is_valid(sky.win)
+  if open and vim.api.nvim_win_get_tabpage(sky.win) ~= vim.api.nvim_get_current_tabpage() then
+    -- a float belongs to the tab it opened in, moving it never brings it here
+    pcall(vim.api.nvim_win_close, sky.win, true)
+    open = false
+  end
+  if open then
     vim.api.nvim_win_set_config(sky.win, {
       relative = "editor",
       row = place.row,

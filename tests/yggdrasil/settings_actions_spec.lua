@@ -8,6 +8,14 @@ describe("is_on", function()
   end)
 end)
 
+describe("an opt in switch", function()
+  it("stays off until Malenia turns it on, and no demo turns it on for her", function()
+    assert.is_false(actions.is_on({}, "tree_watch"))
+    assert.is_true(actions.is_on({ yggdrasil_tree_watch = true }, "tree_watch"))
+    assert.is_nil(actions.PROFILES.demo.switches.tree_watch)
+  end)
+end)
+
 describe("startup", function()
   it("applies Malenia's saved choices to the switches init.lua left alone", function()
     local values, pinned = actions.startup({ switches = { sound = false, drift = false } }, {})
@@ -22,6 +30,18 @@ describe("startup", function()
     )
     assert.same({}, values)
     assert.same({ sound = true }, pinned)
+  end)
+
+  it("lets Claire turn off what this config only seeds, and pins her own false", function()
+    local saved = { switches = { ghostty_config = false } }
+    local values, pinned = actions.startup(saved, { yggdrasil_ghostty_config = true })
+    assert.same({ ghostty_config = false }, values)
+    assert.is_nil(pinned.ghostty_config)
+    values, pinned = actions.startup({ switches = { ghostty_config = true } }, {
+      yggdrasil_ghostty_config = false,
+    })
+    assert.same({}, values)
+    assert.is_true(pinned.ghostty_config)
   end)
 
   it("ignores names Wesker saved that are not switches", function()
@@ -86,6 +106,19 @@ describe("rows", function()
     end
   end)
 
+  it("promises the next start only for what waits for it, never for the daylight", function()
+    local lines, marks, switch_at = actions.rows({ daylight = true, sigils = true }, {})
+    for row, name in pairs(switch_at) do
+      if name == "daylight" then
+        assert.is_nil(lines[row]:find("next start", 1, true))
+        -- a group with its own background leaves a dark patch behind the name on the panel
+        assert.equal("NormalFloat", marks[row][2][3])
+      elseif name == "sigils" then
+        assert.is_truthy(lines[row]:find("next start", 1, true))
+      end
+    end
+  end)
+
   it("tags the switches init.lua pinned for Malenia", function()
     local lines, _, switch_at = actions.rows({ sound = true }, { sound = true })
     for row, name in pairs(switch_at) do
@@ -141,14 +174,8 @@ describe("Workspace overlays", function()
     assert.is_true(changes.motion)
   end)
   it("does not change restart-only settings even with demo", function()
-    local changes = actions.workspace(
-      "demo",
-      { sigils = false, daylight = false, claude_ui = false },
-      {},
-      {}
-    )
+    local changes = actions.workspace("demo", { sigils = false, claude_ui = false }, {}, {})
     assert.is_nil(changes.sigils)
-    assert.is_nil(changes.daylight)
     assert.is_nil(changes.claude_ui)
   end)
 end)

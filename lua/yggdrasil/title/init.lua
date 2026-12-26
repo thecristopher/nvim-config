@@ -1,10 +1,12 @@
 -- The title screen: the franchise's name in big letters over a dark veil, once a day per franchise
--- and every time :Franchise switches worlds. Any key lifts it and is swallowed, like the rest screen.
+-- and every time :Franchise switches worlds. Any key lifts it and is swallowed, like the rest screen,
+-- and the mouse is swallowed without lifting it.
 -- :Title shows it on demand, vim.g.yggdrasil_title = false keeps it from showing on its own.
 local actions = require("yggdrasil.title.actions")
 local banner = require("yggdrasil.banner.actions")
 local motion = require("yggdrasil.motion")
 local color = require("yggdrasil.motion.actions")
+local keys = require("yggdrasil.motion.actions.keys")
 
 local M = {}
 
@@ -59,11 +61,11 @@ local function paint_groups(elapsed)
     "YggTitleSub",
     { fg = color.mix(veil, color.to_int(p.subtext0), alpha), bg = ground, italic = true }
   )
-  local blink = math.floor(elapsed / 700) % 2 == 0 and alpha or alpha * 0.35
+  local breath = alpha * actions.hint_glow(elapsed)
   vim.api.nvim_set_hl(
     0,
     "YggTitleHint",
-    { fg = color.mix(veil, color.to_int(p.overlay2), blink), bg = ground }
+    { fg = color.mix(veil, color.to_int(p.overlay2), breath), bg = ground }
   )
   -- an opaque veil fading from the region's base into crust: a blended one lets every character
   -- of the screen underneath show through its blank cells and tangle with the letters
@@ -299,7 +301,7 @@ function M.show()
   end
   open_scene()
   scene.sound = M.start_music()
-  scene.loop = motion.loop({ interval = 50, on_tick = draw })
+  scene.loop = motion.loop({ interval = 50, on_tick = draw, on_fail = M.close })
 end
 
 local function remember_today()
@@ -338,11 +340,13 @@ local function greet_the_day()
 end
 
 function M.setup()
-  vim.on_key(function()
+  vim.on_key(function(_, typed)
     if not scene then
       return
     end
-    vim.schedule(M.close)
+    if keys.pressed(typed) then
+      vim.schedule(M.close)
+    end
     return ""
   end, ns)
 

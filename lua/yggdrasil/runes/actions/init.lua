@@ -79,13 +79,23 @@ function M.merchant_due(before, after, merchant)
   return merchant ~= false and M.crossed(before, after)
 end
 
+--- The tally in the old state file, "held bloodstain".
+---@param text string|nil
+---@return { held: integer, bloodstain: integer }
 function M.decode(text)
   local held, bloodstain = (text or ""):match("^(%d+)%s+(%d+)$")
   return { held = tonumber(held) or 0, bloodstain = tonumber(bloodstain) or 0 }
 end
 
-function M.encode(state)
-  return ("%d %d"):format(state.held, state.bloodstain)
+--- The tally as stored, from the old file while the new one holds nothing yet.
+---@param stored table what the JSON file holds
+---@param old fun(): string|nil the old file's text
+---@return { held: integer, bloodstain: integer }
+function M.tally(stored, old)
+  if type(stored.held) ~= "number" then
+    return M.decode(old())
+  end
+  return { held = stored.held, bloodstain = stored.bloodstain or 0 }
 end
 
 return M

@@ -15,10 +15,23 @@ end
 
 describe("a clone before the work", function()
   local root, origin, mine
+  local path = vim.env.PATH
+
+  -- what GitHub says about the PRs of any branch
+  local function pulls(list)
+    vim.fn.writefile({ vim.json.encode(list) }, root .. "/pulls.json")
+  end
 
   before_each(function()
     root = vim.fn.tempname()
     origin, mine = root .. "/origin", root .. "/vows"
+    vim.fn.mkdir(root .. "/bin", "p")
+    vim.fn.writefile(
+      { "#!/bin/sh", ("cat '%s/pulls.json' 2>/dev/null"):format(root) },
+      root .. "/bin/gh"
+    )
+    vim.fn.setfperm(root .. "/bin/gh", "rwxr-xr-x")
+    vim.env.PATH = root .. "/bin:" .. path
     vim.fn.mkdir(origin, "p")
     git(origin, "init", "-q", "-b", "staging")
     vim.fn.writefile({ "roses" }, origin .. "/letter.txt")
@@ -29,8 +42,20 @@ describe("a clone before the work", function()
     git(origin, "commit", "-qam", "Add gold")
   end)
   after_each(function()
+    vim.env.PATH = path
     vim.fn.delete(root, "rf")
   end)
+
+  -- a branch with a vow of its own, and the clone back on staging
+  local function vow(name)
+    git(mine, "switch", "-qc", name)
+    vim.fn.writefile({ name }, mine .. "/vow.txt")
+    git(mine, "add", ".")
+    git(mine, "commit", "-qm", "Add a vow")
+    local tip = git(mine, "rev-parse", "HEAD")
+    git(mine, "switch", "-q", "staging")
+    return tip
+  end
 
   local function prepare()
     local place, problem, answered
@@ -63,6 +88,88 @@ describe("a clone before the work", function()
     assert.same({ branch = "feature/HAL-1-vows" }, prepare())
   end)
 
+  it("goes back to the branch Inde already had", function()
+    git(mine, "switch", "-qc", "feature/HAL-1-vows")
+    git(mine, "switch", "-q", "staging")
+    assert.same({ branch = "feature/HAL-1-vows" }, prepare())
+    assert.equal("feature/HAL-1-vows", git(mine, "symbolic-ref", "--short", "HEAD"))
+  end)
+
+  it("starts over from staging once Inde's branch was squashed there", function()
+    local tip = vow("feature/HAL-1-vows")
+    pulls({ { state = "MERGED", baseRefName = "staging", headRefOid = tip } })
+    local fresh = { branch = "staging", base = "staging", merged = { "feature/HAL-1-vows" } }
+    assert.same(fresh, prepare())
+    git(mine, "switch", "-q", "feature/HAL-1-vows")
+    assert.same(fresh, prepare())
+  end)
+
+  it("never moves what Inde has not committed off a merged branch", function()
+    local tip = vow("feature/HAL-1-vows")
+    pulls({ { state = "MERGED", baseRefName = "staging", headRefOid = tip } })
+    git(mine, "switch", "-q", "feature/HAL-1-vows")
+    vim.fn.writefile({ "one more promise" }, mine .. "/promise.txt")
+    assert.same({ branch = "feature/HAL-1-vows" }, prepare())
+  end)
+
+  it("goes back to a merged branch that has newer commits or an open PR", function()
+    local tip = vow("feature/HAL-1-vows")
+    local merged = { state = "MERGED", baseRefName = "staging", headRefOid = tip }
+    pulls({ merged, { state = "OPEN", baseRefName = "main", headRefOid = tip } })
+    assert.same({ branch = "feature/HAL-1-vows" }, prepare())
+    pulls({ merged })
+    git(mine, "commit", "-q", "--allow-empty", "-m", "Promise more")
+    git(mine, "switch", "-q", "staging")
+    assert.same({ branch = "feature/HAL-1-vows" }, prepare())
+  end)
+
+  it("knows a merge commit without GitHub", function()
+    vow("feature/HAL-1-vows")
+    git(mine, "push", "-q", "origin", "feature/HAL-1-vows")
+    git(origin, "merge", "-q", "--no-ff", "-m", "Merge the vows", "feature/HAL-1-vows")
+    assert.same({ "feature/HAL-1-vows" }, prepare().merged)
+  end)
+
+  it("takes the branch only origin has when Inde's own one is merged", function()
+    local tip = vow("feature/HAL-1-vows")
+    pulls({ { state = "MERGED", baseRefName = "staging", headRefOid = tip } })
+    git(origin, "switch", "-qc", "bugfix/HAL-1-ring")
+    git(origin, "commit", "-q", "--allow-empty", "-m", "Polish the ring")
+    git(origin, "switch", "-q", "staging")
+    assert.same({ branch = "bugfix/HAL-1-ring" }, prepare())
+  end)
+
+  it("brings the branch only origin has, never one of a longer key", function()
+    git(origin, "branch", "feature/HAL-1-vows")
+    git(origin, "branch", "feature/HAL-12-roses")
+    assert.same({ branch = "feature/HAL-1-vows" }, prepare())
+    assert.equal(
+      "origin/feature/HAL-1-vows",
+      git(mine, "rev-parse", "--abbrev-ref", "feature/HAL-1-vows@{upstream}")
+    )
+  end)
+
+  it("asks Inde which one when there are several", function()
+    git(mine, "branch", "feature/HAL-1-vows")
+    git(mine, "branch", "bugfix/HAL-1-ring")
+    local select, offered = vim.ui.select, nil
+    rawset(vim.ui, "select", function(items, _, on_choice)
+      offered = #items
+      on_choice(items[1])
+    end)
+    local place = prepare()
+    rawset(vim.ui, "select", function(_, _, on_choice)
+      on_choice(nil)
+    end)
+    git(mine, "switch", "-q", "staging")
+    local none, problem = prepare()
+    rawset(vim.ui, "select", select)
+    assert.equal(2, offered)
+    assert.same({ branch = "bugfix/HAL-1-ring" }, place)
+    assert.is_nil(none)
+    assert.is_truthy(problem:find("several branches", 1, true))
+  end)
+
   it("tells a build what it needs next", function()
     local function step()
       local found, answered
@@ -82,6 +189,13 @@ describe("a clone before the work", function()
     git(mine, "add", ".")
     git(mine, "commit", "-qm", "Add a vow")
     assert.equal("publish", step())
+    -- what a commit never takes cannot hold the PR
+    vim.fn.writefile({ "SECRET=roses" }, mine .. "/.env.local")
+    vim.fn.mkdir(mine .. "/logs", "p")
+    vim.fn.writefile({ "hunk" }, mine .. "/logs/hunk.log")
+    assert.equal("publish", step())
+    vim.fn.writefile({ "eternal" }, mine .. "/vow.txt")
+    assert.equal("commit", step())
   end)
 
   it("never merges a staging that went its own way", function()
@@ -389,12 +503,56 @@ describe("a quest from the analysis to QA", function()
       assert.is_nil(talk.get("HAL-1"))
     end)
 
-    it("tells a build where its clone stands and to go on", function()
+    local function vows()
       local dir = vim.fn.tempname()
       vim.fn.mkdir(dir, "p")
       git(dir, "init", "-q", "-b", "feature/HAL-1-vows")
       git(dir, "commit", "-q", "--allow-empty", "-m", "Start")
-      dir = assert(vim.uv.fs_realpath(dir))
+      return assert(vim.uv.fs_realpath(dir))
+    end
+
+    it("never builds in two windows at once, and goes on once the other one is gone", function()
+      local other = vim.fn.jobstart({ vim.v.progpath, "--headless", "--clean" })
+      local dir, place = vows(), vim.fn.getcwd()
+      vim.fn.chdir(dir)
+      cut({ stage = "implement", session = "s-2", dir = dir, pid = vim.fn.jobpid(other) })
+      assert.is_true(quest.quests()["HAL-1"].elsewhere)
+      quest.resume("HAL-1")
+      vim.wait(300)
+      assert.is_nil(talk.get("HAL-1"))
+      vim.fn.jobstop(other)
+      vim.fn.jobwait({ other }, 5000)
+      quest.resume("HAL-1")
+      told()
+      assert.equal(vim.uv.os_getpid(), store.get("HAL-1").pid)
+      require("yggdrasil.claude_panel.tab").finish("HAL-1")
+      wait("the build lets go", function()
+        return store.get("HAL-1").pid == nil
+      end)
+      vim.fn.chdir(place)
+      vim.fn.delete(dir, "rf")
+      assert.equal("implement", store.get("HAL-1").stage)
+    end)
+
+    it("lets go of a build whose clone is not ready", function()
+      local dir, place = vows(), vim.fn.getcwd()
+      git(dir, "switch", "-q", "--detach")
+      vim.fn.chdir(dir)
+      cut({ stage = "implement", session = "s-2", dir = dir })
+      quest.resume("HAL-1")
+      wait("the build is taken", function()
+        return store.get("HAL-1").pid ~= nil
+      end)
+      wait("the build lets go", function()
+        return store.get("HAL-1").pid == nil
+      end)
+      vim.fn.chdir(place)
+      vim.fn.delete(dir, "rf")
+      assert.is_nil(talk.get("HAL-1"))
+    end)
+
+    it("tells a build where its clone stands and to go on", function()
+      local dir = vows()
       local place = vim.fn.getcwd()
       vim.fn.chdir(dir)
       cut({ stage = "implement", session = "s-2", dir = dir })
@@ -437,6 +595,35 @@ describe("a quest from the analysis to QA", function()
     end)
     rawset(quest, "build", build)
     assert.equal("implement", store.get("HAL-1").stage)
+  end)
+
+  it("waits for Inde to build a ticket that was already In Progress", function()
+    local built
+    local build = quest.build
+    rawset(quest, "build", function(key)
+      built = key
+    end)
+    ticket.status = "In Progress"
+    quest.analyze("HAL-1", true, { mine = true, status = "In Progress" })
+    stop("HAL-1")
+    vim.wait(200)
+    assert.is_nil(built)
+    assert.equal("analyze", store.get("HAL-1").stage)
+    talk.get("HAL-1").go()
+    wait("the build starts", function()
+      return built == "HAL-1"
+    end)
+    rawset(quest, "build", build)
+    assert.equal("implement", store.get("HAL-1").stage)
+  end)
+
+  it("never builds what Inde chose to delegate", function()
+    ticket.status = "In Progress"
+    quest.analyze("HAL-1", false, { mine = true, status = "In Progress" })
+    stop("HAL-1")
+    vim.wait(200)
+    assert.equal("analyze", store.get("HAL-1").stage)
+    assert.is_nil(talk.get("HAL-1").offer)
   end)
 
   it("hears Claude finish out of sight without any hook", function()
@@ -513,6 +700,39 @@ describe("a quest from the analysis to QA", function()
     closed("HAL-1")
     assert.is_nil(store.get("HAL-1"))
     assert.same({}, quest.quests())
+  end)
+
+  it("keeps a build from a refined ticket until somebody sends it back", function()
+    local listed = { key = "HAL-1", status = "Refined", category = "indeterminate" }
+    stub("yggdrasil.jira", {
+      list = function()
+        return { listed }
+      end,
+      fetched = os.time,
+    })
+    quest.setup()
+    store.update("HAL-1", function()
+      return { stage = "implement", at = 0, began = "Refined" }
+    end)
+    local function hear(status)
+      listed.status = status
+      vim.api.nvim_exec_autocmds("User", { pattern = "YggdrasilJiraChanged" })
+      return store.get("HAL-1")
+    end
+    assert.equal("Refined", hear("Refined").began)
+    assert.is_nil(assert(hear("In Progress")).began)
+    assert.is_nil(hear("Refined"))
+  end)
+
+  it("lets go of the build when its PR opens, so no window seems to hold the review", function()
+    store.update("HAL-1", function()
+      return { stage = "implement", at = 0, pid = vim.uv.os_getpid(), began = "Refined" }
+    end)
+    require("yggdrasil.quest.stages.review").enter("HAL-1", URL, "/vows")
+    local record = assert(store.get("HAL-1"))
+    assert.equal("review", record.stage)
+    assert.is_nil(record.pid)
+    assert.is_nil(record.began)
   end)
 
   it("goes back to building when the PR is closed without merging", function()

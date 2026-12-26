@@ -8,16 +8,33 @@ local talk = require("yggdrasil.quest.talk")
 
 local M = {}
 
-local function outcome_of(ticket, me, from)
-  return actions.analyzed(ticket, me, require("yggdrasil.desk").holders(), from)
+local BUILD = "open its repository and build it"
+
+local function outcome_of(ticket, me, analysis)
+  local holders = require("yggdrasil.desk").holders()
+  return actions.analyzed(ticket, me, holders, analysis.from, not analysis.mine)
 end
 
 local function say_away(key, ticket)
   common.tell(ticket.owner and (key .. " is with " .. ticket.owner) or (key .. " is closed"))
 end
 
-local function settle(run, ticket, me)
-  local key, outcome = run.key, outcome_of(ticket, me, run.from)
+local function go_build(run, delay)
+  local key = run.key
+  run.leaving = true
+  store.advance(key, "implement", { origin = run.origin }, function()
+    talk.close(run, delay, function(watching)
+      common.refresh()
+      if watching then
+        return require("yggdrasil.quest").build(key)
+      end
+      common.tell(key .. " is ready to build, Enter on the HUD starts it")
+    end, BUILD)
+  end)
+end
+
+local function settle(run, ticket, me, analysis)
+  local key, outcome = run.key, outcome_of(ticket, me, analysis)
   if outcome == "away" then
     store.remove(key)
     return talk.close(run, talk.GOODBYE_MS, function(watching)
@@ -28,19 +45,15 @@ local function settle(run, ticket, me)
       end
     end)
   end
+  if outcome == "allowed" then
+    return talk.propose(run, BUILD, function()
+      go_build(run, 0)
+    end)
+  end
   if outcome ~= "mine" then
     return talk.call_for(run)
   end
-  run.leaving = true
-  store.advance(key, "implement", { origin = run.origin }, function()
-    talk.close(run, talk.GOODBYE_MS, function(watching)
-      common.refresh()
-      if watching then
-        return require("yggdrasil.quest").build(key)
-      end
-      common.tell(key .. " is ready to build, Enter on the HUD starts it")
-    end, "open its repository and build it")
-  end)
+  go_build(run, talk.GOODBYE_MS)
 end
 
 ---@param key string
@@ -58,9 +71,10 @@ local function open(key, analysis, origin)
       session = analysis.session,
       dir = analysis.dir,
       origin = origin,
-      from = analysis.from,
       on_turn = function(run)
-        common.ask_jira(run, settle)
+        common.ask_jira(run, function(_, ticket, me)
+          settle(run, ticket, me, analysis)
+        end)
       end,
     })
     if session then
@@ -76,7 +90,7 @@ end
 --- Starts an analysis from the beginning.
 ---@param key string
 ---@param mine boolean
----@param from? { assignee?: string, status: string } where it stands now, when somebody else has it
+---@param from? QuestFrom
 function M.start(key, mine, from)
   open(key, { mine = mine, from = from, dir = common.repos_dir() }, common.here())
 end
@@ -90,7 +104,7 @@ function M.resume(key, record)
   end
   local analysis = assert(record.analysis)
   require("yggdrasil.quest.jira").read(key, function(ticket, me)
-    local outcome = ticket and me and outcome_of(ticket, me, analysis.from)
+    local outcome = ticket and me and outcome_of(ticket, me, analysis)
     if ticket and outcome == "away" then
       store.remove(key)
       say_away(key, ticket)

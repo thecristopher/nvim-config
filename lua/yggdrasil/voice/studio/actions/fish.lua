@@ -1,4 +1,6 @@
 -- Pure Fish Audio plumbing: the curl commands the studio runs and what their answers mean.
+local curl = require("yggdrasil.utils.curl")
+
 local M = {}
 
 M.TTS_URL = "https://api.fish.audio/v1/tts"
@@ -23,13 +25,19 @@ function M.body(text, voice)
   })
 end
 
----The curl command that voices a take into a file and prints only the HTTP status. The body goes
----on stdin.
+---The curl command that voices a take into a file and prints only the HTTP status. The key and
+---the body go on stdin.
 ---@param key string the API key
 ---@param model string
 ---@param out string where the audio lands
----@return string[]
-function M.tts_command(key, model, out)
+---@param body string from M.body
+---@return CurlCommand
+function M.tts_command(key, model, out, body)
+  local headers = {
+    "Authorization: Bearer " .. key,
+    "Content-Type: application/json",
+    "model: " .. model,
+  }
   return {
     "curl",
     "-sS",
@@ -39,23 +47,27 @@ function M.tts_command(key, model, out)
     out,
     "-w",
     "%{http_code}",
-    "-H",
-    "Authorization: Bearer " .. key,
-    "-H",
-    "Content-Type: application/json",
-    "-H",
-    "model: " .. model,
-    "--data-binary",
-    "@-",
+    "--config",
+    "-",
     M.TTS_URL,
+    stdin = curl.config(headers, body),
   }
 end
 
 ---The curl command that reads the prepaid balance.
 ---@param key string
----@return string[]
+---@return CurlCommand
 function M.wallet_command(key)
-  return { "curl", "-sS", "--max-time", "10", "-H", "Authorization: Bearer " .. key, M.WALLET_URL }
+  return {
+    "curl",
+    "-sS",
+    "--max-time",
+    "10",
+    "--config",
+    "-",
+    M.WALLET_URL,
+    stdin = curl.config({ "Authorization: Bearer " .. key }),
+  }
 end
 
 ---What a voicing answer means: ok, broke when the account has no credit left for the model, failed

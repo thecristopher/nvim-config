@@ -6,6 +6,8 @@ local M = {}
 
 -- the window options fullscreen bends, to give back when it ends, nil while not fullscreen
 local saved = nil
+-- the panel that was fullscreen in a tab you left, so coming back finds it as it was
+local away = nil
 
 ---The buffer claudecode runs Claude in, nil when it is not running.
 ---@return integer|nil
@@ -20,6 +22,8 @@ local function panel_buf()
   end
   return nil
 end
+
+M.buffer = panel_buf
 
 --- The split showing the panel in this tab, nil when it is hidden.
 ---@return integer|nil
@@ -97,6 +101,7 @@ end
 
 --- Releases the focus guard before deliberate navigation to an editor window.
 function M.leave_fullscreen()
+  away = nil
   if saved then
     end_fullscreen()
     require("yggdrasil.resize").reset()
@@ -123,6 +128,36 @@ local function start_fullscreen(win)
   vim.o.winwidth = 1
   fill(win)
   require("yggdrasil.workbench.signals").transition(saved.codex)
+end
+
+-- another tab gets its own window sizes back while the panel waits in this one
+local function leave_tab()
+  if not saved then
+    return
+  end
+  local left = not saved.codex and { win = saved.win, buf = saved.buf } or nil
+  end_fullscreen()
+  away = left
+end
+
+local function shows(win, buf)
+  return vim.api.nvim_win_is_valid(win) and vim.api.nvim_win_get_buf(win) == buf
+end
+
+-- back in the tab where the panel had the whole editor
+local function return_to_tab()
+  local left = away
+  if not left or saved then
+    return
+  end
+  if not shows(left.win, left.buf) then
+    away = nil
+    return
+  end
+  if vim.api.nvim_win_get_tabpage(left.win) == vim.api.nvim_get_current_tabpage() then
+    away = nil
+    start_fullscreen(left.win)
+  end
 end
 
 local function focus_target(win, opened)
@@ -266,6 +301,9 @@ function M.setup()
   vim.api.nvim_create_autocmd("BufWinLeave", {
     group = group,
     callback = function(args)
+      if away and args.buf == away.buf then
+        away = nil
+      end
       if saved and args.buf == saved.buf then
         end_fullscreen()
         -- the windows fullscreen folded to their border get their room back once the panel is gone
@@ -275,11 +313,12 @@ function M.setup()
   })
   vim.api.nvim_create_autocmd("TabLeave", {
     group = group,
-    callback = function()
-      if saved and saved.codex then
-        end_fullscreen()
-      end
-    end,
+    callback = leave_tab,
+  })
+  vim.api.nvim_create_autocmd("TabEnter", {
+    group = group,
+    -- whatever asked for this tab puts the focus where it wants first
+    callback = vim.schedule_wrap(return_to_tab),
   })
   vim.api.nvim_create_user_command("CodexFullscreen", M.toggle_codex, {
     desc = "Toggle fullscreen for the Codex split",

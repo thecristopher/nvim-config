@@ -62,6 +62,19 @@ describe("opening window", function()
     assert.is_nil(float())
   end)
 
+  local function press(key)
+    vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes(key, true, false, true), "tx", false)
+    vim.wait(20)
+  end
+
+  it("keeps playing while Inde moves the mouse, and lifts with a key", function()
+    press("<MouseMove>")
+    press("<LeftMouse>")
+    assert.is_truthy(float())
+    press("j")
+    assert.is_nil(float())
+  end)
+
   it("lifts on its own at the end", function()
     assert.is_false(tick(60000))
     assert.is_nil(float())
@@ -108,10 +121,24 @@ describe("opening window", function()
       package.loaded["yggdrasil.sound"] = stubs["yggdrasil.sound"]
     end)
 
-    local function press(key)
-      vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes(key, true, false, true), "tx", false)
-      vim.wait(20)
-    end
+    it("grows at its own pace while the mouse moves, and skips ahead with a click", function()
+      tick(1000)
+      press("<MouseMove>")
+      press("<CR>")
+      -- the key skipped the growth, so the next one already chooses
+      press("<LeftMouse>")
+      press("<LeftRelease>")
+      tick(1066)
+      press("<CR>")
+      press("<MouseMove>")
+      tick(1132)
+      assert.equal(0, music)
+      press("<LeftMouse>")
+      press("<LeftRelease>")
+      tick(1200)
+      assert.equal(1, music)
+      assert.is_truthy(float())
+    end)
 
     it("takes Claire through the tree to the world she picks and its opening", function()
       tick(7000)

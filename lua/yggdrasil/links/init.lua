@@ -59,14 +59,22 @@ local function open_file(link)
   end
 end
 
--- a file reference only counts when the file is there, so a word with a dot is not a link
-local function on_disk(link)
+-- a file reference only counts when the file is there, so a word with a dot is not a link. A
+-- terminal prints paths from its own folder, and nvim's may be another one by now
+local function on_disk(link, buf)
   if link.url then
     return link
   end
-  local file = actions.resolve(link.path, vim.fn.getcwd())
-  if vim.uv.fs_stat(file) then
-    return vim.tbl_extend("force", link, { file = file })
+  local folders = { vim.fn.getcwd() }
+  local own = actions.terminal_folder(vim.api.nvim_buf_get_name(buf))
+  if own then
+    table.insert(folders, 1, own)
+  end
+  for _, folder in ipairs(folders) do
+    local file = actions.resolve(link.path, folder)
+    if vim.uv.fs_stat(file) then
+      return vim.tbl_extend("force", link, { file = file })
+    end
   end
   return nil
 end
@@ -96,7 +104,7 @@ local function link_under_mouse()
     local width = vim.api.nvim_win_get_width(mouse.winid)
     link.url = actions.url_across_lines(lines, mouse.line - first, mouse.column, width) or link.url
   end
-  link = link and on_disk(link)
+  link = link and on_disk(link, buf)
   return link and { buf = buf, row = mouse.line - 1, link = link }
 end
 

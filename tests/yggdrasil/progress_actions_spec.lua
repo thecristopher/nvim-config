@@ -81,11 +81,13 @@ describe("progress wrapping", function()
 
   it("never lets the bar line wrap", function()
     local width = actions.text_width(80)
-    assert.is_true(vim.fn.strdisplaywidth(actions.bar(nil, 0, re)) + 10 <= width)
+    for _, line in ipairs(vim.split(actions.text("Logging in", 0.67, 65000, re, width), "\n")) do
+      assert.is_true(vim.fn.strdisplaywidth(line) <= width, line)
+    end
   end)
 
   it("stays readable on a tiny editor and does not sprawl on a huge one", function()
-    assert.are.equal(36, actions.text_width(40))
+    assert.are.equal(actions.NARROWEST, actions.text_width(40))
     assert.are.equal(72, actions.text_width(400))
   end)
 end)

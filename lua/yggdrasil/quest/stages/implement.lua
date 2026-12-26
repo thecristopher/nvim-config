@@ -162,10 +162,18 @@ local function open(key, record, place)
     dir = record.dir,
     origin = record.origin,
     on_turn = M.settle,
+    on_end = function()
+      store.release(key, "implement")
+    end,
   })
-  if session then
-    store.advance(key, "implement", { session = session })
+  if not session then
+    return store.release(key, "implement")
   end
+  store.advance(key, "implement", { session = session })
+end
+
+local function say_elsewhere(key)
+  common.tell(key .. " is being worked on in another editor window")
 end
 
 -- the way into another repository already announced the step
@@ -177,6 +185,7 @@ local function arrive(key, dir, traveled)
   })
   clone.prepare(dir, key, function(place, problem)
     if not place then
+      store.release(key, "implement")
       return task:fail(problem or "Git did not answer")
     end
     task:done(("%s on %s"):format(vim.fs.basename(dir), place.branch))
@@ -195,15 +204,24 @@ end
 --- on with the conversation it already has.
 ---@param key string
 ---@param record QuestRecord|nil
-function M.resume(key, record)
+---@param status? string where its ticket stands, when the build starts now
+function M.resume(key, record, status)
   record = record or {}
+  if common.elsewhere(record) then
+    return say_elsewhere(key)
+  end
   local from = common.here()
   local origin = record.origin or from
   local function ready(dir)
-    store.advance(key, "implement", { dir = dir, origin = origin }, function(saved)
+    local fields = { dir = dir, origin = origin, began = status }
+    store.take(key, "implement", fields, function(saved)
       if saved then
-        arrive(key, dir, dir ~= from)
+        return arrive(key, dir, dir ~= from)
       end
+      if common.elsewhere(store.get(key) or {}) then
+        return say_elsewhere(key)
+      end
+      common.warn(key .. " could not be saved, press Enter again")
     end)
   end
   local repos = require("yggdrasil.repos")

@@ -131,7 +131,7 @@ local function build(move)
     name = "Build it: open its repository, update it and start Claude",
     short = "build",
     run = function()
-      require("yggdrasil.quest").build(move.key)
+      require("yggdrasil.quest").build(move.key, move.status)
     end,
   }
 end

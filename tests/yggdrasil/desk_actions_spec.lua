@@ -150,6 +150,25 @@ describe("pr_search_argv", function()
   end)
 end)
 
+describe("about", function()
+  it("leaves out the PR of a longer key, not one that only a comment ties to Claire's", function()
+    local longer = { title = "LOVE-42 Letter", body = "For Wesker" }
+    local own = { title = "Playlist", body = "Closes LOVE-4, after LOVE-42" }
+    local quiet = { title = "Anniversary" }
+    assert.same({ own, quiet }, actions.about({ longer, own, quiet }, "LOVE-4"))
+  end)
+end)
+
+describe("can_open", function()
+  it("only takes the screen when Inde is not typing", function()
+    assert.is_true(actions.can_open("n"))
+    assert.is_true(actions.can_open("nt"))
+    for _, mode in ipairs({ "i", "t", "c", "v", "R", "no", "r?" }) do
+      assert.is_false(actions.can_open(mode), mode)
+    end
+  end)
+end)
+
 describe("review_targets", function()
   local prs = {
     {
@@ -202,10 +221,11 @@ describe("branch_hits", function()
     "love-notes\torigin/bugfix/LOVE-4-anniversary-playlist",
     "haligtree\torigin/feature/LOVE-4-malenia-letter",
     "haligtree\torigin",
+    "haligtree\tfeature/LOVE-42-wesker-letter",
   }, "\n")
-  local hits = actions.branch_hits(stdout)
+  local hits = actions.branch_hits(stdout, "LOVE-4")
 
-  it("keeps one hit per repo and branch, remote name dropped", function()
+  it("keeps one hit per repo and branch of that very ticket, remote name dropped", function()
     assert.same({
       { repo = "love-notes", branch = "bugfix/LOVE-4-anniversary-playlist" },
       { repo = "haligtree", branch = "feature/LOVE-4-malenia-letter" },
@@ -213,7 +233,7 @@ describe("branch_hits", function()
   end)
 
   it("finds nothing in empty output", function()
-    assert.same({}, actions.branch_hits(""))
+    assert.same({}, actions.branch_hits("", "LOVE-4"))
   end)
 end)
 

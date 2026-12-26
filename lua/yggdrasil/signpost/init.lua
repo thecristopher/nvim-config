@@ -3,6 +3,7 @@
 -- Also keeps the travel's promises: the arrival runs once the screen is covered, the rest once it clears.
 local actions = require("yggdrasil.signpost.actions")
 local color = require("yggdrasil.motion.actions")
+local keys = require("yggdrasil.motion.actions.keys")
 local motion = require("yggdrasil.motion")
 
 local M = {}
@@ -143,6 +144,14 @@ function M.traveling()
   return traveler ~= nil and motion.enabled()
 end
 
+-- one promise that breaks never keeps the ones after it from being kept
+local function try(callback, ...)
+  local ok, err = pcall(callback, ...)
+  if not ok then
+    vim.notify(tostring(err), vim.log.levels.ERROR, { title = "Travel" })
+  end
+end
+
 --- Arrives if it has not yet and then runs what waits for the screen to clear.
 ---@param state { on_covered: fun()|nil, on_done: fun()|nil, covered: boolean|nil }
 function M.finish(state)
@@ -151,13 +160,15 @@ function M.finish(state)
     traveler = nil
     vim.on_key(nil, skip_ns)
   end
-  M.arrive(state)
+  if not traveled then
+    M.arrive(state)
+    return state.on_done and state.on_done()
+  end
+  try(M.arrive, state)
   if state.on_done then
-    state.on_done()
+    try(state.on_done)
   end
-  if traveled then
-    announce("YggdrasilTravelOver")
-  end
+  announce("YggdrasilTravelOver")
 end
 
 --- Ends a travel at once, with everything it promised done.
@@ -171,27 +182,30 @@ function M.skip(state, close)
     state.tween:stop()
   end
   state.closed = true
-  close()
+  try(close)
   M.finish(state)
 end
 
--- any key ends this travel, and is swallowed so it never lands in the page underneath
+-- any key ends this travel, and is swallowed so it never lands in the page underneath. The mouse is
+-- swallowed too, but moving it is not a wish to leave
 local function listen(state, close)
-  vim.on_key(function()
+  vim.on_key(function(_, typed)
     if traveler ~= state then
       vim.on_key(nil, skip_ns)
       return
     end
-    vim.schedule(function()
-      M.skip(state, close)
-    end)
+    if keys.pressed(typed) then
+      vim.schedule(function()
+        M.skip(state, close)
+      end)
+    end
     return ""
   end, skip_ns)
 end
 
 --- Plays a travel: covers the screen, loads the next place behind the cover with its name in
 --- sight, and only then opens, however long the place took. A travel cut short (`state.closed`)
---- stops where it was.
+--- stops where it was, and one that cannot draw a frame ends at once, with everything it promised done.
 ---@param state table the travel, its `tween` is kept here so it can be stopped
 ---@param opts { ready?: { done: boolean }, duration: integer, covered: number, frame: fun(raw: number), close: fun(), frame_ms?: integer, skippable?: boolean }
 function M.play(state, opts)
@@ -199,6 +213,10 @@ function M.play(state, opts)
   traveler = state
   if opts.skippable then
     listen(state, opts.close)
+  end
+
+  local function give_up()
+    M.skip(state, opts.close)
   end
 
   local function leg(from, to, on_done)
@@ -211,6 +229,7 @@ function M.play(state, opts)
         opts.frame(from + (to - from) * raw)
       end,
       on_done = on_done,
+      on_fail = give_up,
     })
   end
 
@@ -219,7 +238,7 @@ function M.play(state, opts)
       return
     end
     leg(load_at, 1, function()
-      opts.close()
+      try(opts.close)
       M.finish(state)
     end)
   end
@@ -231,13 +250,14 @@ function M.play(state, opts)
       end
       -- the covered frame reaches the screen before the load keeps the editor busy
       vim.cmd.redraw()
-      local ok, err = pcall(M.arrive, state)
-      if not ok then
-        vim.notify(tostring(err), vim.log.levels.ERROR, { title = "Travel" })
-      end
+      try(M.arrive, state)
       -- the load may have closed the cover, and an editor still busy would leave the page in sight
       if not state.closed then
-        opts.frame(load_at)
+        local drawn, err = pcall(opts.frame, load_at)
+        if not drawn then
+          vim.notify(tostring(err), vim.log.levels.ERROR, { title = "Travel" })
+          return give_up()
+        end
         vim.cmd.redraw()
       end
       vim.defer_fn(open, SETTLE_MS)

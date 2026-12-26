@@ -225,6 +225,8 @@ describe("merge", function()
     local matcher = data.hooks.PostToolUse[1].matcher
     assert.truthy(matcher:find("Edit", 1, true))
     assert.truthy(matcher:find("TodoWrite", 1, true))
+    assert.truthy(matcher:find("Agent", 1, true))
+    assert.is_not_nil(data.hooks.SessionEnd)
     assert.is_nil(matcher:find("Read", 1, true))
     assert.is_nil(data.hooks.Stop[2].matcher)
   end)

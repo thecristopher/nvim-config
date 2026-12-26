@@ -7,6 +7,8 @@ local M = {}
 ---@field desc string
 ---@field group string
 ---@field restart? boolean read once at startup, so a flip waits for the next one
+---@field opt_in? boolean off until something turns it on, every other switch is on until set to false
+---@field seeded? boolean yggdrasil/options.lua turns it on for this config, so a saved choice wins over it
 
 -- the panel draws the groups in this order
 M.GROUPS = { "Motion and effects", "Sound and voice", "Terminal", "Work" }
@@ -68,6 +70,25 @@ M.SWITCHES = {
     name = "daylight",
     desc = "Dawn, golden hour and night tints",
     group = "Terminal",
+  },
+  {
+    name = "ghostty_config",
+    desc = "Ghostty wears the world's font and opacity",
+    group = "Terminal",
+    opt_in = true,
+    seeded = true,
+  },
+  {
+    name = "iterm_profiles",
+    desc = "iTerm wears the world's profile",
+    group = "Terminal",
+    opt_in = true,
+    seeded = true,
+  },
+  {
+    name = "character_ui",
+    desc = "Popups shaped by the week's character",
+    group = "Terminal",
     restart = true,
   },
   { name = "ci", desc = "CI run in the statusline", group = "Work" },
@@ -78,8 +99,22 @@ M.SWITCHES = {
   { name = "logins", desc = "Run the day's logins when nvim opens", group = "Work" },
   { name = "desktop", desc = "Desktop notifications for Claude's work", group = "Work" },
   { name = "summon", desc = "Claude's panel follows what Claude does", group = "Work" },
+  { name = "format", desc = "Format files when they are saved", group = "Work" },
   { name = "project_sessions", desc = "A session per project and branch", group = "Work" },
   { name = "autoroot", desc = "Change to the project root", group = "Work" },
+  {
+    name = "diagnostic_details",
+    desc = "The line's diagnostic, whole, as you rest",
+    group = "Work",
+  },
+  { name = "prompt_editor", desc = "Claude and Codex prompts open in this editor", group = "Work" },
+  {
+    name = "tree_watch",
+    desc = "The explorer watches the disk all the time",
+    group = "Work",
+    restart = true,
+    opt_in = true,
+  },
   {
     name = "claude_ui",
     desc = "Dress Claude Code in the franchise",
@@ -165,7 +200,10 @@ M.PROFILES = {
     switches = (function()
       local all = {}
       for _, switch in ipairs(M.SWITCHES) do
-        all[switch.name] = true
+        -- what waits for you to turn it on belongs to the machine, not to a recording
+        if not switch.opt_in then
+          all[switch.name] = true
+        end
       end
       return all
     end)(),
@@ -236,11 +274,15 @@ function M.var(name)
   return "yggdrasil_" .. name
 end
 
---- Tells whether a switch is on: every switch is on unless set to false.
+--- Tells whether a switch is on: on unless set to false, or off until set to true when it is opt in.
 ---@param g table vim.g or a stand in
 ---@param name string
 ---@return boolean
 function M.is_on(g, name)
+  local switch = M.find(name)
+  if switch and switch.opt_in then
+    return g[M.var(name)] == true
+  end
   return g[M.var(name)] ~= false
 end
 
@@ -271,10 +313,12 @@ end
 function M.startup(saved, g)
   local values, pinned = {}, {}
   for _, switch in ipairs(M.SWITCHES) do
-    if g[M.var(switch.name)] ~= nil then
+    local set, choice = g[M.var(switch.name)], (saved.switches or {})[switch.name]
+    -- a seeded switch set to true only holds this config's default
+    if set ~= nil and not (switch.seeded and set == true) then
       pinned[switch.name] = true
-    elseif type((saved.switches or {})[switch.name]) == "boolean" then
-      values[switch.name] = saved.switches[switch.name]
+    elseif type(choice) == "boolean" then
+      values[switch.name] = choice
     end
   end
   return values, pinned
@@ -369,7 +413,7 @@ local function switch_row(switch, on, pinned, width, cells)
   local text = ("  %s %s  %s%s"):format(mark, fit(switch.name, width), desc, tag)
   local marks = {
     { 2, 2 + #mark, on and "DiagnosticOk" or "Comment" },
-    { 2 + #mark + 1, 2 + #mark + 1 + #switch.name, on and "Normal" or "Comment" },
+    { 2 + #mark + 1, 2 + #mark + 1 + #switch.name, on and "NormalFloat" or "Comment" },
     { 2 + #mark + 3 + width, #text - #tag, "Comment" },
   }
   if #tag > 0 then

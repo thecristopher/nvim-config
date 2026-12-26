@@ -1,6 +1,6 @@
 -- How long Ghostty as a whole has gone without a key, so every nvim in its tabs rests at the same
--- moment instead of each one counting its own keys. Asked in the background on every watch tick,
--- macOS only (osascript ships with it).
+-- moment instead of each one counting its own keys. Asked in the background only when a rest may be
+-- near and when this nvim loses the focus, macOS only (osascript ships with it).
 local actions = require("yggdrasil.rest.actions")
 
 local M = {}
@@ -13,6 +13,8 @@ local PROBE = 'ObjC.import("CoreGraphics"); ObjC.import("AppKit"); '
 
 local active_at = nil
 local asking = false
+-- when a probe last saw Ghostty in front, nil once one saw it behind
+local front_at = nil
 
 --- Tells whether this nvim runs inside Ghostty on macOS, where the probe can answer.
 ---@return boolean
@@ -30,7 +32,9 @@ function M.refresh()
     asking = false
     local probe = result.code == 0 and actions.parse_probe(result.stdout or "") or nil
     if probe then
-      active_at = actions.ghostty_active_at(probe, active_at, vim.uv.now())
+      local now = vim.uv.now()
+      active_at = actions.ghostty_active_at(probe, active_at, now, front_at and now - front_at)
+      front_at = probe.front and now or nil
     end
   end)
 end

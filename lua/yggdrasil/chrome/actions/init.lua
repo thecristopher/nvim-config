@@ -276,6 +276,31 @@ M.GIT = {
   conflict = "󰀦",
 }
 
+-- the gutter tells the git state by shape as well as by color: a solid bar was added, a broken one
+-- changed, a dotted one git does not know, and the same marks in double lines are already staged
+M.GIT_SIGNS = {
+  unstaged = {
+    add = "▎",
+    change = "┇",
+    delete = "▁",
+    topdelete = "▔",
+    changedelete = "┻",
+    untracked = "┊",
+  },
+  staged = { add = "║", change = "╫", delete = "╩", topdelete = "╦", changedelete = "╬" },
+}
+
+--- The gutter's git marks as gitsigns takes them.
+---@param marks table<string, string> one side of GIT_SIGNS
+---@return table<string, { text: string }>
+function M.git_signs(marks)
+  local signs = {}
+  for state, text in pairs(marks) do
+    signs[state] = { text = text }
+  end
+  return signs
+end
+
 local PANELS = { lazy = "Lazy", trouble = "Trouble" }
 
 ---What the statusline calls a side panel, so the bar keeps its pieces while one has the focus.
@@ -331,6 +356,69 @@ function M.path_budget(columns)
     end
   end
   return M.PATH_MIN
+end
+
+-- what a branch takes besides its name, the least of it worth showing, and the same for the path
+local BRANCH_FRAME, BRANCH_MIN, PATH_FRAME = 5, 10, 3
+
+--- The cells a list of statusline pieces takes, each with its padding and its separator.
+---@param texts string[] as the pieces give them, highlight codes included, empty ones take nothing
+---@return integer
+function M.bar_width(texts)
+  local width = 0
+  for _, text in ipairs(texts) do
+    local plain = text:gsub("%%#.-#", ""):gsub("%%%*", ""):gsub("%%%%", "%%")
+    if plain ~= "" then
+      width = width + vim.fn.strdisplaywidth(plain) + 3
+    end
+  end
+  return width
+end
+
+--- What the diagnostics of a buffer take in the statusline, one mark and its count per level.
+---@param counts table<integer, integer> from vim.diagnostic.count
+---@return string
+function M.diagnostics_text(counts)
+  local levels = {}
+  for _, count in pairs(counts) do
+    if count > 0 then
+      table.insert(levels, "x " .. count)
+    end
+  end
+  return table.concat(levels, " ")
+end
+
+--- Shares what the other pieces leave between the branch and the path: the path keeps its minimum,
+--- the branch gives its cells up first, and neither grows past what it had.
+---@param columns integer
+---@param taken integer cells of every other piece
+---@param branch integer cells of the branch's name, 0 when it does not show
+---@return { branch: integer, path: integer }
+function M.bar_room(columns, taken, branch)
+  local free = columns - taken - PATH_FRAME
+  local most = math.min(M.path_budget(columns), math.floor(columns * 0.32))
+  if branch == 0 then
+    return { branch = 0, path = math.max(1, math.min(most, free)) }
+  end
+  local wanted = math.min(branch, M.BRANCH_MAX)
+  local short = math.min(wanted, BRANCH_MIN)
+  local given = math.max(short, math.min(wanted, free - BRANCH_FRAME - M.PATH_MIN))
+  return { branch = given, path = math.max(1, math.min(most, free - BRANCH_FRAME - given)) }
+end
+
+--- Which match of the search the cursor is on, for the statusline.
+---@param count table from vim.fn.searchcount
+---@return string like "󰍉 3/12", "󰍉 3/999+" when there are more than it counts, empty with no match
+function M.search_label(count)
+  if (count.total or 0) == 0 then
+    return ""
+  end
+  if count.incomplete == 0 then
+    return ("󰍉 %d/%d"):format(count.current, count.total)
+  end
+  local top = count.maxcount or count.total
+  local current = count.current > top and top .. "+" or tostring(count.current)
+  return ("󰍉 %s/%s+"):format(current, math.min(count.total, top))
 end
 
 local function cut_end(text, max)

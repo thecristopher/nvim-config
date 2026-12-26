@@ -56,7 +56,7 @@ describe("glyph options", function()
     list = { tab = "▸ ", trail = "░", nbsp = "␣" },
     fold = { open = "󰋑", close = "󰋕" },
     diff = "╱",
-    keys = { breadcrumb = "▶", separator = "▸", group = "▪ " },
+    keys = { breadcrumb = "▶", separator = "▸" },
   }
 
   it("marks Jill's trailing spaces with static", function()
@@ -80,9 +80,9 @@ describe("glyph options", function()
     assert.equal("═", fill.horiz)
   end)
 
-  it("hands which-key only the three marks it draws", function()
+  it("leaves the icon of each which-key group alone, with no mark before its name", function()
     assert.same(
-      { breadcrumb = "▶", separator = "▸", group = "▪ " },
+      { breadcrumb = "▶", separator = "▸", group = "" },
       actions.which_key_icons(glyphs)
     )
   end)

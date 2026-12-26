@@ -227,6 +227,41 @@ local function crumble(duration)
   end, duration)
 end
 
+-- everything that depends on the size of the screen: the cells, their groups and where the band sits
+local function measure(state)
+  local kind, width = state.kind, vim.o.columns
+  local geometry = actions.geometry(kind, vim.o.lines - vim.o.cmdheight - 1)
+  state.width, state.geometry = width, geometry
+  state.rows, state.letters, state.ornaments = layout(kind, state.subtitle, width, geometry)
+  return {
+    relative = "editor",
+    row = kind.look == "blackout" and 0
+      or math.max(0, math.floor((vim.o.lines - geometry.height) * 0.4)),
+    col = 0,
+    width = width,
+    height = geometry.height,
+  }
+end
+
+-- the screen changed its size under the banner, so it is laid out again where its fade was
+local function refit()
+  local state = current
+  if not state then
+    return
+  end
+  local fits = pcall(function()
+    local config = measure(state)
+    update_groups(state, state.elapsed)
+    vim.api.nvim_buf_clear_namespace(state.buf, ns, 0, -1)
+    paint(state.buf, state.rows)
+    vim.api.nvim_win_set_config(state.win, config)
+  end)
+  if not fits then
+    close(state)
+    current = nil
+  end
+end
+
 local function present(name, kind, opts)
   if opts.sound ~= false then
     require("yggdrasil.sound").play(name)
@@ -238,30 +273,25 @@ local function present(name, kind, opts)
   end
 
   close(current)
-  local width = vim.o.columns
-  local geometry = actions.geometry(kind, vim.o.lines - vim.o.cmdheight - 1)
-  local rows, letters, ornaments = layout(kind, opts.subtitle, width, geometry)
-  local state =
-    { kind = kind, width = width, letters = letters, ornaments = ornaments, geometry = geometry }
+  local state = { kind = kind, subtitle = opts.subtitle, elapsed = 0 }
+  local config = measure(state)
   update_groups(state, 0)
 
   state.buf = vim.api.nvim_create_buf(false, true)
   vim.bo[state.buf].bufhidden = "wipe"
-  paint(state.buf, rows)
+  paint(state.buf, state.rows)
 
-  state.win = vim.api.nvim_open_win(state.buf, false, {
-    relative = "editor",
-    row = kind.look == "blackout" and 0
-      or math.max(0, math.floor((vim.o.lines - geometry.height) * 0.4)),
-    col = 0,
-    width = width,
-    height = geometry.height,
-    style = "minimal",
-    border = "none",
-    focusable = false,
-    zindex = 250,
-    noautocmd = true,
-  })
+  state.win = vim.api.nvim_open_win(
+    state.buf,
+    false,
+    vim.tbl_extend("force", config, {
+      style = "minimal",
+      border = "none",
+      focusable = false,
+      zindex = 250,
+      noautocmd = true,
+    })
+  )
   -- any winblend switches on per cell blending, the groups then choose their own amount
   vim.wo[state.win].winblend = 1
   vim.wo[state.win].winhighlight = "Normal:YggBand0"
@@ -272,7 +302,8 @@ local function present(name, kind, opts)
     easing = "linear",
     frame_ms = 33,
     on_frame = function(_, raw)
-      update_groups(state, raw * kind.duration)
+      state.elapsed = raw * kind.duration
+      update_groups(state, state.elapsed)
     end,
     on_done = function()
       close(state)
@@ -370,6 +401,10 @@ function M.setup()
     group = vim.api.nvim_create_augroup("yggdrasil_banner_travel", { clear = true }),
     pattern = "YggdrasilTravelOver",
     callback = show_delayed,
+  })
+  vim.api.nvim_create_autocmd("VimResized", {
+    group = vim.api.nvim_create_augroup("yggdrasil_banner_resize", { clear = true }),
+    callback = refit,
   })
   vim.api.nvim_create_user_command("Banner", function(cmd)
     -- a rehearsal, so no runes are won or lost

@@ -61,15 +61,72 @@ local function check_tools()
   local executable = function(bin)
     return vim.fn.executable(bin) == 1
   end
+  local platform = require("yggdrasil.platform")
+  -- a Mac without Homebrew is still pointed at it
+  local has_brew = platform.name() == "mac" or platform.has("brew")
   for _, tool in ipairs(tools.for_platform(tools.TOOLS, vim.fn.has("mac") == 1)) do
     local name = tools.name(tool)
     if tools.present(tool, executable) then
       vim.health.ok(("%s: %s"):format(name, tool.gives))
     else
       local report = tool.required and vim.health.error or vim.health.warn
-      report(("%s is missing, so no %s"):format(name, tool.gives), tools.how_to_install(tool))
+      report(
+        ("%s is missing, so no %s"):format(name, tool.gives),
+        tools.how_to_install(tool, has_brew)
+      )
     end
   end
+end
+
+local function check_wsl_clipboard()
+  local clipboard = require("yggdrasil.clipboard")
+  if clipboard.set_by_hand() then
+    return vim.health.info("clipboard: g:clipboard is set by hand, Yggdrasil leaves it alone")
+  end
+  local tool = clipboard.tool()
+  if tool ~= "osc52" then
+    return vim.health.ok("clipboard: " .. tool)
+  end
+  vim.health.warn(
+    "clipboard: OSC 52, a yank reaches Windows through the terminal but p only pastes what nvim copied",
+    "install win32yank.exe on the Windows PATH, or wl-clipboard or xclip with WSLg"
+  )
+end
+
+local function check_file_watching(platform)
+  if platform.watches_files(platform.name(), platform.has) then
+    return vim.health.ok("language servers hear about files changed outside nvim")
+  end
+  vim.health.info(
+    "language servers do not hear about files changed outside nvim, inotifywait (inotify-tools) turns it on"
+  )
+end
+
+-- names where the token is looked for, never reads it: asking could open an unlock prompt
+local function check_jira_token(platform)
+  local cfg = require("yggdrasil.jira").connection()
+  if not cfg then
+    return
+  end
+  local credentials = require("yggdrasil.jira.actions.credentials")
+  local sources = credentials.sources(platform.name(), cfg, platform.has)
+  if #sources == 0 then
+    return vim.health.warn(credentials.missing(platform.name(), sources))
+  end
+  for _, source in ipairs(sources) do
+    vim.health.info("Jira looks for its token in " .. source.name)
+  end
+end
+
+local function check_platform()
+  vim.health.start("Platform")
+  local platform = require("yggdrasil.platform")
+  vim.health.info("running on " .. platform.name())
+  if platform.name() == "wsl" then
+    check_wsl_clipboard()
+  end
+  check_file_watching(platform)
+  check_jira_token(platform)
 end
 
 -- macOS can turn terminal-notifier off, and then every note fails without a word
@@ -136,6 +193,7 @@ end
 
 function M.check()
   check_tools()
+  check_platform()
   check_franchises()
   check_terminal()
   check_desktop()

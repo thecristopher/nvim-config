@@ -88,3 +88,27 @@ describe("glyphs", function()
     assert.same({}, found)
   end)
 end)
+
+describe("the gutter's git marks", function()
+  local signs = require("yggdrasil.chrome.actions").GIT_SIGNS
+
+  it("gives every state its own shape, so Claire never tells them by color alone", function()
+    local seen = {}
+    for side, marks in pairs(signs) do
+      for state, glyph in pairs(marks) do
+        assert.equal(1, vim.fn.strdisplaywidth(glyph))
+        assert.is_nil(seen[glyph], ("%s %s repeats %s"):format(side, state, seen[glyph] or ""))
+        seen[glyph] = side .. " " .. state
+      end
+    end
+  end)
+
+  it("keeps errors and TODOs apart in every region's tree", function()
+    local skins = require("yggdrasil.skin.actions")
+    local lore = require("yggdrasil.franchise").current()
+    for _, region in ipairs(lore.regions) do
+      local tree = skins.for_region(lore.skin, region.skin).tree
+      assert.are_not.equal(tree.left, tree.todo, region.name)
+    end
+  end)
+end)

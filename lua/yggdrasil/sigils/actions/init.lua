@@ -37,6 +37,32 @@ M.NAMES = {
 
 M.FAMILY = "Yggdrasil Sigils"
 
+M.FONT_FILE = "YggdrasilSigils.otf"
+
+--- The folders a terminal takes the font from, empty on Windows, where Ghostty does not run.
+---@param platform YggdrasilPlatform
+---@param env table<string, string|nil>
+---@return string[]
+function M.font_folders(platform, env)
+  local home = env.HOME or ""
+  if platform == "mac" then
+    return { vim.fs.joinpath(home, "Library", "Fonts"), "/Library/Fonts" }
+  end
+  if platform == "windows" then
+    return {}
+  end
+  local data = env.XDG_DATA_HOME
+  if not data or data == "" then
+    data = vim.fs.joinpath(home, ".local", "share")
+  end
+  return {
+    vim.fs.joinpath(data, "fonts"),
+    vim.fs.joinpath(home, ".fonts"),
+    "/usr/local/share/fonts",
+    "/usr/share/fonts",
+  }
+end
+
 --- The character a sigil is drawn at.
 ---@param name string one of NAMES
 ---@return string|nil character (nil for a sigil the font does not draw)

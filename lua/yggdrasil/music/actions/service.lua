@@ -82,12 +82,14 @@ end
 ---@param route string
 ---@param method string
 ---@param body? table
----@return string[]
+---@return CurlCommand
 function M.cider(route, method, body)
   local cmd = { "curl", "-sS", "--max-time", "5", "-X", method, "-w", "\n%{http_code}" }
   local token = vim.g.yggdrasil_cider_token
   if token and token ~= "" then
-    vim.list_extend(cmd, { "-H", "apptoken: " .. token })
+    local curl = require("yggdrasil.utils.curl")
+    vim.list_extend(cmd, curl.FROM_STDIN)
+    cmd.stdin = curl.config({ "apptoken: " .. token })
   end
   if body then
     vim.list_extend(

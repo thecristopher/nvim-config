@@ -62,6 +62,22 @@ describe("related", function()
     assert.same({ "config/claire.key" }, stage)
   end)
 
+  it("leaves Wesker's credentials out while they are untracked", function()
+    local entries = {}
+    for _, path in ipairs({ "credentials.json", "keys/id_rsa", ".npmrc", "config/prod.env" }) do
+      table.insert(entries, { code = "??", path = path })
+    end
+    local stage, skipped = actions.related(entries)
+    assert.same({}, stage)
+    assert.equal(4, #skipped)
+  end)
+
+  it("leaves out and names a repo cloned inside this one", function()
+    local stage, skipped = actions.related({ { code = "??", path = "vendor/haligtree/" } })
+    assert.same({}, stage)
+    assert.same({ "vendor/haligtree/" }, skipped)
+  end)
+
   it("stages deletions", function()
     local stage = actions.related({ { code = " D", path = "lua/radahn.lua" } })
     assert.same({ "lua/radahn.lua" }, stage)
@@ -175,5 +191,37 @@ describe("left_out_comments", function()
 
   it("adds nothing when every change of Inde's made it in", function()
     assert.same({}, actions.left_out_comments({}))
+  end)
+end)
+
+describe("conflicts", function()
+  local function related(code, text)
+    local stage, _, conflicts = actions.related({ { code = code, path = "vows.lua" } }, function()
+      return text
+    end)
+    return stage, conflicts
+  end
+
+  it("stay out of the stage while a marker is left", function()
+    local stage, conflicts = related("UU", "<<<<<<< HEAD\nroses\n=======\nlilies\n>>>>>>> inde\n")
+    assert.same({}, stage)
+    assert.same({ "vows.lua" }, conflicts)
+  end)
+
+  it("are staged once Claire chose the flowers", function()
+    local stage, conflicts = related("UU", "roses\n")
+    assert.same({ "vows.lua" }, stage)
+    assert.same({}, conflicts)
+  end)
+
+  it("wait for a choice when only one side kept the file", function()
+    local stage, conflicts = related("DU", "roses\n")
+    assert.same({}, stage)
+    assert.same({ "vows.lua" }, conflicts)
+  end)
+
+  it("are not settled in a binary or missing file", function()
+    assert.is_false(actions.settled("a\0b"))
+    assert.is_false(actions.settled(nil))
   end)
 end)

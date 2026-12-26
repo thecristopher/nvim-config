@@ -1,13 +1,89 @@
 local M = {}
-function M.ticket(text)
-  local found
-  for key in (text or ""):upper():gmatch("%f[%w_](%a[%w_]*%-[1-9]%d*)%f[^%w_]") do
-    if found and key ~= found then
+
+local KEY = "%f[%w_](%a[%w_]*%-[1-9]%d*)%f[^%w_]"
+
+-- names of standards, tools and models written like a ticket key
+local NOT_PROJECTS = {
+  CVE = true,
+  GPT = true,
+  HTTP = true,
+  ISO = true,
+  NODE = true,
+  RFC = true,
+  SHA = true,
+  TLS = true,
+  UTF = true,
+}
+
+local function is_ticket(key)
+  return not NOT_PROJECTS[key:match("^(.+)%-")]
+end
+
+local function keys_in(text)
+  local keys = {}
+  for key in (text or ""):upper():gmatch(KEY) do
+    table.insert(keys, key)
+  end
+  return keys
+end
+
+local function single(keys)
+  for _, key in ipairs(keys) do
+    if key ~= keys[1] then
       return nil, true
     end
-    found = key
   end
-  return found
+  return keys[1]
+end
+
+--- The one ticket key of a text, for what must leave no doubt.
+---@param text string|nil
+---@return string|nil key nil when it names none or several
+---@return boolean|nil ambiguous
+function M.ticket(text)
+  return single(keys_in(text))
+end
+
+--- The ticket a branch belongs to: the key one of its parts starts with, like the one after the
+--- prefix, so the words behind it never count.
+---@param branch string|nil
+---@return string|nil key nil when it names none or several
+---@return boolean|nil ambiguous
+function M.branch_ticket(branch)
+  local leading = {}
+  for part in (branch or ""):upper():gmatch("[^/]+") do
+    table.insert(leading, part:match("^" .. KEY))
+  end
+  leading = vim.tbl_filter(is_ticket, leading)
+  if #leading > 0 then
+    return single(leading)
+  end
+  return single(vim.tbl_filter(is_ticket, keys_in(branch)))
+end
+
+--- The ticket a title is about: its first key, one written in capitals before any other.
+---@param text string|nil
+---@return string|nil
+function M.title_ticket(text)
+  local first
+  for key in (text or ""):gmatch(KEY) do
+    local upper = key:upper()
+    if is_ticket(upper) then
+      if key == upper then
+        return key
+      end
+      first = first or upper
+    end
+  end
+  return first
+end
+
+--- Whether a text names a ticket, a longer number never counts.
+---@param text string|nil
+---@param ticket string
+---@return boolean
+function M.names(text, ticket)
+  return vim.tbl_contains(keys_in(text), ticket:upper())
 end
 
 function M.matches(q, branch)
@@ -17,7 +93,7 @@ function M.matches(q, branch)
   if q.role and q.role ~= "implementation" then
     return true
   end
-  local key, ambiguous = M.ticket(branch)
+  local key, ambiguous = M.branch_ticket(branch)
   return not ambiguous and (not key or key == q.ticket)
 end
 
@@ -30,7 +106,7 @@ function M.follows(q, branch)
       and q.role == "implementation"
       and q.stage == "implement"
       and q.branch ~= branch
-      and M.ticket(branch) == q.ticket
+      and M.branch_ticket(branch) == q.ticket
     or false
 end
 

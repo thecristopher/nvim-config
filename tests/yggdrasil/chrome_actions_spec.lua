@@ -375,3 +375,89 @@ describe("GIT", function()
     end
   end)
 end)
+
+describe("bar_room", function()
+  -- the badge, the position, four levels of diagnostics and her heart
+  local taken = actions.bar_width({ "STANCE", "󰍎   7:1 ", "x 1 x 3 x 12 x 2", "󰋑 +3" })
+
+  it("never lets the bar outgrow Claire's window between 80 and 109 columns", function()
+    for columns = 80, 109 do
+      local room = actions.bar_room(columns, taken, 40)
+      assert.is_true(taken + room.branch + 5 + room.path + 3 <= columns, columns .. " columns")
+      assert.is_true(room.path >= actions.PATH_MIN)
+    end
+  end)
+
+  it("gives the path what the diagnostics do not use", function()
+    local quiet = actions.bar_width({ "STANCE", "󰍎   7:1 " })
+    assert.is_true(actions.bar_room(90, quiet, 4).path >= actions.bar_room(90, taken, 4).path)
+    assert.equal(4, actions.bar_room(90, quiet, 4).branch)
+  end)
+
+  it("measures what Inde sees, never the highlight codes", function()
+    assert.equal(7, actions.bar_width({ "%#YggReviews#󰈈 2%*", "", nil }) + 1)
+  end)
+end)
+
+describe("search_label", function()
+  it("says which of Malenia's matches the cursor is on", function()
+    assert.equal("󰍉 3/12", actions.search_label({ current = 3, total = 12, incomplete = 0 }))
+  end)
+
+  it("says there are more when it stopped counting", function()
+    local count = { current = 3, total = 1000, incomplete = 2, maxcount = 999 }
+    assert.equal("󰍉 3/999+", actions.search_label(count))
+  end)
+
+  it("stays quiet with no match", function()
+    assert.equal("", actions.search_label({ current = 0, total = 0, incomplete = 0 }))
+  end)
+end)
+
+describe("the statusline's search", function()
+  local bar = require("yggdrasil.chrome.bar")
+
+  it("counts the lit search and goes away with it", function()
+    vim.cmd("enew!")
+    vim.api.nvim_buf_set_lines(0, 0, -1, false, { "Claire", "Inde", "Claire", "Claire" })
+    vim.fn.setreg("/", "Claire")
+    vim.v.hlsearch = 1
+    vim.api.nvim_win_set_cursor(0, { 3, 0 })
+    assert.equal("󰍉 2/3", bar.search())
+    vim.api.nvim_win_set_cursor(0, { 4, 0 })
+    assert.equal("󰍉 3/3", bar.search())
+    vim.v.hlsearch = 0
+    assert.equal("", bar.search())
+    vim.cmd("bwipeout!")
+  end)
+end)
+
+describe("the heart on a narrow screen", function()
+  local bar = require("yggdrasil.chrome.bar")
+  local columns, approval = vim.o.columns, package.loaded["yggdrasil.approval"]
+  local waits
+
+  before_each(function()
+    vim.o.columns = 70
+    package.loaded["yggdrasil.approval"] = {
+      waiting = function()
+        return waits
+      end,
+    }
+  end)
+  after_each(function()
+    vim.o.columns = columns
+    package.loaded["yggdrasil.approval"] = approval
+  end)
+
+  it("stays while Claire has a question to answer", function()
+    waits = true
+    assert.is_true(bar.shows("approval"))
+    assert.is_false(bar.shows("ci"))
+  end)
+
+  it("leaves its cells to the path otherwise", function()
+    waits = false
+    assert.is_false(bar.shows("approval"))
+  end)
+end)

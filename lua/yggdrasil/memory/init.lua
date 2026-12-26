@@ -16,6 +16,8 @@ local M = {}
 ---@field rev integer 0 when the database has nothing
 ---@field waiting MemoryChange[]
 ---@field busy? boolean
+---@field tries? integer times in a row the database was busy
+---@field again? fun() asks again right now, set while it waits to
 
 ---@type table<string, table<string, MemoryEntry>>
 local entries = {}
@@ -60,9 +62,33 @@ end
 
 local work
 
+-- a busy database gets another try, a little later each time
+local RETRY_MS = 1000
+local RETRY_MAX_MS = 30000
+
+local function retry(space, key, entry)
+  entry.tries = (entry.tries or 0) + 1
+  if entry.tries == 1 then
+    vim.notify(
+      "The database is busy, your change is kept and tried again",
+      vim.log.levels.INFO,
+      { title = "Memory", id = "yggdrasil_memory" }
+    )
+  end
+  local function again()
+    if entry.again ~= again then
+      return
+    end
+    entry.again, entry.busy = nil, nil
+    work(space, key, entry)
+  end
+  entry.again = again
+  vim.defer_fn(again, math.min(RETRY_MS * 2 ^ (entry.tries - 1), RETRY_MAX_MS))
+end
+
 local function finish(space, key, entry, value)
   local ask = table.remove(entry.waiting, 1)
-  entry.busy = nil
+  entry.busy, entry.tries = nil, nil
   replay(entry)
   if ask.done then
     ask.done(vim.deepcopy(value))
@@ -97,7 +123,11 @@ function work(space, key, entry)
     entry.value, entry.busy = decode(reply.value), nil
     replay(entry)
     work(space, key, entry)
-  end, function()
+  end, function(busy)
+    if busy then
+      retry(space, key, entry)
+      return require("yggdrasil.campaign.store").RETRYING
+    end
     finish(space, key, entry, nil)
   end)
 end
@@ -207,6 +237,18 @@ function M.refresh(done)
   end, answer)
 end
 
+-- nvim is closing: what waited for a busy database gets its last chance now
+local function leave()
+  for _, space in pairs(entries) do
+    for _, entry in pairs(space) do
+      if entry.again then
+        entry.again()
+      end
+    end
+  end
+  require("yggdrasil.campaign.store").drain()
+end
+
 function M.setup()
   local group = vim.api.nvim_create_augroup("yggdrasil_memory", { clear = true })
   require("yggdrasil.memory.legacy").move(request, function()
@@ -220,7 +262,7 @@ function M.setup()
   })
   vim.api.nvim_create_autocmd("VimLeavePre", {
     group = group,
-    callback = require("yggdrasil.campaign.store").drain,
+    callback = leave,
   })
 end
 

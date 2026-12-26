@@ -39,13 +39,16 @@ function M.glyph(stage, gained)
   return (stage == "guarded" and gained == 0) and OUTLINE or WHOLE
 end
 
---- What the statusline shows: the heart, with what changed since you last looked.
+--- What the statusline shows: the heart, with what changed since you last looked and a question mark
+--- while she waits for an answer.
 ---@param stage string
 ---@param gained integer
+---@param waiting? boolean
 ---@return string
-function M.label(stage, gained)
+function M.label(stage, gained, waiting)
   local glyph = M.glyph(stage, gained)
-  return gained == 0 and glyph or ("%s %+d"):format(glyph, gained)
+  local label = gained == 0 and glyph or ("%s %+d"):format(glyph, gained)
+  return waiting and label .. " ?" or label
 end
 
 --- Whether the heart is at the bright end of its beat.

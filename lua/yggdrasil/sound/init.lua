@@ -10,6 +10,7 @@
 local actions = require("yggdrasil.sound.actions")
 local holder = require("yggdrasil.sound.holder")
 local player = require("yggdrasil.sound.player")
+local speaking = require("yggdrasil.sound.speaking")
 
 local mixer = require("yggdrasil.sound.mixer")
 local M = {}
@@ -50,9 +51,13 @@ local function silenced(opts)
   return not focused and not opts.force
 end
 
--- a spoken line also needs this nvim to be the one in use, so two nvims never talk at once
+-- a spoken line also needs this nvim to be the one in use and nobody else speaking, so two nvims, or
+-- one and Claude's hook, never talk at once
 local function voice_silenced(opts)
-  return silenced(opts or {}) or mixer.gain("voice") == 0 or not holder.holds()
+  return silenced(opts or {})
+    or mixer.gain("voice") == 0
+    or not holder.holds()
+    or speaking.elsewhere()
 end
 
 local function stop(entry)
@@ -152,11 +157,15 @@ function M.speak(path, on_done, opts)
     return nil
   end
   local command = actions.command(path, executable, mixer.gain("voice"))
-  if not (player.ready() or command) then
+  if not (player.ready() or command) or not speaking.claim() then
     return nil
   end
   stop(channels.voice)
   local playing = start("voice", path, command, "voice", function()
+    -- a line cut by the next one ends after that one started, which has the word now
+    if not M.speaking() then
+      speaking.release()
+    end
     announce("YggdrasilVoiceEnded")
     if on_done then
       on_done()
@@ -165,6 +174,8 @@ function M.speak(path, on_done, opts)
   if playing then
     -- the music steps back while a character speaks (yggdrasil/music/duck)
     announce("YggdrasilVoiceStarted")
+  else
+    speaking.release()
   end
   return playing
 end

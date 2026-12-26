@@ -89,6 +89,8 @@ end)
 
 describe("Jira transport", function()
   local system, calls, responses
+  local platform = require("yggdrasil.platform")
+  local name, has = platform.name, platform.has
   local cfg = {
     site = "https://terrasave.atlassian.net",
     email = "claire@terrasave.org",
@@ -96,6 +98,12 @@ describe("Jira transport", function()
   }
   before_each(function()
     system, calls, responses = vim.system, {}, {}
+    rawset(platform, "name", function()
+      return "mac"
+    end)
+    rawset(platform, "has", function()
+      return true
+    end)
     rawset(vim, "system", function(command, opts, done)
       calls[#calls + 1] = { command = command, opts = opts }
       local response = table.remove(responses, 1)
@@ -107,6 +115,7 @@ describe("Jira transport", function()
     end)
   end)
   after_each(function()
+    platform.name, platform.has = name, has
     rawset(vim, "system", system)
   end)
 
@@ -143,6 +152,26 @@ describe("Jira transport", function()
     assert.is_falsy(table.concat(calls[2].command, " "):find("claire-test-token", 1, true))
     assert.is_truthy(calls[2].opts.stdin:find("claire-test-token", 1, true))
     assert.is_true(vim.tbl_contains(calls[2].command, "--disable"))
+  end)
+
+  it("falls back to the variable when Inde's secret-tool has no token", function()
+    rawset(platform, "name", function()
+      return "linux"
+    end)
+    vim.env.YGG_SPEC_JIRA_TOKEN = "inde-test-token"
+    cfg.token_env = "YGG_SPEC_JIRA_TOKEN"
+    responses = {
+      { code = 1, stdout = "" },
+      { code = 0, stdout = vim.json.encode({ issues = {}, isLast = true }) },
+    }
+    local issues, err = fetch()
+    vim.env.YGG_SPEC_JIRA_TOKEN = nil
+    cfg.token_env = nil
+    assert.is_nil(err)
+    assert.same({}, issues)
+    assert.equal("secret-tool", calls[1].command[1])
+    assert.is_falsy(table.concat(calls[2].command, " "):find("inde-test-token", 1, true))
+    assert.is_truthy(calls[2].opts.stdin:find("inde-test-token", 1, true))
   end)
 
   it("fails repeated cursors instead of returning partial metrics", function()

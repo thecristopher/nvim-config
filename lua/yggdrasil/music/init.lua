@@ -32,7 +32,7 @@ local function run(cmd, on_done)
   local ok = pcall(
     vim.system,
     cmd,
-    { text = true },
+    { text = true, stdin = cmd.stdin },
     vim.schedule_wrap(function(result)
       on_done(result.code == 0 and result.stdout or nil)
     end)
@@ -59,8 +59,9 @@ local function count_play(key, track)
     return
   end
   counted = key
-  require("yggdrasil.music.library").count(key, track)
-  require("yggdrasil.music.recap").record("plays", nil, track)
+  require("yggdrasil.music.library").count(key, track, function()
+    require("yggdrasil.music.recap").record("plays", nil, track)
+  end)
 end
 
 local function show(source, track, asked_at)

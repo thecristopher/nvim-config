@@ -61,6 +61,7 @@ TRANSITIONS = {
     "resolved": ({"plan", "support"}, "resolved", 5),
 }
 DONE = {"delivered", "delegated", "reviewed", "resolved"}
+FINISHED = "Already completed. Open history or create a linked follow-up with another reference."
 
 
 def clean(text, limit=200):
@@ -69,7 +70,7 @@ def clean(text, limit=200):
 
 def connect(folder):
     folder.mkdir(mode=0o700, parents=True, exist_ok=True)
-    db = sqlite3.connect(folder / "campaign.db", timeout=4)
+    db = sqlite3.connect(folder / "campaign.db", timeout=10)
     db.row_factory = sqlite3.Row
     db.execute("PRAGMA foreign_keys=ON")
     version = db.execute("PRAGMA user_version").fetchone()[0]
@@ -235,6 +236,21 @@ def storage(db, folder, args, now):
     return result
 
 
+def implementation_beside(db, row):
+    """The implementation a ticket already has when another of its quests is about to become one."""
+    ready, _, _ = TRANSITIONS["implement"]
+    if row["role"] == "implementation" or row["stage"] not in ready:
+        return None
+    other = db.execute(
+        "SELECT * FROM quests WHERE project=? AND ticket=? AND ref=? "
+        "AND role='implementation'",
+        (row["project"], row["ticket"], row["ref"]),
+    ).fetchone()
+    if other and other["closed"] is not None:
+        raise ValueError(FINISHED)
+    return other
+
+
 def execute(db, folder, args, now):
     op = args["op"]
     if op in ("idle", "stats", "clean", "backup"):
@@ -383,9 +399,7 @@ def execute(db, folder, args, now):
             (project, ticket, role, ref),
         ).fetchone()
         if row["closed"] is not None:
-            raise ValueError(
-                "Already completed. Open history or create a linked follow-up with another reference."
-            )
+            raise ValueError(FINISHED)
         args["id"] = row["id"]
         if not row["chain"]:
             db.execute("UPDATE quests SET chain=id WHERE id=?", (row["id"],))
@@ -430,6 +444,12 @@ def execute(db, folder, args, now):
         kind = args["kind"]
         if kind != "pin" and row["closed"] is not None:
             raise ValueError("Quest already completed")
+        other = implementation_beside(db, row) if kind == "implement" else None
+        if other:
+            db.execute(
+                "INSERT OR REPLACE INTO active VALUES(?,?)", (project, other["id"])
+            )
+    if op == "event" and not other:
         data = dict(row)
         detail = clean(args.get("detail"), 2048)
         if kind == "pin":

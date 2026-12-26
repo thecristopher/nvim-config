@@ -69,7 +69,8 @@ end
 --- Shows the card for the turn that just ended, when it ran long enough to look away.
 ---@param state table after the Stop
 ---@param before table the state before it, holding the turn's starting totals
-function M.on_stop(state, before)
+---@param latest fun(): table the same session's state once the statusline settled
+function M.on_stop(state, before, latest)
   local summary = state.last_turn
   local summon = require("yggdrasil.summon.actions")
   if not summon.worth_a_card(summary, actions.LONG_TURN_MS) then
@@ -78,7 +79,7 @@ function M.on_stop(state, before)
   local start = before.turn and before.turn.status_before or nil
   vim.defer_fn(function()
     local w = words()
-    local lines = actions.delta(start, require("yggdrasil.summon").state().status)
+    local lines = actions.delta(start, latest().status)
     local rows = actions.rows(summary, w, lines)
     local body = actions.lines(rows, relative(summary.files), M.MAX_FILES)
     -- the hook already rang grace or died for this turn, the card stays silent

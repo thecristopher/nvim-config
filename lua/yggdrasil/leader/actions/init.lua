@@ -76,7 +76,7 @@ M.BINDINGS = {
   { key = "w", desc = "Save", cmd = "write" },
   { key = "W", desc = "Save all", cmd = "wall" },
   { key = "q", desc = "Quit", cmd = "quit" },
-  { key = "Q", desc = "Force quit all", cmd = "qall!" },
+  { key = "Q", desc = "Quit all", cmd = "confirm qall" },
   {
     key = "o",
     desc = "Now playing",
@@ -103,6 +103,7 @@ M.BINDINGS = {
   { key = "jS", desc = "Movement skill tree", cmd = "SkillTree" },
   { key = "cx", desc = "Make this file executable", handler = "make_executable" },
   { key = "cL", desc = "Run the day's logins", cmd = "Login" },
+  { key = "cl", desc = "Lint this file", call = "yggdrasil.lint:run" },
   { key = "cp", desc = "Snapshot the buffer as a PNG", cmd = "Snapshot" },
   {
     key = "cp",
@@ -169,6 +170,7 @@ M.BINDINGS = {
   { key = "jR", desc = "Next region theme", call = "yggdrasil.themes:cycle" },
   { key = "ji", desc = "Choose the region's photo", call = "yggdrasil.hud.photos:pick" },
   { key = "jl", desc = "Choose the light of the day", call = "yggdrasil.themes:pick_daylight" },
+  { key = "jq", desc = "Answer the week's character", call = "yggdrasil.approval:answer" },
   { key = "jt", desc = "Title screen", call = "yggdrasil.title:show" },
   { key = "jo", desc = "Settings", call = "yggdrasil.settings:open" },
   { key = "jp", desc = "Choose a profile", call = "yggdrasil.settings:pick_profile" },

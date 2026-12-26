@@ -1,6 +1,7 @@
 // The sound player nvim keeps open for the whole session, so a sound starts the moment it is asked
-// for instead of after afplay wakes the audio device for every keypress. The engine stays running,
-// which keeps the device awake, and recent files are kept in a bounded cache.
+// for instead of after afplay wakes the audio device for every keypress. The engine keeps the device
+// awake between sounds and rests after a quiet while, since macOS never sleeps with one running.
+// Recent files are kept in a bounded cache.
 // Reads one command per line on stdin:
 //   play <channel> <token> <volume> <path>   plays a file on a channel, cutting what it was playing
 //   volume <channel> <volume>               changes the active channel's gain
@@ -17,12 +18,30 @@ final class Player {
   private var tokens: [String: String] = [:]
   private let buffers = NSCache<NSString, AVAudioPCMBuffer>()
 
+  // how long the engine waits for the next sound before it lets the Mac sleep
+  private let restAfter: TimeInterval = 20
+  // every sound takes a new number, so a rest planned before it knows it is stale
+  private var plays = 0
+
   init() {
     buffers.countLimit = 96
     buffers.totalCostLimit = 64 * 1024 * 1024
     // touching the mixer builds the graph, the engine refuses to start without an output
     _ = engine.mainMixerNode
     try? engine.start()
+    restSoon()
+  }
+
+  private func restSoon() {
+    let planned = plays
+    DispatchQueue.main.asyncAfter(deadline: .now() + restAfter) {
+      guard planned == self.plays, self.tokens.isEmpty else {
+        return
+      }
+      // a node left playing nothing would not start clean once the engine is back
+      self.nodes.values.forEach { $0.stop() }
+      self.engine.pause()
+    }
   }
 
   private func say(_ line: String) {
@@ -65,6 +84,9 @@ final class Player {
     }
     tokens[channel] = nil
     say("done \(channel) \(token)")
+    if tokens.isEmpty {
+      restSoon()
+    }
   }
 
   func stop(_ channel: String) {
@@ -81,8 +103,14 @@ final class Player {
       say("done \(channel) \(token)")
       return
     }
+    plays += 1
     if !engine.isRunning {
       try? engine.start()
+    }
+    // a node told to play without its engine takes the whole player down
+    guard engine.isRunning else {
+      say("done \(channel) \(token)")
+      return
     }
     let player = node(channel, sound.format)
     player.volume = volume

@@ -62,7 +62,10 @@ return {
     "coder/claudecode.nvim",
     dependencies = { "folke/snacks.nvim" },
     opts = {
-      env = require("yggdrasil.editing").environment(),
+      -- its hooks say which Claude of the editor they come from, see yggdrasil/summon
+      env = vim.tbl_extend("force", require("yggdrasil.editing").environment(), {
+        YGGDRASIL_CLAUDE_PLACE = require("yggdrasil.summon.actions.sessions").PANEL,
+      }),
       auto_start = true,
       track_selection = true, -- sends your cursor/visual selection as context
 

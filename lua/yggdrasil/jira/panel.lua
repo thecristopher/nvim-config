@@ -32,7 +32,7 @@ function M.content(issues, opts)
     lines[#lines + 1] = opts.running and "Loading assigned work…"
       or (
         issues and "No pending work."
-        or "Jira needs a site, email and Keychain service. See the guide."
+        or "Jira needs a site, email and token service. See the guide."
       )
   end
   local rows = {}

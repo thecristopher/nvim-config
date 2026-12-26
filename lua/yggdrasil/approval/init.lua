@@ -2,7 +2,7 @@
 -- failures cost you. Her approval picks the stage of her arc her lines come from, and crossing a
 -- line plays its scene once, and so do Friday's last call and Monday's memory of last week. Only a
 -- region whose script has an `arc` keeps count.
--- `:Approval` shows where you stand.
+-- `:Approval` shows where you stand, `<leader>jq` opens the question she left open.
 local actions = require("yggdrasil.approval.actions")
 
 local bonds = require("yggdrasil.approval.bonds")
@@ -53,11 +53,11 @@ local function update(role, change, after)
   end
 end
 
--- how long the question waits for her line to be over before it is asked anyway: a line that lost
+-- how long the notice waits for her line to be over before it shows anyway: a line that lost
 -- its turn in the voice's queue never ends
 local ANSWER_WAIT_MS = 90000
 
-local open_question, scene_opts
+local scene_opts
 
 -- what her stage still asks this week, with its answers, or whether one scene does
 local function pending(region, role, state, only)
@@ -81,6 +81,7 @@ local function answer(role, scene, choice, index)
   end, function(result, week)
     local reached = result.reached
     require("yggdrasil.approval.heart").pop(result.gained)
+    require("yggdrasil.utils").refresh_statusline()
     require("yggdrasil.voice").say("answered", nil, {
       line = choice.reply,
       next = reached and { moment = reached, opts = scene_opts(reached, role, week) } or nil,
@@ -91,25 +92,42 @@ local function answer(role, scene, choice, index)
   end)
 end
 
--- asks for the answer to the scene still open, with what she said over the answers. Putting it off
--- keeps it open for `:Approval`
-function open_question(role, week, only, said)
+-- what she said out loud in the scenes of this session, so her question opened later still carries it
+---@type table<string, string>
+local spoken = {}
+
+local function spoken_id(role, week, scene)
+  return table.concat({ role.key, week, scene }, " ")
+end
+
+-- opens the question still waiting, with what she said over the answers. Putting it off keeps it open
+local function open_question(role)
   local region = require("yggdrasil.themes").current()
-  local scene, choices = pending(region, role, (load(role)), only)
+  local week = require("yggdrasil.franchise").week()
+  local scene, choices = pending(region, role, (load(role)))
   if not (scene and choices) then
-    return
+    return false
   end
-  require("yggdrasil.approval.question").ask({
+  require("yggdrasil.approval.question").open({
     character = region.character,
-    line = said or require("yggdrasil.voice").line(scene),
+    line = spoken[spoken_id(role, week, scene)] or require("yggdrasil.voice").line(scene),
     choices = choices,
-    current = function()
-      return active(role, week) == true
-    end,
     on_answer = function(choice, index)
       answer(role, scene, choice, index)
     end,
   })
+  return true
+end
+
+-- says she waits, once her line is over. The heart keeps saying it until you answer
+local function announce_question(role, week, scene, said)
+  local region = require("yggdrasil.themes").current()
+  if not pending(region, role, (load(role)), scene) then
+    return
+  end
+  spoken[spoken_id(role, week, scene)] = said
+  require("yggdrasil.approval.question").announce(region.character)
+  require("yggdrasil.utils").refresh_statusline()
 end
 
 -- voices every reply while she speaks, so the one you earn plays at once
@@ -124,7 +142,7 @@ local function prepare_replies(role, scene)
   end
 end
 
--- how a scene is said: once her line is over its question opens, if it has one
+-- how a scene is said: once her line is over a notice says she waits, if it asks something
 function scene_opts(scene, role, week)
   local asked = false
   local function ask(line)
@@ -132,7 +150,7 @@ function scene_opts(scene, role, week)
       return
     end
     asked = true
-    open_question(role, week, scene, line)
+    announce_question(role, week, scene, line)
   end
   prepare_replies(role, scene)
   vim.defer_fn(ask, ANSWER_WAIT_MS)
@@ -331,12 +349,41 @@ function M.show()
     keys = asking and {
       a = function(_, close)
         close()
-        open_question(role, require("yggdrasil.franchise").week())
+        open_question(role)
       end,
     } or nil,
   })
   vim.wo[win].wrap = true
   vim.wo[win].linebreak = true
+end
+
+---Whether the character on screen waits for an answer, read from the saved state only.
+---@return boolean
+function M.waiting()
+  local region = require("yggdrasil.themes").current()
+  local role = arc_of(region)
+  return role ~= nil and pending(region, role, (load(role))) ~= nil
+end
+
+---Opens the question the character left open, or says there is none.
+function M.answer()
+  local region = require("yggdrasil.themes").current()
+  local role = arc_of(region)
+  if not (role and open_question(role)) then
+    vim.notify(
+      region.character .. " asks nothing right now",
+      vim.log.levels.INFO,
+      { title = "Approval" }
+    )
+  end
+end
+
+---What a click on the heart opens: her question while one waits, else where you stand with her.
+function M.click()
+  if M.waiting() then
+    return M.answer()
+  end
+  M.show()
 end
 
 ---The character's approval as one HUD item, read from the saved state only, nil when the week's

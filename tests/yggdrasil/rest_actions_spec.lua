@@ -90,6 +90,53 @@ describe("ghostty_active_at", function()
   end)
 end)
 
+describe("a probe after a long silence", function()
+  it("counts from now when Inde left Ghostty and nobody saw when", function()
+    local behind = { front = false, key_idle = 0 }
+    assert.equal(900000, actions.ghostty_active_at(behind, 7000, 900000, 600000))
+  end)
+
+  it("keeps the last key when the one before saw Ghostty a moment ago", function()
+    local behind = { front = false, key_idle = 0 }
+    assert.equal(7000, actions.ghostty_active_at(behind, 7000, 900000, 5000))
+  end)
+end)
+
+describe("asks", function()
+  local after = 300000
+
+  it("starts no process while Claire types", function()
+    assert.is_false(actions.asks(2000, nil, after))
+    assert.is_false(actions.asks(200000, 290000, after))
+  end)
+
+  it("asks in time once the rest is near", function()
+    assert.is_true(actions.asks(290000, nil, after))
+  end)
+
+  it("lets a tab nobody uses wait while Ghostty saw a key not long ago", function()
+    assert.is_false(actions.asks(9000000, 2000, after))
+    assert.is_true(actions.asks(9000000, 290000, after))
+  end)
+end)
+
+describe("may_follow", function()
+  it("never covers Malenia's letter in insert or in a terminal", function()
+    for _, mode in ipairs({ "i", "t", "c", "v" }) do
+      assert.is_false(actions.may_follow({ mode = mode, own = 900000, since = 10 }), mode)
+    end
+  end)
+
+  it("follows in normal mode when nobody typed here since", function()
+    assert.is_true(actions.may_follow({ mode = "n", own = 5000, since = 1000 }))
+  end)
+
+  it("waits for hands that just typed here", function()
+    assert.is_false(actions.may_follow({ mode = "n", own = 1000, since = 60000 }))
+    assert.is_true(actions.may_follow({ mode = "n", own = 40000, since = 60000 }))
+  end)
+end)
+
 describe("idle", function()
   it("takes Ghostty's idle while Claire types in another tab", function()
     assert.equal(2000, actions.idle(400000, 2000))
@@ -175,6 +222,24 @@ describe("layout", function()
       return line.text
     end, actions.layout(120, 40, "Caelid"))
     assert.is_true(vim.tbl_contains(texts, "Caelid"))
+  end)
+end)
+
+describe("layout on a short window", function()
+  it("never writes past the last row, whatever its height", function()
+    for height = 1, 24 do
+      for _, line in ipairs(actions.layout(60, height, "Limgrave")) do
+        assert.is_true(line.row >= 0 and line.row < height, height .. " rows")
+      end
+    end
+  end)
+
+  it("keeps the mark, the place and how to wake", function()
+    local words = require("yggdrasil.franchise").current().words
+    local lines = actions.layout(60, 8, "Limgrave")
+    assert.equal(3, #lines)
+    assert.equal("Limgrave", lines[2].text)
+    assert.equal(words.rise, lines[3].text)
   end)
 end)
 

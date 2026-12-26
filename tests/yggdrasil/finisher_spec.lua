@@ -99,7 +99,6 @@ end)
 describe("a branch's boss", function()
   local boss = require("yggdrasil.boss")
   local repos = require("yggdrasil.repos")
-  local utils = require("yggdrasil.utils")
   local kept, moments, fight, guard, code
 
   before_each(function()
@@ -108,7 +107,6 @@ describe("a branch's boss", function()
       guard = boss.guard,
       branch = repos.branch,
       system = vim.system,
-      write = utils.write_state,
     }
     moments, guard = {}, "Margit"
     rawset(boss, "moment", function(_, moment)
@@ -120,7 +118,6 @@ describe("a branch's boss", function()
     rawset(repos, "branch", function()
       return "feature/love-notes"
     end)
-    rawset(utils, "write_state", function() end)
     -- a branch just created: no upstream and no commits
     rawset(vim, "system", function(cmd, _, done)
       done(vim.tbl_contains(cmd, "rev-list") and { code = 0, stdout = "0" } or { code = 1 })
@@ -134,7 +131,6 @@ describe("a branch's boss", function()
 
   after_each(function()
     boss.moment, boss.guard, repos.branch = kept.moment, kept.guard, kept.branch
-    utils.write_state = kept.write
     rawset(vim, "system", kept.system)
     vim.api.nvim_del_augroup_by_name("yggdrasil_branch_fight")
   end)

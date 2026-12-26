@@ -1,11 +1,13 @@
 -- The daily standup draft: since when to look, what git and gh said about it and the text it
 -- becomes. Pure logic only.
+local epoch = require("yggdrasil.queue.actions").epoch
+
 local M = {}
 
 M.DAY_SECONDS = 24 * 60 * 60
 
--- one tab between fields, subjects never carry one
-M.LOG_FORMAT = "%h%x09%cI%x09%s"
+-- one tab between fields, subjects never carry one. The whole hash tells the same commit in two clones
+M.LOG_FORMAT = "%H%x09%cI%x09%s"
 M.PR_FIELDS = "number,title,repository,state,url,createdAt,closedAt,updatedAt,isDraft"
 
 -- os.date's wday: 1 is Sunday, 2 Monday, 7 Saturday. How many days back the last workday is
@@ -34,20 +36,69 @@ function M.parse_log(lines)
   return commits
 end
 
---- The PRs `gh search prs --json` with M.PR_FIELDS returned, empty when it is not JSON.
+--- The day before one, so a search that counts in UTC never misses the first hours of a local day.
+---@param day string YYYY-MM-DD
+---@return string
+function M.day_before(day)
+  local y, m, d = day:match("^(%d+)-(%d+)-(%d+)$")
+  local date = { year = tonumber(y), month = tonumber(m), day = tonumber(d) - 1, hour = 12 }
+  local noon = os.time(date)
+  return os.date("%Y-%m-%d", noon) --[[@as string]]
+end
+
+--- Joins what every clone answered by the name each one shows. Clones in folders with the same name
+--- show their parent too, and a commit two clones share counts once, in the first one.
+---@param reads { dir: string, commits: { sha: string, subject: string }[] }[]
+---@return table<string, table[]>
+function M.by_repo(reads)
+  local alike, seen, found = {}, {}, {}
+  for _, read in ipairs(reads) do
+    local name = vim.fs.basename(read.dir)
+    alike[name] = (alike[name] or 0) + 1
+  end
+  for _, read in ipairs(reads) do
+    local name = vim.fs.basename(read.dir)
+    local parent = vim.fs.basename(vim.fs.dirname(read.dir))
+    local shown = alike[name] > 1 and parent .. "/" .. name or name
+    found[shown] = found[shown] or {}
+    for _, commit in ipairs(read.commits) do
+      if not seen[commit.sha] then
+        seen[commit.sha] = true
+        table.insert(found[shown], commit)
+      end
+    end
+  end
+  return found
+end
+
+--- The PRs `gh search prs --json` with M.PR_FIELDS returned.
 ---@param stdout string|nil
----@return table[]
+---@return table[]|nil nil when it is not JSON
 function M.parse_prs(stdout)
   local ok, prs = pcall(vim.json.decode, stdout or "")
   if not ok or type(prs) ~= "table" then
-    return {}
+    return nil
   end
   return prs
 end
 
--- a date from gh or git starts with YYYY-MM-DD, and that is the only part compared
+-- gh tells its dates in UTC and the workday is local
 local function day_of(stamp)
-  return type(stamp) == "string" and stamp:sub(1, 10) or ""
+  if type(stamp) ~= "string" then
+    return ""
+  end
+  local at = epoch(stamp)
+  return at and os.date("%Y-%m-%d", at) or stamp:sub(1, 10)
+end
+
+--- The PRs touched since a local day, from a search that may bring older ones.
+---@param prs table[]
+---@param since string YYYY-MM-DD
+---@return table[]
+function M.touched(prs, since)
+  return vim.tbl_filter(function(pr)
+    return day_of(pr.updatedAt) >= since
+  end, prs)
 end
 
 --- What happened to a PR since a day: merged, opened or only updated.
@@ -56,7 +107,7 @@ end
 ---@param merged table<string, boolean> urls gh listed as merged since that day
 ---@return "merged"|"opened"|"closed"|"updated"
 function M.pr_deed(pr, since, merged)
-  if merged[pr.url] then
+  if merged[pr.url] and (not pr.closedAt or day_of(pr.closedAt) >= since) then
     return "merged"
   end
   if day_of(pr.createdAt) >= since then
@@ -143,13 +194,15 @@ function M.commit_count(by_repo)
 end
 
 --- The whole draft, ready to paste: what was done since the last workday, today and blockers.
----@param report { since: string, by_repo: table<string, table[]>, prs: table[], merged: table<string, boolean> }
+---@param report { since: string, by_repo: table<string, table[]>, prs: table[], merged: table<string, boolean>, unread?: boolean } unread when GitHub did not answer
 ---@return string[]
 function M.draft(report)
   local lines = { "Since " .. report.since, "" }
   local prs = M.pr_lines(report.prs, report.since, report.merged)
   local commits = M.commit_lines(report.by_repo)
-  if #prs == 0 and #commits == 0 then
+  if report.unread then
+    vim.list_extend(lines, { "- GitHub did not answer, some PRs may be missing", "" })
+  elseif #prs == 0 and #commits == 0 then
     vim.list_extend(lines, { "- Nothing committed or opened", "" })
   end
   if #prs > 0 then

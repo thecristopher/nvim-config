@@ -12,8 +12,14 @@ local function notify(msg, level)
   vim.notify(msg, level or vim.log.levels.INFO, { title = say("title"), id = "yggdrasil_trial" })
 end
 
+-- the repos whose tests are running, two runs at once would fight over the same files
+local running = {}
+
 function M.run()
   local root = vim.fs.root(0, ".git") or vim.fn.getcwd()
+  if running[root] then
+    return notify("The tests of " .. vim.fs.basename(root) .. " are still running")
+  end
   local cmd = vim.g.yggdrasil_trial_cmd
     or actions.detect(function(file)
       return vim.uv.fs_stat(root .. "/" .. file) ~= nil
@@ -37,11 +43,13 @@ function M.run()
     data = { root = root },
   })
   local started = vim.uv.hrtime()
+  running[root] = true
   local ok, err = pcall(
     vim.system,
     cmd,
     { cwd = root, text = true, stdout = task.stream.stdout, stderr = task.stream.stderr },
     vim.schedule_wrap(function(result)
+      running[root] = nil
       local output = task.stream.log
       local engine = require("yggdrasil.engine")
       local passed = result.code == 0 and (result.signal or 0) == 0
@@ -75,6 +83,7 @@ function M.run()
     end)
   )
   if not ok then
+    running[root] = nil
     task:fail(tostring(err))
   end
 end

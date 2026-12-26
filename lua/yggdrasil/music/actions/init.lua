@@ -17,13 +17,15 @@ local MUSIC_COMMANDS = { playpause = "playpause", next = "next track", previous 
 ---@param route string like "now-playing" or "next"
 ---@param method "GET"|"POST"
 ---@param token string|nil from Settings > Connectivity in Cider, nil when auth is off
----@return string[]
+---@return CurlCommand
 function M.cider_command(route, method, token)
   -- a closed Cider refuses at once, a frozen one should not hold the statusline for long
   local cmd = { "curl", "-s", "--max-time", "1", "-X", method }
   if token and token ~= "" then
     -- the docs say apptoken and some clients send apitoken, both cost nothing
-    vim.list_extend(cmd, { "-H", "apptoken: " .. token, "-H", "apitoken: " .. token })
+    local curl = require("yggdrasil.utils.curl")
+    vim.list_extend(cmd, curl.FROM_STDIN)
+    cmd.stdin = curl.config({ "apptoken: " .. token, "apitoken: " .. token })
   end
   -- the status code goes on its own last line, so a refused token can be told from a closed Cider
   vim.list_extend(cmd, { "-w", "\n%{http_code}", M.CIDER_URL .. "/" .. route })

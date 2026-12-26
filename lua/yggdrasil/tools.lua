@@ -96,8 +96,12 @@ end
 
 --- How to install a missing tool, in one short line.
 ---@param tool YggdrasilTool
+---@param has_brew? boolean false points at the system's package manager instead of Homebrew
 ---@return string
-function M.how_to_install(tool)
+function M.how_to_install(tool, has_brew)
+  if tool.brew and has_brew == false then
+    return ("install %s with your package manager"):format(tool.brew)
+  end
   if tool.brew then
     return "`brew install " .. tool.brew .. "`"
   end

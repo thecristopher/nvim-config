@@ -10,7 +10,6 @@ M.GOODBYE_MS = 3000
 ---@field stage QuestStage|"answer"
 ---@field session string
 ---@field origin? string
----@field from? { assignee?: string, status: string } where its ticket stood when it began
 ---@field buf? integer
 ---@field idle? boolean its turn ended
 ---@field waiting? boolean it needs you and you are not looking
@@ -23,6 +22,7 @@ M.GOODBYE_MS = 3000
 ---@field watching? boolean you were looking at it when it closed
 ---@field after? fun(watching: boolean)
 ---@field on_turn fun(run: QuestRun)
+---@field on_end? fun()
 
 ---@type table<string, QuestRun>
 local runs = {}
@@ -117,6 +117,9 @@ local function ended(run)
     if runs[run.key] == run then
       runs[run.key] = nil
     end
+    if run.on_end then
+      run.on_end()
+    end
     if run.after then
       return run.after(run.watching)
     end
@@ -127,7 +130,7 @@ end
 
 --- Opens Claude on a ticket, picking up the session given when Claude still has it. It is told
 --- `resumed` then, or the prompt when there is none.
----@param opts { key: string, stage: QuestStage|"answer", title: string, prompt?: string, resumed?: string, dir: string, origin?: string, from?: table, session?: string, quiet?: boolean, on_turn: fun(run: QuestRun) }
+---@param opts { key: string, stage: QuestStage|"answer", title: string, prompt?: string, resumed?: string, dir: string, origin?: string, session?: string, quiet?: boolean, on_turn: fun(run: QuestRun), on_end?: fun() } on_end is told that its Claude is gone
 ---@return string|nil session nil when Claude could not start
 function M.start(opts)
   local resume = M.remembers(opts.session)
@@ -138,8 +141,8 @@ function M.start(opts)
     stage = opts.stage,
     session = session,
     origin = opts.origin,
-    from = opts.from,
     on_turn = opts.on_turn,
+    on_end = opts.on_end,
   }
   runs[opts.key] = run
   local opened = tab().open({

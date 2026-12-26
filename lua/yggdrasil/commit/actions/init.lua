@@ -45,6 +45,57 @@ function M.message(lines)
   return vim.trim(table.concat(kept, "\n"))
 end
 
+-- a folder of fixtures should not bury the message
+M.MOST_NAMED = 30
+
+--- The comments under a message: the files the repo did not have, then the ones left out.
+---@param new string[]
+---@param skipped string[]
+---@return string[]
+function M.notes(new, skipped)
+  local notes = {}
+  if #new > 0 then
+    notes = { "", "# New files in this commit:" }
+    for index = 1, math.min(#new, M.MOST_NAMED) do
+      table.insert(notes, "#   " .. new[index])
+    end
+    if #new > M.MOST_NAMED then
+      table.insert(notes, ("#   and %d more"):format(#new - M.MOST_NAMED))
+    end
+  end
+  return vim.list_extend(notes, require("yggdrasil.git.actions").left_out_comments(skipped))
+end
+
+--- An edited draft with its last comments written again, its message as it was.
+---@param lines string[]
+---@param new string[]
+---@param skipped string[]
+---@return string[]
+function M.renote(lines, new, skipped)
+  local last = #lines
+  while last > 0 and (vim.trim(lines[last]) == "" or lines[last]:match("^%s*#")) do
+    last = last - 1
+  end
+  return vim.list_extend(vim.list_slice(lines, 1, last), M.notes(new, skipped))
+end
+
+--- Why git cannot commit here, nil when nothing known stops it.
+---@param state { detached: boolean, rebasing: boolean, conflicts: string[] }
+---@return string|nil
+function M.blocked(state)
+  local reasons = {}
+  if state.rebasing then
+    table.insert(reasons, "A rebase is in progress. Finish it with git rebase --continue.")
+  elseif state.detached then
+    table.insert(reasons, "HEAD is detached, no branch would keep the commit. Create one first.")
+  end
+  if #state.conflicts > 0 then
+    local names = table.concat(state.conflicts, ", ")
+    table.insert(reasons, "In conflict: " .. names .. "\nSettle them and stage them first.")
+  end
+  return #reasons > 0 and table.concat(reasons, "\n") or nil
+end
+
 --- The last line a hook printed, what it is busy with.
 ---@param output string
 ---@return string|nil

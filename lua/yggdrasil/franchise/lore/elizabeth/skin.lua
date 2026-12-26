@@ -56,7 +56,7 @@ return {
     fold = { open = "󰋑", close = "󰋕" },
     diff = "╱",
     prompt = "󰋑 ",
-    keys = { breadcrumb = "󰋕", separator = "›", group = "󰋑 " },
+    keys = { breadcrumb = "󰋕", separator = "›" },
     scrollbar = { "◉" },
     spinner = { frames = { "○", "◔", "◕", "●", "◕", "◔" }, interval = 140 },
     -- past the end of the buffer, and the lines between windows
@@ -72,7 +72,9 @@ return {
     folder = { closed = "󰉋", open = "󰝰", empty = "󰉖" },
     thread = "󰍩",
     message = "󰏫",
+    -- errors left in a folder wear the region's own glyph, a folder with only TODOs an empty box
     left = "󰋕",
+    todo = "󰄱",
     cleared = "󰋑",
   },
   -- the code's own signature: keywords in her pinks, bold functions, strings

@@ -112,3 +112,72 @@ describe("local drafts", function()
     vim.env.XDG_STATE_HOME = state
   end)
 end)
+
+describe("a commit a hook rejected", function()
+  local root
+  local function git(args)
+    local result = vim.system(vim.list_extend({ "git", "-C", root }, args)):wait()
+    assert.equals(0, result.code, result.stderr)
+    return result.stdout
+  end
+  -- the first try stages the draft, then the hook says no
+  local function rejected()
+    local ctx = assert(request(index.prepare, request(index.selection, root)))
+    ctx.whole = true
+    assert.is_true(request(index.stage, ctx))
+    ctx.base, ctx.rejected = ctx.tree, true
+    return ctx
+  end
+  local function stage(ctx)
+    local finished, ready, fresh
+    index.request(index.stage, ctx, function(...)
+      ready, fresh = ...
+      finished = true
+    end)
+    assert.is_true(vim.wait(8000, function()
+      return finished
+    end, 5))
+    return ready, fresh
+  end
+
+  before_each(function()
+    root = vim.fn.tempname()
+    vim.fn.mkdir(root)
+    git({ "init", "-q" })
+    vim.fn.writefile({ "Dear Malenia, BUG" }, root .. "/letter.txt")
+  end)
+  after_each(function()
+    vim.fn.delete(root, "rf")
+  end)
+
+  it("shows Claire's fix before taking it, and stages it on the next try", function()
+    local ctx = rejected()
+    vim.fn.writefile({ "Dear Malenia, love" }, root .. "/letter.txt")
+    local ready, fresh = stage(ctx)
+    assert.is_false(ready)
+    assert.is_truthy(assert(fresh).diff:find("+Dear Malenia, love", 1, true))
+    assert.equals("Dear Malenia, BUG\n", git({ "show", ":letter.txt" }))
+    for _, field in ipairs({ "base", "tree", "diff", "paths" }) do
+      ctx[field] = fresh[field]
+    end
+    assert.is_true((stage(ctx)))
+    assert.equals("Dear Malenia, love\n", git({ "show", ":letter.txt" }))
+  end)
+  it("finds the fix in a file the draft did not have", function()
+    local ctx = rejected()
+    vim.fn.writefile({ "signed by Claire" }, root .. "/signature.txt")
+    local ready, fresh = stage(ctx)
+    assert.is_false(ready)
+    assert.is_truthy(assert(fresh).diff:find("signature.txt", 1, true))
+  end)
+  it("goes on when nothing changed", function()
+    assert.is_true((stage(rejected())))
+  end)
+  it("has nothing to offer once the branch moved", function()
+    local ctx = rejected()
+    git({ "symbolic-ref", "HEAD", "refs/heads/elsewhere" })
+    local ready, fresh = stage(ctx)
+    assert.is_false(ready)
+    assert.is_nil(fresh)
+  end)
+end)

@@ -48,7 +48,8 @@ local function read(dir)
   local function git(args)
     return run(vim.list_extend({ "git", "--no-optional-locks", "-C", dir }, args))
   end
-  local repo = actions.status(git({ "status", "--porcelain=v2", "--branch" }) or "")
+  local repo =
+    actions.status(git({ "status", "--porcelain=v2", "--branch", "--untracked-files=all" }) or "")
   if not repo then
     return nil
   end

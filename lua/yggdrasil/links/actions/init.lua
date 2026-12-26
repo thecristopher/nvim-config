@@ -204,6 +204,14 @@ function M.last_url(lines, width)
   return nil
 end
 
+--- The folder a terminal's program was started in, from the name nvim gives its buffer.
+---@param name string like term://~/haligtree//4242:/bin/zsh
+---@return string|nil nil when the buffer is no terminal or was renamed
+function M.terminal_folder(name)
+  local folder = name:match("^term://(.-)//%d+:")
+  return folder and folder ~= "" and vim.fs.normalize(folder) or nil
+end
+
 --- The absolute path a file reference points to, relative ones from the terminal's folder.
 ---@param path string as printed, like lua/yggdrasil/links/init.lua or ~/notes.md
 ---@param cwd string

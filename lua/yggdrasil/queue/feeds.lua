@@ -9,8 +9,10 @@ M.TTL = 5 * 60
 -- the comments you said need no answer, by id
 -- a week of mentions fits in two pages, the third is only a stop
 local MENTION_PAGES = 3
+-- four pages are 200 tickets, more than anybody hands out from a list
+local BOARD_PAGES = 4
 
----@type table<string, { value?: table[], asked?: integer, running?: boolean, problem?: string }>
+---@type table<string, { value?: table[], asked?: integer, running?: boolean, problem?: string, cut?: boolean }>
 local feeds = { board = {}, mentions = {}, answered = {}, pulls = {} }
 local account
 
@@ -44,12 +46,23 @@ end
 local function ask_board(call, team_jql)
   local feed = feeds.board
   local holders = require("yggdrasil.desk").holders()
-  call("POST", "search/jql", actions.board_query(team_jql, holders), function(data, err)
-    if not data then
-      return settle(feed, nil, err)
-    end
-    settle(feed, actions.board(data.issues or {}, holders))
-  end)
+  local found, page = {}, 0
+  local function read(token)
+    page = page + 1
+    call("POST", "search/jql", actions.board_query(team_jql, holders, token), function(data, err)
+      if not data then
+        return settle(feed, nil, err)
+      end
+      vim.list_extend(found, actions.board(data.issues or {}, holders))
+      local more = actions.next_page(data)
+      if more and page < BOARD_PAGES then
+        return read(more)
+      end
+      feed.cut = more ~= nil
+      settle(feed, found)
+    end)
+  end
+  read()
 end
 
 --- Your own account id: the desk's config knows it, Jira says it otherwise.
@@ -173,6 +186,13 @@ function M.get(name)
     return value
   end
   return actions.waiting(value, require("yggdrasil.memory").all("dismissed"))
+end
+
+--- Whether a feed has more than what was read.
+---@param name "board"
+---@return boolean
+function M.cut(name)
+  return feeds[name].cut == true
 end
 
 --- Takes a mention off the queue without answering it. Only this machine knows, Jira is not told.

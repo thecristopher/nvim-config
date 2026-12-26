@@ -9,6 +9,8 @@ local M = {}
 local ns = vim.api.nvim_create_namespace("yggdrasil_hud_tree")
 -- leaves in the wind need little more than the slow one, and the HUD stays open all day
 local FRAME_MS = { arriving = 66, swaying = 160 }
+-- once nobody has pressed a key for a minute, the wind only stirs the leaves this often
+local QUIET = { after = 60000, every = 800 }
 -- past the dawn, so a tree that is only drawn once is fully lit
 local DAY = 1200
 -- the water a tree on the page stands on, a sliver, and the one that mirrors a scene
@@ -20,9 +22,18 @@ local function motion()
   return require("yggdrasil.motion")
 end
 
--- the opening covers the whole screen, so nothing under it needs a frame
-local function covered()
-  return require("yggdrasil.opening").playing()
+-- nobody sees the tree of another tab, nor the one under the opening or the rest, so it needs no frame
+local function covered(buf)
+  return vim.fn.bufwinid(buf) == -1
+    or require("yggdrasil.opening").playing()
+    or require("yggdrasil.rest").resting()
+end
+
+-- the first key brings the wind back on the next beat
+local function still(mine, now)
+  return not mine.arriving
+    and require("yggdrasil.rest").quiet_ms() >= QUIET.after
+    and now - (mine.drawn_at or 0) < QUIET.every
 end
 
 local function words_at(mine, elapsed)
@@ -46,7 +57,9 @@ local function draw()
     vim.api.nvim_buf_clear_namespace(shown.buf, ns, 0, -1)
     shown.tick, shown.tree.painter.drawn = tick, {}
   end
-  local elapsed = vim.uv.now() - shown.since
+  local now = vim.uv.now()
+  local elapsed = now - shown.since
+  shown.drawn_at = now
   shown.tree.words = words_at(shown, elapsed)
   tree.draw(shown.buf, ns, shown.tree, shown.arriving and elapsed or DAY + elapsed, shown.at)
 end
@@ -85,7 +98,7 @@ local function animate(mine)
       if shown ~= mine then
         return false
       end
-      if covered() then
+      if covered(mine.buf) or still(mine, vim.uv.now()) then
         return
       end
       if mine.arriving and actions.arrived(vim.uv.now() - mine.since) then

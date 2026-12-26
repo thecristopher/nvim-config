@@ -1,4 +1,19 @@
 -- Formatting (conform) + Linting (nvim-lint)
+local style = require("yggdrasil.format.actions")
+
+-- prettier only runs on its own in the projects that configure it, any other keeps its style until
+-- <leader>cf asks for it
+local function on_save(buf)
+  if vim.g.yggdrasil_format == false then
+    return false
+  end
+  local formatters = require("conform").formatters_by_ft[vim.bo[buf].filetype]
+  if type(formatters) ~= "table" or not vim.tbl_contains(formatters, "prettier") then
+    return true
+  end
+  local folder = vim.fs.dirname(vim.api.nvim_buf_get_name(buf))
+  return require("conform.formatters.prettierd").cwd(nil, { dirname = folder }) ~= nil
+end
 
 return {
   -- ── conform: auto-formatting ─────────────────────────────────────
@@ -51,7 +66,7 @@ return {
       default_format_opts = { stop_after_first = true },
       format_on_save = function(bufnr)
         local disable_filetypes = { c = true, cpp = true, bigfile = true }
-        if disable_filetypes[vim.bo[bufnr].filetype] then
+        if disable_filetypes[vim.bo[bufnr].filetype] or not on_save(bufnr) then
           return
         end
         local start = vim.uv.hrtime()
@@ -64,12 +79,17 @@ return {
       end,
       formatters = {
         stylua = {
-          prepend_args = { "--indent-type", "Spaces", "--indent-width", "2" },
+          prepend_args = function(_, ctx)
+            return style.stylua_args(ctx.dirname)
+          end,
         },
         shfmt = {
-          prepend_args = { "-i", "2", "-ci" },
+          prepend_args = function(_, ctx)
+            return style.shfmt_args(ctx.dirname)
+          end,
         },
         prettierd = {
+          -- only <leader>cf gets here without a config of the project's own
           env = { PRETTIERD_DEFAULT_CONFIG = vim.fn.stdpath("config") .. "/.prettierrc.json" },
         },
       },
@@ -84,10 +104,9 @@ return {
       local lint = require("lint")
 
       lint.linters_by_ft = {
-        -- ruff and eslint run as language servers, linting here too would double every warning
+        -- ruff and eslint run as language servers and bashls runs shellcheck itself, linting here
+        -- too would double every warning
         swift = { "swiftlint" },
-        sh = { "shellcheck" },
-        bash = { "shellcheck" },
         lua = { "selene" },
         dockerfile = { "hadolint" },
         markdown = { "markdownlint" },
@@ -95,41 +114,14 @@ return {
         yaml = { "yamllint" },
       }
 
-      local function runnable_linters(names)
-        local function is_installed(name)
-          local linter = lint.linters[name]
-          if type(linter) == "function" then
-            linter = linter()
-          end
-          local cmd = type(linter) == "table" and linter.cmd or name
-          if type(cmd) == "function" then
-            cmd = cmd()
-          end
-          return vim.fn.executable(cmd) == 1
-        end
-        local function has_config(files)
-          return vim.fs.find(files, { upward = true, path = vim.fn.expand("%:p:h") })[1] ~= nil
-        end
-        return require("yggdrasil.lint.actions").runnable(names, is_installed, has_config)
-      end
-
-      -- Run lint on save and buffer enter
-      local lint_augroup = vim.api.nvim_create_augroup("lint", { clear = true })
       vim.api.nvim_create_autocmd({ "BufEnter", "BufWritePost", "InsertLeave" }, {
-        group = lint_augroup,
+        group = vim.api.nvim_create_augroup("lint", { clear = true }),
         callback = function()
-          -- Only lint files (skip special buffers)
-          if vim.opt_local.modifiable:get() and vim.bo.filetype ~= "bigfile" then
-            local names = lint.linters_by_ft[vim.bo.filetype] or {}
-            lint.try_lint(runnable_linters(names), { ignore_errors = true })
-          end
+          -- LuaLS matches require("lint") above to this folder too, they are two different modules
+          ---@diagnostic disable-next-line: different-requires
+          require("yggdrasil.lint").run()
         end,
       })
-
-      -- Keymap to trigger lint manually
-      vim.keymap.set("n", "<leader>cl", function()
-        lint.try_lint()
-      end, { desc = "Trigger linting" })
     end,
   },
 }

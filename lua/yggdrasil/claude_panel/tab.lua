@@ -149,6 +149,21 @@ function M.leave(id)
   end
 end
 
+-- puts a Claude nobody was looking at in a tab of its own, leaving you where you are
+local function show_beside(tab)
+  if #vim.fn.win_findbuf(tab.buf) > 0 then
+    return
+  end
+  local here, typing = vim.api.nvim_get_current_win(), vim.api.nvim_get_mode().mode == "t"
+  vim.cmd("tab sbuffer " .. tab.buf)
+  vim.t.name = tab.title
+  dress(vim.api.nvim_get_current_win(), tab)
+  vim.api.nvim_set_current_win(here)
+  if typing then
+    vim.cmd.startinsert()
+  end
+end
+
 -- closes what Claude left, moving the focus only when you were still looking at it
 local function finish(id, code)
   local tab = tabs[id]
@@ -164,6 +179,7 @@ local function finish(id, code)
     return
   end
   if not (tab.finished or M.ended_well(code)) then
+    show_beside(tab)
     return notify(("%s ended with an error, its tab stays open"):format(tab.title))
   end
   local watching = vim.api.nvim_get_current_buf() == tab.buf
@@ -206,27 +222,37 @@ function M.available()
   return vim.fn.executable("claude") == 1
 end
 
--- runs the job in a buffer that is already in the current window, which gives the terminal its size
+-- its hooks tell the editor which tab they come from, see yggdrasil/summon
+local function environment(id)
+  return vim.tbl_extend("force", require("yggdrasil.editing").environment(), {
+    YGGDRASIL_CLAUDE_PLACE = require("yggdrasil.summon.actions.sessions").tab_place(id),
+  })
+end
+
+-- runs the job in a buffer that is already in the current window, which gives the terminal its size.
+-- Only a job that started counts as a Claude at work
 local function launch(opts, buf, origin)
-  local env = require("yggdrasil.editing").environment()
   vim.bo[buf].buflisted = false
-  tabs[opts.id] =
-    { buf = buf, origin = origin, title = opts.title, on_done = opts.on_done, trail = opts.trail }
-  vim.fn.jobstart(command(opts), {
+  local ok, job = pcall(vim.fn.jobstart, command(opts), {
     term = true,
     cwd = opts.dir,
-    -- jobstart takes an empty table for a list and refuses it
-    env = next(env) and env or nil,
+    env = environment(opts.id),
     on_exit = vim.schedule_wrap(function(_, code)
       finish(opts.id, code)
     end),
   })
+  if not ok or job <= 0 then
+    return false
+  end
+  tabs[opts.id] =
+    { buf = buf, origin = origin, title = opts.title, on_done = opts.on_done, trail = opts.trail }
   vim.bo[buf].bufhidden = "hide"
   vim.keymap.set({ "n", "t" }, M.BACK, function()
     local tab = tabs[opts.id]
     go_back(tab and tab.origin or origin)
   end, { buffer = buf, desc = "Back, Claude keeps working" })
   require("yggdrasil.links").attach(buf)
+  return true
 end
 
 -- a hidden float as large as a tab stands in for the window, so Claude draws at its real size
@@ -243,10 +269,33 @@ local function launch_hidden(opts)
     hide = true,
     noautocmd = true,
   })
-  vim.api.nvim_win_call(win, function()
-    launch(opts, buf, origin)
+  local started = vim.api.nvim_win_call(win, function()
+    return launch(opts, buf, origin)
   end)
   vim.api.nvim_win_close(win, true)
+  if not started then
+    vim.api.nvim_buf_delete(buf, { force = true })
+  end
+  return started
+end
+
+local function launch_tab(opts)
+  local origin = vim.api.nvim_get_current_win()
+  vim.cmd.tabnew()
+  local buf = vim.api.nvim_get_current_buf()
+  vim.cmd("silent tcd " .. vim.fn.fnameescape(opts.dir))
+  vim.t.name = opts.title
+  if not launch(opts, buf, origin) then
+    vim.cmd("silent! tabclose!")
+    pcall(vim.api.nvim_buf_delete, buf, { force = true })
+    if vim.api.nvim_win_is_valid(origin) then
+      vim.api.nvim_set_current_win(origin)
+    end
+    return false
+  end
+  dress(vim.api.nvim_get_current_win(), tabs[opts.id])
+  vim.cmd.startinsert()
+  return true
 end
 
 --- Opens Claude on a prompt in its own tab, or goes to the one already working on the same thing.
@@ -262,18 +311,15 @@ function M.open(opts)
     notify("Claude's CLI is not installed")
     return false
   end
-  if opts.quiet then
-    launch_hidden(opts)
-    changed()
-    return true
+  if vim.fn.isdirectory(opts.dir) ~= 1 then
+    notify(("%s cannot open, there is no folder %s"):format(opts.title, opts.dir))
+    return false
   end
-  local origin = vim.api.nvim_get_current_win()
-  vim.cmd.tabnew()
-  vim.cmd("silent tcd " .. vim.fn.fnameescape(opts.dir))
-  vim.t.name = opts.title
-  launch(opts, vim.api.nvim_get_current_buf(), origin)
-  dress(vim.api.nvim_get_current_win(), tabs[opts.id])
-  vim.cmd.startinsert()
+  local start = opts.quiet and launch_hidden or launch_tab
+  if not start(opts) then
+    notify(opts.title .. " could not start")
+    return false
+  end
   changed()
   return true
 end

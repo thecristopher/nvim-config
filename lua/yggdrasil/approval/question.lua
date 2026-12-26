@@ -1,23 +1,23 @@
--- The question a character leaves open after one of her scenes: what she said, the answers under it
--- and how to pick one, in a panel that only opens once your hands are free.
+-- The question a character leaves open after one of her scenes: a quiet notice says she waits, and the
+-- panel with what she said and the answers under it only opens when you ask for it.
 local text = require("yggdrasil.approval.actions.question")
 
 local M = {}
 
--- how often it looks again while you type, travel or have another float in front
-local FREE_POLL_MS = 500
+-- the key and the click that open the question, bound in yggdrasil/leader and the statusline
+local KEY = "<leader>jq"
+-- one notice at a time, a second question takes the place of the first one's
+local NOTICE = "ygg_approval_question"
 
--- the question on screen or waiting for its turn, one at a time
 local asking = false
 
--- a panel that opened over someone typing would take their keys as the answer
-local function hands_free()
-  return vim.api.nvim_get_mode().mode == "n"
-    and vim.api.nvim_win_get_config(0).relative == ""
-    and not require("yggdrasil.signpost").traveling()
-end
-
-local function open(question)
+---Opens the question's panel, once: a second call while it is open changes nothing.
+---@param question { character: string, line: string|nil, choices: ApprovalChoice[], on_answer: fun(choice: ApprovalChoice, index: integer) }
+function M.open(question)
+  if asking then
+    return
+  end
+  asking = true
   local layout = text.layout(question.line, question.choices)
   local keys = {}
   local function pick(index, close)
@@ -51,25 +51,14 @@ local function open(question)
   })
 end
 
----Asks for an answer as soon as you are in normal mode with nothing in front.
----@param question { character: string, line: string|nil, choices: ApprovalChoice[], current: (fun(): boolean), on_answer: fun(choice: ApprovalChoice, index: integer) }
----current tells whether the question still belongs to the character on screen
-function M.ask(question)
-  if asking then
-    return
-  end
-  asking = true
-  local function try()
-    if not question.current() then
-      asking = false
-      return
-    end
-    if hands_free() then
-      return open(question)
-    end
-    vim.defer_fn(try, FREE_POLL_MS)
-  end
-  try()
+---Says a character waits for your answer and how to give it, taking neither the focus nor a key.
+---@param character string
+function M.announce(character)
+  vim.notify(text.notice(character, KEY), vim.log.levels.INFO, {
+    title = "Approval",
+    id = NOTICE,
+    whole_words = true,
+  })
 end
 
 return M

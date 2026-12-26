@@ -28,6 +28,14 @@ local function report(err)
   vim.notify(tostring(err), vim.log.levels.ERROR, { title = "Yggdrasil motion" })
 end
 
+-- for the callbacks that clean up: one that fails is told, and never takes the clock with it
+local function attempt(callback)
+  local ok, err = pcall(callback)
+  if not ok then
+    report(err)
+  end
+end
+
 local function awake(sub)
   return actions.awake(sub, focused, M.enabled())
 end
@@ -57,9 +65,15 @@ end
 local function run(sub, now)
   local ok, keep = pcall(sub.step, now)
   if not ok then
+    -- dropped before anyone hears of it, so ending the scene never finds it still ticking
+    clock.subs[sub] = nil
     report(keep)
+    if sub.on_fail then
+      attempt(sub.on_fail)
+    end
+    return
   end
-  if ok and keep then
+  if keep then
     local interval = vim.g.yggdrasil_full_rate == false
         and math.max(sub.interval, sub.ambient and 75 or 33)
       or sub.interval
@@ -106,16 +120,29 @@ local function subscribe(sub)
 end
 
 --- Runs on_frame(eased, raw) from 0 to 1 over duration ms, then on_done. `max_step` is the most ms
---- one tick may count, for an animation that has to be seen whole while the editor is busy.
----@param opts { duration?: integer, easing?: string, frame_ms?: integer, max_step?: integer, on_frame: fun(eased: number, raw: number), on_done?: fun() }
+--- one tick may count, for an animation that has to be seen whole while the editor is busy. A frame
+--- that throws ends it there with on_fail, or with on_done when there is none, so nothing it put on
+--- screen is left behind. Only one of the two runs, and only once.
+---@param opts { duration?: integer, easing?: string, frame_ms?: integer, max_step?: integer, on_frame: fun(eased: number, raw: number), on_done?: fun(), on_fail?: fun() }
 ---@return table handle with stop() and running()
 function M.tween(opts)
   local duration = actions.paced(opts.duration or 300, vim.g.yggdrasil_motion_pace)
   local easing = opts.easing or "out_cubic"
 
+  local function frame(raw)
+    local ok, err = pcall(opts.on_frame, actions.ease(easing, raw), raw)
+    if not ok then
+      report(err)
+      local cleanup = opts.on_fail or opts.on_done
+      if cleanup then
+        attempt(cleanup)
+      end
+    end
+    return ok
+  end
+
   if not M.enabled() or replaying() or duration <= 0 then
-    opts.on_frame(1, 1)
-    if opts.on_done then
+    if frame(1) and opts.on_done then
       opts.on_done()
     end
     return handle_for(nil)
@@ -124,7 +151,9 @@ function M.tween(opts)
   local started = vim.uv.now()
   local last, elapsed = started, 0
   local frame_ms = opts.frame_ms or M.FRAME_MS
-  opts.on_frame(actions.ease(easing, 0), 0)
+  if not frame(0) then
+    return handle_for(nil)
+  end
 
   return subscribe({
     interval = frame_ms,
@@ -133,7 +162,9 @@ function M.tween(opts)
       elapsed = actions.advance(elapsed, now - last, opts.max_step)
       last = now
       local raw = actions.progress(elapsed, duration)
-      opts.on_frame(actions.ease(easing, raw), raw)
+      if not frame(raw) then
+        return false
+      end
       if raw < 1 then
         return true
       end
@@ -148,8 +179,9 @@ end
 --- An ambient loop that ticks with the milliseconds since it began, until stopped or on_tick
 --- returns false. It sleeps out of focus unless unfocused is set, for scenes meant to be watched
 --- while another app is in front.
---- Set from_start for fixed holds measured from this loop's first frame.
----@param opts { interval?: integer, from_start?: boolean, unfocused?: boolean, on_tick: fun(elapsed: integer): boolean|nil }
+--- Set from_start for fixed holds measured from this loop's first frame. A tick that throws stops
+--- it and runs on_fail, for a scene that has to give the screen back.
+---@param opts { interval?: integer, from_start?: boolean, unfocused?: boolean, on_tick: fun(elapsed: integer): (boolean|nil), on_fail?: fun() }
 ---@return table handle with stop() and running()
 function M.loop(opts)
   -- no early bail on enabled(), the UI may not be attached yet while init.lua runs
@@ -158,6 +190,7 @@ function M.loop(opts)
     ambient = true,
     epoch = opts.from_start and started or nil,
     unfocused = opts.unfocused,
+    on_fail = opts.on_fail,
     interval = opts.interval or 50,
     due = started,
     step = function(now)

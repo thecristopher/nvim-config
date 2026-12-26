@@ -10,16 +10,58 @@ M.KEPT_ENDS = 30
 ---@param date string like "2026-12-18"
 ---@return table
 function M.empty(date)
-  return { date = date, turns = 0, failed = 0, costs = {}, ends = {} }
+  return { date = date, turns = 0, failed = 0, costs = {}, base = {}, ends = {} }
+end
+
+-- a session resumed after longer than this counts from zero again
+M.KEPT_BASE_DAYS = 14
+
+-- the date some days before another, both like "2026-12-18"
+local function days_before(date, days)
+  local year, month, day = date:match("^(%d+)-(%d+)-(%d+)$")
+  if not year then
+    return ""
+  end
+  return tostring(os.date(
+    "%Y-%m-%d",
+    -- noon, so a clock change never lands on the day beside it
+    os.time({
+      year = tonumber(year) or 0,
+      month = tonumber(month) or 1,
+      day = (tonumber(day) or 1) - days,
+      hour = 12,
+    })
+  ))
+end
+
+-- what every session had cost when a new day starts, from the day before it
+local function carried(day, date)
+  local base = {}
+  local oldest = days_before(date, M.KEPT_BASE_DAYS)
+  for session, kept in pairs(type(day.base) == "table" and day.base or {}) do
+    if type(kept) == "table" and tostring(kept.date) >= oldest then
+      base[session] = kept
+    end
+  end
+  for session, cost in pairs(type(day.costs) == "table" and day.costs or {}) do
+    base[session] = { cost = tonumber(cost) or 0, date = day.date }
+  end
+  return base
 end
 
 -- the stored day when it is today's, a fresh one otherwise
 local function today_of(day, date)
-  if type(day) ~= "table" or day.date ~= date then
+  if type(day) ~= "table" then
     return M.empty(date)
+  end
+  if day.date ~= date then
+    local fresh = M.empty(date)
+    fresh.base = carried(day, date)
+    return fresh
   end
   local copy = vim.deepcopy(day)
   copy.costs = type(copy.costs) == "table" and copy.costs or {}
+  copy.base = type(copy.base) == "table" and copy.base or {}
   copy.ends = type(copy.ends) == "table" and copy.ends or {}
   copy.turns = tonumber(copy.turns) or 0
   copy.failed = tonumber(copy.failed) or 0
@@ -45,28 +87,62 @@ function M.add_turn(day, date, ended)
   return next_day
 end
 
---- Keeps what a session has cost so far. A session's cost only grows, so the highest one wins.
+--- Follows what a session has cost across midnight: the last cost seen on an earlier day is where
+--- today starts from.
+---@param seen { cost: number, date: string, base?: number }|nil
+---@param date string today
+---@param cost? number what it reports now, the last one seen when nil
+---@return { cost: number, date: string, base?: number }
+function M.see_cost(seen, date, cost)
+  if not seen then
+    return { cost = cost or 0, date = date }
+  end
+  local base = seen.base
+  if seen.date ~= date then
+    base = seen.cost
+  end
+  -- under its old cost it was started over, and its count with it
+  if base and cost and cost < base then
+    base = nil
+  end
+  return { cost = cost or seen.cost, date = date, base = base }
+end
+
+--- Keeps what a session has cost so far. A session's cost only grows, so the highest one wins, and
+--- what it had already cost before today never counts as today's.
 ---@param day table|nil the stored day
 ---@param date string today
 ---@param session string|nil
 ---@param cost number|nil dollars, from Claude Code's statusline
+---@param base? number what it had cost when the day started, when this editor saw it
 ---@return table the new day
-function M.add_cost(day, date, session, cost)
+function M.add_cost(day, date, session, cost, base)
   local next_day = today_of(day, date)
   if not session or type(cost) ~= "number" then
     return next_day
   end
+  local known = next_day.base[session]
+  if base and base > (known and known.cost or 0) then
+    known = { cost = base, date = date }
+  end
+  -- a session that starts the day under its old cost was started over, so its count did too
+  if known and next_day.costs[session] == nil and cost < known.cost then
+    known = nil
+  end
+  next_day.base[session] = known
   next_day.costs[session] = math.max(tonumber(next_day.costs[session]) or 0, cost)
   return next_day
 end
 
---- What every session of the day has cost together.
+--- What every session has cost today together.
 ---@param day table|nil
 ---@return number dollars
 function M.total_cost(day)
   local total = 0
-  for _, cost in pairs(type(day) == "table" and day.costs or {}) do
-    total = total + (tonumber(cost) or 0)
+  local base = type(day) == "table" and type(day.base) == "table" and day.base or {}
+  for session, cost in pairs(type(day) == "table" and day.costs or {}) do
+    local before = type(base[session]) == "table" and tonumber(base[session].cost) or 0
+    total = total + math.max(0, (tonumber(cost) or 0) - before)
   end
   return total
 end

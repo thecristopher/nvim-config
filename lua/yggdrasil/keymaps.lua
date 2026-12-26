@@ -1,6 +1,7 @@
 -- Keys that are not leader keys, plus the two leader edits that also make sense inside VS Code.
 -- Every other leader key lives in yggdrasil/leader, so the whole map reads from one list.
 local map = vim.keymap.set
+local editing = require("yggdrasil.editing.actions")
 
 -- ── Motion ──────────────────────────────────────────────────────────────────
 map("n", "j", "v:count == 0 ? 'gj' : 'j'", { expr = true, silent = true })
@@ -11,6 +12,9 @@ map("n", "<C-d>", "<C-d>zz", { desc = "Scroll down (centered)" })
 map("n", "<C-u>", "<C-u>zz", { desc = "Scroll up (centered)" })
 map("n", "n", "nzzzv", { desc = "Next match (centered)" })
 map("n", "N", "Nzzzv", { desc = "Prev match (centered)" })
+
+-- Puts the search matches out. Floats, pickers and extra cursors bind their own <Esc> over this one
+map("n", "<Esc>", "<Cmd>nohlsearch<CR><Esc>", { silent = true, desc = "Clear search matches" })
 
 -- Join without moving the cursor, and without spending a mark on it
 map("n", "J", function()
@@ -59,10 +63,17 @@ map("x", ">", ">gv", { desc = "Indent right" })
 
 -- the clipboard is the system's, so only a real cut lands in it: x and c throw away what they
 -- remove, d still cuts, and a paste over a selection keeps the register (yanky's p in plugins/editor)
-map({ "n", "x" }, "x", '"_x', { desc = "Delete a character (keep clipboard)" })
-map({ "n", "x" }, "X", '"_X', { desc = "Delete back (keep clipboard)" })
-map({ "n", "x" }, "c", '"_c', { desc = "Change (keep clipboard)" })
-map({ "n", "x" }, "C", '"_C', { desc = "Change to the end (keep clipboard)" })
+-- a register named first ("ax, "aciw) still receives the text
+for key, desc in pairs({
+  x = "Delete a character",
+  X = "Delete back",
+  c = "Change",
+  C = "Change to the end",
+}) do
+  map({ "n", "x" }, key, function()
+    return editing.throw_away(key, vim.v.register, vim.o.clipboard)
+  end, { expr = true, desc = desc .. " (keep clipboard)" })
+end
 map({ "n", "x" }, "<leader>d", '"_d', { desc = "Delete (no yank)" })
 
 -- Disable Ex mode

@@ -108,3 +108,22 @@ describe("record and entries", function()
     assert.equal(#feats.FEATS, total)
   end)
 end)
+
+describe("the toast", function()
+  local feat =
+    { header = "Keepsake found", name = "A Full Moon Together", desc = "30 days in a row" }
+
+  it("tells the whole feat on a wide window and only its name on a small one", function()
+    assert.equal(3, #feats.toast_lines("T", feat, false))
+    assert.same(
+      { " T  Keepsake found ", " A Full Moon Together " },
+      feats.toast_lines("T", feat, true)
+    )
+  end)
+
+  it("leaves the bottom when Claire writes there on a small window", function()
+    assert.equal(18, feats.toast_row(18, 5, true))
+    assert.equal(1, feats.toast_row(18, 20, true))
+    assert.equal(30, feats.toast_row(30, 33, false))
+  end)
+end)

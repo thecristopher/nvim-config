@@ -65,6 +65,24 @@ describe("interactive agent instructions", function()
     assert.equal(4, #codex)
   end)
 
+  it("writes the instructions again when they are gone", function()
+    file = agents.claude_args()[2]
+    os.remove(file)
+    agents.ensure()
+    assert.is_not_nil(vim.uv.fs_stat(file))
+  end)
+
+  it("keeps them in state and takes away a closed editor's", function()
+    local folder = vim.fn.stdpath("state") .. "/yggdrasil_persona"
+    vim.fn.mkdir(folder, "p")
+    vim.fn.writefile({ "Wesker" }, folder .. "/1073741824.md")
+    package.loaded["yggdrasil.agent_persona"] = nil
+    file = require("yggdrasil.agent_persona").claude_args()[2]
+    package.loaded["yggdrasil.agent_persona"] = agents
+    assert.equal(folder, vim.fs.dirname(file))
+    assert.is_nil(vim.uv.fs_stat(folder .. "/1073741824.md"))
+  end)
+
   it("refreshes future sessions for Malenia's role and affinity changes", function()
     local refreshed = 0
     agents.watch("test", function()

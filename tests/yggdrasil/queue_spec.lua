@@ -461,6 +461,13 @@ describe("the team's backlog", function()
     assert.is_truthy(held:find('(assignee IS EMPTY OR assignee IN ("712020:claire-1"))', 1, true))
   end)
 
+  it("goes on from the last page and knows which one is the last", function()
+    assert.equal("t2", feeds.board_query("team = vows", {}, "t2").nextPageToken)
+    assert.equal("t2", feeds.next_page({ nextPageToken = "t2" }))
+    assert.is_nil(feeds.next_page({ nextPageToken = "t2", isLast = true }))
+    assert.is_nil(feeds.next_page({ nextPageToken = vim.NIL }))
+  end)
+
   it("names the holder only on tickets that have one", function()
     local function raw(key, assignee)
       return { key = key, fields = { summary = "Vows", assignee = assignee } }

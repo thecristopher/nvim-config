@@ -100,7 +100,8 @@ local handlers = {
       return
     end
     local mouse = vim.fn.getmousepos()
-    if mouse.winid == 0 then
+    -- line 0 is the winbar or a border, there is no code under the mouse to define
+    if mouse.winid == 0 or mouse.line == 0 then
       return
     end
     vim.api.nvim_set_current_win(mouse.winid)

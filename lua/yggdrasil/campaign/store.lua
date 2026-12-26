@@ -2,6 +2,10 @@
 local M = {}
 local worker = require("yggdrasil.utils").root() .. "/scripts/campaign.py"
 local queue = {}
+
+-- what a `fail` answers when it will ask again by itself, so nothing is reported as lost
+M.RETRYING = "retrying"
+
 local running
 
 local function folder()
@@ -24,10 +28,12 @@ local function pump()
     if res.code ~= 0 or not ok or type(data) ~= "table" or data.error then
       local err = ok and type(data) == "table" and data.error
         or "Python 3 with sqlite3 is required. Check :messages."
-      if item.fail then
-        item.fail()
+      -- sqlite says it is locked when another editor writes, 124 is vim.system's timeout
+      local busy = res.code == 124 or err:find("locked", 1, true) ~= nil
+      local answer = item.fail and item.fail(busy)
+      if answer ~= M.RETRYING then
+        vim.notify("Campaign · " .. err, vim.log.levels.WARN, { title = "Quests" })
       end
-      vim.notify("Campaign · " .. err, vim.log.levels.WARN, { title = "Quests" })
     elseif item.callback then
       local success, reason = pcall(item.callback, data)
       if not success then
@@ -47,6 +53,11 @@ local function pump()
   end
 end
 
+--- Asks the database for something.
+---@param root string|nil the project it belongs to
+---@param args table
+---@param callback? fun(data: table)
+---@param fail? fun(busy: boolean): string|nil busy when asking later can work, RETRYING to do so
 function M.request(root, args, callback, fail)
   local request = vim.tbl_extend("force", {}, args)
   if root then

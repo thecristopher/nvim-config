@@ -32,16 +32,24 @@ function M.write(resting)
   require("yggdrasil.utils").write_state(FILE, { actions.format_shared(resting, seen) })
 end
 
---- What this nvim should do to match the other tabs, nil when it already does.
+--- What this nvim should do to match the other tabs, nil when it already does or has to wait. A rest
+--- it cannot follow yet stays pending, and goes away if the others wake first.
 ---@param resting boolean whether this nvim rests right now
+---@param here { mode: string, own: integer } its mode and the milliseconds since its last key
 ---@return "rest"|"wake"|nil
-function M.pending(resting)
+function M.pending(resting, here)
   if not ghostty.available() or vim.fn.filereadable(FILE) == 0 then
     return nil
   end
   local ok, lines = pcall(vim.fn.readfile, FILE, "", 1)
   local shared = actions.parse_shared(ok and lines[1] or nil)
   local move = actions.follow(shared, seen, resting)
+  if move == "rest" and shared then
+    local since = epoch_ms() - shared.at
+    if not actions.may_follow({ mode = here.mode, own = here.own, since = since }) then
+      return nil
+    end
+  end
   if shared then
     seen = math.max(seen, shared.at)
   end

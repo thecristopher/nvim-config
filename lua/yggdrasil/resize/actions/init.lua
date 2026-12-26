@@ -81,6 +81,38 @@ function M.stepped(size, steps, least, most)
   return math.min(math.max(size + steps, least), most)
 end
 
+---@class ResizeSplit
+---@field width integer
+---@field height integer
+---@field fixed_width boolean keeps its columns whatever the editor does
+---@field fixed_height boolean keeps its rows
+
+---@class ResizeLayout
+---@field columns integer
+---@field lines integer
+---@field wins table<integer, ResizeSplit>
+
+-- each split counts with its border, so splits that filled the old size also fill the new one
+local function share(size, before, now)
+  return math.max(1, math.floor((size + 1) * now / before + 0.5) - 1)
+end
+
+---The same splits holding the same share of an editor of another size.
+---@param layout ResizeLayout
+---@param columns integer the new width of the editor
+---@param lines integer the new height of the editor
+---@return ResizeLayout
+function M.scaled(layout, columns, lines)
+  local wins = {}
+  for win, split in pairs(layout.wins) do
+    wins[win] = vim.tbl_extend("force", split, {
+      width = split.fixed_width and split.width or share(split.width, layout.columns, columns),
+      height = split.fixed_height and split.height or share(split.height, layout.lines, lines),
+    })
+  end
+  return { columns = columns, lines = lines, wins = wins }
+end
+
 ---A width pulled back inside its range, nil when it already fits.
 ---@param width integer
 ---@param least integer

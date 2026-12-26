@@ -1,6 +1,6 @@
 -- Tells the nvim Claude runs inside what Claude is doing. Claude started from nvim's terminal
--- inherits $NVIM, the editor's socket, so a hook connects to it, notifies and leaves without
--- waiting for an answer. Outside nvim, or when the editor is gone, it does nothing.
+-- inherits $NVIM, the editor's socket, so a hook connects to it, notifies and leaves, giving up on
+-- an editor too busy to read. Outside nvim, or when the editor is gone, it does nothing.
 local bridge = require("yggdrasil.claude_ui.actions.bridge")
 
 local M = {}
@@ -11,22 +11,52 @@ local RECEIVE =
 -- the last bytes of a transcript hold the latest usage, the rest is history
 local TAIL_BYTES = 65536
 
---- Sends one event to the editor, if Claude runs inside one.
+-- how long the editor has to answer. A busy one misses the event, Claude's tool call never waits
+M.PATIENCE_MS = 300
+
+-- the two messages of msgpack rpc sent: a notification, and a request to know it was read
+local NOTIFY, REQUEST = 2, 0
+
+-- a request nvim answers even while it waits for a key, and only after reading what came before it,
+-- so the hook never leaves with the event still unread
+local function messages(event)
+  return vim.mpack.encode({ NOTIFY, "nvim_exec_lua", { RECEIVE, { event } } })
+    .. vim.mpack.encode({ REQUEST, 1, "nvim_get_mode", {} })
+end
+
+local function deliver(socket, data)
+  local pipe = assert(vim.uv.new_pipe(false))
+  local over = false
+  local function finish()
+    over = true
+  end
+  pipe:connect(socket, function(err)
+    if err then
+      return finish()
+    end
+    pipe:read_start(finish)
+    pipe:write(data)
+  end)
+  vim.wait(M.PATIENCE_MS, function()
+    return over
+  end, 5)
+  if not pipe:is_closing() then
+    pipe:close()
+  end
+end
+
+--- Sends one event to the editor, if Claude runs inside one, saying which of its Claudes it is.
 ---@param event table|nil from yggdrasil.claude_ui.actions.bridge
 function M.send(event)
   local socket = vim.env.NVIM
   if not event or not socket or socket == "" then
     return
   end
-  local ok, chan = pcall(vim.fn.sockconnect, "pipe", socket, { rpc = true })
-  if not ok or not chan or chan == 0 then
-    return
+  event.place = vim.env.YGGDRASIL_CLAUDE_PLACE
+  local encoded, data = pcall(messages, event)
+  if encoded then
+    pcall(deliver, socket, data)
   end
-  pcall(vim.rpcnotify, chan, "nvim_exec_lua", RECEIVE, { event })
-  -- a fast request the editor answers even while it waits for a key, and only after reading the
-  -- notification before it, so the hook never exits with the event still unsent
-  pcall(vim.rpcrequest, chan, "nvim_get_mode")
-  pcall(vim.fn.chanclose, chan)
 end
 
 local function transcript_tail(path)

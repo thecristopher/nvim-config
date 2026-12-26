@@ -25,4 +25,29 @@ describe("the pre-commit checks", function()
       assert.equal(1, vim.fn.executable(root .. "/" .. path), path)
     end
   end)
+
+  it("never sign what the specs commit with Claire's name", function()
+    local repo = vim.fn.tempname()
+    vim.fn.mkdir(repo .. "/scripts", "p")
+    local check = repo .. "/scripts/check.sh"
+    vim.fn.writefile({ "#!/bin/sh", 'echo "author:$GIT_AUTHOR_NAME$GIT_AUTHOR_EMAIL"' }, check)
+    vim.uv.fs_chmod(check, 493)
+
+    local function git(...)
+      local command = { "git", "-C", repo, "-c", "core.hooksPath=" .. root .. "/.githooks" }
+      vim.list_extend(
+        command,
+        { "-c", "user.name=Claire", "-c", "user.email=claire@terrasave.org" }
+      )
+      local result = vim.system(vim.list_extend(command, { ... }), { text = true }):wait()
+      assert.equal(0, result.code, result.stderr)
+      return result.stdout .. result.stderr
+    end
+
+    git("init", "-q")
+    git("add", ".")
+    local output = git("commit", "-m", "Leave Inde a note")
+    vim.fn.delete(repo, "rf")
+    assert.is_truthy(output:find("author:\n", 1, true), output)
+  end)
 end)

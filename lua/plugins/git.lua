@@ -42,6 +42,9 @@ return {
     "lewis6991/gitsigns.nvim",
     event = { "BufReadPre", "BufNewFile" },
     config = function(_, opts)
+      local chrome = require("yggdrasil.chrome.actions")
+      opts.signs = chrome.git_signs(chrome.GIT_SIGNS.unstaged)
+      opts.signs_staged = chrome.git_signs(chrome.GIT_SIGNS.staged)
       require("gitsigns").setup(opts)
       -- Blame virtual text: readable but clearly secondary, tinted to the region
       local function set_blame_hl()
@@ -53,22 +56,6 @@ return {
       vim.api.nvim_create_autocmd("ColorScheme", { callback = set_blame_hl })
     end,
     opts = {
-      signs = {
-        add = { text = "▎" },
-        change = { text = "▎" },
-        -- a removed line leaves a thin line where it was: under the line above it, or over the first
-        delete = { text = "▁" },
-        topdelete = { text = "▔" },
-        changedelete = { text = "▎" },
-        untracked = { text = "▎" },
-      },
-      signs_staged = {
-        add = { text = "▎" },
-        change = { text = "▎" },
-        delete = { text = "▁" },
-        topdelete = { text = "▔" },
-        changedelete = { text = "▎" },
-      },
       signs_staged_enable = true,
       signcolumn = true,
       numhl = false,
