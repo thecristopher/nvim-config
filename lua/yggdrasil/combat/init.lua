@@ -243,12 +243,7 @@ function M.rewind(buf, first, last)
       end
     end,
     on_done = function()
-      if vim.api.nvim_buf_is_valid(buf) then
-        glyph_id = vim.api.nvim_buf_set_extmark(buf, ns, first - 1, 0, {
-          virt_text = { { " " .. combat().rewind, "YggRewindGlyph" } },
-          virt_text_pos = "eol",
-        })
-      end
+      -- promised before anything here can fail, or the lines would stay lit for good
       vim.defer_fn(function()
         for _, id in pairs(lit) do
           pcall(vim.api.nvim_buf_del_extmark, buf, ns, id)
@@ -257,6 +252,13 @@ function M.rewind(buf, first, last)
           pcall(vim.api.nvim_buf_del_extmark, buf, ns, glyph_id)
         end
       end, actions.REWIND_HOLD_MS)
+      -- another undo within the sweep may have taken the line with it
+      if vim.api.nvim_buf_is_valid(buf) and first <= vim.api.nvim_buf_line_count(buf) then
+        glyph_id = vim.api.nvim_buf_set_extmark(buf, ns, first - 1, 0, {
+          virt_text = { { " " .. combat().rewind, "YggRewindGlyph" } },
+          virt_text_pos = "eol",
+        })
+      end
     end,
   })
 end
@@ -372,6 +374,11 @@ local last_match = nil
 local function on_move()
   if vim.v.hlsearch ~= 1 or vim.bo.buftype ~= "" then
     last_match = nil
+    return
+  end
+  -- counting walks the whole buffer, so only a line with a match before the cursor pays for it
+  local searched, start = pcall(vim.fn.searchpos, vim.fn.getreg("/"), "bcnW", vim.fn.line("."))
+  if not searched or start[1] == 0 then
     return
   end
   local ok, count = pcall(vim.fn.searchcount, { recompute = true, maxcount = 999, timeout = 20 })

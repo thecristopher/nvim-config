@@ -30,11 +30,14 @@ end
 ---Branches, switching with the session of each one: the files of the branch you leave are kept
 ---and the ones of the branch you arrive at come back.
 function M.branches()
+  -- the list and the switch act on the same repo, nvim's cwd may be another one
+  local root = require("yggdrasil.git").repo()
   Snacks.picker.git_branches({
+    cwd = root,
     confirm = function(picker, item)
       picker:close()
       if item and item.branch and not item.current then
-        require("yggdrasil.git").checkout(item.branch)
+        require("yggdrasil.git").checkout(item.branch, root)
       end
     end,
   })

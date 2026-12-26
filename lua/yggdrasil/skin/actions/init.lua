@@ -96,14 +96,15 @@ function M.fillchars(glyphs)
   }
 end
 
---- Builds which-key's icons from the skin's glyphs.
+--- Builds which-key's icons from the skin's glyphs. Groups wear only the icon the leader map gives
+--- them: a mark repeated on every one of them says nothing, and nil would bring which-key's own "+".
 ---@param glyphs table skin.glyphs
 ---@return { breadcrumb: string, separator: string, group: string }
 function M.which_key_icons(glyphs)
   return {
     breadcrumb = glyphs.keys.breadcrumb,
     separator = glyphs.keys.separator,
-    group = glyphs.keys.group,
+    group = "",
   }
 end
 

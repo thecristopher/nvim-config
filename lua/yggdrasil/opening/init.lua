@@ -8,6 +8,7 @@ local journey = require("yggdrasil.opening.journey")
 local tree = require("yggdrasil.opening.tree")
 local trips = require("yggdrasil.opening.actions.journey")
 local motion = require("yggdrasil.motion")
+local keys = require("yggdrasil.motion.actions.keys")
 
 local M = {}
 
@@ -133,7 +134,8 @@ local function open(planted, trip)
     scene.words = tree.caption()
     scene.sound = require("yggdrasil.title").start_music()
   end
-  scene.loop = motion.loop({ interval = FRAME_MS, from_start = true, on_tick = draw })
+  scene.loop =
+    motion.loop({ interval = FRAME_MS, from_start = true, on_tick = draw, on_fail = M.close })
 end
 
 --- Ends the opening and gives the screen back.
@@ -252,9 +254,11 @@ function M.setup()
     if not scene then
       return
     end
-    -- what a mapping turns a key into is swallowed with it, only the key itself counts on a journey
-    if not scene.trip or (typed and typed ~= "") then
-      local key = vim.fn.keytrans(typed or "")
+    -- what a mapping turns a key into is swallowed with it, and so is the mouse, only the key itself
+    -- counts. A click also moves a journey on, which is a choice and not a door out
+    local key = vim.fn.keytrans(typed or "")
+    local kind = keys.kind(key)
+    if kind == "key" or (kind == "click" and scene.trip) then
       vim.schedule(function()
         press(key)
       end)

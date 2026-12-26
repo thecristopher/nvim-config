@@ -1,6 +1,7 @@
 -- The course of a ticket, from the HUD to QA: which step it is on, what each step asks Claude and
 -- when Jira and GitHub say it is over. Pure logic only.
-local ticket_of = require("yggdrasil.campaign.actions").ticket
+local ticket_of = require("yggdrasil.campaign.actions").branch_ticket
+local is_unrelated = require("yggdrasil.git.actions").is_unrelated
 
 local M = {}
 
@@ -15,7 +16,12 @@ M.PULL_FIELDS = "state,baseRefName"
 ---@field mine boolean false to delegate it
 ---@field dir string folder its conversation belongs to
 ---@field session? string
----@field from? { assignee?: string, status: string } where the ticket stood, when somebody else had it
+---@field from? QuestFrom
+
+---@class QuestFrom where a ticket stood when its analysis began
+---@field assignee? string
+---@field status string
+---@field mine? boolean it was already yours
 
 ---@class QuestRecord
 ---@field stage QuestStage
@@ -27,7 +33,8 @@ M.PULL_FIELDS = "state,baseRefName"
 ---@field base? string branch the merged PR went into
 ---@field asked? boolean Claude already has the hand off to QA in its session
 ---@field unmoved? boolean the PR is open but Jira refused the move to Code Review
----@field pid? integer the nvim that holds its analysis or its QA hand off
+---@field pid? integer the nvim that holds its analysis, its build or its QA hand off
+---@field began? string status a build started from, while Jira still shows it
 ---@field analysis? QuestAnalysis
 
 ---@class QuestTicket
@@ -84,28 +91,37 @@ function M.ticket(raw)
   }
 end
 
---- How an analysis ended: the ticket is yours to build, it left your hands, or it is still open.
+-- whether nobody touched a ticket since its analysis began
+local function unmoved(ticket, me, from)
+  local owner = from.mine and me or from.assignee
+  return ticket.assignee == owner and ticket.status == from.status
+end
+
+-- whether a ticket sits in the backlog with somebody who only keeps it
+local function kept_in_backlog(ticket, holders)
+  return ticket.category == "new" and (holders or {})[ticket.assignee or ""] ~= nil
+end
+
+--- How an analysis ended: the ticket is yours to build, it left your hands, or it is still open. One
+--- that was already yours In Progress cannot tell, so it only allows the build.
 ---@param ticket QuestTicket
 ---@param me string account id
 ---@param holders? table<string, string> who only keeps the backlog, by account id
----@param from? { assignee?: string, status: string } where it stood when the analysis began
----@return "mine"|"away"|nil
-function M.analyzed(ticket, me, holders, from)
+---@param from? QuestFrom
+---@param delegated? boolean it was never meant for you
+---@return "mine"|"allowed"|"away"|nil
+function M.analyzed(ticket, me, holders, from, delegated)
+  local held = kept_in_backlog(ticket, holders)
   -- still where it was before the analysis took it
-  local held = ticket.category == "new" and (holders or {})[ticket.assignee or ""] ~= nil
-  local unmoved = from ~= nil
-    and ticket.category ~= "done"
-    and ticket.assignee ~= me
-    and ticket.assignee == from.assignee
-    and ticket.status == from.status
-  if held or unmoved then
+  local still = from ~= nil and ticket.category ~= "done" and unmoved(ticket, me, from)
+  if held or (still and ticket.assignee ~= me) then
     return nil
   end
   if ticket.category == "done" or (ticket.assignee and ticket.assignee ~= me) then
     return "away"
   end
-  if ticket.assignee == me and ticket.status:lower() == "in progress" then
-    return "mine"
+  if not delegated and ticket.assignee == me and ticket.status:lower() == "in progress" then
+    return still and "allowed" or "mine"
   end
 end
 
@@ -169,24 +185,35 @@ function M.transition(raw, target)
   return #found == 1 and found[1] or nil
 end
 
---- Where a set of PRs stands: every one merged, one closed without merging, or still open.
+-- one closed without merging was replaced by the others
+local function standing(pulls)
+  return vim.tbl_filter(function(pull)
+    return pull.state ~= "CLOSED"
+  end, pulls)
+end
+
+--- Where a set of PRs stands: merged once every one is, closed when none is left, else open. One
+--- closed without merging does not count beside the others.
 ---@param pulls { state: string, base: string }[]
 ---@return "merged"|"closed"|"open"
 function M.pulls_state(pulls)
-  local merged = 0
-  for _, pull in ipairs(pulls) do
-    if pull.state == "CLOSED" then
-      return "closed"
-    end
-    merged = merged + (pull.state == "MERGED" and 1 or 0)
+  local left = standing(pulls)
+  if #left == 0 then
+    return #pulls > 0 and "closed" or "open"
   end
-  return #pulls > 0 and merged == #pulls and "merged" or "open"
+  for _, pull in ipairs(left) do
+    if pull.state ~= "MERGED" then
+      return "open"
+    end
+  end
+  return "merged"
 end
 
 --- The branch QA waits for: staging when any PR went there, else where the first one went.
----@param pulls { base: string }[]
+---@param pulls { state: string, base: string }[]
 ---@return string
 function M.base_of(pulls)
+  pulls = standing(pulls)
   for _, pull in ipairs(pulls) do
     if pull.base == "staging" then
       return pull.base
@@ -230,10 +257,27 @@ function M.gone(key, record, issues)
   end
   for _, issue in ipairs(issues) do
     if issue.key == key then
-      return record.stage == "implement" and M.entry(issue.status, issue.category) == "choose"
+      return record.stage == "implement"
+        and issue.status ~= record.began
+        and M.entry(issue.status, issue.category) == "choose"
     end
   end
   return true
+end
+
+--- Whether a build left the status it began from, so finding the ticket there again means that
+--- somebody sent it back.
+---@param key string
+---@param record QuestRecord
+---@param issues table[] the open tickets assigned to you
+---@return boolean
+function M.moved_on(key, record, issues)
+  for _, issue in ipairs(issues) do
+    if issue.key == key then
+      return record.began ~= nil and issue.status ~= record.began
+    end
+  end
+  return false
 end
 
 --- The ticket a branch names, nil when it names none or several.
@@ -277,14 +321,88 @@ function M.pulse(state, tick, now)
   return next_state
 end
 
+--- How many files of a clone still wait for a commit. The untracked ones a commit always leaves out
+--- never do, and one in conflict does.
+---@param entries { code: string, path: string }[]
+---@return integer
+function M.pending(entries)
+  local count = 0
+  for _, entry in ipairs(entries) do
+    local left_out = entry.code == "??" and is_unrelated(entry.path)
+    count = count + (left_out and 0 or 1)
+  end
+  return count
+end
+
+--- The branches of a ticket in a clone, the local ones or else the ones only origin has.
+---@param refs string[] full names, like refs/heads/feature/map
+---@param key string
+---@return { name: string, remote: boolean }[]
+function M.branches_of(refs, key)
+  local here, there = {}, {}
+  for _, ref in ipairs(refs) do
+    local name = ref:match("^refs/heads/(.+)$")
+    local remote = ref:match("^refs/remotes/origin/(.+)$")
+    if name and M.key_of(name) == key then
+      table.insert(here, { name = name, remote = false })
+    elseif remote and M.key_of(remote) == key then
+      table.insert(there, { name = remote, remote = true })
+    end
+  end
+  return #here > 0 and here or there
+end
+
+---@class BranchPull
+---@field state string
+---@field baseRefName string
+---@field headRefOid string
+
+--- The PRs of a branch as `gh pr list` prints them.
+---@param raw string|nil
+---@return BranchPull[]|nil nil when it is no list
+function M.branch_pulls(raw)
+  local ok, pulls = pcall(vim.json.decode, raw or "")
+  return ok and type(pulls) == "table" and vim.islist(pulls) and pulls or nil
+end
+
+--- Whether any PR of a branch is still open, so its work goes on there.
+---@param pulls BranchPull[]
+---@return boolean
+function M.has_open(pulls)
+  for _, pull in ipairs(pulls) do
+    if pull.state == "OPEN" then
+      return true
+    end
+  end
+  return false
+end
+
+--- The last commit of every PR merged into a base. A squash leaves no other trace of the branch.
+---@param pulls BranchPull[]
+---@param base string
+---@return string[]
+function M.merged_heads(pulls, base)
+  local heads = {}
+  for _, pull in ipairs(pulls) do
+    if
+      pull.state == "MERGED"
+      and pull.baseRefName == base
+      and type(pull.headRefOid) == "string"
+    then
+      table.insert(heads, pull.headRefOid)
+    end
+  end
+  return heads
+end
+
 --- What a build needs next from the state of its clone.
----@param place { on_branch: boolean, changes: string, ahead: integer }
+---@param place { on_branch: boolean, changes: integer, ahead: integer }
 ---@return "commit"|"publish"|nil nil when there is nothing to take from it yet
 function M.build_step(place)
   if not place.on_branch then
     return nil
   end
-  if place.changes ~= "" then
+  if place.changes > 0 then
     return "commit"
   end
   return place.ahead > 0 and "publish" or nil
@@ -332,14 +450,22 @@ function M.continue_prompt(more)
 end
 
 --- Where the clone of a ticket stands, told to Claude.
----@param place { branch: string, base?: string } base is set when the clone was just updated on it
+---@param place { branch: string, base?: string, merged?: string[] } base is set when the clone was just updated on it
 ---@return string
 function M.where(place)
-  return place.base
-      and ("The clone is on %s, just pulled. Create the ticket's branch from there unless the plan names another base."):format(
-        place.base
-      )
-    or ("The clone is already on %s, continue there."):format(place.branch)
+  if not place.base then
+    return ("The clone is already on %s, continue there."):format(place.branch)
+  end
+  local fresh = ("The clone is on %s, just pulled. Create the ticket's branch from there unless the plan names another base."):format(
+    place.base
+  )
+  if not place.merged then
+    return fresh
+  end
+  return ("%s Its earlier work is already merged (%s), so do not go back to it and give the new branch another name."):format(
+    fresh,
+    table.concat(place.merged, ", ")
+  )
 end
 
 --- What the implementation asks Claude.

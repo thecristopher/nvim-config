@@ -30,9 +30,12 @@ local function get_capabilities()
   if ok then
     capabilities = blink.get_lsp_capabilities(capabilities)
   end
-  -- lets servers watch files without nvim polling (big win in large repos)
+  -- lets servers watch files without nvim polling (big win in large repos), only where it is cheap
+  local platform = require("yggdrasil.platform")
   capabilities.workspace = capabilities.workspace or {}
-  capabilities.workspace.didChangeWatchedFiles = { dynamicRegistration = true }
+  capabilities.workspace.didChangeWatchedFiles = {
+    dynamicRegistration = platform.watches_files(platform.name(), platform.has),
+  }
   return capabilities
 end
 

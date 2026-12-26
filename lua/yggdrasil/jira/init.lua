@@ -36,9 +36,6 @@ function M.refresh(force)
   if not cfg or running or (not force and checked and os.time() - checked < TTL) then
     return
   end
-  if vim.fn.has("mac") == 0 or vim.fn.executable("curl") == 0 then
-    return
-  end
   running, checked = true, os.time()
   changed()
   require("yggdrasil.jira.client").fetch(cfg, function(value, err)

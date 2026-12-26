@@ -24,6 +24,14 @@ function M.gain(event)
   return actions.gain(levels, event)
 end
 
+--- The gain saved for an event, with the scope in use, for a process that never sets the mixer up.
+---@param event string
+---@return number
+function M.saved_gain(event)
+  local mix = require("yggdrasil.utils").read_json_state(path) or {}
+  return actions.gain(resolve(mix, profile(mix.scope)), event)
+end
+
 local function draw()
   if not win or not vim.api.nvim_win_is_valid(win) or vim.api.nvim_win_get_buf(win) ~= buf then
     return

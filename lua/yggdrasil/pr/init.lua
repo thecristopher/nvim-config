@@ -9,7 +9,8 @@ local actions = require("yggdrasil.pr.actions")
 
 local M = {}
 
-local MAX_DIFF = 8000
+-- characters of diff the provider reads, shared fairly between the files, as a commit's
+local MAX_DIFF = 16000
 
 -- bufnr -> { base = "main", branch = "feature/x", pr = { number, url } or nil }
 local drafts = {}
@@ -38,9 +39,9 @@ local function revision(root, ref)
   return git(root, { "rev-parse", "--verify", ref .. "^{commit}" })
 end
 
+-- only the branch counts: its base moves with every merge and GitHub compares against the newest one
 local function unchanged(ctx)
   return revision(ctx.root, "refs/heads/" .. ctx.branch) == ctx.head
-    and revision(ctx.root, ctx.base_ref) == ctx.base_sha
 end
 
 -- runs a command off the main loop and hands back its stdout, nil when it failed
@@ -65,13 +66,9 @@ local function commit_log(root, base_r, branch, cb)
 end
 
 local function diff_context(root, base_r, branch, cb)
-  output_of(root, { "git", "diff", base_r .. "..." .. branch }, function(diff)
-    if not diff or #diff <= MAX_DIFF then
-      return cb(diff or "")
-    end
-    output_of(root, { "git", "diff", base_r .. "..." .. branch, "--stat" }, function(stat)
-      cb(vim.trim(stat or "") .. "\n\n[diff too large to include in full; showing stat only]")
-    end)
+  local range = base_r .. "..." .. branch
+  output_of(root, { "git", "diff", "--no-color", "--no-ext-diff", range }, function(diff)
+    cb(diff or "")
   end)
 end
 
@@ -187,16 +184,7 @@ local function preview_diff(root, base_r, branch, base, cb)
     finder = function(_, ctx)
       return Diff.diff({
         cmd = "git",
-        args = {
-          "-c",
-          "yggdrasil.quotepath=false",
-          "--no-pager",
-          "diff",
-          "--no-color",
-          "--no-ext-diff",
-          "--diff-filter=u",
-          base_r .. "..." .. branch,
-        },
+        args = actions.preview_args(base_r .. "..." .. branch),
         cwd = root,
       }, ctx)
     end,
@@ -251,7 +239,7 @@ local function open_editor(ctx, title, body, diff, prompt)
     filetype = "markdown",
     title = ctx.pr and say("window_update", { number = ctx.pr.number }) or say("window_create"),
     label = vim.fs.basename(ctx.root) .. " · " .. ctx.branch .. " → " .. ctx.base,
-    key = table.concat({ ctx.root, ctx.branch, ctx.base, ctx.head, ctx.base_sha }, "\n"),
+    key = table.concat({ ctx.root, ctx.branch, ctx.base, ctx.head }, "\n"),
     lines = lines,
     diff = diff,
     submit = M.submit,
@@ -493,7 +481,7 @@ local function do_draft(ctx, log, diff, vibe, stat, context)
     style = require("yggdrasil.style").prompt_lines(),
     vibe = vibe,
     log = log,
-    diff = diff,
+    diff = require("yggdrasil.git.actions").trim_diff(diff, MAX_DIFF),
   })
 
   prompt = prompt .. context
@@ -505,7 +493,9 @@ local function do_draft(ctx, log, diff, vibe, stat, context)
     local title, body, deed = actions.parse_draft(res.stdout)
     deed.stat = stat
     ctx.deed = deed
-    open_editor(ctx, title, body, diff, prompt)
+    require("yggdrasil.ui.ready").open("PR draft", function()
+      open_editor(ctx, title, body, diff, prompt)
+    end)
   end)
 end
 

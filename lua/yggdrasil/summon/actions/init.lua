@@ -187,6 +187,17 @@ local HANDLERS = {
     on_stop(state, now, true)
   end,
   SessionStart = on_session,
+  SessionEnd = function(state)
+    state.phase, state.crew, state.todos, state.turn = "idle", 0, nil, nil
+    state.skill = nil
+  end,
+  -- its terminal stands still with no hook saying so, as after Esc. The turn is kept, a hook that
+  -- comes later still finds it
+  Quiet = function(state)
+    if state.phase ~= "waiting" then
+      state.phase, state.crew = "idle", 0
+    end
+  end,
   Status = function(state, event)
     for _, key in ipairs({ "model", "cost", "lines_added", "lines_removed", "context" }) do
       if event[key] ~= nil then

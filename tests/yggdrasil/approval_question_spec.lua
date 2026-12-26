@@ -28,13 +28,10 @@ describe("asking", function()
 
   local function ask()
     local picked = {}
-    question.ask({
+    question.open({
       character = "Malenia",
       line = "Will you stay?",
       choices = choices,
-      current = function()
-        return true
-      end,
       on_answer = function(_, index)
         picked[#picked + 1] = index
       end,
@@ -45,6 +42,20 @@ describe("asking", function()
   local function press(keys)
     vim.api.nvim_feedkeys(vim.keycode(keys), "xt", false)
   end
+
+  it("only tells Claire that Malenia waits, and leaves her window and keys alone", function()
+    local win, wins = vim.api.nvim_get_current_win(), #vim.api.nvim_list_wins()
+    local told, notify = "", vim.notify
+    rawset(vim, "notify", function(message)
+      told = message
+    end)
+    question.announce("Malenia")
+    rawset(vim, "notify", notify)
+    assert.is_truthy(told:find("Malenia is waiting for your answer", 1, true))
+    assert.is_truthy(told:find("<leader>jq", 1, true))
+    assert.equal(win, vim.api.nvim_get_current_win())
+    assert.equal(wins, #vim.api.nvim_list_wins())
+  end)
 
   it("takes the number Claire presses", function()
     local picked = ask()

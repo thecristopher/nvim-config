@@ -144,6 +144,12 @@ function M.resting()
   return scene ~= nil
 end
 
+--- Milliseconds since this nvim last saw a key, 0 while nobody listens for them.
+---@return integer
+function M.quiet_ms()
+  return M.watch and vim.uv.now() - last_input or 0
+end
+
 local function close_scene(s)
   s.loop:stop()
   pcall(vim.api.nvim_win_close, s.win, true)
@@ -258,6 +264,10 @@ local function open_scene(s)
     on_tick = function(elapsed)
       return draw(s, elapsed)
     end,
+    -- a rest that cannot be drawn lifts here alone, the other tabs keep theirs
+    on_fail = function()
+      M.wake({ follow = true })
+    end,
   })
   if on_tree then
     plant_tree(s)
@@ -283,7 +293,8 @@ end
 
 -- matches what another tab did since the last look: rested, or woke
 local function follow_others()
-  local move = shared.pending(scene ~= nil)
+  local here = { mode = vim.api.nvim_get_mode().mode, own = vim.uv.now() - last_input }
+  local move = shared.pending(scene ~= nil, here)
   if move == "rest" then
     M.rest({ follow = true })
   elseif move == "wake" then
@@ -306,22 +317,38 @@ local function idle_ms()
   if not ghostty.available() then
     return own
   end
-  ghostty.refresh()
+  if actions.asks(own, ghostty.idle(), vim.g.yggdrasil_rest_after) then
+    ghostty.refresh()
+  end
   return actions.idle(own, ghostty.idle())
 end
 
 local WATCH_MS = 5000
+-- the app that takes the front is there a moment after this one loses the focus
+local LEAVE_MS = 1000
+
+local function may_rest()
+  return motion.enabled() and vim.g.yggdrasil_rest ~= false
+end
+
+-- tells apart leaving Ghostty from going to another of its tabs, so the idle counts from now
+local function left()
+  stop_music()
+  if may_rest() and ghostty.available() then
+    vim.defer_fn(ghostty.refresh, LEAVE_MS)
+  end
+end
 
 local function watch()
   follow_others()
-  if scene then
+  if scene or not may_rest() then
     return
   end
   local ready = actions.should_rest({
     idle = idle_ms(),
     after = vim.g.yggdrasil_rest_after,
     mode = vim.api.nvim_get_mode().mode,
-    enabled = motion.enabled() and vim.g.yggdrasil_rest ~= false,
+    enabled = true,
     resting = false,
   })
   if ready then
@@ -361,7 +388,7 @@ function M.setup()
       vim.schedule(resume_music)
     end,
   })
-  vim.api.nvim_create_autocmd("FocusLost", { group = group, callback = stop_music })
+  vim.api.nvim_create_autocmd("FocusLost", { group = group, callback = left })
   vim.api.nvim_create_user_command("Rest", function()
     M.rest()
   end, { desc = "Rest at a Site of Grace or Safe Room" })

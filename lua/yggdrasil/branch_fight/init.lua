@@ -7,8 +7,6 @@ local actions = require("yggdrasil.branch_fight.actions")
 local M = {}
 
 local state_file = vim.fn.stdpath("state") .. "/yggdrasil_branch_fights.json"
--- fights by actions.key, read once
-local fights
 -- the branch last seen per repo, so entering a buffer only asks git when the branch moved
 local seen = {}
 -- the bar counts health in points, so every commit takes some
@@ -16,20 +14,28 @@ local PEAK = 100
 -- the moment nobody could see, kept for the next page of code
 local waiting
 
+-- the fights by actions.key, as any editor left them
 local function read()
-  if fights then
-    return fights
-  end
-  local ok, lines = pcall(vim.fn.readfile, state_file)
-  local decoded_ok, decoded = pcall(vim.json.decode, ok and table.concat(lines, "\n") or "")
-  fights = (decoded_ok and type(decoded) == "table") and decoded or {}
-  return fights
+  return require("yggdrasil.utils").read_json_state(state_file) or {}
 end
 
-local function save()
-  fights = actions.prune(read(), tostring(os.date("%Y-%m-%d")))
-  -- an empty table encodes as a list, which still decodes back to an empty table
-  require("yggdrasil.utils").write_state(state_file, { vim.json.encode(fights) })
+local function today()
+  return tostring(os.date("%Y-%m-%d"))
+end
+
+-- changes one fight over the newest file, so another editor's blows are never lost
+---@param key string
+---@param change fun(fight: table|nil): table|nil the fight after it, nil when it is over
+---@param done? fun(saved: boolean)
+local function update(key, change, done)
+  require("yggdrasil.state").update(state_file, function(fights)
+    local fight = change(fights[key])
+    if fight then
+      fight.day = today()
+    end
+    fights[key] = fight
+    return actions.prune(fights, today())
+  end, done)
 end
 
 -- two quick questions to git: does the branch track a remote, and how many commits only live here
@@ -87,13 +93,20 @@ end
 
 local function begin(root, branch)
   local boss = boss_of(nil)
-  read()[actions.key(root, branch)] =
-    { done = {}, day = tostring(os.date("%Y-%m-%d")), boss = boss }
-  save()
-  show({ boss = boss, branch = branch, from = PEAK, to = PEAK })
-  if vim.g.yggdrasil_boss ~= false then
-    require("yggdrasil.voice").say("boss_appeared")
-  end
+  local called = false
+  update(actions.key(root, branch), function(fight)
+    -- another editor on the same branch may have called it a moment ago
+    called = fight == nil
+    return fight or { done = {}, boss = boss }
+  end, function(saved)
+    if not saved or not called then
+      return
+    end
+    show({ boss = boss, branch = branch, from = PEAK, to = PEAK })
+    if vim.g.yggdrasil_boss ~= false then
+      require("yggdrasil.voice").say("boss_appeared")
+    end
+  end)
 end
 
 -- lands the hits for every step reached since the last look, nothing when none was. The banner is false
@@ -107,15 +120,17 @@ local function land(root, branch, reached, banner, seen_already)
   end
   local before, owed = actions.health(fight), actions.left(fight.done)
   fight.done = actions.advance(fight.done, reached)
-  fight.day = tostring(os.date("%Y-%m-%d"))
   local left = actions.left(fight.done)
   if left == owed then
     return false
   end
-  if left == 0 then
-    fights[key] = nil
-  end
-  save()
+  update(key, function(fresh)
+    if left == 0 or not fresh then
+      return nil
+    end
+    fresh.done = actions.advance(fresh.done, reached)
+    return fresh
+  end)
   if not seen_already then
     show({
       boss = boss_of(fight),
@@ -179,9 +194,9 @@ function M.strike(root, branch, power)
   end
   local foe = M.foe(root, branch)
   local struck = actions.strike(fight, power)
-  struck.day = tostring(os.date("%Y-%m-%d"))
-  fights[key] = struck
-  save()
+  update(key, function(fresh)
+    return fresh and actions.strike(fresh, power)
+  end)
   local left = actions.health(struck)
   return {
     foe = foe,

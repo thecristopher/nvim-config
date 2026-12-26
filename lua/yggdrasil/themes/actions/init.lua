@@ -472,10 +472,18 @@ end
 -- comments read at the WCAG body text minimum even on the insert cursor line, the strongest tint
 -- under code being written, and stay under the code
 M.COMMENT_CONTRAST = 4.5
+-- the least any text people read keeps on its own surface, and the same with room to spare for the
+-- cursor line, which every region warms a little more in yggdrasil/chrome/art
+M.READING = 4.5
+M.LINE_READING = 4.8
 
 -- the contrast each palette slot needs where it is read: the grays carry line numbers, delimiters,
 -- footers and inlay hints, the accent carries text drawn on it, and red carries the error messages
 M.SLOT_FLOORS = { overlay0 = 3.0, overlay1 = 4.0, overlay2 = 4.5, yellow = 4.5, red = 4.5 }
+-- the grays people read, measured on the raised strip under the resting tabs, the folds and the
+-- panels, a step apart so the dimmer one still looks dimmer. A region as the lore writes it only has
+-- to reach SLOT_FLOORS, daylight lifts it to these
+M.STRIP_FLOORS = { overlay1 = 4.5, overlay2 = 5.2 }
 
 --- Returns the contrast a palette slot reaches where it is read: red on its own diagnostic
 --- background, every other slot on the base.
@@ -502,6 +510,41 @@ function M.lift_to_floors(p)
       p[slot] = M.blend(p.text, color, step / 100)
     end
   end
+  for slot, floor in pairs(p.surface0 and M.STRIP_FLOORS or {}) do
+    p[slot] = p[slot] and M.lift(p[slot], p.text, p.surface0, floor)
+  end
+end
+
+--- Mixes the least of a brighter color a gray needs to read on a surface.
+---@param color string "#RRGGBB"
+---@param toward string "#RRGGBB" the color it climbs to, the text most times
+---@param surface string "#RRGGBB" what it is read on
+---@param floor number contrast ratio to reach
+---@return string
+function M.lift(color, toward, surface, floor)
+  for step = 0, 100 do
+    local mixed = M.blend(toward, color, step / 100)
+    if M.contrast(mixed, surface) >= floor then
+      return mixed
+    end
+  end
+  return toward
+end
+
+--- Tints a background as much as asked, or less when the text on it would stop reading.
+---@param tint string "#RRGGBB"
+---@param page string "#RRGGBB"
+---@param alpha number the most of the tint it takes
+---@param text string "#RRGGBB" the faintest color read on it
+---@return string
+function M.readable_tint(tint, page, alpha, text)
+  for step = 0, 50 do
+    local mixed = M.blend(tint, page, alpha * (1 - step / 50))
+    if M.contrast(text, mixed) >= M.READING then
+      return mixed
+    end
+  end
+  return page
 end
 
 -- tinted backgrounds are derived, so a new region only needs its 26 base colors
@@ -512,17 +555,20 @@ function M.derive(p)
   local text_contrast = M.contrast(p.text, p.base)
   local cursorline = p.cursorline or tint(p.yellow, 0.06)
   local cursorline_insert = p.cursorline_insert or tint(p.yellow, 0.16)
+  local comment =
+    M.tint_to_contrast(M.blend(p.yellow, p.subtext0, 0.12), cursorline_insert, M.COMMENT_CONTRAST)
+  local on_line = M.lift(p.overlay1, p.text, cursorline, M.LINE_READING)
   return {
     -- the accent marks focus (the cursor number, the mode, the scope), the tokens get their own
     -- colors so a keyword never looks like an error in a red region
     keyword = M.away_from_error(p, p.yellow),
     -- functions stay a step under the text, which is always the brightest thing on screen
     func = M.cap_contrast(p.rosewater, p.base, text_contrast * 0.88),
-    comment = M.tint_to_contrast(
-      M.blend(p.yellow, p.subtext0, 0.12),
-      cursorline_insert,
-      M.COMMENT_CONTRAST
-    ),
+    comment = comment,
+    -- delimiters and code lenses, dimmer than a comment and still read on the cursor line
+    quiet = on_line,
+    -- the folders of a picker are read on the chosen row too, the brightest fill of all
+    picker_dir = M.lift(p.overlay1, p.text, p.surface1, M.READING),
     border = M.blend(p.yellow, p.overlay1, 0.4),
     search = M.away_from_error(p, p.yellow),
     cursorline = cursorline,
@@ -536,13 +582,14 @@ function M.derive(p)
     diff_add = tint(p.green, 0.12),
     diff_change = tint(p.yellow, 0.08),
     diff_delete = tint(p.red, 0.12),
-    diff_text = tint(p.yellow, 0.18),
+    diff_text = M.readable_tint(p.yellow, p.base, 0.18, comment),
     indent = tint(p.overlay0, 0.35),
     indent_scope = tint(p.yellow, 0.25),
     glance_preview = tint(p.surface0, 0.45),
     inlay = tint(p.surface0, 0.64),
     glance_cursorline = tint(p.yellow, 0.08),
-    blame = tint(p.overlay1, 0.85),
+    -- only ever drawn on the cursor line
+    blame = on_line,
     stopped_line = tint(p.yellow, 0.14),
     -- a whisper of the accent keeps side panels warm with the character instead of plain gray
     panel = p.panel or M.tint_to_contrast(M.blend(p.yellow, p.surface0, 0.12), p.base, 1.07),

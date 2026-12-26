@@ -4,7 +4,10 @@
 local M = {}
 
 -- the tools whose hooks reach the editor, the installer matches them so nothing else runs a hook
-M.TOOLS = { "Edit", "MultiEdit", "Write", "NotebookEdit", "TodoWrite", "Bash", "Task", "Skill" }
+M.TOOLS =
+  { "Edit", "MultiEdit", "Write", "NotebookEdit", "TodoWrite", "Bash", "Task", "Agent", "Skill" }
+-- the names one tool goes by across versions of Claude Code, told to the editor as one
+local ALIASES = { Agent = "Task" }
 -- tools that change a file on disk
 M.EDITS = { Edit = true, MultiEdit = true, Write = true, NotebookEdit = true }
 
@@ -157,6 +160,29 @@ local PLAIN = {
   SessionEnd = true,
 }
 
+-- a tool that ran, nil for one the editor does not follow
+local function tool_event(event, data)
+  if not vim.tbl_contains(M.TOOLS, data.tool_name) then
+    return nil
+  end
+  local tool = ALIASES[data.tool_name] or data.tool_name
+  event.tool = tool
+  tool_fields(event, tool, type(data.tool_input) == "table" and data.tool_input or {}, data)
+  return event
+end
+
+-- only a command that ran and failed says something, an interrupted one was you stopping it
+local function failure_event(event, data)
+  if data.tool_name ~= "Bash" or data.is_interrupt then
+    return nil
+  end
+  local input = type(data.tool_input) == "table" and data.tool_input or {}
+  event.tool = "Bash"
+  event.command = clip(input.command, M.MAX_LABEL)
+  event.exit = M.exit_code(data.error)
+  return event
+end
+
 --- Trims a hook's JSON to the event the editor reacts to.
 ---@param hook string the hook event, like "PostToolUse"
 ---@param data table the JSON Claude Code passed on stdin
@@ -166,24 +192,10 @@ function M.payload(hook, data)
   local event =
     { hook = hook, session = data.session_id, mode = data.permission_mode, cwd = data.cwd }
   if hook == "PreToolUse" or hook == "PostToolUse" then
-    local tool = data.tool_name
-    if not vim.tbl_contains(M.TOOLS, tool) then
-      return nil
-    end
-    event.tool = tool
-    tool_fields(event, tool, type(data.tool_input) == "table" and data.tool_input or {}, data)
-    return event
+    return tool_event(event, data)
   end
   if hook == "PostToolUseFailure" then
-    -- only a command that ran and failed says something, an interrupted one was you stopping it
-    if data.tool_name ~= "Bash" or data.is_interrupt then
-      return nil
-    end
-    local input = type(data.tool_input) == "table" and data.tool_input or {}
-    event.tool = "Bash"
-    event.command = clip(input.command, M.MAX_LABEL)
-    event.exit = M.exit_code(data.error)
-    return event
+    return failure_event(event, data)
   end
   if hook == "PermissionRequest" then
     event.tool = data.tool_name

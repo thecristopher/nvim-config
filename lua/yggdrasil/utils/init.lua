@@ -75,11 +75,24 @@ function M.read_json_state(path)
   local cached = read_cache[path]
   if not (cached and same_version(cached.stat, stat)) then
     local ok, lines = pcall(vim.fn.readfile, path)
-    cached = { stat = stat, text = ok and table.concat(lines, "\n") or "" }
+    if not ok then
+      -- a file that could not be read this once is asked for again, not remembered as empty
+      return nil
+    end
+    cached = { stat = stat, text = table.concat(lines, "\n") }
     read_cache[path] = cached
   end
   local decoded_ok, decoded = pcall(vim.json.decode, cached.text)
   return decoded_ok and type(decoded) == "table" and decoded or nil
+end
+
+--- Whether a process still runs. Signal 0 only asks, and EPERM means it does but belongs to
+--- someone else.
+---@param pid integer
+---@return boolean
+function M.alive(pid)
+  local ok, _, name = vim.uv.kill(pid, 0)
+  return ok == 0 or name == "EPERM"
 end
 
 --- The names in a folder, sorted, and an empty list when it does not exist. Use it instead of

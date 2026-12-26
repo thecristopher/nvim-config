@@ -68,7 +68,7 @@ return {
           Boolean = role("constant"),
           Constant = role("constant"),
           Operator = { fg = c.subtext1, style = {} },
-          Delimiter = { fg = c.overlay1, style = {} },
+          Delimiter = { fg = t.quiet, style = {} },
           -- Keywords catppuccin paints directly instead of linking to the base groups above
           ["@keyword"] = role("keyword"),
           ["@keyword.function"] = role("keyword"),
@@ -182,7 +182,7 @@ return {
           DiagnosticVirtualTextInfo = { fg = c.blue, bg = t.diag_info_bg, style = { "italic" } },
           -- inlay hints and code lenses are read like a comment, so they take the brighter gray
           LspInlayHint = { fg = c.overlay1, bg = t.inlay },
-          LspCodeLens = { fg = c.overlay1 },
+          LspCodeLens = { fg = t.quiet },
           -- Diff
           DiffAdd = { bg = t.diff_add },
           DiffChange = { bg = t.diff_change },
@@ -222,7 +222,7 @@ return {
           SnacksDashboardKey = { fg = c.rosewater, style = { "bold" } },
           SnacksDashboardDesc = { fg = c.subtext0 },
           SnacksDashboardIcon = { fg = c.yellow },
-          SnacksDashboardFooter = { fg = c.overlay0, style = { "italic" } },
+          SnacksDashboardFooter = { fg = c.overlay1, style = { "italic" } },
           SnacksDashboardTitle = { fg = c.rosewater, style = { "bold" } },
           SnacksPickerGitBranch = { fg = c.green, style = { "italic" } },
           -- Snacks pickers and notifications wear the region's accent, see yggdrasil/chrome
@@ -235,17 +235,17 @@ return {
           SnacksPickerPrompt = { fg = c.yellow, style = { "bold" } },
           SnacksPickerMatch = { fg = c.yellow, style = { "bold" } },
           SnacksPickerListCursorLine = { bg = c.surface1 },
-          SnacksPickerDir = { fg = c.overlay1 },
+          SnacksPickerDir = { fg = t.picker_dir },
           SnacksNotifierTitleInfo = { fg = c.yellow, style = { "bold" } },
           SnacksNotifierBorderInfo = { fg = c.surface2 },
           SnacksNotifierIconInfo = { fg = c.yellow },
-          SnacksNotifierFooterInfo = { fg = c.overlay0, style = { "italic" } },
+          SnacksNotifierFooterInfo = { fg = c.overlay1, style = { "italic" } },
           SnacksNotifierTitleWarn = { fg = c.peach, style = { "bold" } },
           SnacksNotifierBorderWarn = { fg = c.peach },
-          SnacksNotifierFooterWarn = { fg = c.overlay0, style = { "italic" } },
+          SnacksNotifierFooterWarn = { fg = c.overlay1, style = { "italic" } },
           SnacksNotifierTitleError = { fg = c.red, style = { "bold" } },
           SnacksNotifierBorderError = { fg = c.red },
-          SnacksNotifierFooterError = { fg = c.overlay0, style = { "italic" } },
+          SnacksNotifierFooterError = { fg = c.overlay1, style = { "italic" } },
           -- Glance: the peek window reads like an old tome left open on the desk
           GlanceBorderTop = { fg = t.border, bg = c.mantle },
           GlancePreviewBorderBottom = { fg = t.border, bg = c.mantle },
@@ -265,7 +265,7 @@ return {
           GlanceWinBarTitle = { fg = c.base, bg = c.yellow, style = { "bold" } },
           -- Dropbar breadcrumbs
           WinBar = { fg = c.subtext0, bg = c.base },
-          WinBarNC = { fg = c.overlay0, bg = c.base },
+          WinBarNC = { fg = c.overlay1, bg = c.base },
           DropBarIconUISeparator = { fg = c.yellow },
           DropBarIconKindFile = { fg = c.subtext0 },
           DropBarIconKindFolder = { fg = c.subtext0 },

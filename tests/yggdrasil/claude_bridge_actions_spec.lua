@@ -1,5 +1,18 @@
 local bridge = require("yggdrasil.claude_ui.actions.bridge")
 
+describe("a helper", function()
+  it("is told the same way under its old name and its new one", function()
+    for _, tool in ipairs({ "Task", "Agent" }) do
+      local event = assert(bridge.payload("PreToolUse", {
+        tool_name = tool,
+        tool_input = { description = "Find Inde's letter", subagent_type = "Explore" },
+      }))
+      assert.equal("Task", event.tool)
+      assert.equal("Explore", event.agent)
+    end
+  end)
+end)
+
 describe("payload", function()
   it("tells the editor where Claude's edit landed on Inde's love letter", function()
     local event = assert(bridge.payload("PostToolUse", {

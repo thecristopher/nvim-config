@@ -44,6 +44,11 @@ describe("how_to_install", function()
     assert.equal("`brew install gh`", tools.how_to_install({ bin = "gh", brew = "gh" }))
   end)
 
+  it("drops the brew command on Leon's box without Homebrew", function()
+    local ripgrep = { bin = "rg", brew = "ripgrep" }
+    assert.equal("install ripgrep with your package manager", tools.how_to_install(ripgrep, false))
+  end)
+
   it("points elsewhere when it does not", function()
     assert.equal(
       "xcode-select --install",

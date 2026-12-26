@@ -64,8 +64,9 @@ end
 ---@param trail { file: string, first: integer, last: integer }[]
 ---@param file string
 ---@param ranges { first: integer, last: integer }[]
----@return { file: string, first: integer, last: integer }[]
-function M.add(trail, file, ranges)
+---@param session? string the Claude that made it
+---@return { file: string, first: integer, last: integer, session?: string }[]
+function M.add(trail, file, ranges, session)
   local next_trail = vim.deepcopy(trail)
   for _, range in ipairs(ranges) do
     local known = false
@@ -76,13 +77,26 @@ function M.add(trail, file, ranges)
       end
     end
     if not known then
-      table.insert(next_trail, { file = file, first = range.first, last = range.last })
+      table.insert(
+        next_trail,
+        { file = file, first = range.first, last = range.last, session = session }
+      )
     end
   end
   while #next_trail > M.MAX_MARKS do
     table.remove(next_trail, 1)
   end
   return next_trail
+end
+
+--- The trail without what one Claude left, for its next turn.
+---@param trail { session?: string }[]
+---@param session string
+---@return table[]
+function M.without(trail, session)
+  return vim.tbl_filter(function(mark)
+    return mark.session ~= session
+  end, trail)
 end
 
 --- Whether an edit Claude is about to make would land on a buffer with unsaved changes of yours.

@@ -1,5 +1,7 @@
 -- Reads where the work stands: every step it allows with its reason for the panel, and the one thing
 -- urgent enough for the statusline. Pure logic only.
+local is_unrelated = require("yggdrasil.git.actions").is_unrelated
+
 local M = {}
 
 ---@class NextStep
@@ -18,7 +20,7 @@ local M = {}
 ---@class NextRepo
 ---@field branch string
 ---@field base string|nil
----@field changes integer files not committed
+---@field changes integer files not committed, without the ones a commit always leaves out
 ---@field conflicts integer
 ---@field ahead integer commits its base does not have
 ---@field unpushed integer commits its remote branch does not have
@@ -235,6 +237,12 @@ function M.beside_claude(claude)
   return table.concat(said, "  ·  ")
 end
 
+-- git quotes the names with odd characters
+local function left_out(line)
+  local path = line:match('^%? "?(.-)"?$')
+  return path ~= nil and is_unrelated(path)
+end
+
 --- The state of a clone from `git status --porcelain=v2 --branch`.
 ---@param raw string
 ---@return NextRepo|nil nil without a branch
@@ -245,7 +253,7 @@ function M.status(raw)
     if kind == "u " then
       repo.conflicts = repo.conflicts + 1
     end
-    if kind:match("^[12u?] $") then
+    if kind:match("^[12u?] $") and not left_out(line) then
       repo.changes = repo.changes + 1
     end
     repo.branch = repo.branch or line:match("^# branch%.head (.+)$")

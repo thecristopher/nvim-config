@@ -4,13 +4,16 @@ local actions = require("yggdrasil.standup.actions")
 
 local M = {}
 
--- the scan after startup waits until the first frame and the plugins are long settled
+-- a HUD on screen since the start waits for its count until the first frame and the plugins settled
 M.WARM_MS = 8000
 -- repos are ranked by visits and activity, the rest rarely hold yesterday's commits
 M.MAX_REPOS = 40
 
----@type { since: string, count: integer, prs: integer }|nil
+---@type { since: string, count: integer, prs: integer, unread: boolean }|nil
 local last = nil
+-- the day the HUD already asked for, so one that found nothing does not ask on every repaint
+local asked
+local started = vim.uv.now()
 
 local function run(cmd, opts, done)
   vim.system(
@@ -26,20 +29,21 @@ local function lines_of(stdout)
   return vim.split(vim.trim(stdout), "\n", { trimempty = true })
 end
 
--- one git log per repo, all at once, then hands over the commits per repo name
+-- one git log per repo, all at once, then hands over the commits by the name each repo shows
 local function gather_commits(email, since, done)
   local repos = require("yggdrasil.repos").list(M.MAX_REPOS)
-  local by_repo, pending = {}, #repos
+  local reads, pending = {}, #repos
   if pending == 0 then
-    return done(by_repo)
+    return done({})
   end
-  for _, repo in ipairs(repos) do
+  for index, repo in ipairs(repos) do
     run(
       {
         "git",
         "-C",
         repo,
         "log",
+        "--exclude=refs/stash",
         "--all",
         "--no-merges",
         "--author=" .. email,
@@ -48,43 +52,44 @@ local function gather_commits(email, since, done)
       },
       nil,
       function(ok, stdout)
-        by_repo[vim.fs.basename(repo)] = ok and actions.parse_log(lines_of(stdout)) or {}
+        reads[index] = { dir = repo, commits = ok and actions.parse_log(lines_of(stdout)) or {} }
         pending = pending - 1
         if pending == 0 then
-          done(by_repo)
+          done(actions.by_repo(reads))
         end
       end
     )
   end
 end
 
--- the PRs touched since that day and the urls of the ones merged, both from gh search
+local function search_prs(fields, filter, done)
+  local search =
+    { "gh", "search", "prs", "--author=@me", "--limit", "50", "--json", fields, filter }
+  run(search, nil, function(ok, stdout)
+    done(ok and actions.parse_prs(stdout) or nil)
+  end)
+end
+
+-- the PRs touched since that day and the urls of the ones merged, both from gh search, and whether
+-- one of them went unanswered
 local function gather_prs(since, done)
   if vim.fn.executable("gh") ~= 1 then
-    return done({}, {})
+    return done({}, {}, true)
   end
-  local search = { "gh", "search", "prs", "--author=@me", "--limit", "50", "--json" }
-  run(
-    vim.list_extend(vim.deepcopy(search), { actions.PR_FIELDS, "--updated=>=" .. since }),
-    nil,
-    function(_, touched)
-      run(
-        vim.list_extend(vim.deepcopy(search), { "url", "--merged-at=>=" .. since }),
-        nil,
-        function(_, merged_out)
-          local merged = {}
-          for _, pr in ipairs(actions.parse_prs(merged_out)) do
-            merged[pr.url] = true
-          end
-          done(actions.parse_prs(touched), merged)
-        end
-      )
-    end
-  )
+  local from = actions.day_before(since)
+  search_prs(actions.PR_FIELDS, "--updated=>=" .. from, function(touched)
+    search_prs("url", "--merged-at=>=" .. from, function(merged_prs)
+      local merged = {}
+      for _, pr in ipairs(merged_prs or {}) do
+        merged[pr.url] = true
+      end
+      done(actions.touched(touched or {}, since), merged, not (touched and merged_prs))
+    end)
+  end)
 end
 
 --- Gathers everything the draft needs in the background.
----@param done fun(report: { since: string, by_repo: table, prs: table[], merged: table }|nil)
+---@param done fun(report: { since: string, by_repo: table, prs: table[], merged: table, unread: boolean }|nil)
 function M.collect(done)
   local since = actions.since(os.time())
   run({ "git", "config", "--global", "user.email" }, nil, function(ok, stdout)
@@ -93,9 +98,11 @@ function M.collect(done)
       return done(nil)
     end
     gather_commits(email, since, function(by_repo)
-      gather_prs(since, function(prs, merged)
-        local report = { since = since, by_repo = by_repo, prs = prs, merged = merged }
-        last = { since = since, count = actions.commit_count(by_repo), prs = #prs }
+      gather_prs(since, function(prs, merged, unread)
+        local report =
+          { since = since, by_repo = by_repo, prs = prs, merged = merged, unread = unread }
+        local count = actions.commit_count(by_repo)
+        last = { since = since, count = count, prs = #prs, unread = unread }
         vim.api.nvim_exec_autocmds("User", { pattern = "YggdrasilTodayChanged", modeline = false })
         done(report)
       end)
@@ -148,17 +155,38 @@ function M.open()
       return task:fail("git has no user.email to look for")
     end
     task:done("Standup ready")
-    show(actions.draft(report))
+    require("yggdrasil.ui.ready").open("Standup", function()
+      show(actions.draft(report))
+    end)
   end)
+end
+
+-- gathers once per workday when the HUD asks, never for an nvim that only edits a file
+local function warm()
+  local since = actions.since(os.time())
+  if asked == since or #vim.api.nvim_list_uis() == 0 then
+    return
+  end
+  asked = since
+  vim.defer_fn(function()
+    if not last or last.since ~= since then
+      M.collect(function() end)
+    end
+  end, math.max(0, M.WARM_MS - (vim.uv.now() - started)))
 end
 
 --- The HUD's item for the standup, from the last draft gathered, nil before the first one.
 ---@return table|nil
 function M.hub_item()
+  warm()
   if not last then
     return nil
   end
-  local desc = ("%d commits and %d PRs since %s."):format(last.count, last.prs, last.since)
+  local desc = ("%d commits and %s since %s."):format(
+    last.count,
+    last.unread and "PRs GitHub did not tell" or last.prs .. " PRs",
+    last.since
+  )
   return {
     icon = "󰃰",
     name = "Standup",
@@ -174,9 +202,6 @@ end
 
 function M.setup()
   vim.api.nvim_create_user_command("Standup", M.open, { desc = "Draft the daily standup" })
-  vim.defer_fn(function()
-    M.collect(function() end)
-  end, M.WARM_MS)
 end
 
 return M

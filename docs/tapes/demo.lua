@@ -8,6 +8,17 @@ vim.g.yggdrasil_region = vim.env.DEMO_REGION
 vim.g.yggdrasil_title = vim.env.DEMO_TITLE == "1"
 vim.g.yggdrasil_music = vim.env.DEMO_MUSIC == "1"
 vim.g.yggdrasil_repo_roots = { vim.env.DEMO_ROOTS }
+-- the repo is public: no real ticket, login or notification on screen, and nothing written in the
+-- real ~/.claude, which no sandbox of nvim's own folders covers
+vim.g.yggdrasil_jira = false
+vim.g.yggdrasil_logins = false
+vim.g.yggdrasil_desk = false
+vim.g.yggdrasil_desktop = false
+vim.g.yggdrasil_claude_ui = false
+-- a gh with no account, scripts/record.sh writes it
+if vim.env.DEMO_BIN then
+  vim.env.PATH = vim.env.DEMO_BIN .. ":" .. vim.env.PATH
+end
 
 -- DEMO_SEED=1 fills the take's fresh state with a made up year: the chronicle, the bestiary, most
 -- feats and a song, so the feats tape unlocks the last two on screen and the year card has a year

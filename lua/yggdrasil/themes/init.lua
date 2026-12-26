@@ -265,6 +265,13 @@ local function follow_daylight(duration)
   end
 end
 
+--- Repaints the region after the daylight switch flips: the hour's light or the plain day.
+function M.relight()
+  worn_phase = M.daylight_on() and hour_phase().phase or nil
+  local quick = require("yggdrasil.motion").DURATIONS.quick
+  M.apply(M.current().name, { save = false, drift = true, duration = quick })
+end
+
 local function warn_daylight_off()
   vim.notify(
     "The light is off: vim.g.yggdrasil_daylight = false keeps the plain day",

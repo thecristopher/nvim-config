@@ -199,3 +199,18 @@ describe("url_link_at", function()
     assert.is_nil(actions.url_link_at(line, 8))
   end)
 end)
+
+describe("terminal_folder", function()
+  it("reads where Claire's terminal was started", function()
+    assert.equal("/haligtree", actions.terminal_folder("term:///haligtree//4242:/bin/zsh"))
+  end)
+
+  it("opens the home folder", function()
+    local folder = actions.terminal_folder("term://~/letters//7:claude")
+    assert.equal(vim.fs.normalize("~/letters"), folder)
+  end)
+
+  it("knows nothing about a file", function()
+    assert.is_nil(actions.terminal_folder("/haligtree/letter.txt"))
+  end)
+end)

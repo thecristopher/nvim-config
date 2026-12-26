@@ -112,6 +112,27 @@ describe("Atlas dashboard", function()
     m.area = "Shadowfell"
     assert.is_truthy(table.concat(atlas.render(m).lines, "\n"):find("SHADOWFELL", 1, true))
   end)
+  it("names all three tabs at Claire's 80 columns", function()
+    local m = scene(80, 40)
+    m.tabs = {}
+    for i, title in ipairs({ "Site of Grace", "Contracts", "Remembrances" }) do
+      m.tabs[i] = { title = title, icon = "◆", items = {} }
+    end
+    for open = 1, 3 do
+      m.tab = open
+      local text = table.concat(atlas.render(m).lines, "\n")
+      for _, tab in ipairs(m.tabs) do
+        assert.is_truthy(text:find(tab.title, 1, true), tab.title .. " with tab " .. open)
+      end
+    end
+  end)
+  it("gives Malenia's long project name the room it needs at 120 columns", function()
+    local m = scene(120, 40)
+    m.tabs[1].items = { { name = "Reviews", count = 3 } }
+    m.chest.items = { { name = "haligtree-love-letters", count = 1, key = "1" } }
+    local text = table.concat(atlas.render(m).lines, "\n")
+    assert.is_truthy(text:find("haligtree-love-letters", 1, true))
+  end)
   it("leaves out a count of nothing", function()
     local m = scene(150, 46)
     m.tabs[1].items = { { name = "Spirit Summons", count = 0 }, { name = "Reviews", count = 3 } }

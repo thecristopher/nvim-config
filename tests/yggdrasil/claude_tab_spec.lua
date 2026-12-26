@@ -114,6 +114,48 @@ describe("a Claude tab per ticket", function()
     assert.is_nil(tab.current())
   end)
 
+  it("opens nothing for a folder that is not there", function()
+    local notify, told = vim.notify, 0
+    vim.notify = function()
+      told = told + 1
+    end
+    local missing = { id = "HAL-6", title = "HAL-6", dir = bin .. "/nowhere" }
+    local opened = tab.open(missing)
+    local quietly = tab.open(vim.tbl_extend("force", missing, { quiet = true }))
+    vim.notify = notify
+    assert.is_false(opened)
+    assert.is_false(quietly)
+    assert.is_false(tab.alive("HAL-6"))
+    assert.equal(1, #vim.api.nvim_list_tabpages())
+    assert.equal(2, told)
+  end)
+
+  it("leaves nothing behind when the job cannot start", function()
+    local launcher = { bin .. "/not-there" }
+    local dir = vim.fn.getcwd()
+    assert.is_false(tab.open({ id = "HAL-7", title = "HAL-7", launcher = launcher, dir = dir }))
+    assert.is_false(tab.alive("HAL-7"))
+    assert.equal(1, #vim.api.nvim_list_tabpages())
+  end)
+
+  it("shows a quiet Claude that broke without pulling Inde to it", function()
+    local here = vim.api.nvim_get_current_win()
+    tab.open({
+      id = "HAL-8",
+      title = "HAL-8",
+      dir = vim.fn.getcwd(),
+      quiet = true,
+      on_done = function()
+        done = done + 1
+      end,
+    })
+    local buf = assert(tab.buffer("HAL-8"))
+    leave(buf, 3)
+    assert.equal(1, #vim.fn.win_findbuf(buf))
+    assert.equal(here, vim.api.nvim_get_current_win())
+    vim.api.nvim_buf_delete(buf, { force = true })
+  end)
+
   it("works out of Inde's sight until it is asked for", function()
     local here = vim.api.nvim_get_current_win()
     tab.open({

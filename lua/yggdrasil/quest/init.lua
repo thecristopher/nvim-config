@@ -35,7 +35,7 @@ end
 --- Has Claude analyze a ticket, to build it yourself or to hand it to somebody on the team.
 ---@param key string
 ---@param mine boolean
----@param from? { assignee?: string, status: string } where it stands now, when somebody else has it
+---@param from? QuestFrom
 function M.analyze(key, mine, from)
   if not focus(key) then
     stage("analyze").start(key, mine, from)
@@ -44,9 +44,10 @@ end
 
 --- Opens a ticket's repository and has Claude build the plan, or go on with it.
 ---@param key string
-function M.build(key)
+---@param status? string where its ticket stands, when it is built without an analysis
+function M.build(key, status)
   if not focus(key) then
-    stage("implement").resume(key, store.get(key))
+    stage("implement").resume(key, store.get(key), status)
   end
 end
 
@@ -117,6 +118,14 @@ local function sweep()
         if newest and not over(key, newest) then
           return false
         end
+      end)
+    elseif fetched - record.at > LIST_MARGIN and actions.moved_on(key, record, issues) then
+      store.update(key, function(newest)
+        if not newest or not newest.began then
+          return false
+        end
+        newest.began = nil
+        return newest
       end)
     end
   end

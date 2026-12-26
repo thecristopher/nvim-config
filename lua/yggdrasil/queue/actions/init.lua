@@ -1,7 +1,7 @@
 -- One ranked queue out of everything that waits on you: tickets, questions, reviews, your own PRs and
 -- quests. What is nobody's yet stays out of it. Fixed rules decide the order, so the same day always reads the same.
 -- Pure logic only.
-local ticket_of = require("yggdrasil.campaign.actions").ticket
+local tickets = require("yggdrasil.campaign.actions")
 local course = require("yggdrasil.quest.actions")
 
 local M = {}
@@ -110,8 +110,8 @@ local function add(book, id, about, signal)
 end
 
 -- the PRs of a ticket share its row, one that names no ticket stands on its own
-local function pull_identity(pr, text)
-  local key = ticket_of(text)
+local function pull_identity(pr)
+  local key = tickets.branch_ticket(pr.branch) or tickets.title_ticket(pr.title)
   local short = ("%s#%d"):format((pr.repo or ""):match("([^/]+)$") or "", pr.number or 0)
   return key or pr.url, { key = key, label = key or short, summary = pr.title }
 end
@@ -216,7 +216,7 @@ local function add_pulls(book, pulls, now, run)
         signal.why = signal.why .. " · " .. pr.sha:sub(1, 8)
       end
       signal.move = { kind = kind, url = pr.url }
-      local id, about = pull_identity(pr, pr.branch .. " " .. pr.title)
+      local id, about = pull_identity(pr)
       add(book, id, about, signal)
       if kind == "ci" and pr.review == "CHANGES_REQUESTED" then
         add(book, id, about, {
@@ -235,7 +235,7 @@ local function add_run(book, run, pulls)
   if not run or run.state ~= "failed" then
     return
   end
-  local key = ticket_of(run.branch)
+  local key = tickets.branch_ticket(run.branch)
   local id = key or run.branch
   for _, pr in ipairs(pulls) do
     if run.sha and pr.sha == run.sha and run.branch == pr.branch and not key then
@@ -260,7 +260,7 @@ end
 
 local function add_reviews(book, reviews)
   for _, pr in ipairs(reviews) do
-    local id, about = pull_identity(pr, pr.title)
+    local id, about = pull_identity(pr)
     add(book, id, about, {
       lane = review_lane(pr),
       weight = 3,
@@ -488,6 +488,9 @@ local function single_moves(issue, move)
   end
   for _, one in ipairs(moves) do
     one.from, one.owner = issue.from, issue.owner
+    if not one.from and issue.mine then
+      one.from = { mine = true, status = issue.status }
+    end
   end
   return moves
 end

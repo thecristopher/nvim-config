@@ -167,6 +167,8 @@ return {
       -- ── Completion menu ─────────────────────────────────────────────
       completion = {
         accept = { auto_brackets = { enabled = true } },
+        -- Enter is a new line until you choose something with <Tab> or <C-n>
+        list = { selection = { preselect = false } },
         menu = {
           border = require("yggdrasil.skin").border(),
           winhighlight = "Normal:BlinkCmpMenu,FloatBorder:BlinkCmpMenuBorder,CursorLine:BlinkCmpMenuSelection",

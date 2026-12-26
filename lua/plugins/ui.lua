@@ -17,8 +17,7 @@ return {
       -- a piece that leaves the bar first when the editor gets narrow
       local function wide(piece)
         return function()
-          return chrome.shows(piece, vim.o.columns)
-            and chrome.in_context(piece, vim.bo.buftype, vim.bo.filetype, vim.fn.mode())
+          return require("yggdrasil.chrome.bar").shows(piece)
         end
       end
 
@@ -46,7 +45,7 @@ return {
               cond = wide("branch"),
               -- a long branch never pushes the path off the bar
               fmt = function(name)
-                return chrome.short_branch(name)
+                return require("yggdrasil.chrome.bar").branch(name)
               end,
             },
             -- the branch's CI run while it goes or once it failed, each state carries its own highlight group
@@ -105,10 +104,7 @@ return {
                 then
                   return ""
                 end
-                return chrome.fit_path(
-                  name,
-                  math.min(chrome.path_budget(vim.o.columns), math.floor(vim.o.columns * 0.32))
-                )
+                return chrome.fit_path(name, require("yggdrasil.chrome.bar").room().path)
               end,
             },
             -- the buffer's own diagnostics, right beside the file they belong to
@@ -132,6 +128,15 @@ return {
               end,
               on_click = function()
                 require("yggdrasil.next").open()
+              end,
+            },
+            -- which match of the lit search you are on
+            {
+              function()
+                return require("yggdrasil.chrome.bar").search()
+              end,
+              color = function()
+                return { fg = palette().peach }
               end,
             },
           },
@@ -170,7 +175,7 @@ return {
                 require("yggdrasil.music").open()
               end,
             },
-            -- her heart, stirred when her approval moves, a click opens where you stand with her
+            -- her heart, stirred when her approval moves, a click opens her question or where you stand with her
             {
               cond = wide("approval"),
               function()
@@ -180,7 +185,7 @@ return {
                 return require("yggdrasil.approval.heart").color()
               end,
               on_click = function()
-                require("yggdrasil.approval").show()
+                require("yggdrasil.approval").click()
               end,
             },
           },
@@ -334,7 +339,8 @@ return {
           },
           view = "mini",
         },
-        { filter = { event = "msg_show", find = "^/" }, skip = true },
+        -- the search you just typed, by its kind: by its slash it took the path :pwd says too
+        { filter = { event = "msg_show", kind = "search_cmd" }, skip = true },
         { filter = { event = "msg_show", kind = "search_count" }, skip = true },
       },
       presets = {
@@ -534,7 +540,7 @@ return {
         cursor = { enable = true, symbols = require("yggdrasil.skin").glyphs().scrollbar },
         search = { enable = true },
         diagnostic = { enable = true, min_severity = vim.diagnostic.severity.WARN },
-        gitsigns = { enable = true, signs = { add = "│", change = "│", delete = "-" } },
+        gitsigns = { enable = true, signs = { add = "│", change = "┆", delete = "-" } },
         marks = { enable = true, show_builtins = false },
         quickfix = { enable = false },
       },

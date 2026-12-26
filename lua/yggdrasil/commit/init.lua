@@ -8,6 +8,8 @@ local M = {}
 -- characters of diff the provider reads, shared fairly between the files, see yggdrasil.git.actions.trim_diff
 local MAX_DIFF = 16000
 
+local CANNOT_READ = "Could not inspect Git status. Check the repository and current branch."
+
 -- what the franchise says while drafting, see the commit.* keys in lua/yggdrasil/franchise/lines.lua
 local function say(key, vars)
   return require("yggdrasil.franchise").line("commit." .. key, vars)
@@ -64,18 +66,47 @@ local function scope(ctx)
   return " · " .. (taken < all and taken .. " of " or "") .. count
 end
 
+-- closes the draft whose files were chosen again, now that the new one is here to take its place
+---@return boolean ok false when it is being committed or already was
+---@return string[]|nil lines what it said
+local function replace(old)
+  if not old then
+    return true
+  end
+  if old.ctx.sent then
+    return false
+  end
+  if not vim.api.nvim_buf_is_valid(old.buf) then
+    return true
+  end
+  if not vim.bo[old.buf].modifiable then
+    return false
+  end
+  local lines = vim.api.nvim_buf_get_lines(old.buf, 0, -1, false)
+  draft.finish(old.buf)
+  return true, lines
+end
+
 local function open_editor(msg, ctx, prompt)
+  local free, earlier = replace(ctx.replaces)
+  if not free then
+    return notify_info("The draft was sent before its files were chosen again.")
+  end
   local lines = vim.split(msg, "\n", { plain = true })
-  vim.list_extend(lines, require("yggdrasil.git.actions").left_out_comments(ctx.skipped))
+  vim.list_extend(lines, actions.notes(ctx.new, ctx.skipped))
   local buf = draft.open({
     kind = "commit",
     provider = ctx.provider,
     filetype = "gitcommit",
     title = say("window"),
     label = vim.fs.basename(ctx.root) .. " · " .. ctx.branch .. scope(ctx),
-    key = table.concat({ ctx.root, ctx.branch, ctx.head or "", ctx.tree }, "\n"),
+    -- without the changes in it, so the message survives fixing what a hook rejected
+    key = table.concat({ ctx.root, ctx.branch, ctx.head or "" }, "\n"),
     lines = lines,
-    diff = ctx.diff,
+    earlier = earlier,
+    diff = function()
+      return ctx.diff
+    end,
     submit = M.submit,
     choose = ctx.paths and #ctx.all > 1 and ctx.choose or nil,
     rewrite = function(current, instructions, done)
@@ -89,7 +120,7 @@ local function open_editor(msg, ctx, prompt)
           return done(nil)
         end
         local output = vim.split(vim.trim(res.stdout), "\n", { plain = true })
-        vim.list_extend(output, require("yggdrasil.git.actions").left_out_comments(ctx.skipped))
+        vim.list_extend(output, actions.notes(ctx.new, ctx.skipped))
         done(output)
       end)
     end,
@@ -105,6 +136,7 @@ end
 
 local function committed(buf, ctx, msg)
   pending[buf] = nil
+  ctx.sent = true
   require("yggdrasil.campaign").git_event(ctx, "committed", msg:match("^[^\n]+"))
   require("yggdrasil.engine").emit("Committed", { root = ctx.root, branch = ctx.branch })
   local subject = msg:match("^([^\n]+)") or ""
@@ -153,8 +185,10 @@ local function commit(buf, ctx, msg, task)
       if result.code ~= 0 or (result.signal or 0) ~= 0 then
         if vim.api.nvim_buf_is_valid(buf) then
           vim.bo[buf].modifiable = true
+          -- the first try left its files in the index, the next one starts from there
+          ctx.before = ctx.before or ctx.base
           ctx.base = ctx.tree
-          ctx.paths = nil
+          ctx.rejected = true
         end
         local log = require("yggdrasil.progress.actions.stream").lines(task.stream.log)
         local problem = task.stream.problem or vim.trim(table.concat(log, "\n")):sub(-300)
@@ -178,6 +212,24 @@ local function commit(buf, ctx, msg, task)
   end
 end
 
+-- the message stays and the preview catches up, so nothing is committed before you could see it
+local function show_fresh(buf, ctx, fresh)
+  if fresh.base ~= ctx.base then
+    -- somebody staged by hand since the rejected try, and that is not ours to take back
+    ctx.before = nil
+  end
+  for _, field in ipairs({ "base", "tree", "diff", "paths", "skipped", "new" }) do
+    ctx[field] = fresh[field]
+  end
+  local lines = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
+  local noted = actions.renote(lines, ctx.new, ctx.skipped)
+  if not vim.deep_equal(lines, noted) then
+    vim.api.nvim_buf_set_lines(buf, 0, -1, false, noted)
+  end
+end
+
+--- Commits the draft, or updates its preview when the files changed since it was written.
+---@param buf integer
 function M.submit(buf)
   local ctx = pending[buf]
   if not ctx or not vim.bo[buf].modifiable then
@@ -199,40 +251,46 @@ function M.submit(buf)
     root = ctx.root,
     message = "Checking branch, index and draft",
   })
-  ctx.on_stage = function()
-    task:update("Staging " .. #ctx.paths .. " selected files")
+  ctx.on_stage = function(count)
+    task:update("Staging " .. count .. " selected files")
   end
-  index.request(index.stage, ctx, function(ready)
+  index.request(index.stage, ctx, function(ready, fresh)
     ctx.on_stage = nil
     if not vim.api.nvim_buf_is_valid(buf) then
       return task:done("Draft closed")
     end
     if not ready then
       vim.bo[buf].modifiable = true
+      if fresh then
+        show_fresh(buf, ctx, fresh)
+        return task:fail(
+          "Files changed since this draft, nothing was committed.\n"
+            .. "The diff is up to date: ^D to inspect it, ^S again to commit."
+        )
+      end
       return task:fail(
-        "Branch or changes differ from this draft. Reopen the commit and inspect the diff."
+        "The branch moved, or Git has nothing to commit. Reopen the commit and inspect the diff."
       )
     end
     commit(buf, ctx, msg, task)
   end)
 end
 
-local select_files
+local choose_again
 
 local function prepare(plan)
   -- choosing some narrows the paths, and choosing again starts from all of them
   plan.all = plan.all or plan.paths
-  index.request(index.prepare, plan, function(ctx)
+  index.request(index.prepare, plan, function(ctx, problem)
     if not ctx then
-      return notify_err("Could not prepare a commit. Check the branch, conflicts and Git index.")
+      return notify_err(problem or "Could not prepare a commit. Check the Git index.")
     end
     local diff = require("yggdrasil.git.actions").trim_diff(ctx.diff, MAX_DIFF)
     local log = ctx.log or ""
-    ctx.quest, ctx.all = plan.quest, plan.all
+    ctx.quest, ctx.all, ctx.replaces = plan.quest, plan.all, plan.replaces
+    ctx.whole = ctx.paths ~= nil and #ctx.paths == #ctx.all
     ctx.choose = function(buf)
-      select_files(plan, function()
-        draft.finish(buf)
-      end)
+      choose_again(ctx, buf)
     end
     local branch = ctx.branch
 
@@ -254,15 +312,16 @@ local function prepare(plan)
           notify_err("Draft request failed: " .. vim.trim(res.stderr or "unknown error"))
           return
         end
-        open_editor(vim.trim(res.stdout), ctx, prompt)
+        require("yggdrasil.ui.ready").open("Commit draft", function()
+          open_editor(vim.trim(res.stdout), ctx, prompt)
+        end)
       end)
     end)
   end)
 end
 
 ---@param plan table
----@param picked? fun() runs before the files chosen are drafted
-function select_files(plan, picked)
+local function select_files(plan)
   require("snacks").picker.pick({
     title = "Files for this commit · Tab select",
     items = vim.tbl_map(function(path)
@@ -279,13 +338,25 @@ function select_files(plan, picked)
         return item.text
       end, items)
       vim.schedule(function()
-        if picked then
-          picked()
-        end
         prepare(plan)
       end)
     end,
   })
+end
+
+-- the draft stays where it is until the next one is written, so giving up halfway loses nothing
+function choose_again(ctx, buf)
+  index.request(index.reselect, ctx, function(plan, problem)
+    if not plan then
+      return notify_err(problem or CANNOT_READ)
+    end
+    if #plan.paths == 0 then
+      return notify_info("Every change is already staged.")
+    end
+    plan.quest = ctx.quest
+    plan.replaces = { buf = buf, ctx = ctx }
+    select_files(plan)
+  end)
 end
 
 --- Drafts a commit.
@@ -293,9 +364,9 @@ end
 function M.open(opts)
   local root = require("yggdrasil.git").repo()
   local quest = require("yggdrasil.campaign").capture(root)
-  index.request(index.selection, root, function(plan)
+  index.request(index.selection, root, function(plan, problem)
     if not plan then
-      return notify_err("Could not inspect Git status. Check the repository and current branch.")
+      return notify_err(problem or CANNOT_READ)
     end
     plan.quest = quest
     local options = {}

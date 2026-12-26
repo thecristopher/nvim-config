@@ -46,12 +46,22 @@ local function last_line(text)
   return lines[#lines] or ""
 end
 
+-- the commands that rewrite files, also when they fail halfway like a merge with conflicts
+local REWRITES = { pull = true, merge = true, switch = true, stash = true }
+
+-- open buffers read their files again, and a new branch brings its own review threads
+local function catch_up(root)
+  vim.cmd("silent! checktime")
+  require("yggdrasil.threads").look(root)
+end
+
 ---Runs git in the background and calls on_ok with stdout when it succeeds.
 ---@param args string[] git arguments
 ---@param on_ok fun(stdout: string)
 ---@param task? YggProgress the progress bar that reports the failure, a plain notification otherwise
 ---@param root? string
 local function run(args, on_ok, task, root)
+  root = root or M.repo()
   local command = git(args, root)
   if task and vim.tbl_contains({ "push", "pull", "fetch", "checkout" }, args[1]) then
     table.insert(command, 5, "--progress")
@@ -60,6 +70,9 @@ local function run(args, on_ok, task, root)
     command,
     { text = true, stderr = task and task.stream.stderr or nil },
     vim.schedule_wrap(function(result)
+      if REWRITES[args[1]] then
+        catch_up(root)
+      end
       if result.code ~= 0 then
         local output = vim.trim(
           (task and task.stream.log or result.stderr or "") .. "\n" .. (result.stdout or "")
@@ -131,11 +144,22 @@ function M.default_branch(reader)
   return head and head:gsub("^origin/", "") or nil
 end
 
+local function read_file(path)
+  local file = io.open(path, "rb")
+  if not file then
+    return nil
+  end
+  local text = file:read("*a")
+  file:close()
+  return text
+end
+
 ---Stages every change related to the code: tracked edits, deletions and new files,
----leaving untracked secrets and noise (.env, logs, swap files) out.
+---leaving untracked secrets and noise (.env, logs, swap files) and open conflicts out.
 ---@param root string|nil the repo, M.repo() when nil
 ---@return string[]|nil staged nil when git add failed
 ---@return string[] skipped
+---@return string[] conflicts
 function M.stage_related(root)
   root = root or M.repo()
   -- vim.system keeps the NUL separators that vim.fn.system would mangle
@@ -143,18 +167,23 @@ function M.stage_related(root)
     .system(git({ "status", "--porcelain=v1", "-z", "--untracked-files=all" }, root), { text = true })
     :wait(10000)
   if status.code ~= 0 then
-    return nil, {}
+    return nil, {}, {}
   end
 
-  local stage, skipped = actions.related(actions.parse_status(status.stdout))
+  local stage, skipped, conflicts = actions.related(
+    actions.parse_status(status.stdout),
+    function(path)
+      return read_file(vim.fs.joinpath(root, path))
+    end
+  )
   if #stage == 0 then
-    return stage, skipped
+    return stage, skipped, conflicts
   end
-  vim.fn.system(git(vim.list_extend({ "add", "-A", "--" }, stage), root))
+  vim.fn.system(git(vim.list_extend({ "--literal-pathspecs", "add", "-A", "--" }, stage), root))
   if vim.v.shell_error ~= 0 then
-    return nil, skipped
+    return nil, skipped, conflicts
   end
-  return stage, skipped
+  return stage, skipped, conflicts
 end
 
 ---Stages related changes and reports what was left out.
@@ -162,7 +191,7 @@ function M.stage()
   if not in_repo() then
     return
   end
-  local staged, skipped = M.stage_related()
+  local staged, skipped, conflicts = M.stage_related()
   if not staged then
     return notify("git add failed.", vim.log.levels.ERROR)
   end
@@ -170,8 +199,11 @@ function M.stage()
   if #skipped > 0 then
     msg = msg .. "\nLeft out: " .. table.concat(skipped, ", ")
   end
+  if #conflicts > 0 then
+    msg = msg .. "\nStill in conflict: " .. table.concat(conflicts, ", ")
+  end
   sound("files")
-  notify(msg)
+  notify(msg, #conflicts > 0 and vim.log.levels.WARN or nil)
 end
 
 local function create_branch(prefix, root)
@@ -308,31 +340,34 @@ end
 
 ---Switches branch carrying the sessions along: the files open on this branch are saved, and the
 ---ones saved on the branch you arrive at come back. Without a saved session the files stay open.
+---A repo that is not the project open here only changes branch, its files are not on screen.
 ---@param branch string
-function M.checkout(branch)
-  if not in_repo() then
+---@param root? string the repo the branch belongs to, the buffer's when nil
+function M.checkout(branch, root)
+  if not root and not in_repo() then
     return
   end
   local repos = require("yggdrasil.repos")
-  local root = M.repo()
-  repos.save_branch_session()
+  root = root or M.repo()
+  if repos.is_home(root) then
+    repos.save_branch_session()
+  end
   require("yggdrasil.fog").roll(branch, {
     on_covered = function()
       run(actions.checkout_args(branch), function()
-        vim.cmd("silent! checktime")
-        if M.repo() ~= root then
-          return
-        end
-        if not repos.restore_branch_session() then
-          notify("On " .. M.current_branch())
+        local here = repos.is_home(root) and M.repo() == root
+        if not (here and repos.restore_branch_session()) then
+          notify(("%s is on %s"):format(vim.fs.basename(root), M.current_branch(root) or branch))
         end
       end, nil, root)
     end,
   })
 end
 
+-- a new branch has no upstream and its last commit may still be somebody else's, so any remote
+-- branch that holds it counts. Without an answer nothing is rewritten
 local function head_is_pushed()
-  return M.has_upstream() and git_ok({ "merge-base", "--is-ancestor", "HEAD", "@{u}" })
+  return git_out({ "branch", "--remotes", "--contains", "HEAD" }) ~= ""
 end
 
 ---Undoes the last commit and keeps its changes staged. Refuses once the commit is pushed.

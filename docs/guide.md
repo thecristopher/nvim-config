@@ -16,7 +16,7 @@ Open this file from any project with `:YggGuide` or the command palette's User g
 - [Adding a character](#adding-a-character)
 - [Aelith expression study](#aelith-expression-study)
 - [Companion Studio](#companion-studio)
-- [Requirements](#requirements), [installation](#install), [keys](#keys), [commands](#commands)
+- [Requirements](#requirements), [installation](#install), [Windows and WSL](#windows-and-wsl), [keys](#keys), [commands](#commands)
 - [Module references](#module-references)
 
 ## First five minutes
@@ -64,7 +64,12 @@ still needs a confirmed result. Other roles and blocked tickets keep their own l
 Drag with the mouse or hold Shift with the arrow keys. Backspace and Delete replace the
 selection without replacing your clipboard. Type to overwrite it. Ctrl-C copies,
 Ctrl-X cuts and Ctrl-V pastes in Select mode. Cmd-A/C/X/V/Z also work when the terminal
-forwards those keys. Starting with `v` keeps normal Vim selection, `y` and `d`.
+forwards those keys. Starting with `v` keeps normal Vim selection, `y` and `d`, and Vim's own
+Ctrl-H, Ctrl-C and Ctrl-X. Backspace and Delete erase that selection too.
+
+Ctrl-Space selects the syntax node under the cursor and grows it on every press, Backspace
+shrinks it back. `S` over a selection surrounds it, while `S` in Normal mode opens Flash's
+syntax labels.
 
 This works in files, Git drafts, Forge and agent prompt drafts. In an agent terminal,
 F6 opens an empty draft. Ctrl-S puts the text into that same agent's input without
@@ -180,6 +185,7 @@ vim.g.yggdrasil_jira = {
   site = "https://your-team.atlassian.net",
   email = "your-account@example.org",
   service = "jira-api-token",
+  token_env = "JIRA_API_TOKEN", -- outside macOS, the variable that holds the token
   projects = { TEAM = "~/work/team-project" },
 }
 ```
@@ -187,8 +193,12 @@ vim.g.yggdrasil_jira = {
 On this Mac, configuration can be discovered from Claude's existing
 `~/.claude/skills/ticket-analyze/scripts/jira_rest.sh`: only SITE, EMAIL and SERVICE are
 read as text. The helper is not executed. `security find-generic-password` retrieves the
-token from macOS Keychain. Curl receives credentials over stdin. No token is added to
-process arguments, repository files, notifications or logs.
+token from macOS Keychain. Everywhere else `secret-tool` is asked first when it is installed
+(`service` and `account`, the email, name the secret), then the environment variable that `token_env`
+names, never the token itself. Store the secret once with
+`secret-tool store --label=Jira service jira-api-token account your-account@example.org`, which asks
+for it. When no place has it the queue says so. Curl receives credentials over stdin. No token is
+added to process arguments, repository files, notifications or logs.
 
 The queue only reads data. [Review decisions](#reviews-reference) can update issues. The queue uses Jira Cloud’s enhanced search endpoint,
 [`/rest/api/3/search/jql`](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issue-search/),
@@ -196,8 +206,7 @@ following `nextPageToken` until the search finishes. Failed requests or a pagina
 retain the last successful snapshot and show the failure. Refreshes occur on startup and
 focus return at most once per five minutes, or on explicit request. The HUD render never
 performs network or credential work. Issue snapshots stay in memory. Project mappings and confirmed review account mappings
-persist. Set `vim.g.yggdrasil_jira = false` to disable the integration. Keychain transport
-currently requires macOS; other platforms keep the editor usable without Jira refreshes.
+persist. Set `vim.g.yggdrasil_jira = false` to disable the integration.
 
 ## Companions and RPG
 
@@ -554,11 +563,41 @@ git clone https://github.com/thecristopher/yggdrasil $env:LOCALAPPDATA\nvim
 
 Launch `nvim` and lazy.nvim bootstraps itself and installs every plugin on the first run. Mason installs the language servers.
 
-On a new Mac, `./scripts/install.sh` does the rest in one go: it installs every tool in the `Brewfile` (ripgrep, fd, gh, lazygit, chafa, ImageMagick and the Nerd Font among them), links `~/.config/nvim` to the clone when nothing is there yet, turns on the pre-commit checks, and installs each plugin at the version `lazy-lock.json` pins. Without Homebrew it lists what is missing instead. `:checkhealth yggdrasil` then says what each missing tool would unlock.
+On a new Mac, `./scripts/install.sh` does the rest in one go: it installs every tool in the `Brewfile` (ripgrep, fd, gh, lazygit, chafa, ImageMagick and the Nerd Font among them), links `~/.config/nvim` to the clone when nothing is there yet, turns on the pre-commit checks, and installs each plugin at the version `lazy-lock.json` pins. Without Homebrew it lists what is missing instead. On Linux it skips the macOS only formulas and the font casks, goes on when a formula fails, and copies the sigils font to `~/.local/share/fonts`. `:checkhealth yggdrasil` then says what each missing tool would unlock.
 
 Every option is a global with the `yggdrasil_` prefix (`vim.g.yggdrasil_sound = false`, `vim.g.yggdrasil_franchise = "elizabeth"`), set them in `lua/yggdrasil/options.lua`, or in `lua/yggdrasil/options_local.lua` (git ignores it) for the ones only your machine wants.
 
 The on and off ones also live in one panel: `:Yggdrasil` or `<leader>jo` lists every switch by group, `<CR>` flips one on the spot and the choice is kept for the next start. A switch you set in `init.lua` keeps the last word and shows as pinned. Profiles flip several at once. Choose `cinematic`, `balanced` or `battery` to control background work and effects. The `focus` profile drops the sound, voices and celebrations, `pairing` goes quiet and plain for a shared screen, `demo` turns everything on, and `off` puts every switch back (`:Yggdrasil profile <name>`, `<leader>jp` or `p` in the panel). See [the settings reference](#settings-reference).
+
+## Windows and WSL
+
+macOS is the daily driver. The choices for WSL and Windows below are covered by specs that take the
+platform as an argument, but nobody has run Yggdrasil on a Windows machine yet, and
+`scripts/install.ps1` is untested too. Report what breaks.
+
+Ghostty ships its app for macOS and Linux, so on Windows the closest setup is WSL2 with WSLg and
+Ghostty for Linux inside it. Clone and run `./scripts/install.sh` inside WSL, and keep your projects in the Linux
+home and not under `/mnt/c`, which is [what Microsoft recommends](https://learn.microsoft.com/en-us/windows/wsl/filesystems)
+for speed.
+
+| | WSL2 | Native Windows |
+|---|---|---|
+| Install | `./scripts/install.sh` | `scripts/install.ps1`, untested, never touches an existing config |
+| Clipboard | `win32yank.exe`, then wl-clipboard, then xclip, else OSC 52 | Neovim's own detection |
+| `:Snapshot` to the clipboard | `powershell.exe`, else `wl-copy` | `powershell.exe` |
+| Jira token | `secret-tool`, then `token_env` | `token_env` |
+| Sigils | In Ghostty with the font installed, open a new window after installing it | No, only Ghostty draws them |
+| Files changed outside nvim reach the language servers | Only with `inotifywait` (`inotify-tools`) | Yes |
+| Ghostty's font, opacity, shaders and backdrop | With Ghostty 1.2 or newer, reloaded with `SIGUSR2`. Not tried on a real machine yet, and inside tmux it shows from the next reload | No |
+| Desktop notes from Claude's hook, lowering the music for a voice, the resident sound player | No, macOS only | No, macOS only |
+
+- **OSC 52 only copies.** With no clipboard tool a yank reaches Windows through the terminal, and `p`
+  gives back the last thing copied in that nvim, because asking the terminal for the clipboard can
+  block for seconds. Paste from Windows with the terminal's own key. A `vim.g.clipboard` set in
+  `options_local.lua` wins over all of this.
+- **File watching.** Neovim leaves it off on Linux because its watchers there are too limited, so
+  Yggdrasil only turns it on when `inotifywait` is there.
+- **What this machine uses** is under Platform in `:checkhealth yggdrasil`.
 
 ## The worlds
 
@@ -682,7 +721,7 @@ nvim -l claude/install.lua
 - **Loot**: a turn of 20 seconds or more ends on a card with the files, lines, tools, helpers and time
 - **Forge**: `<leader>aci` opens a float to write a long prompt in (on a selection it starts with an at mention of those lines), `<C-s>` sends it as one paste
 - **Arena**: `<leader>acF` travels into fullscreen through the fog, the door or the portal
-- `<leader>acp` jumps to Claude's prompt when it waits for an answer
+- `<leader>acp` jumps to the Claude that waits for an answer, in the panel or in its ticket's tab
 
 `vim.g.yggdrasil_summon = false` leaves the panel plain. The hooks only run for the tools the panel shows and take a few milliseconds each.
 
@@ -692,7 +731,7 @@ Every AI lives under `<leader>a`, one letter per tool: `<leader>ac` is Claude an
 
 Codex runs inline with `--no-alt-screen` so you can scroll back through the conversation with the mouse or trackpad, just like in Claude. For keyboard navigation, press `Ctrl-\` then `Ctrl-n` to enter Normal mode and `i` to resume typing.
 
-`YGGDRASIL_CLAUDE_SOUND=0` mutes the sounds, and `vim.g.yggdrasil_claude_ui = false` stops nvim from touching the theme. Organizations that set `allowManagedHooksOnly` keep the sound hooks from running, the rest still works.
+The sounds follow the Sound and Voice switches and the mixer. `YGGDRASIL_CLAUDE_SOUND=0` mutes them too, and `vim.g.yggdrasil_claude_ui = false` stops nvim from touching the theme. Organizations that set `allowManagedHooksOnly` keep the sound hooks from running, the rest still works.
 
 ### Your own style guide
 
@@ -732,13 +771,13 @@ Needs the clone in `~/Documents/GitHub/back-to-basics` or `vim.g.yggdrasil_btb_d
 
 Plugin specs live in `lua/plugins/`, one file per concern, managed by lazy.nvim.
 
-- **LSP** through native `vim.lsp.config` and mason, servers in `lua/plugins/lsp.lua`. Treesitter runs on its `main` branch, nvim-lint runs only the linters that are installed
+- **LSP** through native `vim.lsp.config` and mason, servers in `lua/plugins/lsp.lua`. Treesitter runs on its `main` branch, nvim-lint runs only the linters that are installed (on save and on `<leader>cl`), and shell files are left to bashls, which runs shellcheck itself
 - **Pickers** are all Snacks: files, grep, recent, branches, the palette and Sites of Grace
 - **Completion** with blink for the LSP, paths and snippets, while Copilot writes ahead as ghost text: `<Tab>` takes it, `<M-w>` a word, `<M-a>` a line, `<M-]>` / `<M-[>` cycle and `<C-]>` dismisses. After an edit Copilot also guesses the next one (copilot-lsp), and `<Tab>` in normal mode jumps there and applies it. Inside a back-to-basics exercise Copilot stays quiet, blink only completes function and method names from the LSP and signature help stays hidden
 - **Tests** with neotest (vitest, jest, pytest, plenary) under `<leader>T`, while `:Trial` owns the whole suite verdict
 - **Debugging** with nvim-dap and dap-view, F5/F9/F10/F11 plus `<leader>D`. js-debug and debugpy come from mason
 - **Editing**: quicker.nvim makes the quickfix list editable (change a line, `:w` writes it back), yanky.nvim keeps a yank history, grug-far finds and replaces across the project, multicursor adds cursors, nvim-ufo folds with a hidden line tally, and spell checks English and Spanish in markdown, commits and text
-- **Snapshots**: `<leader>cp` / `:Snapshot` saves the buffer or selection as a framed PNG in the region's colors and copies it
+- **Snapshots**: `<leader>cp` / `:Snapshot` saves the buffer or selection as a framed PNG in the region's colors and copies it (macOS, Wayland, and Windows or WSL through PowerShell), or says where the file is
 - **Inside Cursor or VS Code** only the allow listed editing plugins load
 - **`:InsertTrace`** logs every exit from insert mode with the keys right before it, for when something keeps kicking you out
 
@@ -754,7 +793,7 @@ Everything works in iTerm. A few extras are worth turning on:
   ln -s ~/.config/nvim/terminal/iterm/Yggdrasil.json ~/Library/Application\ Support/iTerm2/DynamicProfiles/
   ```
 
-- **Fonts per franchise in Ghostty.** nvim writes the franchise's font, opacity and blur to `~/.config/ghostty/yggdrasil` and asks Ghostty to reload it (macOS, through AppleScript). Include it once from your Ghostty config, the `?` keeps Ghostty quiet while the file does not exist yet. Reloading applies to every Ghostty window, and leaving the last nvim empties the file so Ghostty goes back to its own look, while other nvims still open keep it. `vim.g.yggdrasil_ghostty_config = false` turns it off.
+- **Fonts per franchise in Ghostty.** nvim writes the franchise's font, opacity and blur to `~/.config/ghostty/yggdrasil` and asks Ghostty to reload it (AppleScript on macOS, a signal to the Ghostty nvim runs in on Linux, from 1.2 on). Include it once from your Ghostty config, the `?` keeps Ghostty quiet while the file does not exist yet. Reloading applies to every Ghostty window, and leaving the last nvim empties the file so Ghostty goes back to its own look, while other nvims still open keep it. `vim.g.yggdrasil_ghostty_config = false` turns it off.
 - **Shaders per franchise in Ghostty.** The same file adds the franchise's GLSL cursor trail from `shaders/`: embers, a laser sight or floating hearts on every jump, never touching the text at rest. They follow `<leader>um`, and `vim.g.yggdrasil_shaders = false` turns them off.
 
   ```
@@ -806,6 +845,7 @@ Every leader key lives in one list, `lua/yggdrasil/leader/actions/init.lua`, gro
 | `<leader>jr`               | Choose a region theme                                                          |
 | `<leader>jR`               | Next region theme                                                              |
 | `<leader>ji`               | Choose a photo for the classic HUD                                           |
+| `<leader>jq`               | Answer the week's character while she waits for you                            |
 | `<leader>jl`               | Hold dawn, day, golden hour or night until midnight, or follow the hour        |
 | `<leader>jt`               | Title screen                                                                   |
 | `<leader>jo`               | Settings: every switch in one panel                                            |
@@ -858,6 +898,10 @@ Every leader key lives in one list, `lua/yggdrasil/leader/actions/init.lua`, gro
 | `<leader>c>` / `<leader>c<` | Swap the parameter with the next or previous one                                                                                |
 | `<leader>TT`                | Run the whole suite (Trial), `<leader>T` holds neotest's single runs                                                            |
 | `<leader>cp`                | Snapshot the buffer or selection as a PNG                                                                                       |
+| `<leader>cl`                | Lint this file with the linters installed here                                                                                  |
+| `af` / `ac` / `aa`          | Function, class or parameter (`i` for the inside), `ai` conditional, `al` loop, `ak` block. `ab` and `aB` stay Vim's            |
+| `]f` / `]c` / `]a`          | Next function, class or parameter (`[` for the previous one). In a diff `]c` and `[c` walk its changes                          |
+| `/` then `<Esc>`            | Search matches stay lit until Escape in Normal mode                                                                             |
 | `<leader>cx`                | Make this file executable                                                                                                       |
 | `<leader>cj`                | Split a one line table, call or array into lines, or join it back (treesj)                                                      |
 | `<leader>cd`                | Databases (dadbod), with tables and columns completed in SQL buffers                                                            |
@@ -865,6 +909,7 @@ Every leader key lives in one list, `lua/yggdrasil/leader/actions/init.lua`, gro
 | `<leader>uc` / `<leader>uC` | Toggle the `.env` cloak, or peek one line                                                                                       |
 | `[y` / `]y`                 | Right after a paste, swap it for the older or newer yank                                                                        |
 | `x` / `c` / `p` in visual   | Never touch the clipboard: only a yank or a `d` cut lands in it, and pasting over a selection twice pastes the same thing twice |
+| `"ax` / `"aciw`             | A register named first receives what `x`, `X`, `c` or `C` removes. `"+` counts as unnamed, `d` cuts to the clipboard            |
 | `<C-n>`                     | Add a cursor on the next match (multicursor)                                                                                    |
 | `<A-Up>` / `<A-Down>`       | Add a cursor above or below                                                                                                     |
 | `<leader>Ma`                | Add a cursor on every match                                                                                                     |
@@ -895,10 +940,10 @@ gets a merge action with a passing rollup. The action opens GitHub for review.
 | `<leader>gk`                | Push (sets upstream the first time, never forces)           |
 | `<leader>gm`                | Merge the base branch into this one                         |
 | `<leader>gM`                | Switch to the base branch and pull                          |
-| `<leader>ga`                | Stage related changes (skips .env, logs, swap files)        |
+| `<leader>ga`                | Stage related changes (skips .env, logs, swap files and conflicts still open) |
 | `<leader>gz`                | Stash everything, untracked included                        |
 | `<leader>gZ`                | Pop the latest stash                                        |
-| `<leader>gu`                | Undo the last unpushed commit, keep its changes staged      |
+| `<leader>gu`                | Undo the last commit, only while no remote branch has it, keep its changes staged |
 | `<leader>gi`                | Open the branch's CI run                                    |
 | `<leader>gw`                | Who wrote this line (phantom)                               |
 | `<leader>mc` / `mo` / `mr`  | PR review threads / open the one on this line / resolve it  |
@@ -1210,14 +1255,15 @@ at zero. `current` adds it once when it starts the week over and keeps it in `he
 Some scenes ask for an answer (`choices` in the lore, by region, stage and scene, Elizabeth's in
 `lore/elizabeth/choices.lua`): Shadowheart, Aelith and Magik ask it on `last_call` (guarded and thawing)
 and on `doubting`. Magik also offers a choice on `turned`. Once her line is over (`on_over` in `voice.say`, or after
-`ANSWER_WAIT_MS` when it never plays) a panel says she is waiting for your answer, with her words over
-two or three answers (`approval/question.lua`). It only opens in normal mode with no float in front.
+`ANSWER_WAIT_MS` when it never plays) a quiet notice says she is waiting for your answer and the heart
+wears a `?`. Nothing takes the focus: `<leader>jq`, a click on the heart or `a` in `:Approval` open the
+panel, with her words over two or three answers (`approval/question.lua`).
 The one picked moves her approval by its `delta` (`choose`, never below
 `FLOOR`), is kept in `chose` so each scene is answered once a week (`can_choose`), and she says
 her `reply` out loud like any other line (the `answered` moment), written when Fish Audio cannot. The
 replies are voiced while she speaks (`prepare` in the studio), within the daily budget. An answer
 that crosses a line plays that scene right after (`settle`). Closing the panel keeps the question
-open (`pending`): the HUD says she waits for your answer and `a` in `:Approval` asks again,
+open (`pending`), and so does ignoring the notice: the HUD says she waits for your answer and the same keys open it,
 until the week is sealed or she moves to a stage without answers for it.
 
 `hub_item()` gives the HUD her stage, meter and what she waits for as one item, read from the
@@ -1232,7 +1278,7 @@ studio, the prune, `:checkhealth` and the specs read a stage like any other role
 with its own fresh takes and bans. `:Approval` shows her stage, her approval and the next line.
 
 A heart at the right end of the statusline (`heart.lua`, its glyph, beat and flight in `actions/heart.lua`)
-opens `:Approval` with a click. It is an outline while she is guarded and fills as she warms, in a color that
+opens `:Approval` with a click, or her question while she waits for an answer. It is an outline while she is guarded and fills as she warms, in a color that
 follows her stage. When you gain approval it beats, the character's own glyphs (`skin.approval.flies`, each
 region may lay its own) fly out of it, and how much it was stays beside it until you look, a few more glyphs
 leaving three more times, 20 s apart. When you lose some it breaks and shows how much, and nothing flies. The
@@ -1338,7 +1384,7 @@ Campaign tracks your part of a ticket across sessions. Open the project first. E
 | Space js | Open the full skill catalogue independently. |
 | Space jh | Open the project HUD. Use `:YggHUD global` for [recent projects and active quests](#hud-landing-screen). |
 
-Start with `:Quest DEV-42 implementation`. Choose **Analyze ticket**, check the prepared request in Claude or Codex and submit it there. After checking the result, use **Record analysis** to save the criteria you trust. Choose **Implement** to prepare ticket-implement. If HEAD changed, refresh the analysis and record it again. When changing branches use **Bind current branch** on the intended branch.
+Start with `:Quest DEV-42 implementation`. Choose **Analyze ticket**, check the prepared request in Claude or Codex and submit it there. After checking the result, use **Record analysis** to save the criteria you trust. Choose **Implement** to prepare ticket-implement. If HEAD changed, refresh the analysis and record it again. When changing branches use **Bind current branch** on the intended branch. A ticket that already has an implementation goes on with that one. The branch's ticket is the key right after its prefix.
 
 **Record implementation** adds your confirmed changes to the shared summary. Use **Verify against plan** for ticket-verify and **Run tests** for Trial. A passing Trial records a historical run. Review the actual diff before submitting. A successful commit during implementation advances to PR preparation even when you skipped Trial. A successful create or update closes this responsibility as delivered. Neither proves CI passed, the PR merged or the change reached production.
 
@@ -1451,7 +1497,9 @@ The gutter, the statusline, the tabs and the explorer say the same thing the sam
 `skin.unsaved()`, and git's states wear `GIT` in chrome's actions. A tab keeps its name's color
 whatever its diagnostics, the glyph beside it says it (`bufferline_highlights`, where every piece of a
 tab shares one background). A statusline piece with its own highlight group carries its section's
-background, `surface1` beside the branch and `surface0` in the middle.
+background, `surface1` beside the branch and `surface0` in the middle. In the gutter each git state also has its
+own shape (`GIT_SIGNS`): a bar for an addition, a dashed one for a change, a dotted one for an untracked line and a
+double one once staged, so none depends on its color.
 
 The statusline says where you are and what needs you, nothing else. Mode, branch, path, diagnostics and
 position are always there. A CI run going or failed, open review threads, PRs waiting on your review, a focus
@@ -1462,8 +1510,11 @@ it talks about: CI and threads beside the branch, diagnostics and the alert besi
 right.
 
 `STATUSLINE_MIN` says from how many columns each piece shows: all of them from 110, CI from 100, the heart
-from 90, the branch from 80 and music from 60. The path is fitted by `fit_path` within `path_budget` and the branch cut by
-`short_branch`, so lualine never cuts with `<`.
+from 90 (at any width while the character waits for an answer), the branch from 80 and music from 60. `chrome/bar.lua` measures every other piece on screen, the
+diagnostics included, and `bar_room` shares what is left: the path keeps `PATH_MIN` and the branch gives its cells
+up first. The path is fitted by `fit_path` within `path_budget` and the branch cut by
+`short_branch`, so lualine never cuts with `<`. While a search is lit the bar says which match you are on (`3/12`,
+`3/999+` past what it counts), counted again only when the cursor, the text or the search changes.
 
 Mode labels, notifications and command line titles read `skin.chrome()`, so a character's
 `skin.presentation.chrome` can override the franchise's words. Popups use the profile's title
@@ -1489,7 +1540,9 @@ is). Give every `vim.notify` a `title` with its subject, never the project's nam
 sent again while it is on screen counts up in its title (`×3`, `gather`) instead of stacking, unless
 it brings its own `id`. Errors and warnings leave their stack out and stop at eight lines (`brief`),
 the last one saying how many more there are and the key that opens the history, where the message is
-whole. The rules live in `chrome/actions/notices.lua`, and `chrome/notify.lua` takes `vim.notify`
+whole. A small window (`SMALL`, under 100 columns or 28 lines) shows one notice at a time, at most
+`SMALL_LINES` tall and at the edge away from the cursor line, and a feat's toast waits until the notices
+left. The rules live in `chrome/actions/notices.lua`, and `chrome/notify.lua` takes `vim.notify`
 right after snacks does.
 
 ## CI reference
@@ -1499,6 +1552,8 @@ faster while it runs and never while unfocused, rechecked after `<leader>gk`. A 
 front of you fires `felled` or `died`. `:CI` / `<leader>gi`, `vim.g.yggdrasil_ci = false`. `:CI` on
 a failed run opens the failing step's log (`gh run view --log-failed`, trimmed by `failed_excerpt`)
 in a float, `o` opens the browser. The branch is read from `.git/HEAD`, never with a sync git call.
+The run is the one of the last pushed commit (`origin/<branch>`), so a local commit does not hide it,
+and a `gh` that fails keeps the last answer.
 
 ## CInema reference
 
@@ -1594,6 +1649,10 @@ back to Claude so it never gets squeezed, and a new split ends fullscreen and re
 like the panel, unless `vim.g.yggdrasil_summon = false`. `fullscreen()` does the same for the open
 panel without toggling, which is how the summoning menu's agent layout opens it (see
 [summon](#summon-reference)). Hiding the panel while fullscreen gives the folded windows their room back.
+Leaving the tab gives the other one its window sizes, and coming back finds Claude fullscreen again.
+
+`tab.lua` gives a Claude a tab of its own per ticket. It counts as open only once its job started, so
+a folder that is gone opens nothing, and a quiet one that breaks shows its error in a tab beside yours.
 
 ## Claude UI reference
 
@@ -1620,10 +1679,12 @@ runs in (see [summon](#summon-reference)), and only `SOUND_HOOKS` go on to the s
 counts it toward her arc (`approval.tally`, the scene it reaches plays the next time nvim checks), and
 plays a take of hers that already has audio (`studio.cached_line`) in place of the franchise's
 sound, keeping the same calm (`spoke` in `yggdrasil_claude` in state), the permission burst rule
-and expeditions. A moment with no voiced take yet falls back to the sound.
+and expeditions. A moment with no voiced take yet falls back to the sound. The hook reads the saved Sound
+and Voice switches and the mix (`mixer.saved_gain`), and never speaks over an editor that is speaking.
 Every selected character supplies the same voice to interactive Claude and Codex sessions through
 `yggdrasil/agent_persona.lua`. The instructions use the current region, its identity notes and the
-persona or brief of the current affinity stage. Claude receives an appended prompt file and Codex
+persona or brief of the current affinity stage. Claude receives an appended prompt file (one per
+editor in `yggdrasil_persona` in state, written again when it is missing) and Codex
 receives `developer_instructions`. The output style in `~/.claude/output-styles/yggdrasil.md` uses
 the same instructions. Character voice stays in short conversational asides, with plain technical
 content and no character voice in code, commits, PRs, docs, Jira or tool output. Region, franchise
@@ -1631,7 +1692,8 @@ and affinity changes refresh future sessions; existing conversations keep their 
 The installer
 names it in `outputStyle` unless another style is already chosen, and the headless runs that draft
 commits, PRs and reviews pass `--settings` with the default style (`PLAIN_SETTINGS`) so they never
-wear her voice. The entry points put
+wear her voice. Those runs (`yggdrasil/claude`) also start without `$NVIM` and with
+`YGGDRASIL_CLAUDE_HEADLESS=1`, so their hooks neither ring nor count as one of your turns. The entry points put
 the repo on the runtimepath too, since `nvim -l` only finds the lores there.
 
 ## Combat reference
@@ -1649,8 +1711,8 @@ the repo on the runtimepath too, since `nvim -l` only finds the lores there.
   flashes with the lore's `parry` glyph
 - **Rewind**: an undo or redo (`travelled` reads the undo tree before and after) of `BIG_UNDO` lines
   or more lights them bottom up (`rewound_to`) and leaves the `rewind` glyph on top for a moment
-- **Pulse**: the search match the cursor lands on (`searchcount`, only while `hlsearch` is on) glows
-  and fades back to `CurSearch` as the theme set it
+- **Pulse**: the search match the cursor lands on (`searchcount`, only while matches are lit and the
+  line has one) glows and fades back to `CurSearch` as the theme set it
 - **Coin**: `<leader>ghs` in normal mode sends the lore's currency flying from the cursor to the rune
   counter (`coin_at`, an arc)
 - **Pickup**: a push slides a toast in at the bottom left in the lore's `pickup.obtained` line
@@ -1659,11 +1721,19 @@ Closed folds wear one of the lore's `seal` glyphs (`seal_for` picks the same one
 so a skin can cycle several), and an unsaved
 buffer wears its world's `modified` mark, the lore's `relic` when it has none (`skin.unsaved()`). `:checkhealth yggdrasil` asks every lore for its `skin.combat`.
 
+## Format reference
+
+Files are formatted when they are saved, in the project's own style: `lua/yggdrasil/format/` passes two
+spaces to stylua and shfmt only where no config of the project's own is found. prettier runs on save only
+in projects that configure it, and `<leader>cf` formats any other with `.prettierrc.json` from this repo.
+`vim.g.yggdrasil_format = false`, or its row in `:Yggdrasil`, stops formatting on save.
+
 ## Completion reference
 
 Completion: blink for the LSP, paths and snippets, Copilot as inline ghost text (`<Tab>` accepts it
 first, `accept_copilot` in `plugins/completion.lua`) plus next edit suggestions through copilot-lsp
-(`<Tab>` in normal mode). blink's own ghost text stays off so the two never overlap.
+(`<Tab>` in normal mode). blink's own ghost text stays off so the two never overlap. Nothing in the
+menu starts chosen, so Enter is a new line until `<Tab>` or `<C-n>` chooses something.
 `lua/yggdrasil/copilot/` asks the server once whether someone is signed in and, if not, leaves one INFO
 hint naming `:Copilot auth` (one sign in covers ghost text and NES). Inside a back-to-basics
 exercise (`vim.b.btb_exercise`) `M.mute` empties every ghost text and next edit suggestion, and
@@ -1730,12 +1800,13 @@ come back, and `vim.g.yggdrasil_desk_daily = false` turns the daily one off. Whi
 
 Implement and review requests land as files in `inbox/`, written by the bridge on a click or by the
 work session for requests queued from the browser. nvim watches the folder with
-`vim.uv.new_fs_event` (each nvim claims a file with a rename so only one opens it). Implement
+`vim.uv.new_fs_event` (each nvim claims a file with a rename so only one opens it, the one in front first
+and any other after `FALLBACK_MS`). Implement
 opens the ticket's own [Claude tab](#queue-reference) with `/ticket-implement KEY` (`:DeskImplement KEY [repo]`). Review finds the
 ticket's open PR with `gh search prs` in `github_org`, and when no PR mentions the key it scans the
 clones for a branch named after it and asks `gh pr list --head` in that repo, then runs
-`yggdrasil/review` from the clone (`:DeskReview KEY`). What nvim did (the tab it opened, no PR found, a
-clone missing, or waiting because you were typing) goes to `outbox/<queue_id>.json`, where the
+`yggdrasil/review` from the clone, never for a longer key that starts the same (`:DeskReview KEY`). What nvim did (the tab it opened, no PR found, a
+clone missing, or waiting because you were typing in any mode but normal) goes to `outbox/<queue_id>.json`, where the
 bridge waits for it and hands it to the page.
 
 `scripts/install.sh` installs the agent (`--uninstall` removes it), `:Desk status` reads the work
@@ -1980,7 +2051,15 @@ first. Resident Evil brings the door, the stalker, the radio and the typewriter.
 Quick keys under `<leader>g` include `N` for a new branch, `j` pull, `k` push, `m` merge
 the base, `M` switch to the base and pull, `z`/`Z` stash/pop and `u` undo commit.
 `QUICK_KEYS` supplies the keymaps and the toggleterm hint. The buffer picks the repo.
-A sync keeps that directory through the fetch and checks the branch before merging.
+A sync keeps that directory through the fetch and checks the branch before merging. Pull, merge,
+stash, pop and switch read the open buffers again, also when they fail halfway.
+
+Untracked secrets (`.env`, `*.env`, `credentials.json`, SSH keys, `.npmrc`), logs and repos cloned
+inside this one stay out of `<leader>ga` and the drafts, which name them. Tracked files always count.
+
+A commit a hook rejects keeps its draft open. When the files changed since the draft, `^S` updates its
+diff and commits nothing, and the next `^S` commits what you could see. A draft of every related change
+also takes the files you had to touch for the fix.
 
 ### Git: Providers
 
@@ -2001,21 +2080,27 @@ the draft. A failed request never switches providers automatically.
 (Tab marks files, Enter previews). The latter two add whole files to existing staging
 in a private index. Selecting an already partially staged file adds all its edits.
 Use staged hunks only to preserve a partial selection. Cancelling the prompt or
-closing the draft before submission leaves staging alone. Ctrl-S rechecks the branch, HEAD and staged tree before applying
+closing the draft before submission leaves staging alone. The draft names the files the repo did not
+have as comments. `^F` chooses its files again, and it stays open until the new one is written, which
+keeps the old text in `^H`. A commit that cannot start says why: a rebase, a detached HEAD or the files in conflict. Ctrl-S rechecks the branch, HEAD and staged tree before applying
 the preview. A failed hook leaves changes staged so you can fix and retry.
 
 `<leader>pp` picks local source and destination branches and previews their diff. It
-checks both revisions again on submit and asks before pushing the selected branch to
-its matching name on origin. Fetch before drafting if remote branches have moved.
+checks the source branch again on submit and asks before pushing it to
+its matching name on origin. A base that moved meanwhile changes nothing. Big diffs reach the provider
+with a fair share of every file. Fetch before drafting if remote branches have moved.
 
 | Draft key | Action |
 | --- | --- |
 | `:w`, `:wall` | Save locally in the [memory](#memory-reference), which your edits also do on their own. Reopen the same workflow with matching revisions to recover the draft. |
-| Ctrl-D (Normal mode) | Inspect the changes, with a summary for large PRs. Press `q` to return. |
+| Ctrl-D (Normal mode) | Inspect the changes. Press `q` to return. |
 | Ctrl-R (Normal mode) | Ask for a rewrite with instructions. Edits made during generation take precedence. |
 | Ctrl-H (Normal mode) | Restore one of the last ten versions kept in memory for this buffer. Restoring also keeps the current version. |
 | Ctrl-S | Save and submit from Normal or Insert mode. |
 | `:q!` | Discard unsaved edits. Previously saved text stays on disk. |
+
+A draft, a review, a standup or a CI log that finishes while you type waits for normal mode
+(`yggdrasil/ui/ready.lua`) and says it is ready.
 
 `:Review` accepts a number or full PR URL. The analysis and `d` diff both follow
 the URL even when the editor has since switched projects.
@@ -2061,7 +2146,8 @@ On a window of about 36 rows or more the [world of the week](#opening-the-scene-
 scene across the whole window, its sky, its light and its water, with the rest of the HUD on the dark under it. From about 43 rows on
 the world's name is carved on the water with the day under it, and the block logo steps aside
 (`share` in `hud/views/atlas.lua`). The lists get a bit more than half of a tall window (`SHEET`),
-the main list takes about two thirds of the width beside the projects, and the changed files shrink
+the main list takes up to two thirds of the width beside the projects and gives some to a long project name
+(`MAIN`), every tab says its name and drops its icon first when the row is tight, and the changed files shrink
 to three rows when the queue is long, so the day's work shows without scrolling. There a companion without a portrait gives her column to the
 lists, and her line goes under the name. The name of the world is the only place the sheet says it: the block logo of a smaller window
 writes it too, the tab over the main list is that list's title, the changed files are counted by their
@@ -2284,7 +2370,8 @@ toggleterm buffer (the terminal never sends Cmd to nvim) and hovering underlines
 `YggLink`, `<leader>to` opens the last one printed in any terminal. A url keeps a closing
 parenthesis only when it opened one (a wiki page, not an aside), and a long url the terminal wrapped
 over several lines opens whole, from whichever line was clicked (`logical_line` joins lines that
-fill the terminal's width).
+fill the terminal's width). A relative path opens from the folder the terminal was started in, then
+from nvim's.
 
 Every url on screen, in any buffer, wears `YggLink` (the theme's link color, underlined in it) from
 `yggdrasil/links/decor.lua`: a decoration provider paints ephemeral extmarks only on the lines being
@@ -2330,7 +2417,9 @@ An SSO login still needs its approval in the browser: AWS never lets that step b
 login waits for the click (`TIMEOUT_MS`, 5 minutes) and the logins after it run on their own.
 
 `yggdrasil_logins.json` in state keeps the last attempt per login (`at`, `ok`) and a lock
-(`busy_until`, `LOCK_S`), so only one nvim logs in when several open at once. `:Login` /
+(`busy_until`, `LOCK_S`, with the `pid` that took it), so only one nvim logs in when several open at once.
+When that nvim closes or dies halfway, the next one that gets the focus takes over. What a failed login said
+last shows with `K` on its HUD item, and stays in memory since it may name an account. `:Login` /
 `<leader>cL` runs them again ignoring `every_hours` and the lock, checks still skip a login that
 holds. `hub_item()` puts them first in the HUD's Today tab, counting the ones that failed, and
 `vim.g.yggdrasil_logins = false` turns it all off.
@@ -2346,7 +2435,10 @@ and indent, `vim.g.minianimate_disable`, smear's `enabled`), ambient loops stop 
 front) and a replaying macro jumps every tween to its last frame. `DURATIONS` (`quick` 220 ms,
 `settle` 320 ms) are the shared lengths, and `vim.g.yggdrasil_motion_pace` (0.25 to 1, `paced` in its
 actions) quickens every tween at once. It never slows one down, since modules close their floats on
-their own timers. Indent guides are snacks.indent, the region's
+their own timers. A frame that throws ends its tween there with `on_fail`, or with `on_done` when it
+gives none, once, so no float stays behind, and `motion.loop` takes an `on_fail` too. The scenes any key
+ends listen through `motion/actions/keys.lua` (`pressed`, `kind`): the mouse arrives as keys too, so they
+swallow it without acting on it. Indent guides are snacks.indent, the region's
 rainbow in `YggIndent1..6` and the scope in `YggIndentScope` (catppuccin `custom_highlights`),
 drawn only on visible lines: indent-blankline recomputed its scope on every cursor move and was the
 biggest cost of moving around. `yggdrasil.utils.refresh_statusline()` folds every call in the same tick
@@ -2395,7 +2487,7 @@ Use `:MusicHistory` or `:MusicHistory!` for the same pickers when the player is 
 Favorites live in `yggdrasil_favorites.json` in Neovim state. The heart reflects this local file.
 A failed service request leaves the heart intact. Removing it never deletes a song from the
 service. Set `vim.g.yggdrasil_music_sync = false` to keep `f` local and use `+` for service writes.
-History records the last time a song played. Earlier counts without timestamps sort last.
+History records the last time a song played, and a play heard by several editors counts once. Earlier counts without timestamps sort last.
 
 Music Center works with a loaded song. The picker uses `vim.ui.select` and follows your configured
 picker. In Music.app on macOS, both save actions mark the song as a favorite. Enable **Add & Delete
@@ -2534,7 +2626,9 @@ While a character's spoken line plays (`User YggdrasilVoiceStarted` and `Yggdras
 `RESTORE_STEPS` once the voice is over, `RESTORE_DELAY_MS` later so a line cut by the next one keeps
 it down (`yggdrasil/music/duck.lua`, math and osascript calls in `actions/duck.lua`). Only on macOS and
 only while Apple Music is the one playing, Cider is left alone. Closing nvim while the music is down
-puts the volume back, `vim.g.yggdrasil_music_duck = false` turns it off.
+puts the volume back, `vim.g.yggdrasil_music_duck = false` turns it off. The volume it came from is
+kept in `yggdrasil_music_duck.json` in state with the editor that brings it back: a second editor
+reuses it, and after a crash the next one to open restores it if the music is still that low.
 
 `vim.g.yggdrasil_expedition_playlist` makes every `:Expedition` block play a playlist from the
 library in Apple Music (osascript, macOS only) when it starts and pause the player that answered last
@@ -2544,7 +2638,7 @@ for the rest (`pick` in `actions/playlist.lua`). Unset, the block leaves the mus
 cannot start a playlist by name, so the playlist always plays in Apple Music.
 
 The panel shows the sung line's translation on the row under it (`YggMusicLyricTranslation`). Claude
-headless (`yggdrasil/claude`, quiet, with the subscription) translates a song's synced lyrics once in
+headless (`yggdrasil/claude`, quiet, with the subscription, on Haiku through `FAST_MODEL`) translates a song's synced lyrics once in
 the background, each repeated line sent once (`unique_lines`), and answers `SAME` when the song is
 already in the language, which is remembered too (`yggdrasil/music/translation.lua`, prompt and
 parsing in `actions/translation.lua`). Answers live in `yggdrasil/translations` in state, one file per
@@ -2562,7 +2656,7 @@ Press `w` to open the current project's soundtrack. See
 ## Opening reference
 
 The first start of the day builds the world of the week in braille dots over still water, and the
-name rises on its reflection. It lasts about ten seconds and any key skips it. `:Opening` plays it
+name rises on its reflection. It lasts about ten seconds and any key skips it, the mouse never does. `:Opening` plays it
 again. Resizing the terminal fits the scene to the new size without starting over. The name is
 the world's (`world_name` in `opening/tree.lua`), YGGDRASIL only when a letter of it is missing in
 `letters.lua`. The line under it says who walks with you and which stop of the route this week is
@@ -2580,7 +2674,7 @@ to the one you pick, the view dives into it and the opening of that world plays.
 | `Enter` or `Space` | Travel there, and the pick holds until the week ends |
 | `Esc` or `q` | Go on to the world you were already in |
 
-A key while the tree grows jumps to the choice, and one on the way there jumps to the opening. The
+A key or a click while the tree grows jumps to the choice, and one on the way there jumps to the opening. The
 rest of the week only plays the world's own. `:Opening yggdrasil` plays the journey again, and what
 you pick there counts too. A region pinned with `vim.g.yggdrasil_region` leaves nothing to choose, so
 the journey stays home, and a small window or motion off leaves it for the next day that can play it.
@@ -2615,14 +2709,21 @@ every day, and `vim.g.yggdrasil_title = false` turns off both.
 
 The scene stays with you. It rises over the [HUD](#hud-atlas), and when you step away the editor rests
 in it, with REST carved on the water (`words.resting` in the lore, when `letters.lua` can carve it) and
-the way back under it. A window under 80 columns by 24 lines rests by a fire instead. Out of focus the
-scene stops once it has settled, so the tabs behind cost nothing.
+the way back under it. A window under 80 columns by 24 lines rests by a fire instead, and one too short for the fire's menu
+keeps the mark, the place and how to wake (`compact`). Out of focus the
+scene stops once it has settled, so the tabs behind cost nothing. The HUD's draws nothing in a tab out of
+sight or under the rest, and slows down after a minute without a key (`QUIET` in `hud/tree.lua`).
+
+Ghostty is asked how long it has been idle (one `osascript`) only when a rest is near (`asks`) and a
+moment after nvim loses the focus. A tab in insert mode, in a terminal or just typed in keeps another
+tab's rest pending until it is back in normal mode (`may_follow`).
 
 `tree.plant(done, place)` grows one anywhere: `grown` skips the timeline, `page` stands it on the
 editor's background, `water` and `name` shape it,
 `arriving` grows it in a hurry, `melt` sinks its last lines into the night and `footer` is the room
 left under the name. Nvim never frees the name of a highlight group, so each `owner` numbers its own and every new tree there wears the same ones. Past `FULL` it starts
-over from the first name and paints every row again.
+over from the first name and paints every row again. All owners share one `BUDGET` in `ui/cells.lua`,
+with a `RESERVE` for each, and once it is gone a new pair of colors wears the closest group (`nearest`).
 
 `actions/growth.lua` grows the branches, `actions/canvas.lua` packs dots into cells,
 `actions/letters.lua` carves the name and `actions/init.lua` holds every beat in `M.TIMES` and
@@ -2730,7 +2831,10 @@ counts only when its `.git` leads to a readable `HEAD`. Traveling saves the old 
 `<C-g>` and `<C-o>` travel and open files, grep or recent on arrival. Open Folder sends repos
 through the same travel, and `:BrowseFolders` walks folders in normal mode (`l` in, `h` up, `o`
 open, `.` open here). Switching branch with `<leader>gb` keeps a session per branch
-(`save_branch_session`, `restore_branch_session`).
+(`save_branch_session`, `restore_branch_session`). Reading a file of another repo moves the cwd there
+(auto root), but the session that is saved stays the one of the project you opened (`is_home`), until
+you travel or change folder yourself. A branch picked for any other repo changes only that repo's
+branch.
 
 ## Resize reference
 
@@ -2745,8 +2849,10 @@ When the terminal changes size the layout waits `SETTLE_MS` for it to hold still
 lays its fonts out again and can bounce the size and back, and nvim hands the columns around on the
 way (the Claude panel at the edge squashed to one and grown back wider). So when the size settles
 where it started, the splits go back to the sizes they had before (kept on `WinResized`, `WinNew`,
-`WinClosed` and `TabEnter`) as long as they are the same windows, and only a real new size resets
-the layout.
+`WinClosed` and `TabEnter`) as long as they are the same windows. A real new size keeps the share
+each split had (`scaled` in its actions, pinned sizes stay as they are and the tree follows its own
+default unless you moved it), and only `<leader>se` goes back to the defaults. mini.animate holds
+still meanwhile, since it would replay the sizes nvim handed out over the restored ones.
 
 ## Queue reference
 
@@ -2844,7 +2950,7 @@ The queue writes nothing in Jira by itself. `ticket-reply` posts only after a ye
 Assigned tickets and reviews come from their own modules. `feeds.lua` asks for the rest in the
 background, on startup and when the focus returns, at most every five minutes (`TTL`): the team's
 board, the comments of the last `MENTION_DAYS` (7) that mention you, and your open PRs in one GraphQL
-request. Answers stay in memory. When a
+request. The board stops after four pages (200 tickets) and its row says so with a plus on the count. Answers stay in memory. When a
 source fails its last answer stays and the first row says the queue may be incomplete.
 
 The board needs `team_jql` in the [desk's](#desk-reference) private config. Analyses are read from
@@ -2892,7 +2998,7 @@ after a crash, a restart or a closed tab:
 | Cut during | Enter on its row |
 | --- | --- |
 | Analyze | Asks Jira first. A ticket already yours goes on to the build and one that left your hands closes its quest, else the same conversation opens. Its row can also drop it |
-| Implement | Opens the clone and the same conversation, and tells Claude which branch it is on |
+| Implement | Opens the clone, on the ticket's branch when it has one, and the same conversation, and tells Claude which branch it is on |
 | A draft | Your edits are saved as you write and offered when the same draft opens again |
 | Review | Nothing to do, GitHub is asked when the editor opens |
 | QA | Opens the same conversation, and `notify_qa.sh` runs again only when your yes was already given |
@@ -2905,6 +3011,12 @@ Nothing is committed or published until your Ctrl-S on its draft. Without a step
 The analysis runs from the folder that holds your clones, since which one it needs is the first thing it
 finds out. No repository opens and none is asked for until it ends with the ticket in your hands.
 
+A ticket that was already yours In Progress cannot tell Jira's yes, so its analysis only offers the build
+(Ctrl-N) and never starts it. One you chose to delegate is never built.
+
+One window builds a ticket at a time. Enter in another one says so until that Claude closes or its nvim is gone.
+Files a commit always leaves out, like `.env.local` or a log, never hold the PR.
+
 A delegated ticket ends after its analysis: Claude closes, the row leaves and you are back on the HUD. One
 that reached QA does the same and returns to the folder the quest began in. If you were looking at something
 else you stay there and only hear about it.
@@ -2915,10 +3027,14 @@ yet, so a release PR never drags one back from QA. When Jira refuses it a warnin
 
 The clone is updated only when that is safe (`clone.lua`). Uncommitted changes, a detached HEAD or a
 default branch that cannot fast forward stop the quest with a message and nothing is touched. A clone
-already on the ticket's branch goes on from there. The default branch is `git config pr-helper.base`,
+already on the ticket's branch goes on from there, and one on another branch goes back to the ticket's, local
+or else from origin, asking when there are several. A branch whose work is already in the default one is
+skipped, so new work starts from there under another name: its last commit is the head of a PR merged into it
+(`gh`, the only trace a squash leaves) or came in with a merge commit. One with an open PR, newer commits,
+changes left to commit or no commits yet is still used. The default branch is `git config pr-helper.base`,
 else `staging`, `main` or `master`, else the one origin names.
 
-A PR closed without merging takes the quest back to Implement. One merged outside `staging` has no
+A PR closed without merging takes the quest back to Implement, unless the ticket has another one open or merged. One merged outside `staging` has no
 deploy `notify_qa.sh` can follow, so Claude asks you when QA can test it. GitHub is asked when the focus comes
 back and every five minutes. The first nvim to see the merge does the hand off, and the others say it is in another window.
 The wait for the deploy lives in that Claude, so closing its nvim pauses it and Enter on the row picks it up.
@@ -2951,6 +3067,7 @@ upkeep. Snapshots leave out everything with a time to live, since they outlive i
 Reading is instant from a copy in each editor. A change shows at once and reaches the database moments
 later. When another editor wrote first it is applied again over the newest value, so two windows never
 undo each other and only one hands a merged ticket to QA. Other windows see it when they get the focus.
+A busy database keeps the change waiting and gets another try, later each time up to 30 seconds.
 
 The loose files of older versions (`yggdrasil_quests.json`, `yggdrasil_queue_dismissed.json` and
 `yggdrasil/drafts`) move in on the first start, and are deleted once the database has them. Editors
@@ -3318,8 +3435,8 @@ module follows at once (motion fires `User YggdrasilMotion`, the boss refreshes,
 dresses again). `:Yggdrasil <switch>` flips one without the panel.
 
 `SWITCHES` in its actions lists them by group, and a spec fails when one names a switch no module
-reads. A switch marked `restart` (sigils, daylight, claude_ui) is read once at startup, the panel
-tags it `next start`.
+reads. A switch marked `restart` (sigils, claude_ui, character_ui, tree_watch) is read once at startup, the panel
+tags it `next start`. One marked `opt_in` stays off until you turn it on, and no profile turns it on for you.
 
 Choices are kept in `yggdrasil_settings.json` in state and set at startup, before any other module
 (`settings` is first in `ORDER`). A switch init.lua sets itself is pinned: init.lua keeps the last
@@ -3382,8 +3499,9 @@ the raven waits for an owner, each one theirs alone) and builds the font with fo
 actions keeps the same order, and a spec reads the script to hold both lists together.
 
 Each skin's `sigils`, and each region's (merged over its franchise's), maps a Nerd Font glyph to a sigil (`{ ["󰫢"] = "grace" }`). When the terminal is
-Ghostty and the font is in `~/Library/Fonts` or `/Library/Fonts` (`./scripts/install.sh` copies it
-there), `wear` trades that glyph for the sigil in every string of the skin, once per lore and
+Ghostty and the font is in `~/Library/Fonts` or `/Library/Fonts`, or on Linux in the `fonts` folder of
+`$XDG_DATA_HOME` (`~/.local/share`), `~/.fonts`, `/usr/local/share/fonts` or `/usr/share/fonts`
+(`font_folders`, `./scripts/install.sh` copies it to the first of each), `wear` trades that glyph for the sigil in every string of the skin, once per lore and
 before yggdrasil/skin dresses anything, so the prompt, the level icons, the command line and every other
 place that used the glyph draw the sigil. Anywhere else the skin keeps its Nerd Font glyphs, so the
 skins still only name glyphs the Nerd Font has. yggdrasil/terminal maps the range to the font with
@@ -3406,7 +3524,8 @@ One frame moves it `MAX_STEP_MS` at most (`max_step` in yggdrasil/motion's tween
 with the new project pauses the travel instead of skipping part of it. Loading a session runs `:only`,
 which closes every float and would leave the page in sight while the rest loads, so
 `yggdrasil/repos/session` sources a copy of it that closes splits alone. If anything else closes the
-travel's float or moves to another tab, the next frame takes it back (`keep_cover`). A session comes
+travel's float or moves to another tab, the next frame takes it back (`keep_cover`). A frame that cannot
+be drawn ends the travel at once, with the arrival and `on_done` still run. A session comes
 back in a single tab (`one_tab`), since tools' tabs are saved empty, and one saved from the HUD or
 Claude's panel lands on the file used last instead of `[No Name]`. A project with nothing to bring
 back opens its HUD.
@@ -3624,7 +3743,7 @@ announces itself has a file (`tests/yggdrasil/sound_actions_spec.lua` checks it)
 no buzz) and the moments' (`WEIGHT` in its actions: a heavier moment cuts a lighter one, a lighter
 one stays quiet). On macOS sounds play through a resident player (`yggdrasil/sound/player.swift`,
 compiled by `swiftc` into `stdpath("cache")/yggdrasil/sound_player` whenever its source is newer,
-run by `yggdrasil/sound/player.lua`): an `AVAudioEngine` that stays running with a decoded audio cache targeting 64 MiB or 96 clips,
+run by `yggdrasil/sound/player.lua`): an `AVAudioEngine` that rests after 20 quiet seconds, so an open nvim never keeps the Mac awake, with a decoded audio cache targeting 64 MiB or 96 clips,
 since afplay took a second to wake the audio device on every sound and the HUD channel cut most of
 them before they were heard. afplay, paplay or ffplay are the fallback until it is built or where it
 cannot be. A spoken line fires `User YggdrasilVoiceStarted` when it starts and `YggdrasilVoiceEnded` when it is over, which `yggdrasil/music` follows to lower the music under it.
@@ -3632,7 +3751,9 @@ With several nvims open only the one used last speaks out loud (`yggdrasil/sound
 its pid to `yggdrasil_voice_holder` in state when it opens, gains the focus or gets a typed key
 (checked at most once a second, `proves_use` and `holds_voice` in its actions), and the others fall
 back to the written line until the holder is used again or closed. Keys a plugin feeds, the wheel
-and a hover prove nothing, so an nvim that never got its `FocusLost` (a terminal inside it can
+and a hover prove nothing. Whoever speaks also signs `yggdrasil_speaking.json` in state
+(`yggdrasil/sound/speaking.lua`), and every other editor and Claude's hook stay quiet until that line
+is over, its process is gone or `LINE_S` passed. An nvim that never got its `FocusLost` (a terminal inside it can
 swallow one) stays quiet once you work in another. Nothing plays while nvim is unfocused except a `:Sound` preview (a key pressed in nvim
 brings the focus back, since a terminal inside it can swallow the focus events), and a sound never
 repeats the variant it played last. `scripts/sounds.py` builds `VARIANTS` of the frequent sounds
@@ -3646,16 +3767,18 @@ workday (`since` in its actions: Monday and the weekend look back to Friday, any
 day before) and reads:
 
 - your commits in every repo `yggdrasil/repos` knows, ranked by visits and activity and capped at
-  `MAX_REPOS`, one `git log --all --no-merges --author=<user.email>` per repo, all at once
+  `MAX_REPOS`, one `git log --all --no-merges --author=<user.email>` per repo, all at once, without
+  stashes. A commit two clones share counts once, and clones in folders with the same name show their parent
 - your PRs gh found touched in that window (`gh search prs --author=@me --updated`), and the ones
   merged in it (`--merged-at`), so the draft says Merged, Opened, Closed or Worked on (`pr_deed`)
 
 The draft lists the PRs first, what shipped leading, then the commits per repo, the busiest first,
-and leaves `Today` and `Blockers` for you to fill. Everything runs in the background and reports
+and leaves `Today` and `Blockers` for you to fill. Days are local, and a GitHub that did not answer is
+said so instead of reading as a day without PRs. Everything runs in the background and reports
 through `yggdrasil.progress`. Jira is left out: tickets moved in that window are not read.
 
-`WARM_MS` after startup it gathers once quietly, so `hub_item()` can offer the HUD the commit and PR
-count without spawning anything when the HUD is built.
+It gathers once per workday when the HUD first asks for its item, never before `WARM_MS` after startup, so
+an nvim that only edits a file reads nothing. The commit and PR count shows once it is there.
 
 ## Summon reference
 
@@ -3663,13 +3786,20 @@ count without spawning anything when the HUD is built.
 of what Claude does. Claude's hooks run `claude/hook.lua`, which sends each event trimmed by
 `yggdrasil/claude_ui/actions/bridge` (`payload`: the tool, the file, the patch's line ranges, the tasks,
 never a file's contents) to the editor over `$NVIM`, the socket Claude inherits from nvim's terminal,
-with an `rpcnotify` and a fast `nvim_get_mode` request so the hook never exits with the event unsent.
-The installer matches the tool hooks to `TOOLS` (edits, `TodoWrite`, `Bash`, `Task`), so a read or a
+with a notification and a fast `nvim_get_mode` request so the hook never exits with the event unsent,
+giving up after `PATIENCE_MS` on an editor too busy to read.
+The installer matches the tool hooks to `TOOLS` (edits, `TodoWrite`, `Bash`, `Task` and its newer name `Agent`), so a read or a
 search runs no hook. The statusline script forwards the model, the cost, the session's lines and the
 context used (`context_used`, or the last usage in the transcript's tail) as a `Status` event.
 `receive` schedules the work and returns, `actions.reduce` folds the event into the state (`phase`
 from `PHASES`, `mode`, `crew`, `todos`, the running `turn` and the `last_turn` summary), then the
-pieces follow, each loaded the first time it is needed:
+pieces follow, each loaded the first time it is needed.
+
+Each session keeps its own state (`sessions.lua`). A Claude starts with its place in
+`YGGDRASIL_CLAUDE_PLACE` (`panel` or `tab:<id>`), which its hooks report back: the crown and the aura
+read the panel's session, `<leader>acp` goes to the one that waits, and each prompt clears only its
+own trail. A session at work whose terminal stands still (the pulse quests use) goes back to idle,
+since Esc sends no hook, and so does one that says `SessionEnd` or whose terminal closes. The pieces:
 
 - `ritual`: with no Claude running, the menu from `CHOICES` (new, continue, resume, plan mode), then
   a second one asking how Claude opens (`layouts`, titled `summon.layout`): a copilot beside the code
@@ -3695,7 +3825,7 @@ pieces follow, each loaded the first time it is needed:
 - `quest`: `step` turns each `TodoWrite` into one `yggdrasil/boss` moment over the code buffer
 - `loot`: a turn worth a card (`worth_a_card`, `LONG_TURN_MS` or failed) ends on one after
   `SETTLE_MS`, silent since the hook already rang
-- `alert`: a permission request notifies unless the panel has focus, `<leader>acp` answers
+- `alert`: a permission request notifies unless you look at the Claude that asks, `<leader>acp` answers
 - `forge`: `:Forge` / `<leader>aci` (a range starts with its at mention), sent as one bracketed
   paste, `<C-s>` submits. The `typewriter` context strikes `typing` at the end of each word
 
@@ -3716,7 +3846,7 @@ speak them: Shadowheart, Aelith and Magik, at every stage of their arcs.
 Claude's day lives in `yggdrasil_claude_day.json` in state (`summon/actions/day.lua`), shared by
 every editor: each turn that ends counts (`add_turn`, with its time, whether it failed and how many
 files it changed, the last `KEPT_ENDS` kept), and so does the highest cost each session reported
-through the statusline's `Status` event (`add_cost`), written when a turn ends and on
+through the statusline's `Status` event (`add_cost`, less what it had cost before midnight, kept in `base`), written when a turn ends and on
 `VimLeavePre` when a cost arrived after it. Waking from `yggdrasil/rest`
 calls `recap_since` with the moment the rest began: right after `woke`, the character tells what
 got done meanwhile (`away`, `recap`) with `claude_while_away` (`{turns}`, `{files}`, said by
@@ -3734,7 +3864,7 @@ that finishes its work (`outcome`, an implementation needs files changed) says i
 out of it as holes: `{ticket}`, `{priority}` and `{developer}` read from the analysis, `{files}` from
 the turn, `{number}` and `{verdict}` from the review. Those moments are optional in yggdrasil/voice
 (`SKILLS`): only roles with takes for them speak, and each counts toward the character's approval.
-The hooks follow the `Skill` tool once `nvim -l claude/install.lua` runs again. Words live under `summon.*` in
+The hooks follow the `Skill` and `Agent` tools and `SessionEnd` once `nvim -l claude/install.lua` runs again. Words live under `summon.*` in
 `lua/yggdrasil/franchise/lines.lua`, glyphs in each lore's `claude.glyphs` (`crew`, `trail`, `context`,
 `meter`, `modes`), both checked by `:checkhealth yggdrasil`. `User YggdrasilClaude` fires after every
 event with `{ event, state }`. `vim.g.yggdrasil_summon = false` leaves the panel plain.
@@ -3750,7 +3880,7 @@ current session. Enter opens up to 64 KiB of recent output. Press `r` to refresh
 `c` to request cancellation or `Q` to parse the log into quickfix while the
 captured project is the current working directory. Cancellation sends a
 termination signal to the process, not necessarily its entire process tree.
-Tasks have a fifteen minute timeout.
+Tasks have no time limit, so a dev server runs until you cancel it or close nvim.
 
 Add trusted per project arguments in local options:
 
@@ -3780,17 +3910,21 @@ and terminal output stay out of the database.
 `lua/yggdrasil/terminal/`: OSC 11 paints the terminal background with the region base, iTerm switches to
 the skin's profile when `vim.g.yggdrasil_iterm_profiles = true` (profiles in
 `terminal/iterm/Yggdrasil.json`), Kitty takes `kitty_opacity` with `vim.g.yggdrasil_kitty_remote =
-true`, Ghostty reloads `~/.config/ghostty/yggdrasil` written from the skin's `ghostty` table (macOS
-AppleScript, `vim.g.yggdrasil_ghostty_config = true`), only when the file changes. Each nvim leaves
+true`, Ghostty reloads `~/.config/ghostty/yggdrasil` written from the skin's `ghostty` table
+(`vim.g.yggdrasil_ghostty_config = true`), only when the file changes. macOS reloads it through
+AppleScript. Linux sends `SIGUSR2` to the Ghostty found among nvim's parents, only from Ghostty 1.2 on,
+follows `XDG_CONFIG_HOME` and leaves the `macos-` settings out (`terminal/actions/ghostty.lua`). Only the nvim in
+front writes it, one behind keeps its change until `FocusGained`. Each nvim leaves
 its pid in `yggdrasil_ghostty/` in state and only the last one to leave empties the file. After a
 reload `User YggdrasilTerminalSettled` fires and the HUD portraits draw again, sending the image
 anew. A reload drops the images of every tab, so the nvim that reloads leaves its pid in
 `yggdrasil_ghostty_settled` in state and every other nvim dressing Ghostty polls it and fires the
 event too. `:Opacity [90|skin]` or `<leader>uo` overrides the skin's opacity in Kitty and Ghostty,
-saved in `yggdrasil_opacity` in state. Any opacity under 1 also writes `background-opacity-cells = true`
+saved in `yggdrasil_opacity` in state and read again before every use, so no tab undoes the choice of
+another. Any opacity under 1 also writes `background-opacity-cells = true`
 (`with_cell_opacity`): Ghostty keeps cells with their own background opaque by default, so every
 float on `mantle` read darker than the body around it, which lets the desktop through. The Ghostty file is written atomically (a temp file and a
-rename), a suspend only resets OSC 11, and quitting waits at most 500 ms for the reload.
+rename), a suspend only resets OSC 11, and quitting leaves the reload running on its own.
 
 Ghostty also wears the skin's `shaders`: GLSL files under `shaders/<franchise>/` (any franchise's
 folder, a character can borrow another's trail), stacked in order as
@@ -3825,7 +3959,9 @@ character, like Limgrave's broken arcs in a golden haze, Raccoon City's rain, th
 the Danger Room's grid, Limbo's stepping disc, Makai's full moon with its bats and castle or the city under Malevola's hellfire),
 every bright piece kept at the edges so the middle where the code sits stays plain, and renders it once
 with `rsvg-convert` into `yggdrasil_backdrop/` in state, named after the franchise, the region and
-the SVG's hash. The first time it renders in the background and dresses Ghostty when it lands. The body
+the SVG's hash. The first time it renders in the background, into a file of its own renamed when it is
+whole, and Ghostty is dressed once it lands. Past the newest `KEPT` images the old ones are deleted
+(`stale`), never the one in use. The body
 keeps its background: Ghostty's opacity reaches every cell (`with_cell_opacity`), so the backdrop
 shows through that opacity, and every effect that blends (banners, fog, drift, the pixel sprite)
 mixes with the page instead of with black, which a cleared body made them do. Only Kitty, which has
@@ -3868,10 +4004,13 @@ titles) instead of every token. Every palette meets `SLOT_FLOORS` (overlay0 3.0,
 overlay2 4.5, the accent 4.5 and red 4.5 on its own error background, measured by `slot_contrast`),
 so line numbers, delimiters, footers, inlay hints and error messages read in every region: lift a
 slot toward the region's `text` when a new palette falls short, never touch the character's hue. The
-gutter's fade stops at `GUTTER_FLOOR`. `validate.lua` checks the signature, the hue gap, the comment
+gutter's fade stops at `GUTTER_FLOOR`. Dim text is measured on the surface it is really read on
+(`STRIP_FLOORS`, `lift`, `readable_tint`): blame, inlay hints, picker folders, breadcrumbs, footers, inactive tabs,
+folds, delimiters, code lenses and comments under a selection or a diff reach 4.5 in every open region and phase
+while each level still looks dimmer than the next, and `reading_spec` guards every pair. `validate.lua` checks the signature, the hue gap, the comment
 contrast and the floors. `franchise_actions_spec` walks every region through every daylight phase:
 the code roles read at 4.5 on every tint code sits on (cursor lines, selection, diffs, errors) and
-comments at 3.5 on the selection and diffs, and every slot over its floor.
+comments on the selection and diffs, and every slot over its floor.
 
 The hour lights the region (`DAYLIGHT`, `daylight`) and darkens it as the day goes on, every
 phase built in OKLCH (`themes/actions/oklch.lua`, gamut mapped by lowering only the chroma) from
@@ -3920,20 +4059,20 @@ region's palette. The plugin's specific name keeps character colors and syntax i
 ## Threads reference
 
 `lua/yggdrasil/threads/`: the PR's open review threads through `gh api graphql`, as virtual text at the
-end of their lines, asked once per repo on the first file read (`vim.g.yggdrasil_threads = false`
+end of their lines, kept per repo and branch and asked on the first file read or a branch change (`vim.g.yggdrasil_threads = false`
 turns that off). `<leader>mc` / `:Threads` refetches and lists, `<leader>mo` opens the conversation,
 `<leader>mr` resolves after asking. Threads that arrive between two answers (`arrived` in its
 actions, the session's first answer brings no news) make the week's character say `review_arrived`
 with their `{count}`. Words in `threads` in the lore. Refreshed after 5 minutes on
 FocusGained, after a push and after the PR helper publishes. `:Threads` on a branch without a PR
-says `threads.no_pr`, `require("yggdrasil.threads").statusline()` (in lualine beside CI) and `.count()`
+says `threads.no_pr`, and a `gh` that fails says its error and keeps the threads. `require("yggdrasil.threads").statusline()` (in lualine beside CI) and `.count()`
 (in the HUD's quest) give the open count, `]r`/`[r` jump between threads.
 
 ## Tree reference
 
 `lua/yggdrasil/tree/`: the explorer dressed by the franchise. Guides and folders come from `skin.tree`
 (no expanders, the open or closed folder says it). A folder that is a room of `:Map` with errors or
-TODOs left carries `skin.tree.left`, cleared rooms stay bare, and folders carry no git status or
+TODOs left carries `skin.tree.left`, or `skin.tree.todo` when only TODOs are left, cleared rooms stay bare, and folders carry no git status or
 diagnostics. Files carry their open review threads with a count (`yggdrasil.threads.open_threads`, `User
 YggdrasilThreads`) and their ground messages (`User YggdrasilMessages`), and the file just saved
 glows (`YggTreeFresh`). bufferline's offset is the explorer's one title (`chrome.tree` in the

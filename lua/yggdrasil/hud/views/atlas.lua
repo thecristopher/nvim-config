@@ -117,19 +117,51 @@ local function heading(m, w)
   return rows
 end
 
+-- the cells of every tab: what its name needs, the open one wider with what is left over
+local function rail_widths(needs, open, w)
+  local total = 0
+  for _, need in ipairs(needs) do
+    total = total + need
+  end
+  if total > w then
+    return vim.tbl_map(function(need)
+      return math.floor(need * w / total)
+    end, needs)
+  end
+  local share = math.floor((w - total) / (#needs + 1))
+  local widths = vim.tbl_map(function(need)
+    return need + share
+  end, needs)
+  widths[open] = (widths[open] or 0) + w - total - share * #needs
+  return widths
+end
+
+-- every tab says its name, and gives its icon up before the name when the row is tight
 local function rail(m, w)
-  local row = {}
-  local n = math.max(2, #m.tabs)
-  local available = w - (n - 1) * 5
-  local active_width = math.min(available, math.max(12, math.floor(w / n) + 5))
-  local other = math.floor((w - active_width) / (n - 1))
-  for i, t in ipairs(m.tabs) do
-    local active = m.tab == i
-    local prefix = t.icon and vim.trim(t.icon) or tostring(i)
-    local len = active and active_width or other
-    local text = size(t.title) + size(prefix) + 3 <= len and prefix .. " " .. t.title or prefix
+  local function texts(with_icon)
+    return vim.tbl_map(function(tab)
+      local icon = with_icon and tab.icon and vim.trim(tab.icon) .. " " or ""
+      return icon .. tab.title
+    end, m.tabs)
+  end
+  local function needs(names)
+    return vim.tbl_map(function(name)
+      return size(name) + 3
+    end, names)
+  end
+  local names = texts(true)
+  local wanted = 0
+  for _, need in ipairs(needs(names)) do
+    wanted = wanted + need
+  end
+  if wanted > w then
+    names = texts(false)
+  end
+  local row, widths = {}, rail_widths(needs(names), m.tab, w)
+  for i, name in ipairs(names) do
+    local active, len = m.tab == i, widths[i]
     local chunks =
-      hud.center(line(fit(text, len - 2), active and "YggHudActive" or "YggHudTab"), len - 1)
+      hud.center(line(fit(name, len - 2), active and "YggHudActive" or "YggHudTab"), len - 1)
     local tab = hud.pad_chunks(chunks, len - 1)
     if active then
       for _, ch in ipairs(tab) do
@@ -204,8 +236,20 @@ local function files_room(changed, left)
   return math.min(math.max(1, changed), math.max(3, math.min(8, left)))
 end
 
--- the main list's share of the width beside the projects, whose names are short
-local MAIN = 0.64
+-- the main list's share of the width beside the projects, and the least it keeps when a long project
+-- name asks for more room
+local MAIN = { share = 0.64, least = 0.52 }
+-- what an entry takes besides its name: the marker, the icon, the counts and the key
+local ENTRY = 17
+
+local function main_width(chest, room)
+  local longest = 0
+  for _, item in ipairs(chest.items) do
+    longest = math.max(longest, size(item.name or item.slot or ""))
+  end
+  local wanted = room - longest - ENTRY
+  return math.max(math.floor(room * MAIN.least), math.min(math.floor(room * MAIN.share), wanted))
+end
 
 local function categories(tab, width, selected)
   local row = {}
@@ -289,7 +333,7 @@ local function pane(m, w, h, grids)
   if roomy then
     table.insert(out, {})
   end
-  local left = m.chest and math.floor((w - 3) * MAIN) or w
+  local left = m.chest and main_width(m.chest, w - 3) or w
   local lists = list(m, grids, "items", tab.heading, tab.items, left, slots)
   if m.chest then
     local room = w - left - 3

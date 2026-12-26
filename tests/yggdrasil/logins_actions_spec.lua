@@ -40,15 +40,49 @@ describe("normalize", function()
   end)
 end)
 
+local function living(pid)
+  return pid == 7
+end
+
 describe("locked", function()
+  it("never holds for an nvim that died", function()
+    assert.is_true(actions.locked({ busy_until = NOW + 60, pid = 7 }, NOW, living))
+    assert.is_false(actions.locked({ busy_until = NOW + 60, pid = 8 }, NOW, living))
+  end)
+
   it("holds while another nvim is still logging in", function()
-    assert.is_true(actions.locked({ busy_until = NOW + 60 }, NOW))
+    assert.is_true(actions.locked({ busy_until = NOW + 60 }, NOW, living))
   end)
 
   it("lets go once the lock expired or was never taken", function()
-    assert.is_false(actions.locked({ busy_until = NOW - 1 }, NOW))
-    assert.is_false(actions.locked({}, NOW))
-    assert.is_false(actions.locked(nil, NOW))
+    assert.is_false(actions.locked({ busy_until = NOW - 1 }, NOW, living))
+    assert.is_false(actions.locked({}, NOW, living))
+    assert.is_false(actions.locked(nil, NOW, living))
+  end)
+end)
+
+describe("logins cut halfway", function()
+  it("wait for somebody once Claire's nvim closed or died, not after a clean end", function()
+    local state = actions.claimed({ last = {} }, 7, NOW)
+    assert.is_false(actions.abandoned(state, living))
+    assert.is_true(actions.abandoned(actions.claimed({}, 8, NOW), living))
+    assert.is_true(actions.abandoned(assert(actions.released(state, 7, true)), living))
+    assert.is_false(actions.abandoned(assert(actions.released(state, 7)), living))
+  end)
+
+  it("never let go of a lock Malenia's nvim took", function()
+    assert.is_nil(actions.released({ pid = 7 }, 8))
+  end)
+end)
+
+describe("last_line", function()
+  it("keeps what the command said last, without its colors", function()
+    assert.equal(
+      "Token expired",
+      actions.last_line("Opening the gate\n\27[31mToken expired\27[0m\n\n")
+    )
+    assert.is_nil(actions.last_line("\n"))
+    assert.is_nil(actions.last_line(nil))
   end)
 end)
 
@@ -93,6 +127,19 @@ describe("ago", function()
 end)
 
 describe("rows", function()
+  it("says why Inde's registry failed", function()
+    local last = { ["Love notes registry"] = { at = NOW - HOUR, ok = false } }
+    assert.same(
+      { "Love notes registry: failed 1h ago, Token expired" },
+      actions.rows(
+        { love_notes_registry },
+        last,
+        NOW,
+        { ["Love notes registry"] = "Token expired" }
+      )
+    )
+  end)
+
   it("tells how each login of the anniversary morning went", function()
     local last = {
       ["Haligtree SSO"] = { at = NOW - 2 * HOUR, ok = true },

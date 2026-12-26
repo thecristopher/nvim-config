@@ -16,6 +16,7 @@ M.HOOK_EVENTS = {
   "PreCompact",
   "SubagentStop",
   "SessionStart",
+  "SessionEnd",
 }
 -- tool hooks run only for the tools the editor follows, never on every read or search
 M.HOOK_MATCHERS = {

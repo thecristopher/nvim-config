@@ -48,6 +48,40 @@ describe("add_cost", function()
   end)
 end)
 
+describe("a session carried over midnight", function()
+  local EVE = "2026-12-17"
+
+  it("counts only what it cost today", function()
+    local spent = day.add_cost(nil, EVE, "claire", 4)
+    spent = day.add_cost(spent, ANNIVERSARY, "claire", 5)
+    assert.equal(1, day.total_cost(spent))
+  end)
+
+  it("remembers its cost through a day it slept", function()
+    local spent = day.add_cost(nil, "2026-12-16", "claire", 4)
+    spent = day.add_cost(spent, EVE, "malenia", 1)
+    spent = day.add_cost(spent, ANNIVERSARY, "claire", 5)
+    assert.equal(1, day.total_cost(spent))
+  end)
+
+  it("counts everything when it was started over", function()
+    local spent = day.add_cost(nil, EVE, "claire", 4)
+    spent = day.add_cost(spent, ANNIVERSARY, "claire", 0.5)
+    assert.equal(0.5, day.total_cost(spent))
+  end)
+
+  it("costs nothing while it only stands there", function()
+    local seen = day.see_cost(day.see_cost(nil, EVE, 4), ANNIVERSARY)
+    local spent = day.add_cost(nil, ANNIVERSARY, "claire", seen.cost, seen.base)
+    assert.equal(0, day.total_cost(spent))
+  end)
+
+  it("starts from the last cost this editor saw", function()
+    local seen = day.see_cost(day.see_cost(nil, EVE, 4), ANNIVERSARY, 4.5)
+    assert.same({ cost = 4.5, date = ANNIVERSARY, base = 4 }, seen)
+  end)
+end)
+
 describe("away", function()
   it("tallies only the turns that ended during the rest", function()
     local worked = day.add_turn(nil, ANNIVERSARY, ended(50, false, 4))

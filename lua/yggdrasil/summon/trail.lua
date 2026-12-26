@@ -13,6 +13,8 @@ local glow_ns = vim.api.nvim_create_namespace("yggdrasil_summon_glow")
 M.GLOW_MS = 1400
 
 local trail = {}
+-- the signs each Claude left, so its next prompt takes back only its own
+local signs = {}
 
 --- The marks of the turn so far, oldest first.
 ---@return { file: string, first: integer, last: integer }[]
@@ -35,7 +37,7 @@ local function define_glow()
   vim.api.nvim_set_hl(0, "YggTrailSign", { fg = p.yellow })
 end
 
-local function glow(buf, ranges)
+local function glow(buf, ranges, session)
   define_glow()
   vim.api.nvim_buf_clear_namespace(buf, glow_ns, 0, -1)
   local glyph = require("yggdrasil.franchise").current().claude.glyphs.trail
@@ -46,10 +48,14 @@ local function glow(buf, ranges)
       hl_eol = true,
       priority = 150,
     })
-    pcall(vim.api.nvim_buf_set_extmark, buf, ns, range.first - 1, 0, {
+    local signed, id = pcall(vim.api.nvim_buf_set_extmark, buf, ns, range.first - 1, 0, {
       sign_text = glyph,
       sign_hl_group = "YggTrailSign",
     })
+    if signed then
+      signs[session] = signs[session] or {}
+      table.insert(signs[session], { buf = buf, id = id })
+    end
   end
   local base = vim.api.nvim_get_hl(0, { name = "Normal", link = false })
   require("yggdrasil.motion").fade_hl("YggTrail", { bg = base.bg }, { duration = M.GLOW_MS })
@@ -60,12 +66,13 @@ local function glow(buf, ranges)
   end, M.GLOW_MS + 100)
 end
 
-local function clear_signs()
-  for _, buf in ipairs(vim.api.nvim_list_bufs()) do
-    if vim.api.nvim_buf_is_valid(buf) then
-      vim.api.nvim_buf_clear_namespace(buf, ns, 0, -1)
+local function clear_signs(session)
+  for _, sign in ipairs(signs[session] or {}) do
+    if vim.api.nvim_buf_is_valid(sign.buf) then
+      vim.api.nvim_buf_del_extmark(sign.buf, ns, sign.id)
     end
   end
+  signs[session] = nil
 end
 
 local function warn_collision(event)
@@ -83,7 +90,7 @@ local function warn_collision(event)
   )
 end
 
-local function landed(event)
+local function landed(event, session)
   local buf = buffer_of(event.file)
   local lines = {}
   if buf then
@@ -95,22 +102,23 @@ local function landed(event)
   if #ranges == 0 and not buf then
     ranges = { { first = 1, last = 1 } }
   end
-  trail = actions.add(trail, event.file, ranges)
+  trail = actions.add(trail, event.file, ranges, session)
   if buf and #ranges > 0 then
-    glow(buf, ranges)
+    glow(buf, ranges, session)
   end
   if package.loaded["yggdrasil.tree"] and package.loaded["neo-tree"] then
     pcall(require("yggdrasil.tree").glow, vim.fs.normalize(event.file))
   end
 end
 
---- Follows Claude's events: a new prompt starts a new trail, an edit adds to it.
+--- Follows Claude's events: a new prompt starts that Claude's trail over, an edit adds to it.
 ---@param event table
 ---@param _state table
 function M.on_event(event, _state)
+  local session = require("yggdrasil.summon.actions.sessions").key(event)
   if event.hook == "UserPromptSubmit" then
-    trail = {}
-    return clear_signs()
+    trail = actions.without(trail, session)
+    return clear_signs(session)
   end
   if not event.file then
     return
@@ -119,7 +127,7 @@ function M.on_event(event, _state)
     return warn_collision(event)
   end
   if event.hook == "PostToolUse" then
-    landed(event)
+    landed(event, session)
   end
 end
 

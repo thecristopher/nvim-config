@@ -405,7 +405,7 @@ end
 
 local function input(dir, default)
   vim.ui.input(
-    { prompt = "Ticket key: ", default = default or actions.ticket(branch(dir)) or "" },
+    { prompt = "Ticket key: ", default = default or actions.branch_ticket(branch(dir)) or "" },
     function(value)
       if not value then
         return
@@ -457,7 +457,7 @@ end
 local function review(dir, item)
   local choices = { "Enter PR number or URL" }
   for _, pr in ipairs(require("yggdrasil.reviews").list() or {}) do
-    if actions.ticket(pr.title) == item.ticket and pr.url ~= "" then
+    if actions.title_ticket(pr.title) == item.ticket and pr.url ~= "" then
       table.insert(choices, 1, pr.url)
     end
   end
@@ -656,7 +656,7 @@ function M.advance(dir, q)
     return M.list()
   end
   if not actions.matches(q, branch(dir)) then
-    local key, ambiguous = actions.ticket(branch(dir))
+    local key, ambiguous = actions.branch_ticket(branch(dir))
     local options = { "Other quest", "History" }
     if
       branch(dir) ~= ""
@@ -719,9 +719,14 @@ function M.advance(dir, q)
           return skill(dir, q, "ticket-implement")
         end
         event(dir, q, "implement", "", function(active)
-          if active and active.id == q.id then
-            skill(dir, active, "ticket-implement")
+          if not active then
+            return
           end
+          -- the ticket may already have an implementation, which stands on a step of its own
+          if active.stage == "implement" and actions.matches(active, branch(dir)) then
+            return skill(dir, active, "ticket-implement")
+          end
+          M.advance(dir, active)
         end)
       end
       revision(dir, function(head)

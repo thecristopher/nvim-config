@@ -1,6 +1,7 @@
 -- Pure pieces of the PR review: argument parsing, picker rows, diff trimming and the prompt.
 local M = {}
 
+-- characters of diff the provider reads, shared fairly between the files
 M.MAX_DIFF = 60000
 
 -- accepts 42, "42", "#42" or a full GitHub PR url
@@ -29,16 +30,6 @@ function M.picker_items(prs)
     }
   end
   return items
-end
-
--- huge diffs blow past what claude reads well, so keep the head and say what got cut
-function M.trim_diff(diff, max)
-  max = max or M.MAX_DIFF
-  if #diff <= max then
-    return diff
-  end
-  return diff:sub(1, max)
-    .. ("\n\n[diff truncated: showing %d of %d characters]"):format(max, #diff)
 end
 
 function M.build_prompt(pr, diff, lang)
@@ -75,7 +66,7 @@ function M.build_prompt(pr, diff, lang)
     (pr.body and vim.trim(pr.body) ~= "") and pr.body or "(no description)",
     "",
     "Diff:",
-    M.trim_diff(diff),
+    require("yggdrasil.git.actions").trim_diff(diff, M.MAX_DIFF),
   }, "\n")
 end
 

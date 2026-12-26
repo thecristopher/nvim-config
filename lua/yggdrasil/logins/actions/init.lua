@@ -15,6 +15,8 @@ local M = {}
 
 ---@class YggLoginState
 ---@field busy_until? integer epoch seconds, another nvim is logging in until then
+---@field pid? integer the nvim that is logging in
+---@field cut? boolean that nvim closed before it was done
 ---@field last? table<string, YggLoginRecord>
 
 -- one nvim logs in at a time, the others leave it alone while the lock holds
@@ -48,12 +50,57 @@ function M.normalize(list)
   return logins, problems
 end
 
---- Whether another nvim is logging in right now.
+--- Whether another nvim is logging in right now. One that died holds nothing.
 ---@param state YggLoginState|nil
 ---@param now integer epoch seconds
+---@param alive fun(pid: integer): boolean
 ---@return boolean
-function M.locked(state, now)
-  return state ~= nil and type(state.busy_until) == "number" and state.busy_until > now
+function M.locked(state, now, alive)
+  if state == nil or type(state.busy_until) ~= "number" or state.busy_until <= now then
+    return false
+  end
+  return state.pid == nil or alive(state.pid)
+end
+
+--- Whether an nvim closed or died halfway through the logins.
+---@param state YggLoginState
+---@param alive fun(pid: integer): boolean
+---@return boolean
+function M.abandoned(state, alive)
+  return state.cut == true or (state.pid ~= nil and not alive(state.pid))
+end
+
+--- The state with the lock taken by an nvim.
+---@param state YggLoginState
+---@param pid integer
+---@param now integer epoch seconds
+---@return YggLoginState
+function M.claimed(state, pid, now)
+  return { busy_until = now + M.LOCK_S, pid = pid, last = state.last }
+end
+
+--- The state once an nvim lets go of the lock, nil when another one took it meanwhile.
+---@param state YggLoginState
+---@param pid integer
+---@param cut? boolean it leaves before it was done
+---@return YggLoginState|nil
+function M.released(state, pid, cut)
+  if state.pid ~= pid then
+    return nil
+  end
+  return { cut = cut or nil, last = state.last }
+end
+
+--- What a command said last, for the reason a login failed.
+---@param stderr string|nil
+---@return string|nil
+function M.last_line(stderr)
+  local found
+  for line in (stderr or ""):gsub("\27%[[%d;]*%a", ""):gmatch("[^\r\n]+") do
+    local text = vim.trim(line)
+    found = text ~= "" and text or found
+  end
+  return found and vim.fn.strcharpart(found, 0, 160)
 end
 
 --- Whether a login with every_hours is old enough to run again. One without it is always due,
@@ -99,15 +146,18 @@ end
 ---@param logins YggLogin[]
 ---@param last table<string, YggLoginRecord>|nil
 ---@param now integer epoch seconds
+---@param reasons? table<string, string> why each one failed, as its command said it
 ---@return string[]
-function M.rows(logins, last, now)
+function M.rows(logins, last, now, reasons)
   return vim.tbl_map(function(login)
     local record = (last or {})[login.name]
     if not record then
       return ("%s: not yet"):format(login.name)
     end
     local status = record.ok and "ok" or "failed"
+    local reason = not record.ok and (reasons or {})[login.name]
     return ("%s: %s %s ago"):format(login.name, status, M.ago(now - record.at))
+      .. (reason and ", " .. reason or "")
   end, logins)
 end
 

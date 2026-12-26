@@ -5,6 +5,8 @@ M.WIDTH = 24
 M.FRAME_MS = 120
 -- the lit stretch that sweeps a bar while the work has no known end
 M.SWEEP = 6
+-- the least room a notification's text gets, on the smallest windows
+M.NARROWEST = 18
 
 local FALLBACK_STYLE = { done = "━", head = "●", left = "─" }
 
@@ -65,7 +67,7 @@ end
 ---@return integer
 function M.text_width(columns)
   -- the notifier takes at most 40% of the editor and keeps a little padding inside
-  return math.max(36, math.min(72, math.floor(columns * 0.4) - 4))
+  return math.max(M.NARROWEST, math.min(72, math.floor(columns * 0.4) - 4))
 end
 
 local function hard_break(word, width)
@@ -121,7 +123,10 @@ function M.text(message, fraction, elapsed_ms, style, width)
       and ("%d%%  %s"):format(math.floor(fraction * 100 + 0.5), M.elapsed(elapsed_ms))
     or M.elapsed(elapsed_ms)
   local shown = width and M.wrap(message, width) or message
-  return shown .. "\n" .. M.bar(fraction, elapsed_ms, style) .. "  " .. tail
+  -- the bar gives its cells up before the time beside it falls to a line of its own
+  local room = width and width - vim.fn.strdisplaywidth(tail) - 2 or M.WIDTH
+  local cells = math.max(M.SWEEP + 1, math.min(M.WIDTH, room))
+  return shown .. "\n" .. M.bar(fraction, elapsed_ms, style, cells) .. "  " .. tail
 end
 
 -- a wait shorter than this ends before anyone looked away, so it posts no desktop notification

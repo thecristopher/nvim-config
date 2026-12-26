@@ -143,6 +143,7 @@ local function arrive(fresh)
 end
 
 local function summon(args)
+  require("yggdrasil.agent_persona").ensure()
   vim.cmd(actions.command(args))
   arrive(true)
 end

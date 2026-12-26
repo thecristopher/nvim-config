@@ -206,6 +206,17 @@ describe("the state of a clone", function()
     assert.is_nil(actions.status("# branch.head (detached)"))
   end)
 
+  it("does not count what a commit always leaves out", function()
+    local found = assert(actions.status(table.concat({
+      "# branch.head feature/HAL-1-vows",
+      "? .env.local",
+      "? logs/hunk.log",
+      '? "love\\tnote.log"',
+      "1 .M N... 100644 100644 100644 a b tracked.log",
+    }, "\n")))
+    assert.equal(1, found.changes)
+  end)
+
   it("is read from git with the commits its base lacks", function()
     local dir = vim.fn.tempname()
     local function git(...)

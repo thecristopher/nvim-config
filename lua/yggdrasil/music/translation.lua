@@ -75,7 +75,7 @@ function M.fetch(key, lyrics, on_done)
     for _, cb in ipairs(waiting) do
       cb(translations)
     end
-  end, { quiet = true })
+  end, { quiet = true, model = require("yggdrasil.claude.actions").FAST_MODEL })
 end
 
 return M

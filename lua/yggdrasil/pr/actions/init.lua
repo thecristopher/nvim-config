@@ -68,6 +68,22 @@ function M.parse_draft(text)
   return vim.trim(title), vim.trim(body or ""), deed_of(head)
 end
 
+--- The git arguments of the diff the preview shows, names with accents written as they are.
+---@param range string like origin/main...feature/vows
+---@return string[]
+function M.preview_args(range)
+  return {
+    "-c",
+    "core.quotepath=false",
+    "--no-pager",
+    "diff",
+    "--no-color",
+    "--no-ext-diff",
+    "--diff-filter=u",
+    range,
+  }
+end
+
 --- The title and body in the edited draft: the first line, then everything after the blank one.
 ---@param lines string[]
 ---@return string title, string body

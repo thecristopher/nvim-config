@@ -35,6 +35,18 @@ describe("shown_today", function()
   end)
 end)
 
+describe("hint_glow", function()
+  it("breathes without ever leaving Claire in the dark", function()
+    local low, high = 1, 0
+    for elapsed = 0, 3000, 50 do
+      local glow = actions.hint_glow(elapsed)
+      low, high = math.min(low, glow), math.max(high, glow)
+    end
+    assert.near(0.7, low, 0.01)
+    assert.near(1, high, 0.01)
+  end)
+end)
+
 describe("shimmer_level", function()
   it("rests at the plain color far from the band", function()
     assert.equal(1, actions.shimmer_level(200, 0, 60))

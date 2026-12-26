@@ -17,7 +17,7 @@ local function find_bin()
 end
 
 -- cb always gets a vim.system style result, even when claude never started. opts.quiet skips the
--- accessing sounds, for runs nobody asked for and nobody waits on
+-- accessing sounds, for runs nobody asked for and nobody waits on, opts.model picks the model
 function M.run(prompt, cb, opts)
   local quiet = opts and opts.quiet
   local bin = find_bin()
@@ -34,19 +34,20 @@ function M.run(prompt, cb, opts)
   if not quiet then
     require("yggdrasil.sound").play("accessing")
   end
-  local ok, err = pcall(
-    vim.system,
-    actions.command(bin),
-    { text = true, stdin = prompt, cwd = opts and opts.cwd, timeout = actions.TIMEOUT_MS },
-    function(res)
-      vim.schedule(function()
-        if not quiet then
-          require("yggdrasil.sound").play("accessed")
-        end
-        cb(actions.explain(res))
-      end)
-    end
-  )
+  local ok, err = pcall(vim.system, actions.command(bin, opts and opts.model), {
+    text = true,
+    stdin = prompt,
+    cwd = opts and opts.cwd,
+    env = actions.ENV,
+    timeout = actions.TIMEOUT_MS,
+  }, function(res)
+    vim.schedule(function()
+      if not quiet then
+        require("yggdrasil.sound").play("accessed")
+      end
+      cb(actions.explain(res))
+    end)
+  end)
   if not ok then
     vim.schedule(function()
       cb({ code = -1, stdout = "", stderr = tostring(err) })

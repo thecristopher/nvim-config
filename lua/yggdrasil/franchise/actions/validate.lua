@@ -94,6 +94,7 @@ M.TREE = {
   "thread",
   "message",
   "left",
+  "todo",
   "cleared",
 }
 M.MUSIC_WORDS = { "title", "loading", "missing", "instrumental", "now_playing" }

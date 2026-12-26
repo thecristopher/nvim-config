@@ -37,7 +37,7 @@ return {
     fold = { open = "▾", close = "▸" },
     diff = "╱",
     prompt = " ",
-    keys = { breadcrumb = "»", separator = "→", group = "+" },
+    keys = { breadcrumb = "»", separator = "→" },
     scrollbar = { "•" },
     spinner = { frames = { "◇", "◈", "◆", "◈" }, interval = 140 },
     -- past the end of the buffer, and the lines between windows
@@ -55,6 +55,7 @@ return {
     thread = "󰍩",
     message = "󰍩",
     left = "□",
+    todo = "󰄱",
     cleared = "■",
   },
   -- the code's own signature: each role takes a derived color (keyword, func, comment) or a palette

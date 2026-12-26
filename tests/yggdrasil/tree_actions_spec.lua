@@ -1,7 +1,7 @@
 local actions = require("yggdrasil.tree.actions")
 
 local root = "/home/claire/terrasave"
-local tree = { thread = "T", message = "M", left = "L", cleared = "C" }
+local tree = { thread = "T", message = "M", left = "L", todo = "D", cleared = "C" }
 
 describe("relative", function()
   it("finds Claire's love notes inside her repo", function()
@@ -83,6 +83,12 @@ end)
 describe("folder_mark", function()
   it("dresses a room still left in the skin's glyph", function()
     assert.same({ text = "L ", highlight = "YggTreeLeft" }, actions.folder_mark("left", tree))
+  end)
+
+  it("tells Claire's folder with only TODOs from one with errors by its shape", function()
+    local todo = actions.folder_mark("todo", tree)
+    assert.same({ text = "D ", highlight = "YggTreeMessage" }, todo)
+    assert.are_not.same(todo, actions.folder_mark("left", tree))
   end)
 
   it("keeps Malenia's cleared rooms bare, so only the folder that needs her stands out", function()

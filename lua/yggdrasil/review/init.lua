@@ -76,7 +76,9 @@ local function analyze(pr, diff, task)
       )
     end
     task:done(say("done", { number = pr.number }))
-    open_report(pr, res.stdout)
+    require("yggdrasil.ui.ready").open(("Review of PR #%d"):format(pr.number), function()
+      open_report(pr, res.stdout)
+    end)
   end)
 end
 

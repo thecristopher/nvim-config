@@ -31,7 +31,8 @@ opt.wrap = false
 opt.breakindent = true -- wrapped lines keep their indent in prose buffers
 opt.scrolloff = 8
 opt.sidescrolloff = 8
-opt.conceallevel = 2
+-- nothing hidden in code: 2 dropped the quotes of every JSON key. render-markdown sets its own
+opt.conceallevel = 0
 opt.splitright = true
 opt.splitbelow = true
 -- opening or closing a split keeps the text where it was instead of scrolling it under the cursor
@@ -60,7 +61,7 @@ opt.shiftround = true
 -- Search
 opt.ignorecase = true
 opt.smartcase = true
-opt.hlsearch = false
+opt.hlsearch = true -- <Esc> in normal mode puts the matches out, see yggdrasil/keymaps
 opt.incsearch = true
 opt.inccommand = "split" -- :s previews every match live, offscreen ones in a split
 opt.jumpoptions = "view" -- <C-o> lands with the same scroll you left
@@ -80,6 +81,10 @@ opt.mousemoveevent = true -- hover highlights in bufferline and breadcrumbs
 opt.mousescroll = "ver:3,hor:6"
 opt.smoothscroll = true -- wrapped lines scroll by screen line instead of jumping
 opt.clipboard = "unnamedplus"
+
+if vim.fn.has("wsl") == 1 and not vim.g.vscode then
+  require("yggdrasil.clipboard").after_first_frame()
+end
 
 -- Minified bundles have 50k char lines, highlighting past this is wasted effort
 opt.synmaxcol = 300

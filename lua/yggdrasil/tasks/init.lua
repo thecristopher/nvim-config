@@ -87,7 +87,6 @@ function M.run(dir, name, argv)
     {
       cwd = dir,
       text = true,
-      timeout = 900000,
       stdout = task.progress.stream.stdout,
       stderr = task.progress.stream.stderr,
     },

@@ -60,3 +60,30 @@ describe("NAMES", function()
     assert.same(actions.NAMES, drawn)
   end)
 end)
+
+describe("font_folders", function()
+  it("keeps Claire's Mac on the two macOS folders", function()
+    assert.same(
+      { "/Users/claire/Library/Fonts", "/Library/Fonts" },
+      actions.font_folders("mac", { HOME = "/Users/claire" })
+    )
+  end)
+
+  it("starts with Malenia's own folder on WSL, then the system ones", function()
+    assert.same({
+      "/home/malenia/.local/share/fonts",
+      "/home/malenia/.fonts",
+      "/usr/local/share/fonts",
+      "/usr/share/fonts",
+    }, actions.font_folders("wsl", { HOME = "/home/malenia" }))
+  end)
+
+  it("follows XDG_DATA_HOME when Inde moved it", function()
+    local folders = actions.font_folders("linux", { HOME = "/home/inde", XDG_DATA_HOME = "/data" })
+    assert.equal("/data/fonts", folders[1])
+  end)
+
+  it("looks nowhere on native Windows", function()
+    assert.same({}, actions.font_folders("windows", {}))
+  end)
+end)

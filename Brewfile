@@ -1,5 +1,6 @@
 # Everything Yggdrasil calls outside of nvim, installed with ./scripts/install.sh or
-# `brew bundle`. lua/yggdrasil/tools.lua says what each one unlocks
+# `brew bundle`. lua/yggdrasil/tools.lua says what each one unlocks. OS.mac? keeps the macOS only
+# ones out of Homebrew on Linux
 brew "neovim"
 brew "git"
 brew "ripgrep"
@@ -13,6 +14,6 @@ brew "chafa"
 brew "imagemagick"
 brew "librsvg"
 brew "ffmpeg"
-brew "terminal-notifier"
-cask "font-jetbrains-mono-nerd-font"
-cask "font-monaspice-nerd-font"
+brew "terminal-notifier" if OS.mac?
+cask "font-jetbrains-mono-nerd-font" if OS.mac?
+cask "font-monaspice-nerd-font" if OS.mac?

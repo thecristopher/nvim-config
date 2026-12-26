@@ -104,7 +104,7 @@ local function execute(cmd)
   local thread = coroutine.running()
   vim.system(
     cmd,
-    { text = true, timeout = 130000 },
+    { text = true, timeout = 130000, stdin = cmd.stdin },
     vim.schedule_wrap(function(result)
       local ok, err = coroutine.resume(thread, result)
       if not ok then

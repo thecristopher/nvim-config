@@ -24,7 +24,7 @@ function M.groups(region)
   local result = {
     Cursor = { fg = p.base, bg = cursor, bold = true },
     CursorLine = { bg = p.cursorline or blend(cursor, t.cursorline, 0.025) },
-    Visual = { bg = blend(selection, p.base, 0.24) },
+    Visual = { bg = colors.readable_tint(selection, p.base, 0.24, t.comment) },
     VisualNOS = { link = "Visual" },
     Search = { bg = blend(t.search, p.base, 0.22), fg = p.text },
     CurSearch = { bg = t.search, fg = p.base, bold = true },

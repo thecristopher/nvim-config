@@ -30,9 +30,21 @@ describe("cider_command", function()
 
   it("sends Inde's token in both header spellings", function()
     local cmd = assert(actions.cider_command("next", "POST", "inde-loves-claire"))
-    assert.is_true(vim.tbl_contains(cmd, "apptoken: inde-loves-claire"))
-    assert.is_true(vim.tbl_contains(cmd, "apitoken: inde-loves-claire"))
+    assert.truthy(cmd.stdin:find("apptoken: inde-loves-claire", 1, true))
+    assert.truthy(cmd.stdin:find("apitoken: inde-loves-claire", 1, true))
     assert.equal(actions.CIDER_URL .. "/next", cmd[#cmd])
+  end)
+end)
+
+describe("Inde's Cider token", function()
+  it("never shows in the process list", function()
+    vim.g.yggdrasil_cider_token = "inde-loves-claire"
+    local cmd = require("yggdrasil.music.actions.service").cider("playback", "GET")
+    vim.g.yggdrasil_cider_token = nil
+    for _, command in ipairs({ cmd, actions.cider_command("next", "POST", "inde-loves-claire") }) do
+      assert.is_nil(table.concat(command, " "):find("inde-loves-claire", 1, true))
+      assert.truthy(command.stdin:find("apptoken: inde-loves-claire", 1, true))
+    end
   end)
 end)
 

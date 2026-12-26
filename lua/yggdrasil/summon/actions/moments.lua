@@ -148,7 +148,8 @@ local function after_turn(before, after, event, long_ms)
     return { moment = "claude_failed" }
   end
   local turn = after.last_turn
-  if before.phase ~= "idle" and turn and not turn.failed and turn.duration_ms >= long_ms then
+  local working = before.phase ~= "idle" or before.turn ~= nil
+  if working and turn and not turn.failed and turn.duration_ms >= long_ms then
     return { moment = "claude_wrapped" }
   end
   return nil

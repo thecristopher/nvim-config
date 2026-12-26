@@ -234,4 +234,28 @@ function M.count(store)
   return unlocked, #M.FEATS
 end
 
+--- The toast's lines: what happened, the feat and how it was earned, only the first two on a small
+--- window.
+---@param icon string
+---@param feat { header: string, name: string, desc: string }
+---@param small boolean
+---@return string[]
+function M.toast_lines(icon, feat, small)
+  local lines = { (" %s  %s "):format(icon, feat.header), " " .. feat.name .. " " }
+  if not small then
+    table.insert(lines, " " .. feat.desc .. " ")
+  end
+  return lines
+end
+
+--- The row the toast rests on: over the statusline, or under the tab line on a small window whose
+--- cursor's line it would cover.
+---@param rest integer the row over the statusline, from 0
+---@param cursor integer the cursor's row on screen, from 1
+---@param small boolean
+---@return integer
+function M.toast_row(rest, cursor, small)
+  return small and cursor > rest and 1 or rest
+end
+
 return M

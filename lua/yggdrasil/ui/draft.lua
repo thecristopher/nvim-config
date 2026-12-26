@@ -49,7 +49,8 @@ end
 
 local function bind_rewrite(buf, opts)
   local busy = false
-  local history = {}
+  -- the draft this one took the place of is the first version to go back to
+  local history = { opts.earlier }
   local function replace(lines)
     table.insert(history, 1, api.nvim_buf_get_lines(buf, 0, -1, false))
     history[11] = nil
@@ -114,6 +115,9 @@ local function bind_rewrite(buf, opts)
   end, { buffer = buf, desc = "Rewrite draft" })
 end
 
+--- Opens a draft to edit, or goes to the one already open for the same work.
+---@param opts table `earlier` holds the lines of the draft it replaces, kept in its history
+---@return integer|nil buf nil when it was already open or its recovery was cancelled
 function M.open(opts)
   local skin = require("yggdrasil.skin")
   local key = opts.kind .. "-" .. vim.fn.sha256(opts.key)
@@ -228,10 +232,11 @@ function M.open(opts)
     end, { buffer = buf, desc = "Choose the files" })
   end
   vim.keymap.set("n", "<C-d>", function()
+    local diff = type(opts.diff) == "function" and opts.diff() or opts.diff
     local _, preview = require("yggdrasil.ui.panel").open({
       title = opts.label,
       width = 104,
-      lines = vim.split(opts.diff, "\n", { plain = true }),
+      lines = vim.split(diff, "\n", { plain = true }),
     })
     vim.bo[preview].filetype = "diff"
   end, { buffer = buf, desc = "Inspect changes" })

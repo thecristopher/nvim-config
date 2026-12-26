@@ -73,6 +73,23 @@ class CampaignTest(unittest.TestCase):
         review = self.start("review", ref="https://example.org/pull/1")
         self.assertRaises(ValueError, self.event, review, "handed")
 
+    def test_implement_goes_to_the_implementation_it_already_has(self):
+        first = self.event(self.start(), "analyzed", "criteria")
+        triage = self.event(self.start("triage"), "analyzed")
+        found = self.event(triage, "implement")
+        self.assertEqual((found["id"], found["stage"]), (first["id"], "plan"))
+        self.assertEqual(self.call("detail", id=triage["id"])["role"], "triage")
+
+    def test_implement_says_when_that_implementation_is_done(self):
+        self.event(self.start(), "handed")
+        triage = self.event(self.start("triage"), "analyzed")
+        with self.assertRaisesRegex(ValueError, "Already completed"):
+            self.event(triage, "implement")
+
+    def test_implement_still_needs_an_analysis(self):
+        self.start()
+        self.assertRaises(ValueError, self.event, self.start("triage"), "implement")
+
     def test_delivery_and_stale_window(self):
         first = self.start()
         q = self.event(first, "analyzed")

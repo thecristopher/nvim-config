@@ -5,7 +5,9 @@
 -- a short turn, on a burst of permission prompts and in the desk's background sessions.
 -- Outside the editor the week's character is the one doing Claude's work: what it did counts
 -- toward her arc, and she says it with a take she already has audio for, in place of the sound,
--- keeping the same calm between words as in the editor. YGGDRASIL_CLAUDE_SOUND=0 keeps it quiet.
+-- keeping the same calm between words as in the editor. YGGDRASIL_CLAUDE_SOUND=0 keeps it quiet, and
+-- so do the editor's own Sound and Voice switches and its mixer. A headless draft the editor runs
+-- (yggdrasil/claude) is nobody's turn, so its hooks do nothing.
 local actions = require("yggdrasil.claude_ui.actions")
 local sound = require("yggdrasil.sound.actions")
 
@@ -36,18 +38,59 @@ local function inside_editor()
   return vim.env.NVIM ~= nil and vim.env.NVIM ~= ""
 end
 
+-- whether a switch of the editor is off, as this machine sets it or as :Yggdrasil saved it
+local function switched_off(name)
+  local set = vim.g["yggdrasil_" .. name]
+  if set ~= nil then
+    return set == false
+  end
+  return (require("yggdrasil.settings").state().switches or {})[name] == false
+end
+
+local function muted()
+  return vim.env.YGGDRASIL_CLAUDE_SOUND == "0" or switched_off("sound")
+end
+
+-- plays a file at the volume the mixer gives an event, nil when it is down or nothing can play it
+local function start_player(file, event)
+  local gain = require("yggdrasil.sound.mixer").saved_gain(event)
+  local command = gain > 0
+    and sound.command(file, function(name)
+      return vim.fn.executable(name) == 1
+    end, gain)
+  local ok, process = false, nil
+  if command then
+    ok, process = pcall(vim.system, command, { detach = true })
+  end
+  return ok and process or nil
+end
+
+-- says a take unless another voice is speaking, leaving the word to the player, which outlives the hook
+local function say_file(file)
+  local speaking = require("yggdrasil.sound.speaking")
+  if not speaking.claim() then
+    return false
+  end
+  local process = start_player(file, "voice")
+  if not process then
+    speaking.release()
+    return false
+  end
+  speaking.hand_over(process.pid)
+  return true
+end
+
 -- she says a moment out loud with a take already voiced, giving back the line when it plays
 local function speak(found)
+  if switched_off("voice") then
+    return nil
+  end
   local path, line = require("yggdrasil.voice.studio").cached_line(
     require("yggdrasil.themes").current(),
     found.moment,
     found.vars
   )
-  local command = path
-    and sound.command(path, function(name)
-      return vim.fn.executable(name) == 1
-    end)
-  if not command or not pcall(vim.system, command, { detach = true }) then
+  if not path or not say_file(path) then
     return nil
   end
   return line or ""
@@ -75,7 +118,7 @@ local function as_character(hook, found, ctx, dir)
   pcall(require("yggdrasil.approval").tally, found.moment)
   local spoke_file = dir .. "/spoke"
   local spoke_at = read_stamp(spoke_file)
-  local quiet = vim.env.YGGDRASIL_CLAUDE_SOUND == "0"
+  local quiet = muted()
     or expedition_on(ctx)
     or (actions.SOUND_HOOKS[hook] and not actions.should_play(hook, ctx))
     or not moments.speaks(found.moment, spoke_at and spoke_at * 1000, ctx.now * 1000)
@@ -109,15 +152,24 @@ local function play(root, event)
   local folder = ("%s/sounds/%s"):format(root, franchise.name())
   local files = require("yggdrasil.utils").list_dir(folder)
   local file = sound.pick(files, event, math.random)
-  if not file then
+  if file then
+    start_player(folder .. "/" .. file, event)
+  end
+end
+
+-- the sound of a hook, unless it is muted or came too soon after another one
+local function sound_out(root, hook, ctx, permission_file)
+  if not actions.SOUND_HOOKS[hook] or muted() then
     return
   end
-  local command = sound.command(folder .. "/" .. file, function(name)
-    return vim.fn.executable(name) == 1
-  end)
-  if command then
-    pcall(vim.system, command, { detach = true })
+  local event = actions.hook_sound(hook, require("yggdrasil.franchise").mechanic("travel"))
+  if not event or not actions.should_play(hook, ctx) then
+    return
   end
+  if hook == "PermissionRequest" then
+    write_stamp(permission_file, ctx.now)
+  end
+  play(root, event)
 end
 
 --- Tells the editor about a hook event and plays its sound, returning right away: the player
@@ -125,6 +177,9 @@ end
 ---@param root string repo root, where sounds/ lives
 ---@param args string[] command line arguments, the event first
 function M.run(root, args)
+  if vim.env.YGGDRASIL_CLAUDE_HEADLESS == "1" then
+    return
+  end
   local hook = args[1] or ""
   local data = input()
   local id = data.session_id
@@ -155,17 +210,7 @@ function M.run(root, args)
   if said or (not actions.SOUND_HOOKS[hook] and inside_editor()) then
     return
   end
-  if vim.env.YGGDRASIL_CLAUDE_SOUND == "0" or not actions.SOUND_HOOKS[hook] then
-    return
-  end
-  local event = actions.hook_sound(hook, require("yggdrasil.franchise").mechanic("travel"))
-  if not event or not actions.should_play(hook, ctx) then
-    return
-  end
-  if hook == "PermissionRequest" then
-    write_stamp(permission_file, now)
-  end
-  play(root, event)
+  sound_out(root, hook, ctx, permission_file)
 end
 
 return M

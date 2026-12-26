@@ -9,6 +9,11 @@ describe("the approval heart", function()
     assert.equal("red", heart.color("guarded", -3))
   end)
 
+  it("asks for Claire's answer beside the heart while Malenia waits", function()
+    assert.equal("󰋑 +7 ?", heart.label("guarded", 7, true))
+    assert.equal("󰋕", heart.label("guarded", 0, false))
+  end)
+
   it("lets a few go for a small gain and never floods the corner", function()
     assert.is_true(heart.count(1) >= 3)
     assert.equal(heart.count(50), heart.count(500))

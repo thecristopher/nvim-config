@@ -176,6 +176,54 @@ describe("a travel", function()
     vim.cmd("tabclose")
   end)
 
+  it("ends at once when its frames cannot be drawn, with everything it promised done", function()
+    play()
+    tweens[1].on_fail()
+    assert.same({ "closed", "loaded", "cleared" }, steps)
+    assert.is_false(signpost.traveling())
+    vim.wait(80)
+    assert.equal(1, #tweens)
+  end)
+
+  it("tells everyone the screen is clear even when closing it fails", function()
+    local notify = vim.notify
+    rawset(vim, "notify", function() end)
+    local state = { on_done = note("cleared") }
+    signpost.play(state, {
+      duration = 1000,
+      covered = 0.3,
+      frame = function() end,
+      close = function()
+        error("the door is stuck")
+      end,
+    })
+    tweens[1].on_fail()
+    vim.notify = notify
+    assert.same({ "cleared" }, steps)
+    assert.is_false(signpost.traveling())
+  end)
+
+  it("goes on while Inde moves or clicks the mouse, and ends with a key", function()
+    local function press(key)
+      vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes(key, true, false, true), "tx", false)
+      vim.wait(20)
+    end
+    signpost.play({ on_done = note("cleared") }, {
+      duration = 1000,
+      covered = 0.3,
+      skippable = true,
+      frame = function() end,
+      close = note("closed"),
+    })
+    press("<MouseMove>")
+    press("<ScrollWheelDown>")
+    press("<LeftMouse>")
+    assert.is_true(signpost.traveling())
+    press("j")
+    assert.is_false(signpost.traveling())
+    assert.same({ "closed", "cleared" }, steps)
+  end)
+
   it("never lets a busy editor skip part of the way to Claire", function()
     play()
     assert.equal(signpost.actions.MAX_STEP_MS, tweens[1].max_step)

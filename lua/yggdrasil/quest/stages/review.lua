@@ -11,10 +11,15 @@ local CHECK_SECONDS = 30
 
 local checked = {}
 
+-- a PR opened while GitHub answered about the others changes what they mean together
+local function still_about(record, prs)
+  return record ~= nil and record.stage == "review" and vim.deep_equal(record.prs, prs)
+end
+
 -- every nvim watches the PRs, the first one to claim a merged quest is the one that hands it over
-local function claim(key, base)
+local function claim(key, base, prs)
   store.update(key, function(record)
-    if not record or record.stage ~= "review" then
+    if not still_about(record, prs) then
       return false
     end
     record.stage, record.at = "qa", os.time()
@@ -36,9 +41,9 @@ local function claim(key, base)
   end)
 end
 
-local function reopen(key)
+local function reopen(key, prs)
   store.update(key, function(record)
-    if not record or record.stage ~= "review" then
+    if not still_about(record, prs) then
       return false
     end
     record.stage, record.at, record.prs = "implement", os.time(), nil
@@ -53,9 +58,9 @@ end
 local function check_pulls(key, prs)
   require("yggdrasil.quest.pulls").read(prs, function(state, base)
     if state == "merged" then
-      claim(key, base)
+      claim(key, base, prs)
     elseif state == "closed" then
-      reopen(key)
+      reopen(key, prs)
     end
   end)
 end
@@ -81,9 +86,7 @@ function M.enter(key, url, dir)
       common.warn(("%s did not move to %s: %s"):format(key, actions.CODE_REVIEW, problem))
     end
     store.update(key, function(record)
-      record = record or { origin = dir }
-      local fresh = record.stage ~= "review"
-      record.stage, record.at = "review", fresh and os.time() or record.at
+      record = store.enter(record or { origin = dir }, "review")
       record.dir, record.prs = dir or record.dir, actions.with_pull(record.prs, url)
       record.unmoved = result == nil or nil
       return record

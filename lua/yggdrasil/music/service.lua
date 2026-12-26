@@ -10,7 +10,7 @@ local function execute(command, done)
   local ok = pcall(
     vim.system,
     command,
-    { text = true, timeout = 15000 },
+    { text = true, timeout = 15000, stdin = command.stdin },
     vim.schedule_wrap(function(result)
       if result.code ~= 0 then
         return warn("Player request failed or timed out")

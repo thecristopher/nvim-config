@@ -136,6 +136,29 @@ function M.at(threads, path, line)
   return nil
 end
 
+--- Keys threads by repo and branch, two branches of one repo have two PRs.
+---@param root string
+---@param branch string
+---@return string
+function M.key(root, branch)
+  return root .. "\t" .. branch
+end
+
+--- Tells gh's answer for a branch without a PR from a failure, like being offline or signed out.
+---@param stderr string|nil
+---@return boolean
+function M.no_pull(stderr)
+  return (stderr or ""):lower():find("no pull requests found", 1, true) ~= nil
+end
+
+--- What to say about a gh that failed.
+---@param stderr string|nil
+---@return string
+function M.problem(stderr)
+  local text = vim.trim(stderr or "")
+  return text ~= "" and text or "gh did not answer"
+end
+
 -- a review lands while you work, so the threads are asked again once they are this old
 M.TTL_MS = 5 * 60 * 1000
 

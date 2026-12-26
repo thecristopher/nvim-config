@@ -34,7 +34,58 @@ end)
 
 describe("parse_prs", function()
   it("gives nothing when gh did not answer JSON", function()
-    assert.same({}, actions.parse_prs("gh: not logged in"))
+    assert.is_nil(actions.parse_prs("gh: not logged in"))
+  end)
+end)
+
+describe("day_before", function()
+  it("crosses the month and the year", function()
+    assert.equal("2026-12-16", actions.day_before("2026-12-17"))
+    assert.equal("2025-12-31", actions.day_before("2026-01-01"))
+  end)
+end)
+
+describe("by_repo", function()
+  it("keeps Claire's and Inde's clones apart when their folders share a name", function()
+    local found = actions.by_repo({
+      { dir = "/claire/vows", commits = { { sha = "a", subject = "Roses" } } },
+      { dir = "/inde/vows", commits = { { sha = "b", subject = "Gold" } } },
+      { dir = "/inde/letters", commits = {} },
+    })
+    assert.equal("Roses", found["claire/vows"][1].subject)
+    assert.equal("Gold", found["inde/vows"][1].subject)
+    assert.same({}, found.letters)
+  end)
+
+  it("counts a commit two clones share once", function()
+    local same = { { sha = "a", subject = "Roses" } }
+    local found = actions.by_repo({
+      { dir = "/claire/vows", commits = same },
+      { dir = "/inde/vows", commits = same },
+    })
+    assert.equal(1, actions.commit_count(found))
+  end)
+end)
+
+describe("a date in UTC", function()
+  local zone
+  before_each(function()
+    zone = vim.env.TZ
+    vim.env.TZ = "America/Mexico_City"
+    -- strftime and mktime read a new zone only once somebody asks for it
+    vim.fn.strftime("%Z")
+  end)
+  after_each(function()
+    vim.env.TZ = zone
+    vim.fn.strftime("%Z")
+  end)
+
+  it("belongs to the evening Malenia lived it", function()
+    local pr = { url = "u", createdAt = "2026-12-17T03:00:00Z", updatedAt = "2026-12-17T03:00:00Z" }
+    assert.equal("updated", actions.pr_deed(pr, "2026-12-17", {}))
+    assert.equal("opened", actions.pr_deed(pr, "2026-12-16", {}))
+    assert.same({}, actions.touched({ pr }, "2026-12-17"))
+    assert.same({ pr }, actions.touched({ pr }, "2026-12-16"))
   end)
 end)
 
@@ -131,6 +182,15 @@ describe("commit_count", function()
 end)
 
 describe("draft", function()
+  it("never takes a silent GitHub for a day without PRs", function()
+    local text = table.concat(
+      actions.draft({ since = "2026-12-17", by_repo = {}, prs = {}, merged = {}, unread = true }),
+      "\n"
+    )
+    assert.is_truthy(text:find("GitHub did not answer", 1, true))
+    assert.is_nil(text:find("Nothing committed or opened", 1, true))
+  end)
+
   it("says nothing was done on a quiet day and still leaves room for today", function()
     local lines = actions.draft({ since = "2026-12-17", by_repo = {}, prs = {}, merged = {} })
     assert.same({

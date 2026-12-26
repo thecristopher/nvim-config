@@ -9,7 +9,12 @@ config="${XDG_CONFIG_HOME:-$HOME/.config}/nvim"
 
 if command -v brew >/dev/null 2>&1; then
   echo "Installing the tools in Brewfile"
-  brew bundle --file "$repo/Brewfile"
+  if ! brew bundle --file "$repo/Brewfile"; then
+    [ "$(uname)" = "Darwin" ] && exit 1
+    echo "Homebrew could not install everything, :checkhealth yggdrasil names what is missing"
+  fi
+elif ! command -v nvim >/dev/null 2>&1; then
+  echo "No Homebrew and no nvim here, install Neovim 0.11 or newer with your package manager"
 else
   echo "No Homebrew here, install these with your package manager:"
   nvim --clean --headless -l <(cat <<LUA
@@ -36,11 +41,24 @@ if [ "$(uname)" = "Darwin" ]; then
   mkdir -p "$HOME/Library/Fonts"
   cp "$repo/fonts/YggdrasilSigils.otf" "$HOME/Library/Fonts/"
   echo "Installed the Yggdrasil Sigils font"
+elif [ "$(uname)" = "Linux" ]; then
+  fonts="${XDG_DATA_HOME:-$HOME/.local/share}/fonts"
+  mkdir -p "$fonts"
+  cp "$repo/fonts/YggdrasilSigils.otf" "$fonts/"
+  if command -v fc-cache >/dev/null 2>&1; then
+    fc-cache -f "$fonts" || echo "fc-cache failed, the font shows up once the cache refreshes"
+  fi
+  echo "Installed the Yggdrasil Sigils font"
 fi
 
 if git -C "$repo" rev-parse --git-dir >/dev/null 2>&1; then
   git -C "$repo" config core.hooksPath .githooks
   echo "Turned on the pre-commit checks"
+fi
+
+if ! command -v nvim >/dev/null 2>&1; then
+  echo "Run this again once nvim is on your PATH, it installs the plugins" >&2
+  exit 1
 fi
 
 echo "Installing plugins at their locked versions"

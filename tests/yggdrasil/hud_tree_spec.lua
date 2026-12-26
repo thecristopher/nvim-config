@@ -100,6 +100,73 @@ describe("the scene over Claire's HUD", function()
     assert.is_true(shown_at < 1000)
   end)
 
+  describe("on a HUD somebody may not see", function()
+    local rest, resting, quiet = require("yggdrasil.rest"), nil, nil
+    local loop, draw, now, tick, drawn, late
+
+    before_each(function()
+      resting, quiet = rest.resting, rest.quiet_ms
+      loop, draw, now = motion.loop, tree.draw, vim.uv.now
+      drawn, late = 0, 0
+      rawset(motion, "loop", function(opts)
+        tick = opts.on_tick
+        return { stop = function() end }
+      end)
+      rawset(tree, "draw", function()
+        drawn = drawn + 1
+      end)
+      rawset(vim.uv, "now", function()
+        return now() + late
+      end)
+      vim.api.nvim_win_set_buf(0, buf)
+      hud.show(buf, vim.tbl_extend("force", scene, { scene = false }))
+      vim.wait(2000, function()
+        return drawn > 0
+      end)
+      drawn = 0
+    end)
+
+    after_each(function()
+      rest.resting, rest.quiet_ms = resting, quiet
+      motion.loop, tree.draw, vim.uv.now = loop, draw, now
+      vim.cmd("silent! tabonly")
+    end)
+
+    it("draws nothing while Claire is in another tab, and goes on when she is back", function()
+      vim.cmd.tabnew()
+      assert.is_nil(tick())
+      assert.equal(0, drawn)
+      vim.cmd.tabprevious()
+      late = 10000
+      tick()
+      assert.equal(1, drawn)
+    end)
+
+    it("draws nothing under the rest", function()
+      rawset(rest, "resting", function()
+        return true
+      end)
+      assert.is_nil(tick())
+      assert.equal(0, drawn)
+    end)
+
+    it("slows down once nobody types, until the next key", function()
+      local since = 61000
+      rawset(rest, "quiet_ms", function()
+        return since
+      end)
+      late = 160
+      tick()
+      assert.equal(0, drawn)
+      late = 1000
+      tick()
+      assert.equal(1, drawn)
+      late, since = 1160, 20
+      tick()
+      assert.equal(2, drawn)
+    end)
+  end)
+
   it("stays on the page in a companion's place", function()
     hud.show(buf, { row = 2, col = 0, width = 30, height = 12 })
     assert.is_true(places[1].page)

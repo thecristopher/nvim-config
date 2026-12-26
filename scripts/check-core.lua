@@ -134,6 +134,11 @@ do
 end
 -- Verify that a real disk round trip through both writers keeps each companion's week.
 local approval = require("yggdrasil.approval")
+-- a Wednesday, since Friday afternoons bring her last call and move the count
+local real_date = os.date
+rawset(os, "date", function(format, time)
+  return format == "%w" and not time and "3" or real_date(format, time)
+end)
 approval.witness("committed")
 local earned = approval.hub_item().count
 assert(earned > 0)
@@ -145,6 +150,7 @@ vim.g.yggdrasil_region = "shadowfell"
 assert(approval.hub_item().count == earned)
 approval.show()
 assert(vim.api.nvim_buf_get_lines(0, 1, 2, false)[1]:find(("%d of"):format(earned), 1, true))
+rawset(os, "date", real_date)
 vim.cmd.close()
 do
   local avatar = require("yggdrasil.voice.avatar")

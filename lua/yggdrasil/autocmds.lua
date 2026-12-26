@@ -19,13 +19,15 @@ local fresh_every_time = { gitcommit = true, gitrebase = true }
 au("BufReadPost", {
   group = aug("restore_cursor"),
   callback = function(ev)
-    if fresh_every_time[vim.bo[ev.buf].filetype] then
-      return
-    end
     local mark = vim.api.nvim_buf_get_mark(ev.buf, '"')
     local lcount = vim.api.nvim_buf_line_count(ev.buf)
     local win = vim.fn.bufwinid(ev.buf)
-    if win ~= -1 and mark[1] > 0 and mark[1] <= lcount then
+    if win == -1 or mark[1] == 0 or mark[1] > lcount then
+      return
+    end
+    -- this runs before nvim sets the filetype, so it is read from the name
+    local filetype = vim.filetype.match({ buf = ev.buf }) or ""
+    if not fresh_every_time[filetype] then
       vim.api.nvim_win_set_cursor(win, mark)
     end
   end,

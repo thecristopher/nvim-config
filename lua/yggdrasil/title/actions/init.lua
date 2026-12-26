@@ -246,6 +246,16 @@ function M.alpha(elapsed)
   return ease.ease("out_cubic", ease.progress(elapsed, M.FADE_IN))
 end
 
+local HINT = { period = 1400, low = 0.7 }
+
+--- How lit the hint is as it breathes, never so dim that it is hard to read.
+---@param elapsed number
+---@return number from 0.7 to 1
+function M.hint_glow(elapsed)
+  local wave = (1 + math.cos(elapsed / HINT.period * 2 * math.pi)) / 2
+  return HINT.low + (1 - HINT.low) * wave
+end
+
 --- Returns the brightness level of a column while a band of light crosses the letters.
 ---@param col integer zero based column inside the title
 ---@param elapsed number

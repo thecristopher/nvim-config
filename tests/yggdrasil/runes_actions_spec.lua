@@ -57,8 +57,12 @@ describe("after_banner", function()
 end)
 
 describe("persistence", function()
-  it("round trips through the state file format", function()
-    assert.same(held(42, 7), actions.decode(actions.encode(held(42, 7))))
+  it("carries Claire's old purse over while the new file is empty", function()
+    local function old()
+      return "42 7"
+    end
+    assert.same(held(42, 7), actions.tally({}, old))
+    assert.same(held(50, 0), actions.tally(held(50, 0), old))
   end)
 
   it("starts a fresh Tarnished with nothing when the file is garbage", function()

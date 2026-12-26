@@ -246,6 +246,24 @@ function M.holds_voice(holder, self_pid, alive)
   return not alive(holder)
 end
 
+-- the longest a spoken line is waited for, should nobody say it is over
+M.LINE_S = 30
+
+--- Whether another process is saying a line.
+---@param stamp { pid?: integer, until?: integer }|nil what the last one to speak wrote
+---@param self_pid integer
+---@param now integer epoch seconds
+---@param alive fun(pid: integer): boolean
+---@return boolean
+function M.speaks_elsewhere(stamp, self_pid, now, alive)
+  local pid = stamp and tonumber(stamp.pid)
+  local over = stamp and tonumber(stamp["until"])
+  if not pid or not over or pid == self_pid then
+    return false
+  end
+  return now < over and alive(pid)
+end
+
 --- Tells whether a key proves the person is using this nvim. Keys a plugin feeds come with nothing
 --- typed, and the wheel or a hover reach a split under the mouse without anyone working in it.
 ---@param typed string the key as typed, through keytrans, empty when nothing was typed

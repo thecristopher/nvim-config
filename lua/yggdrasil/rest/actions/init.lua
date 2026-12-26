@@ -2,6 +2,7 @@
 -- wakes you.
 local banner = require("yggdrasil.banner.actions")
 local ease = require("yggdrasil.motion.actions")
+local keys = require("yggdrasil.motion.actions.keys")
 
 local M = {}
 
@@ -40,15 +41,21 @@ end
 ---@param typed string the key as typed, through keytrans, empty when nothing was typed
 ---@return boolean
 function M.wakes(typed)
-  if typed == "" then
-    return false
-  end
-  return not (
-    typed:find("^<.*Mouse")
-    or typed:find("^<.*ScrollWheel")
-    or typed:find("^<.*Drag>")
-    or typed:find("^<.*Release>")
-  )
+  return keys.kind(typed) == "key"
+end
+
+-- how much before the threshold the probe starts asking, a few watch ticks since it answers late
+local NEAR_MS = 15000
+
+--- Tells whether it is time to ask how long Ghostty has been idle: only once this nvim's own idle
+--- and what the last answer said could both reach the threshold soon, since each question starts a
+--- process.
+---@param own integer milliseconds since this nvim last saw a key or woke
+---@param known integer|nil milliseconds since Ghostty last saw a key, by the last answer
+---@param after integer|nil the threshold, nil for the default one
+---@return boolean
+function M.asks(own, known, after)
+  return math.min(own, known or math.huge) >= (after or M.DEFAULT_AFTER_MS) - NEAR_MS
 end
 
 --- Returns when Ghostty last saw a key. While it is in front that is the last key anywhere, once
@@ -56,10 +63,15 @@ end
 ---@param probe { front: boolean, key_idle: integer }
 ---@param previous integer|nil the moment the last probe returned, nil before the first one
 ---@param now integer milliseconds on the same clock as previous
+---@param unseen integer|nil milliseconds since a probe last saw Ghostty in front, nil once one saw it
+---behind. After a long one nobody knows when the last key was, so it counts from now
 ---@return integer
-function M.ghostty_active_at(probe, previous, now)
+function M.ghostty_active_at(probe, previous, now, unseen)
   if probe.front then
     return now - probe.key_idle
+  end
+  if unseen and unseen > NEAR_MS then
+    return now
   end
   return previous or now
 end
@@ -104,6 +116,21 @@ function M.follow(shared, seen, resting)
     return nil
   end
   return shared.resting and "rest" or "wake"
+end
+
+-- hands off the keyboard for this long are not in the middle of anything
+local CALM_MS = 30000
+
+--- Tells whether this nvim can follow another tab into the rest now, or keeps it for later: never out
+--- of insert, a terminal or any other mode that is not normal, nor right after keys typed here since.
+---@param here { mode: string, own: integer, since: integer } own is this nvim's idle and since how
+---long ago the other tab rested, both in milliseconds
+---@return boolean
+function M.may_follow(here)
+  if here.mode ~= "n" then
+    return false
+  end
+  return here.own >= here.since or here.own >= CALM_MS
 end
 
 -- how dark the veil is, sinking in slowly so it feels like dusk and not a power cut
@@ -209,6 +236,26 @@ function M.sways(elapsed, focused)
   return focused or elapsed < M.FADE_MS * 2
 end
 
+-- what a window too short for the whole scene keeps: the mark, the place and the way back
+local function compact(lines, height)
+  local mark, place, hint = lines[1], lines[3], lines[#lines]
+  local kept = height >= 3 and { mark, place, hint } or { place, hint }
+  kept = vim.list_slice(kept, 1, height)
+  local room = height >= #kept + 2 and 1 or 0
+  return vim.tbl_map(function(line)
+    local gap = line == hint and room or 0
+    return vim.tbl_extend("force", line, { gap = gap })
+  end, kept)
+end
+
+local function rows_of(lines)
+  local rows = 0
+  for _, line in ipairs(lines) do
+    rows = rows + line.gap + 1
+  end
+  return rows
+end
+
 local function lines_for(style, words, region_title, ribbons)
   if style == "typewriter" then
     return typewriter_lines(words, region_title, ribbons)
@@ -216,7 +263,8 @@ local function lines_for(style, words, region_title, ribbons)
   return grace_lines(words, region_title)
 end
 
---- Where each line of text goes, centered as a block a little above the middle.
+--- Where each line of text goes, centered as a block a little above the middle. A window too short for
+--- all of it keeps the mark, the place and how to wake.
 ---@param width integer
 ---@param height integer
 ---@param region_title string
@@ -227,6 +275,10 @@ function M.layout(width, height, region_title, opts)
   local words = require("yggdrasil.franchise").current().words
   local lines = lines_for(opts.style, words, region_title, opts.ribbons)
   local row = math.max(0, math.floor(height * 0.4) - math.floor(#lines / 3))
+  if row + rows_of(lines) > height then
+    lines = compact(lines, height)
+    row = math.floor((height - rows_of(lines)) / 2)
+  end
   -- a menu is one block: centered as a whole, its entries lined up on the left
   local menu_width = 0
   for _, line in ipairs(lines) do

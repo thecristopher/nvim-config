@@ -6,8 +6,14 @@ M.PREFIXES = { "feature", "bugfix", "hotfix", "refactor", "docs", "chore", "test
 
 -- untracked files that are local noise or secrets, never part of a code change
 M.UNRELATED = {
-  "^%.env$",
+  "%.env$",
   "^%.env%.",
+  "^credentials%.json$",
+  "^%.npmrc$",
+  "^id_rsa$",
+  "^id_dsa$",
+  "^id_ecdsa$",
+  "^id_ed25519$",
   "%.pem$",
   "%.key$",
   "%.log$",
@@ -82,27 +88,54 @@ end
 ---@param path string repo relative path
 ---@return boolean
 function M.is_unrelated(path)
+  -- git only names a whole folder when it is a repo of its own, and adding it records a link to a
+  -- commit nobody else has
+  if path:sub(-1) == "/" then
+    return true
+  end
   return matches_any(path, M.UNRELATED) and not matches_any(path, KEEP)
+end
+
+-- the codes git gives a path a merge could not settle
+local UNMERGED = { DD = true, AU = true, UD = true, UA = true, DU = true, AA = true, UU = true }
+-- both sides wrote the file, so its text says whether somebody settled it
+local BOTH_WROTE = { AA = true, UU = true }
+
+---Tells whether a file both sides wrote was settled: it is text and has no conflict marker left.
+---@param text string|nil the file as it is on disk
+---@return boolean
+function M.settled(text)
+  if not text or text:find("\0", 1, true) then
+    return false
+  end
+  text = "\n" .. text .. "\n"
+  return not (text:find("\n<<<<<<<%s") or text:find("\n>>>>>>>%s"))
 end
 
 ---Splits status entries into paths worth staging and paths to leave alone.
 ---Tracked changes always count, untracked files only when they are not noise.
 ---Entries already fully staged are left out, since there is nothing left to add.
 ---@param entries { code: string, path: string }[]
----@return string[] stage, string[] skipped
-function M.related(entries)
-  local stage, skipped = {}, {}
+---@param read? fun(path: string): string|nil the text of a file, to tell a settled conflict
+---@return string[] stage
+---@return string[] skipped
+---@return string[] conflicts still waiting for somebody to choose a side
+function M.related(entries, read)
+  local stage, skipped, conflicts = {}, {}, {}
   for _, entry in ipairs(entries) do
     local untracked = entry.code == "??"
     -- a staged deletion is gone from disk and index, so `git add -- path` would abort the whole add
     local fully_staged = entry.code:sub(2, 2) == " "
-    if untracked and M.is_unrelated(entry.path) then
+    local settled = BOTH_WROTE[entry.code] and read and M.settled(read(entry.path))
+    if UNMERGED[entry.code] and not settled then
+      conflicts[#conflicts + 1] = entry.path
+    elseif untracked and M.is_unrelated(entry.path) then
       skipped[#skipped + 1] = entry.path
     elseif not fully_staged then
       stage[#stage + 1] = entry.path
     end
   end
-  return stage, skipped
+  return stage, skipped, conflicts
 end
 
 ---Push arguments, setting the upstream the first time a branch goes out.

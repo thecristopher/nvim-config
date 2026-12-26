@@ -394,9 +394,19 @@ describe("fish", function()
   end)
 
   it("sends the model as a header and the body on stdin", function()
-    local command = fish.tts_command("key", "drama-3", "/tmp/take.mp3")
-    assert.truthy(vim.tbl_contains(command, "model: drama-3"))
-    assert.truthy(vim.tbl_contains(command, "@-"))
+    local command = fish.tts_command("key", "drama-3", "/tmp/take.mp3", '{"text":"Hi"}')
+    assert.truthy(command.stdin:find('header = "model: drama-3"', 1, true))
+    assert.truthy(command.stdin:find('data-binary = "{\\"text\\":\\"Hi\\"}"', 1, true))
+  end)
+
+  it("keeps Claire's key out of the process list", function()
+    for _, command in ipairs({
+      fish.tts_command("claires-key", "drama-3", "/tmp/take.mp3", "{}"),
+      fish.wallet_command("claires-key"),
+    }) do
+      assert.is_nil(table.concat(command, " "):find("claires-key", 1, true))
+      assert.truthy(command.stdin:find("Bearer claires-key", 1, true))
+    end
   end)
 
   it("reads a real take as ok, a 402 as broke and the rest as failed", function()

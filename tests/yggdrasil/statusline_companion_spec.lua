@@ -20,6 +20,7 @@ describe("the statusline", function()
         pick = click,
       }
     end
+    package.loaded["yggdrasil.chrome.bar"] = nil
     sections = require("plugins.ui")[1].opts().sections
   end)
 
@@ -41,6 +42,11 @@ describe("the statusline", function()
   end
 
   it("holds only where Claire stands and what needs her", function()
+    package.loaded["yggdrasil.chrome.bar"] = {
+      search = function()
+        return "󰍉 2/3"
+      end,
+    }
     assert.same({
       "mode",
       "branch",
@@ -49,6 +55,7 @@ describe("the statusline", function()
       "filename",
       "diagnostics",
       "next",
+      "󰍉 2/3",
       "expedition",
       "reviews",
       "music",

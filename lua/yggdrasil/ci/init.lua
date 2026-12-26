@@ -76,9 +76,10 @@ end
 
 local schedule
 
-local function revision(dir, done)
+-- the commit GitHub has, a local one it never saw has no run
+local function pushed_tip(dir, name, done)
   vim.system(
-    { "git", "rev-parse", "--verify", "HEAD" },
+    { "git", "rev-parse", "--verify", "--quiet", "refs/remotes/origin/" .. name },
     { cwd = dir, text = true, timeout = 3000 },
     vim.schedule_wrap(function(result)
       done(result.code == 0 and vim.trim(result.stdout) or nil)
@@ -86,7 +87,11 @@ local function revision(dir, done)
   )
 end
 
-local function finish(dir, name, sha, output)
+---@param dir string
+---@param name string
+---@param answered boolean false when gh failed, which says nothing about the run already known
+---@param next_run table|nil
+local function finish(dir, name, answered, next_run)
   asking = false
   if not enabled() then
     return
@@ -96,13 +101,15 @@ local function finish(dir, name, sha, output)
     settle(nil)
     return M.check()
   end
-  settle(output and actions.parse(output, sha) or nil)
+  if answered then
+    settle(next_run)
+  end
   schedule()
 end
 
 local function poll(dir, name, sha)
   if not sha then
-    return finish(dir, name, nil, nil)
+    return finish(dir, name, true, nil)
   end
   local args = {
     "gh",
@@ -121,19 +128,20 @@ local function poll(dir, name, sha)
     args,
     { cwd = dir, text = true, timeout = 20000 },
     vim.schedule_wrap(function(result)
-      revision(dir, function(current)
+      pushed_tip(dir, name, function(current)
         if current ~= sha then
           asking = false
           settle(nil)
           return M.check()
         end
-        finish(dir, name, sha, result.code == 0 and result.stdout or nil)
+        local answered = result.code == 0
+        finish(dir, name, answered, answered and actions.parse(result.stdout, sha) or nil)
       end)
     end)
   )
 end
 
---- Check all workflows for the current commit without blocking the editor.
+--- Check all workflows for the last pushed commit of the branch without blocking the editor.
 function M.check()
   if not enabled() or asking then
     return
@@ -149,7 +157,7 @@ function M.check()
     return schedule()
   end
   asking = true
-  revision(dir, function(sha)
+  pushed_tip(dir, name, function(sha)
     if run and run.sha ~= sha then
       settle(nil)
     end
@@ -275,7 +283,9 @@ local function open_failed(failed)
         return vim.ui.open(failed.url)
       end
       task:done(words().failed)
-      show_log(actions.failed_excerpt(result.stdout), failed.url)
+      require("yggdrasil.ui.ready").open("CI log", function()
+        show_log(actions.failed_excerpt(result.stdout), failed.url)
+      end)
     end)
   )
 end

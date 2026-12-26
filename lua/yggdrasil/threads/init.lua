@@ -6,12 +6,33 @@ local actions = require("yggdrasil.threads.actions")
 local M = {}
 
 local ns = vim.api.nvim_create_namespace("yggdrasil_threads")
--- open threads per repo root, false while a repo is known to have no PR
+-- open threads per repo and branch, false while a branch is known to have no PR
 local cache = {}
--- callbacks waiting on the answer of a fetch already out, per repo root
+-- callbacks waiting on the answer of a fetch already out, per repo and branch
 local fetching = {}
--- uv.now() of each repo's last answer, so the threads are asked again once they are old
+-- uv.now() of the last time each branch was asked, so its threads are asked again once they are old
 local fetched_at = {}
+-- the branch each repo stood on at the last look, the statusline asks too often to read it from disk
+local standing = {}
+
+-- reads the branch from disk again, telling whether it is another one than the last look saw
+local function stand(root)
+  local branch = require("yggdrasil.repos").branch(root) or ""
+  local moved = standing[root] ~= nil and standing[root] ~= branch
+  standing[root] = branch
+  return moved
+end
+
+local function key_of(root)
+  if not standing[root] then
+    stand(root)
+  end
+  return actions.key(root, standing[root])
+end
+
+local function threads_of(root)
+  return cache[key_of(root)]
+end
 
 local function words()
   return require("yggdrasil.franchise").current().threads
@@ -55,11 +76,12 @@ local function render(buf)
     return
   end
   local root, path = locate(buf)
-  if not root or not path or not cache[root] then
+  local threads = root and threads_of(root)
+  if not threads then
     return
   end
   local line_count = vim.api.nvim_buf_line_count(buf)
-  for _, thread in ipairs(actions.for_file(cache[root], path)) do
+  for _, thread in ipairs(actions.for_file(threads, path)) do
     if thread.line and thread.line <= line_count then
       vim.api.nvim_buf_set_extmark(buf, ns, thread.line - 1, 0, {
         virt_text = { { "  󰍩 " .. actions.preview(thread), "YggThread" } },
@@ -85,7 +107,7 @@ end
 ---@param root string repo root
 ---@return table[]|nil
 function M.open_threads(root)
-  return cache[root] or nil
+  return threads_of(root) or nil
 end
 
 local function gh(args, root, on_done)
@@ -116,6 +138,16 @@ local function query_threads(root, number, on_done)
   end)
 end
 
+-- keeps an answer that brought threads, or none for a branch without a PR
+local function keep(root, key, threads)
+  local fresh = actions.arrived(cache[key], threads)
+  cache[key] = threads
+  render_repo(root)
+  if fresh > 0 then
+    require("yggdrasil.voice").say("review_arrived", { count = tostring(fresh) })
+  end
+end
+
 --- Asks GitHub for the open threads of the branch's PR and leaves them on their lines.
 ---@param root string repo root
 ---@param on_done? fun(threads: table[]|nil, err: string|nil, no_pr: boolean|nil) no_pr is true when the branch has no PR
@@ -124,38 +156,68 @@ function M.fetch(root, on_done)
   if vim.fn.executable("gh") ~= 1 then
     return on_done(nil, "gh is not available")
   end
+  if stand(root) then
+    render_repo(root)
+  end
+  local key = key_of(root)
   -- a fetch already out answers everyone who asks meanwhile, :Threads right after opening a file
   -- waits for the one the file started instead of failing
-  if fetching[root] then
-    return table.insert(fetching[root], on_done)
+  if fetching[key] then
+    return table.insert(fetching[key], on_done)
   end
-  fetching[root] = { on_done }
+  fetching[key] = { on_done }
+  local function take_waiting()
+    local waiting = fetching[key] or {}
+    fetching[key] = nil
+    return waiting
+  end
   local function answer(threads, err, no_pr)
-    local waiting = fetching[root] or {}
-    fetching[root] = nil
-    for _, callback in ipairs(waiting) do
+    -- a failure counts as asked too, so a repo GitHub does not know is not asked on every file
+    fetched_at[key] = vim.uv.now()
+    for _, callback in ipairs(take_waiting()) do
       callback(threads, err, no_pr)
     end
   end
   gh({ "pr", "view", "--json", "number", "-q", ".number" }, root, function(pr)
-    local number = pr.code == 0 and tonumber(vim.trim(pr.stdout or ""))
-    if not number then
-      cache[root], fetched_at[root] = false, vim.uv.now()
+    stand(root)
+    if key_of(root) ~= key then
+      -- gh answered for whatever branch it found, so the new one is asked again
       render_repo(root)
+      for _, callback in ipairs(take_waiting()) do
+        M.fetch(root, callback)
+      end
+      return
+    end
+    local number = pr.code == 0 and tonumber(vim.trim(pr.stdout or ""))
+    if number then
+      return query_threads(root, number, function(threads, err)
+        if threads then
+          keep(root, key, threads)
+        end
+        answer(threads, err)
+      end)
+    end
+    if actions.no_pull(pr.stderr) then
+      keep(root, key, false)
       return answer(nil, nil, true)
     end
-    query_threads(root, number, function(threads, err)
-      if threads then
-        local fresh = actions.arrived(cache[root], threads)
-        cache[root], fetched_at[root] = threads, vim.uv.now()
-        render_repo(root)
-        if fresh > 0 then
-          require("yggdrasil.voice").say("review_arrived", { count = tostring(fresh) })
-        end
-      end
-      answer(threads, err)
-    end)
+    answer(nil, actions.problem(pr.stderr))
   end)
+end
+
+--- Follows a repo to the branch it is on now: another branch has its own threads, shown when they are
+--- known and asked when they are not or are old.
+---@param root string repo root
+function M.look(root)
+  root = vim.fs.normalize(root)
+  -- a repo nobody asked about yet waits for its first file
+  if not standing[root] or not stand(root) then
+    return
+  end
+  render_repo(root)
+  if vim.g.yggdrasil_threads ~= false and actions.stale(fetched_at[key_of(root)], vim.uv.now()) then
+    M.fetch(root)
+  end
 end
 
 --- Lists the open threads of the branch's PR, picking one jumps to its line.
@@ -223,7 +285,7 @@ end
 ---@return integer|nil
 function M.count(root)
   root = root or require("yggdrasil.repos").root()
-  local threads = root and cache[vim.fs.normalize(root)]
+  local threads = root and threads_of(vim.fs.normalize(root))
   return threads and #threads or nil
 end
 
@@ -245,7 +307,7 @@ end
 ---@param direction 1|-1
 function M.jump(direction)
   local root, path = locate(0)
-  local threads = root and cache[root]
+  local threads = root and threads_of(root)
   if not threads then
     return
   end
@@ -257,7 +319,7 @@ end
 
 local function thread_here()
   local root, path = locate(0)
-  local threads = root and cache[root]
+  local threads = root and threads_of(root)
   if not threads then
     return nil
   end
@@ -304,15 +366,16 @@ function M.resolve()
     if choice ~= "Resolve" then
       return
     end
+    local key = key_of(root)
     local args =
       { "api", "graphql", "-f", "query=" .. actions.RESOLVE, "-F", "thread=" .. thread.id }
     gh(args, root, function(result)
       if result.code ~= 0 then
         return notify(vim.trim(result.stderr or ""), vim.log.levels.ERROR)
       end
-      cache[root] = vim.tbl_filter(function(other)
+      cache[key] = vim.tbl_filter(function(other)
         return other.id ~= thread.id
-      end, cache[root])
+      end, cache[key] or {})
       render_repo(root)
       notify(words().resolved)
     end)
@@ -341,10 +404,23 @@ function M.setup()
       if not root then
         return
       end
-      if cache[root] == nil and vim.g.yggdrasil_threads ~= false then
+      M.look(root)
+      local key = key_of(root)
+      local unknown = cache[key] == nil and actions.stale(fetched_at[key], vim.uv.now())
+      if unknown and vim.g.yggdrasil_threads ~= false then
         return M.fetch(root)
       end
       render(ev.buf)
+    end,
+  })
+  -- a checkout made by Claude or in a terminal tells nobody
+  vim.api.nvim_create_autocmd({ "BufEnter", "TermLeave", "TermClose" }, {
+    group = group,
+    callback = function()
+      local root = locate(0) or require("yggdrasil.repos").root()
+      if root then
+        M.look(root)
+      end
     end,
   })
   -- coming back to nvim is when a review that landed meanwhile should show up
@@ -353,7 +429,12 @@ function M.setup()
     callback = function()
       local root = locate(0) or require("yggdrasil.repos").root()
       root = root and vim.fs.normalize(root)
-      if root and cache[root] ~= nil and actions.stale(fetched_at[root], vim.uv.now()) then
+      if not root then
+        return
+      end
+      M.look(root)
+      local asked = fetched_at[key_of(root)]
+      if asked and actions.stale(asked, vim.uv.now()) then
         M.refresh(root)
       end
     end,

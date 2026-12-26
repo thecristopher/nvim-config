@@ -65,10 +65,15 @@ function M.toggle()
   end
   paint_groups()
   draw()
-  vim.api.nvim_create_autocmd(
-    { "CursorMoved", "CursorMovedI", "WinScrolled", "BufEnter", "WinEnter" },
-    { group = group, callback = draw }
-  )
+  vim.api.nvim_create_autocmd({
+    "CursorMoved",
+    "CursorMovedI",
+    "WinScrolled",
+    "WinResized",
+    "VimResized",
+    "BufEnter",
+    "WinEnter",
+  }, { group = group, callback = draw })
   vim.api.nvim_create_autocmd("ColorScheme", {
     group = group,
     callback = paint_groups,

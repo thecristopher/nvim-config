@@ -9,6 +9,9 @@ local M = {}
 ---@return table<string, table> groups for nvim_set_hl
 function M.hud_groups(p, blend, plates)
   local surface = require("yggdrasil.hud.actions.surface")
+  local themes = require("yggdrasil.themes.actions")
+  -- the key hints, dates and flavor lines sit on the panels as much as on the page
+  local quiet = themes.lift(p.overlay1, p.text, surface.tones(p, blend).panel, themes.READING)
   local groups = {
     YggHudCrestBase = { fg = blend(p.yellow, p.base, 0.65) },
     YggHudActive = { fg = p.base, bg = p.yellow, bold = true },
@@ -21,7 +24,7 @@ function M.hud_groups(p, blend, plates)
     YggHudRuleSel = { fg = p.yellow },
     YggHudSection = { fg = p.subtext0, italic = true },
     YggHudName = { fg = p.text, bold = true },
-    YggHudDim = { fg = p.overlay0 },
+    YggHudDim = { fg = quiet },
     YggHudFrame = { fg = p.overlay0 },
     YggHudFrameSel = { fg = p.yellow, bold = true },
     YggHudSlotSel = { bg = blend(p.yellow, p.base, 0.16) },
@@ -29,12 +32,12 @@ function M.hud_groups(p, blend, plates)
     YggHudKey = { fg = p.rosewater, bold = true },
     YggHudCount = { fg = p.subtext1 },
     YggHudDesc = { fg = p.subtext0 },
-    YggHudHint = { fg = p.overlay1 },
+    YggHudHint = { fg = quiet },
     YggHudBanner = { fg = p.yellow, bold = true },
     -- the Roundtable: the light that runs along the selected frame, the item's category and its lore
     YggHudGlint = { fg = blend(p.yellow, "#FFFFFF", 0.55), bold = true },
     YggHudCategory = { fg = p.peach, italic = true },
-    YggHudFlavor = { fg = p.overlay1, italic = true },
+    YggHudFlavor = { fg = quiet, italic = true },
     -- the attaché case: its empty cells, the green ammo digits and the survivor's condition
     YggHudCase = { fg = p.surface1 },
     YggHudAmmo = { fg = p.green, bold = true },

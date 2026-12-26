@@ -12,10 +12,21 @@ local function year()
   return tostring(os.date("%Y"))
 end
 
-function M.count(key, track)
+--- Counts a play once, however many editors hear it.
+---@param key string the song's track_key
+---@param track table
+---@param on_counted? fun() called only when this editor was the one to count it
+function M.count(key, track, on_counted)
   local when, at = year(), os.time()
   state.update(plays, function(data)
-    return history.record(data, when, key, track, at)
+    if history.counted(data, when, key, track, at) then
+      return nil, false
+    end
+    return history.record(data, when, key, track, at), true
+  end, function(ok, counted)
+    if ok and counted and on_counted then
+      on_counted()
+    end
   end)
 end
 

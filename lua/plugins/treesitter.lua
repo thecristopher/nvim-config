@@ -88,6 +88,17 @@ local function move_map(keys, method, query, desc)
   end, { desc = desc })
 end
 
+-- ]c and [c walk the changes of a diff, the classes only take them outside one
+local function class_map(keys, method, desc)
+  vim.keymap.set({ "n", "x", "o" }, keys, function()
+    if vim.wo.diff then
+      vim.cmd("normal! " .. vim.v.count1 .. keys)
+      return
+    end
+    require("nvim-treesitter-textobjects.move")[method]("@class.outer", "textobjects")
+  end, { desc = desc })
+end
+
 local function setup_textobjects()
   require("nvim-treesitter-textobjects").setup({
     select = { lookahead = true },
@@ -104,16 +115,17 @@ local function setup_textobjects()
   select_map("ii", "@conditional.inner", "inner conditional")
   select_map("al", "@loop.outer", "outer loop")
   select_map("il", "@loop.inner", "inner loop")
-  select_map("ab", "@block.outer", "outer block")
-  select_map("ib", "@block.inner", "inner block")
+  -- b and B are Vim's parentheses and braces, so a block of code takes the free k
+  select_map("ak", "@block.outer", "outer block")
+  select_map("ik", "@block.inner", "inner block")
 
   move_map("]f", "goto_next_start", "@function.outer", "Next function start")
-  move_map("]c", "goto_next_start", "@class.outer", "Next class start")
+  class_map("]c", "goto_next_start", "Next class start, or next change in a diff")
   move_map("]a", "goto_next_start", "@parameter.inner", "Next parameter")
   move_map("]F", "goto_next_end", "@function.outer", "Next function end")
   move_map("]C", "goto_next_end", "@class.outer", "Next class end")
   move_map("[f", "goto_previous_start", "@function.outer", "Previous function start")
-  move_map("[c", "goto_previous_start", "@class.outer", "Previous class start")
+  class_map("[c", "goto_previous_start", "Previous class start, or previous change in a diff")
   move_map("[a", "goto_previous_start", "@parameter.inner", "Previous parameter")
   move_map("[F", "goto_previous_end", "@function.outer", "Previous function end")
   move_map("[C", "goto_previous_end", "@class.outer", "Previous class end")
@@ -128,11 +140,14 @@ local function setup_textobjects()
   end, { desc = "Swap with previous parameter" })
 end
 
--- Neovim 0.12 ships node selection as visual an/in, these keep the old muscle memory
+-- Neovim ships node selection as visual an/in, which mini.ai takes for its next text object. This
+-- runs at startup, before mini.ai loads, so <C-Space> and <BS> keep Neovim's own functions
 local function setup_selection()
-  vim.keymap.set("n", "<C-space>", "van", { remap = true, desc = "Start node selection" })
-  vim.keymap.set("x", "<C-space>", "an", { remap = true, desc = "Grow node selection" })
-  vim.keymap.set("x", "<bs>", "in", { remap = true, desc = "Shrink node selection" })
+  local grow = vim.fn.maparg("an", "x", false, true).callback
+  local shrink = vim.fn.maparg("in", "x", false, true).callback
+  if grow and shrink then
+    require("yggdrasil.editing").select_nodes(grow, shrink)
+  end
 end
 
 return {

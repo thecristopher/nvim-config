@@ -34,6 +34,12 @@ describe("startup", function()
     assert.is_true(loader < init:find("require(", 1, true))
   end)
 
+  it("leaves Claire the pair under the cursor and % between words", function()
+    local init = read("init.lua")
+    assert.is_nil(init:find('"matchparen"', 1, true))
+    assert.is_nil(init:find('"matchit"', 1, true))
+  end)
+
   it("keeps VeryLazy for what Malenia sees in the first frame", function()
     assert.same({ "lualine.nvim", "bufferline.nvim" }, very_lazy_owners(plugin_specs()))
   end)

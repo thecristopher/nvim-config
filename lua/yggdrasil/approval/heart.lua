@@ -47,18 +47,19 @@ end
 --- The heart for the statusline, empty when the week's character keeps no count.
 ---@return string
 function M.statusline()
-  local stage = require("yggdrasil.approval").stage()
-  return stage and actions.label(stage, gained()) or ""
+  local approval = require("yggdrasil.approval")
+  local stage = approval.stage()
+  return stage and actions.label(stage, gained(), approval.waiting()) or ""
 end
 
 --- The heart's color: her stage's, quiet until something changed, and beating while glyphs fly.
 ---@return table lualine color
 function M.color()
   local palette = require("yggdrasil.themes").palette()
-  local stage = require("yggdrasil.approval").stage() or "guarded"
-  local color = palette[actions.color(stage, gained())]
+  local approval = require("yggdrasil.approval")
+  local color = palette[actions.color(approval.stage() or "guarded", gained())]
   local blend = require("yggdrasil.themes.actions").blend
-  if gained() == 0 then
+  if gained() == 0 and not approval.waiting() then
     return { fg = blend(color, palette.surface0, 0.6) }
   end
   local dimmed = flight.began and not actions.beating(vim.uv.now() - flight.began)

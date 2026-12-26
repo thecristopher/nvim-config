@@ -291,7 +291,7 @@ function M.items(quests)
       id = "queue:board",
       icon = "󰍉",
       icon_hl = "YggHudDim",
-      name = ("%d of the team to hand out"):format(#unowned),
+      name = ("%d%s of the team to hand out"):format(#unowned, feeds.cut("board") and "+" or ""),
       slot = "Queue",
       desc = "Tickets nobody works on yet. Enter lists them, by priority.",
       use = function()

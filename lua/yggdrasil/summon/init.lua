@@ -8,23 +8,29 @@
 --   loot   the card a long turn ends on
 --   ritual how the panel opens (the menu, the slide, the sprite) and leaves
 --   forge  a float to write a long prompt in
+-- Several Claudes can run in one editor, so each session keeps its own state (sessions.lua): the
+-- crown and the aura read the panel's, everything else follows the session an event comes from.
 -- `User YggdrasilClaude` fires after every event with { event, state } for anyone else.
 -- vim.g.yggdrasil_summon = false leaves the panel plain.
-local actions = require("yggdrasil.summon.actions")
 local day = require("yggdrasil.summon.actions.day")
+local sessions = require("yggdrasil.summon.sessions")
 
 local M = {}
-
-local state = actions.initial()
 
 local function enabled()
   return vim.g.yggdrasil_summon ~= false
 end
 
---- What Claude is doing right now, as the last event left it.
+--- What the panel's Claude is doing right now, as its last event left it.
 ---@return table
 function M.state()
-  return state
+  return sessions.panel_state()
+end
+
+--- The Claude that waits for your answer, nil when none does.
+---@return SummonSession|nil
+function M.waiting()
+  return sessions.waiting(require("yggdrasil.summon.alert").watching)
 end
 
 local function voice(moment, vars)
@@ -57,7 +63,8 @@ end
 
 local DAY_FILE = vim.fn.stdpath("state") .. "/yggdrasil_claude_day.json"
 
--- the cost the statusline reported last per session, kept on disk when a turn ends and on exit
+-- the cost the statusline reported last per session and what it was when the day started, kept on
+-- disk when a turn ends and on exit
 local seen_costs = {}
 local costs_unsaved = false
 
@@ -77,22 +84,26 @@ end
 -- every session's latest cost folded into the stored day
 local function with_costs(stored)
   local next_day = stored
-  for session, cost in pairs(seen_costs) do
-    next_day = day.add_cost(next_day, today(), session, cost)
+  for session, seen in pairs(seen_costs) do
+    seen = day.see_cost(seen, today())
+    seen_costs[session] = seen
+    next_day = day.add_cost(next_day, today(), session, seen.cost, seen.base)
   end
   costs_unsaved = false
   return next_day
 end
 
 local function note_cost(event)
-  if event.session and type(event.cost) == "number" and seen_costs[event.session] ~= event.cost then
-    seen_costs[event.session] = event.cost
-    costs_unsaved = true
+  if not event.session or type(event.cost) ~= "number" then
+    return
   end
+  local seen = seen_costs[event.session]
+  seen_costs[event.session] = day.see_cost(seen, today(), event.cost)
+  costs_unsaved = costs_unsaved or not seen or seen.cost ~= event.cost
 end
 
 -- a turn that ended counts toward Claude's day, with what it changed and what it has cost
-local function record_turn()
+local function record_turn(state)
   local ended = state.last_turn
   if not ended then
     return
@@ -105,26 +116,58 @@ local function record_turn()
   write_day(with_costs(next_day))
 end
 
-local function dispatch(before, event)
+-- what only the panel wears, so a Claude in a tab never repaints it
+local function dress_panel(before, state, event)
+  require("yggdrasil.summon.aura").update(before, state)
+  require("yggdrasil.summon.crown").refresh()
+  if event.hook == "PreCompact" then
+    require("yggdrasil.summon.crown").compact()
+  end
+end
+
+local function dispatch(id, session, before, event)
+  local state = session.state
   require("yggdrasil.progress.agent").receive(event, state)
   require("yggdrasil.summon.trail").on_event(event, state)
   require("yggdrasil.summon.quest").on_event(event, before, state)
-  require("yggdrasil.summon.aura").update(before, state)
-  require("yggdrasil.summon.crown").refresh()
+  if sessions.on_panel(id) then
+    dress_panel(before, state, event)
+  end
   if event.hook == "PermissionRequest" then
     require("yggdrasil.summon.alert").waiting(event)
-  end
-  if event.hook == "PreCompact" then
-    require("yggdrasil.summon.crown").compact()
   end
   if event.hook == "Status" then
     note_cost(event)
   end
   if event.hook == "Stop" or event.hook == "StopFailure" then
-    record_turn()
-    require("yggdrasil.summon.loot").on_stop(state, before)
+    record_turn(state)
+    require("yggdrasil.summon.loot").on_stop(state, before, function()
+      return session.state
+    end)
   end
   speak_for(before, state, event)
+end
+
+-- its terminal stands still, so it is done even without a hook saying so
+local function settled(id, session, before)
+  if sessions.on_panel(id) then
+    dress_panel(before, session.state, { hook = "Quiet" })
+  end
+end
+
+local function handle(event)
+  local id, session, before = sessions.take(event)
+  local ok, err = pcall(dispatch, id, session, before, event)
+  if not ok then
+    vim.notify_once("yggdrasil/summon: " .. tostring(err), vim.log.levels.DEBUG)
+  end
+  sessions.watch(settled)
+  vim.api.nvim_exec_autocmds("User", {
+    pattern = "YggdrasilClaude",
+    modeline = false,
+    data = { event = event, state = session.state },
+  })
+  sessions.release(id)
 end
 
 --- Takes one event from Claude's hooks. Called over RPC, so it only queues the work and returns.
@@ -134,20 +177,7 @@ function M.receive(event)
     return
   end
   vim.schedule(function()
-    local before = state
-    state = actions.reduce(state, event, vim.uv.now())
-    if event.hook == "UserPromptSubmit" then
-      state.turn.status_before = vim.deepcopy(before.status)
-    end
-    local ok, err = pcall(dispatch, before, event)
-    if not ok then
-      vim.notify_once("yggdrasil/summon: " .. tostring(err), vim.log.levels.DEBUG)
-    end
-    vim.api.nvim_exec_autocmds("User", {
-      pattern = "YggdrasilClaude",
-      modeline = false,
-      data = { event = event, state = state },
-    })
+    handle(event)
   end)
 end
 
@@ -189,7 +219,7 @@ function M.hub_item()
     return nil
   end
   local desc = hub_desc(summary)
-  local live = state.status or {}
+  local live = M.state().status or {}
   return {
     icon = "󰚩",
     name = "Claude",
@@ -235,13 +265,19 @@ function M.setup()
       end
     end,
   })
+  vim.api.nvim_create_autocmd({ "TermClose", "BufWipeout" }, {
+    group = group,
+    callback = function(args)
+      vim.tbl_map(M.receive, sessions.goodbyes(args.buf))
+    end,
+  })
   vim.api.nvim_create_autocmd("ColorScheme", {
     group = group,
     callback = function()
       default_highlights()
       if package.loaded["yggdrasil.summon.crown"] then
         require("yggdrasil.summon.crown").define_highlights()
-        require("yggdrasil.summon.aura").update(state, state)
+        require("yggdrasil.summon.aura").update(M.state(), M.state())
       end
     end,
   })

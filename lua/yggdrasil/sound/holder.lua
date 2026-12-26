@@ -17,12 +17,6 @@ local function holder()
   return ok and tonumber(lines[1]) or nil
 end
 
--- signal 0 only asks whether the process exists, EPERM means it does but belongs to someone else
-local function alive(pid)
-  local ok, _, name = vim.uv.kill(pid, 0)
-  return ok == 0 or name == "EPERM"
-end
-
 --- Makes this nvim the one that speaks, unless it already is.
 function M.claim()
   last_check = vim.uv.now()
@@ -49,7 +43,7 @@ end
 --- Tells whether this nvim is the one that speaks.
 ---@return boolean
 function M.holds()
-  return actions.holds_voice(holder(), vim.fn.getpid(), alive)
+  return actions.holds_voice(holder(), vim.fn.getpid(), require("yggdrasil.utils").alive)
 end
 
 return M

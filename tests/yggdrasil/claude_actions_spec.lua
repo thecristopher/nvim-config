@@ -60,6 +60,16 @@ describe("command", function()
     }, actions.command("claude"))
   end)
 
+  it("asks for a model only when told to", function()
+    local command = actions.command("claude", actions.FAST_MODEL)
+    assert.same({ "--model", "claude-haiku-5-5" }, vim.list_slice(command, #command - 1))
+  end)
+
+  it("hides the editor's socket from the hooks of Claire's draft", function()
+    assert.equal("", actions.ENV.NVIM)
+    assert.equal("1", actions.ENV.YGGDRASIL_CLAUDE_HEADLESS)
+  end)
+
   it("drafts Claire's commit without the week's character in its voice", function()
     assert.same({ outputStyle = "default" }, vim.json.decode(actions.PLAIN_SETTINGS))
   end)

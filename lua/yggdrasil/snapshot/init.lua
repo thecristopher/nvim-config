@@ -1,6 +1,7 @@
 -- Snapshots of code for sharing: the selection (or the whole buffer) painted with the exact colors on
--- screen, framed in the region's palette, saved as a PNG and copied to the clipboard on macOS.
+-- screen, framed in the region's palette, saved as a PNG and copied to the clipboard.
 local actions = require("yggdrasil.snapshot.actions")
+local clipboard_actions = require("yggdrasil.snapshot.actions.clipboard")
 
 local M = {}
 
@@ -90,12 +91,37 @@ local function output_path(buf)
   )
 end
 
-local function copy_to_clipboard(png)
-  if vim.fn.has("mac") == 0 then
-    return false
+local COPY_TIMEOUT_MS = 15000
+
+local function copy_to_clipboard(png, platform, done)
+  local copy = clipboard_actions.copy(png, platform.name(), platform.has, vim.env)
+  if not copy then
+    return done(false)
   end
-  local script = ('set the clipboard to (read (POSIX file "%s") as «class PNGf»)'):format(png)
-  return vim.system({ "osascript", "-e", script }):wait().code == 0
+  vim.system(copy.command, {
+    env = copy.env,
+    stdin = copy.reads_png and vim.fn.readblob(png) or nil,
+    -- wl-copy stays behind holding stderr to serve the image, so waiting on its pipes never ends
+    stdout = false,
+    stderr = false,
+    timeout = COPY_TIMEOUT_MS,
+  }, function(result)
+    vim.schedule(function()
+      done(result.code == 0)
+    end)
+  end)
+end
+
+local function finish(task, png, wanted)
+  local platform = require("yggdrasil.platform")
+  local function report(copied)
+    local path = vim.fn.fnamemodify(png, ":~")
+    task:done(clipboard_actions.saved_message(path, wanted, copied, platform.name()))
+  end
+  if not wanted then
+    return report(false)
+  end
+  copy_to_clipboard(png, platform, report)
 end
 
 local function render(svg, png, clipboard)
@@ -115,8 +141,7 @@ local function render(svg, png, clipboard)
       if result.code ~= 0 then
         return task:fail("rsvg-convert failed: " .. (result.stderr or ""))
       end
-      local copied = clipboard and copy_to_clipboard(png) and ", copied to the clipboard" or ""
-      task:done(("Saved %s%s"):format(vim.fn.fnamemodify(png, ":~"), copied))
+      finish(task, png, clipboard)
     end)
   )
 end

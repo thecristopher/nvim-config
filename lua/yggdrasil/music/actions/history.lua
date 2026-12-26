@@ -19,6 +19,32 @@ function M.record(store, year, key, track, at)
   return store
 end
 
+-- how long a play lasts when the player did not say, and the slack a pause or a slow poll takes
+local UNKNOWN_SECONDS = 600
+local SLACK_SECONDS = 60
+
+--- Whether another editor already counted the play going on now: the song is the last one counted
+--- and it could still be the same play.
+---@param store table
+---@param year string like "2026"
+---@param key string the song's track_key
+---@param track { duration?: number }
+---@param at integer epoch seconds
+---@return boolean
+function M.counted(store, year, key, track, at)
+  local songs = store[year] or {}
+  local mine = songs[key] and tonumber(songs[key].last_played)
+  if not mine or at - mine > (track.duration or UNKNOWN_SECONDS) + SLACK_SECONDS then
+    return false
+  end
+  for other, entry in pairs(songs) do
+    if other ~= key and (tonumber(entry.last_played) or 0) > mine then
+      return false
+    end
+  end
+  return true
+end
+
 --- The song heard the most in a year, the first by name when two tie.
 ---@param store table
 ---@param year string like "2026"
